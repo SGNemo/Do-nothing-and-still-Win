@@ -500,6 +500,9 @@ func _advance(delta: float) -> void:
 			sim.step()
 			mess.add(Messung.SIM, before)
 			mess.steps += 1
+		var combos := sim.events.filter(func(ev: Dictionary) -> bool: return ev.e == "combo")
+		if not combos.is_empty():
+			hud.show_combos(combos)
 		for ev: Dictionary in sim.events:
 			if mess.active():
 				mess.events.append(ev.e)
