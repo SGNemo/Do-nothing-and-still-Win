@@ -498,8 +498,8 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 		s.name = n
 		s.f = _figure(n)
 		s.feet = p
-		s.wide = maxf(1.1, float(s.f.masse.bild[0]) * s.f.pixel_size * 0.55)
-		s.mitte = float(s.f.masse.fuss[1]) * s.f.pixel_size * 0.42
+		s.wide = maxf(1.1, float(s.f.masse.get("breit", s.f.masse.bild[0])) * s.f.pixel_size * 0.55)
+		s.mitte = float(s.f.masse.get("hoch", s.f.masse.fuss[1])) * s.f.pixel_size * 0.42
 		s.freund = not enemy
 		s.z.eigen = (fposmod(u.id * 0.618, 1.0) - 0.5) * 0.12
 		held[n.get_file()] = s.f.sprite_frames
@@ -592,6 +592,9 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 		_act(s, "angriff", 0.35)
 	if s.act > 0.0:
 		f.speed_scale = (sqrt(pace) if moving else 0.6) * 1.4
+	elif (s.z.holt or s.z.schlag_in > 0.0) and f.sprite_frames.has_animation("ausholen"): # eigene Schleife, solange er ausholt
+		_play(f, "ausholen")
+		f.speed_scale = 1.0
 	elif (s.z.holt or s.z.schlag_in > 0.0) and f.sprite_frames.has_animation("angriff"): # ausgeholt, wartet auf den Schlag
 		_play(f, "angriff")
 		f.speed_scale = 0.0
@@ -659,7 +662,7 @@ func _act(s: Show, anim: String, dur: float) -> void:
 		return
 	s.act = dur
 	s.f.play(anim)
-	s.f.frame = 6 if anim == "angriff" else 0
+	s.f.frame = 6 if anim == "angriff" and not s.f.sprite_frames.has_animation("ausholen") else 0
 
 ## Ein Treffer wird sichtbar, siehe trick.gd
 func _getroffen(s: Show) -> void:
