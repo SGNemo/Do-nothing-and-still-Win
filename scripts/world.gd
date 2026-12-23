@@ -221,6 +221,8 @@ func _scenery(p: Vector2) -> void:
 
 func start(s: Sim) -> void:
 	sim = s
+	kettle.sprite_frames = load("res://stil/figuren/%s.tres" % Meta.POTS[s.pot].bild)
+	kettle.play(STAGE_ANIM[0])
 	for c in unit_root.get_children() + fx_root.get_children():
 		c.queue_free()
 	shows.clear()
@@ -460,7 +462,7 @@ func _draw_kettle(delta: float, moving: bool) -> void:
 	var beat := sin(t * 9.0) * 0.02 * float(s)
 	kettle.position = kpos
 	kettle.scale = Vector3(1.0 + beat + kick * 0.05, 1.0 - beat - kick * 0.07, 1.0) * shown_scale
-	var life := sim.hp / Sim.K_HP
+	var life := sim.hp / sim.max_hp
 	var danger := clampf((0.45 - life) / 0.3, 0.0, 1.0) * (0.55 + 0.45 * sin(t * 7.0))
 	kettle.modulate = Color.WHITE.lerp(Color(1.5, 0.55, 0.5), danger)
 	_shadow(kpos, 4.6 * shown_scale)

@@ -10,9 +10,11 @@ const COLOR := {
 	"kiste": Color("c07a38"), "kessel": Color("3a3f58")}
 const INK := Color("1a1218")
 
+static var held := {} # Bilder festhalten, sonst sind sie beim nächsten Bild wieder weg
 var rim := INK
 var disc := Color.TRANSPARENT # Farbfläche hinter dem Bild
 var kind := "s0"
+var _keep: SpriteFrames
 var filled := true # leer = fehlt noch
 var tint := Color(0.4, 1.0, 0.4) # Inhalt des Kessels
 
@@ -48,6 +50,15 @@ func _draw() -> void:
 		draw_circle(size * 0.5, size.x * 0.5, INK, true, -1.0, true)
 		draw_circle(size * 0.5, size.x * 0.5 - 3.0, disc.lightened(0.45), true, -1.0, true)
 	match kind[0]:
+		"@": # Bild aus dem Kino
+			if not held.has(kind):
+				held[kind] = load("res://stil/kino/%s.png" % kind.substr(1))
+			var tx: Texture2D = held[kind]
+			var k := minf(size.x / tx.get_width(), size.y / tx.get_height())
+			var sz := tx.get_size() * k
+			draw_texture_rect(tx, Rect2((size - sz) * 0.5, sz), false)
+		"#": # irgendeine Figur
+			_figure(kind.substr(1), "warten", 1.0)
 		"t":
 			_figure("figuren/" + World.TROOP[int(kind[1])], "warten", 0.92 if disc.a > 0.0 else 1.0)
 		"f":
@@ -59,7 +70,9 @@ func _draw() -> void:
 
 ## Ein Standbild der Figur, so groß wie der Platz es zulässt.
 func _figure(n: String, anim: String, part: float) -> void:
-	var tx := (load("res://stil/%s.tres" % n) as SpriteFrames).get_frame_texture(anim, 0) as AtlasTexture
+	var frames := load("res://stil/%s.tres" % n) as SpriteFrames
+	_keep = frames
+	var tx := frames.get_frame_texture(anim, 0) as AtlasTexture
 	var sz := tx.region.size
 	var k := minf(size.x / sz.x, size.y / sz.y) * part
 	draw_texture_rect_region(tx.atlas, Rect2((size - sz * k) * 0.5, sz * k), tx.region)

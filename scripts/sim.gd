@@ -113,6 +113,10 @@ const FINDS: Array = [ # Name, Wirkung
 	["Unruhige Knochen", "Gefallene kommen viel schneller zurück"],
 	["Seelenfänger", "Jeder tote Werfer heilt den Kessel"]]
 
+# --- Von außerhalb des Runs: Relikte und Kesselarten, siehe meta.gd. Ohne Angabe gilt nichts davon. ---
+enum { R_KARTEN, R_NEU, R_HUNGER, R_BEREIT, R_GOLD, R_VORSPEISE, R_KNALL, R_ZOMBIE, R_BROCKEN, R_APPLAUS, R_BODEN, R_KISTE, R_KUR, R_SNACK, R_DRUCK }
+enum { K_ALT, K_DRUCK, K_SUPPE, K_FONDUE }
+
 # --- Gegner ---
 enum { SCHLAEGER, WERFER, KOLOSS, BOSS, NEST, DECKEL, SCHLEMMER }
 const E_NAMES: Array[String] = ["Schläger", "Werfer", "Kolosse", "Der Umrührer", "Nest", "Der Deckel", "Der Feinschmecker"]
@@ -281,19 +285,56 @@ var record_events := false
 var hurt_by: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 var recent_hurt: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 var dealt: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+# Was von außerhalb gilt
+var open_troops: Array[int] = [0, 1, 2, 3, 4, 5, 6, 7]
+var open_finds: Array[int] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+var relics: Array[int] = []
+var pot := K_ALT
+var max_hp := K_HP
+var skipped_last := false
+var redealt := false
+var vented := false
+# Zähler für die Aufgaben, beeinflussen nichts
+var skip_row := 0
+var skip_best := 0
+var eaten := 0
+var mini_max := 0
+var raised_max := 0
+var boss_log: Array[Dictionary] = [] # je besiegtem Boss: welche Arten dabei waren und wie es dem Kessel ging
 var kills := 0
 var earned := 0.0
 
-func _init(s: int, with_events := false) -> void:
+func _init(s: int, with_events := false, load_out := {}) -> void:
 	seed_value = s
 	rng.seed = s
 	record_events = with_events
+	if not load_out.is_empty():
+		open_troops.assign(load_out.troops)
+		open_finds.assign(load_out.finds)
+		relics.assign(load_out.relics)
+		pot = int(load_out.pot)
+		max_hp = K_HP * (1.2 if relic(R_BODEN) else 1.0) * (0.7 if pot == K_DRUCK else 1.0)
+		hp = max_hp
 	_plan_waves()
 	wave_left = WAVE_TIME
 	card_rng.seed = s * 31 + 7
 	spawn_acc = 3.0
 	_add_troop(SKELETT)
+	if relic(R_VORSPEISE):
+		count[SKELETT] += 1
+		_add_troop(SKELETT)
+	if relic(R_KISTE):
+		_open_chest(kp)
 	_offer()
+
+func relic(r: int) -> bool:
+	return relics.has(r)
+
+func max_kinds() -> int:
+	return MAX_KINDS + (1 if pot == K_FONDUE else 0)
+
+func max_count() -> int:
+	return MAX_COUNT - (1 if pot == K_FONDUE else 0)
 
 ## Vier Wellen je Abschnitt: drei gewöhnliche in zufälliger Folge, dann ein Boss.
 func _plan_waves() -> void:
@@ -310,14 +351,16 @@ func _plan_waves() -> void:
 static func is_boss(k: int) -> bool:
 	return k == BOSS or k == DECKEL or k == SCHLEMMER
 
-## Punkte für spätere Freischaltungen. Aufhören gibt ein Viertel mehr, eine Niederlage vor dem dritten Boss halbiert.
+## Ruhm nach Leistung, aufgeteilt für die Anzeige: Wellen, Bosse, Gegner, Bonus fürs rechtzeitige Aufhören.
+## Eine Niederlage kostet nichts, ihr fehlt nur der Bonus.
+func glory_parts(stopping := false) -> Array[int]:
+	var out: Array[int] = [wave * 120 / WAVES, int([0, 100, 250, 500][mini(bosses, 3)]) + 200 * maxi(0, bosses - 3), kills / 20, 0]
+	if stopping and bosses < 3:
+		out[3] = (out[0] + out[1] + out[2]) / 2
+	return out
+
 func glory(stopping := false) -> int:
-	var g: float = [0.0, 100.0, 250.0, 600.0][mini(bosses, 3)] + 300.0 * maxi(0, bosses - 3) + kills / 20
-	if stopping:
-		g *= 1.25
-	elif over and not won:
-		g *= 0.5
-	return int(g)
+	return glory_parts(stopping).reduce(func(x: int, y: int) -> int: return x + y)
 
 func go_on() -> void:
 	if decision:
@@ -330,6 +373,13 @@ func stop() -> void:
 		stopped = true
 		over = true
 		won = true
+
+## Der Spieler bricht ab. Zählt wie eine Niederlage, nach dem dritten Boss wie ein Sieg.
+func give_up() -> void:
+	if not over:
+		decision = false
+		over = true
+		won = bosses >= 3
 
 # ---------------------------------------------------------------- Käufe
 
@@ -344,7 +394,7 @@ func _gap(n: int) -> float:
 
 ## Was Auslassen dauerhaft an XP dazugibt.
 func skip_gain() -> float:
-	return snappedf(SKIP_XP + SKIP_UP * player_level, 0.01) * (2.0 if has(SPAREN) else 1.0)
+	return snappedf(SKIP_XP + SKIP_UP * player_level, 0.01) * (2.0 if has(SPAREN) else 1.0) * (1.5 if pot == K_SUPPE else 1.0)
 
 func _earn(x: float) -> float:
 	var g := x * (1.0 + xp_bonus)
@@ -356,7 +406,7 @@ func available(id: String) -> bool:
 	var i := int(id[1])
 	match id[0]:
 		"t":
-			return count[i] < MAX_COUNT if count[i] > 0 else kinds() < MAX_KINDS and not merged.has(i)
+			return count[i] < max_count() if count[i] > 0 else kinds() < max_kinds() and not merged.has(i) and open_troops.has(i)
 		"f":
 			var a: int = MIX[i][0]
 			var b: int = MIX[i][1]
@@ -380,7 +430,7 @@ func _weight(id: String) -> float:
 	if id[0] == "f":
 		return MIX_WEIGHT
 	if id[0] == "t" and count[int(id[1])] == 0:
-		return NEW_WEIGHT / maxi(1, count.slice(0, KINDS).count(0) - merged.size())
+		return NEW_WEIGHT / maxi(1, count.slice(0, KINDS).count(0) - merged.size() - (KINDS - open_troops.size()))
 	return 1.0
 
 ## Fehlende Werte für die nächste Stufe, [0, 0, 0] = bereit.
@@ -414,12 +464,36 @@ func _offer() -> void:
 	level_times.append(time)
 	last_at = next_at
 	next_at += _gap(player_level - 1)
+	_deal()
+
+## Relikt "Klappe, die zweite!": einmal pro Run andere Karten.
+func can_redeal() -> bool:
+	return relic(R_NEU) and not redealt and paused and not over and not decision
+
+func redeal() -> bool:
+	if not can_redeal():
+		return false
+	redealt = true
+	_deal()
+	return true
+
+func _hand_size() -> int:
+	var n := CARDS + (1 if has(KARTE5) else 0) - (1 if pot == K_SUPPE else 0)
+	if relic(R_KARTEN) and player_level <= 3 or relic(R_HUNGER) and skipped_last:
+		n += 1
+	return mini(n, CARDS + 1)
+
+func _deal() -> void:
 	offer = []
 	var pool: Array[String] = []
 	for id in all_cards():
 		if available(id):
 			pool.append(id)
-	while offer.size() < (CARDS + 1 if has(KARTE5) else CARDS) and not pool.is_empty():
+	if relic(R_GOLD):
+		_sure("f", pool)
+	if relic(R_BEREIT):
+		_sure("l", pool)
+	while offer.size() < _hand_size() and not pool.is_empty():
 		var sum := 0.0
 		for id in pool:
 			sum += _weight(id)
@@ -434,6 +508,14 @@ func _offer() -> void:
 		pool.remove_at(pick)
 	paused = not offer.is_empty()
 
+## Legt eine Karte dieser Sorte fest ins Angebot, wenn es eine gibt.
+func _sure(sort: String, pool: Array[String]) -> void:
+	var c := pool.filter(func(id: String) -> bool: return id[0] == sort)
+	if not c.is_empty():
+		var id: String = c[card_rng.randi_range(0, c.size() - 1)]
+		offer.append(id)
+		pool.erase(id)
+
 func can_take(id: String) -> bool:
 	return paused and not over and not decision and offer.has(id)
 
@@ -441,6 +523,8 @@ func take(id: String) -> bool:
 	if not can_take(id):
 		return false
 	taken += 1
+	skip_row = 0
+	skipped_last = false
 	var i := int(id[1])
 	match id[0]:
 		"t":
@@ -448,6 +532,7 @@ func take(id: String) -> bool:
 			_add_troop(i)
 		"l":
 			level[i] += 1
+			_encore(i)
 		"s":
 			stat[i] += 1
 		"f":
@@ -456,6 +541,12 @@ func take(id: String) -> bool:
 	paused = false
 	_boil()
 	return true
+
+## Relikt "Applaus": Wer ausrastet, bringt gleich noch mehr von seiner Art mit.
+func _encore(i: int) -> void:
+	if relic(R_APPLAUS) and raging(i):
+		count[i] += 1
+		_add_troop(i)
 
 ## Beide Truppen springen in den Kessel, heraus kommt eine einzige, viel stärkere.
 func _fuse(i: int) -> void:
@@ -487,6 +578,11 @@ func _refresh_hp() -> void:
 func keep() -> void:
 	if paused and not over and not decision:
 		kept += 1
+		skip_row += 1
+		skip_best = maxi(skip_best, skip_row)
+		skipped_last = true
+		if relic(R_KUR):
+			hp = minf(max_hp, hp + max_hp * 0.1)
 		xp_bonus += skip_gain()
 		paused = false
 		_boil()
@@ -622,7 +718,7 @@ func step() -> void:
 		_separate(minions)
 	enemies = _living(enemies)
 	minions = _living(minions)
-	hp = minf(K_HP, hp + K_REGEN[stage()] * TICK)
+	hp = minf(max_hp, hp + K_REGEN[stage()] * TICK)
 	for i in recent_hurt.size():
 		recent_hurt[i] *= 0.997
 	if boss != null and boss.gone:
@@ -654,6 +750,9 @@ func _boss_place() -> void:
 	stolen = 0.0
 
 func _boss_down() -> void:
+	boss_log.append({"count": count.duplicate(), "merged": merged.duplicate(), "life": hp / max_hp})
+	if relic(R_SNACK):
+		hp = minf(max_hp, hp + max_hp * 0.5)
 	bosses += 1
 	earned += stolen * 0.6 # das meiste kommt zurück
 	_open_chest(boss.pos, 2)
@@ -953,14 +1052,18 @@ func _kettle() -> void:
 			var j := (summon_turn + i) % troops.size()
 			if troops[j].dead > 0.0 and troops[j].dead <= 0.011:
 				summon_turn = j + 1
-				summon_cd = SUMMON_EVERY / (1.0 + 0.35 * stat[GLUTHITZE])
+				summon_cd = SUMMON_EVERY / (1.0 + 0.35 * stat[GLUTHITZE]) * _hurry()
 				_arrive(troops[j])
 				break
 	if kettle_cd > 0.0:
 		return
-	kettle_cd = M_EVERY / (1.0 + 0.15 * stat[GLUTHITZE])
+	kettle_cd = M_EVERY / (1.0 + 0.15 * stat[GLUTHITZE]) * _hurry()
 	squad += 1
-	_spit([M_BURST[0] + (2 if has(LOEFFEL) else 0), 0, 0, 0])
+	_spit([M_BURST[0] + (2 if has(LOEFFEL) else 0), 0, 1 if relic(R_BROCKEN) and squad % 4 == 0 else 0, 0])
+
+## Der Schnellkochtopf spuckt alles schneller aus.
+func _hurry() -> float:
+	return 0.65 if pot == K_DRUCK else 1.0
 
 func _spit(mix: Array) -> void:
 	# Abwechselnd: ein Schwall stürmt los, der nächste schließt sich einem Anführer an.
@@ -1013,6 +1116,11 @@ func _new_minion(k: int, src: int, form := WINZLING) -> Unit:
 	u.max_hp = M_HP * _dps_grow() * (1.8 if k == DIENER else F_HP[form])
 	u.hp = u.max_hp
 	minions.append(u)
+	if k == BLUBB:
+		var n := 0
+		for m in minions:
+			n += 1 if m.kind == BLUBB and not m.gone else 0
+		mini_max = maxi(mini_max, n)
 	return u
 
 ## Ein besiegter Gegner steht für den Kessel wieder auf.
@@ -1022,12 +1130,13 @@ func _raise(at: Vector2, look: int, src: int, wait := 0.0) -> void:
 		have += 1 if u.kind == DIENER else 0
 	if have >= MAX_RAISED:
 		return
+	raised_max = maxi(raised_max, have + 1)
 	var u := _new_minion(DIENER, src)
 	u.look = look
 	u.pos = at
 	u.prev = at
 	u.goal = at
-	u.ttl = 13.0
+	u.ttl = 26.0 if relic(R_ZOMBIE) else 13.0
 	u.emerge = 0.9 + wait
 	if record_events:
 		events.append({"e": "raise", "pos": at})
@@ -1038,6 +1147,8 @@ func _minion(u: Unit) -> void:
 		return
 	u.ttl -= TICK
 	if u.ttl <= 0.0:
+		if u.kind == BLUBB and relic(R_KNALL):
+			_blast(u.pos, 1.8, M_DMG * _dps_grow() * 1.5, SRC_KESSEL)
 		_pop(u)
 		return
 	if u.emerge > 0.0:
@@ -1172,7 +1283,7 @@ func _on_death(e: Unit, src: int) -> void:
 	if e.chest:
 		_open_chest(e.pos)
 	if e.kind == WERFER and has(SEELEN):
-		hp = minf(K_HP, hp + 8.0)
+		hp = minf(max_hp, hp + 8.0)
 	if e.burn_t > 0.0:
 		if raging(FEUER) and count[FEUER] > 0:
 			_blast(e.pos, 2.2, e.burn * 2.5, SRC_FEUER)
@@ -1278,7 +1389,7 @@ func _open_chest(p: Vector2, at_least := 0) -> void:
 		r -= RARITY_CHANCE[rare]
 		rare += 1
 	rare = maxi(rare, at_least)
-	var text: Array[String] = []
+	var lines: Array = [] # ["stufe", Art, Stufe], ["fund", Nummer] oder ["xp", Menge], die Anzeige macht Text daraus
 	var up := rare == 3 or (rare == 2 and card_rng.randf() < 0.5)
 	var find := rare == 3 or (rare == 2 and not up) or (rare == 1 and card_rng.randf() < 0.5)
 	if up:
@@ -1292,19 +1403,20 @@ func _open_chest(p: Vector2, at_least := 0) -> void:
 			var i := c[card_rng.randi_range(0, c.size() - 1)]
 			level[i] += 1
 			_refresh_hp()
-			text.append("%s: Gratis-Stufe %d%s" % [T_NAMES[i], level[i], ", rastet aus!" if raging(i) else ""])
-	if find and finds.size() < FINDS.size():
-		var c: Array[int] = []
-		for i in FINDS.size():
-			if not finds.has(i):
-				c.append(i)
-		var f := c[card_rng.randi_range(0, c.size() - 1)]
+			_encore(i)
+			lines.append(["stufe", i, level[i]])
+	var left: Array[int] = []
+	for i in FINDS.size():
+		if not finds.has(i) and open_finds.has(i):
+			left.append(i)
+	if find and not left.is_empty():
+		var f := left[card_rng.randi_range(0, left.size() - 1)]
 		finds.append(f)
-		text.append("%s: %s" % FINDS[f])
-	if text.is_empty():
-		text.append("+%d XP" % int(_earn((12.0 + _gap(player_level) * 0.25) * (1.0 + rare))))
+		lines.append(["fund", f])
+	if lines.is_empty():
+		lines.append(["xp", int(_earn((12.0 + _gap(player_level) * 0.25) * (1.0 + rare)))])
 	if record_events:
-		events.append({"e": "chest", "pos": p, "rare": rare, "text": "\n".join(text)})
+		events.append({"e": "chest", "pos": p, "rare": rare, "lines": lines})
 
 func _blast(p: Vector2, r: float, dmg: float, src: int, echo := false) -> void:
 	if has(NACHBEBEN) and not echo:
@@ -1854,6 +1966,7 @@ func _gourmet(e: Unit) -> void:
 		if e.hold <= 0.0:
 			e.hold = 2.5
 			e.look += 1
+			eaten += 1
 			e.hp = minf(e.max_hp, e.hp + e.max_hp * 0.01)
 			prey.dead = 12.0
 			_swing(e, prey.pos)
@@ -1912,9 +2025,16 @@ func _hurt_kettle(k: int, dmg: float) -> void:
 	hp -= dmg
 	if record_events:
 		events.append({"e": "kettle", "dmg": dmg, "kind": k})
+	if relic(R_DRUCK) and not vented and hp > 0.0 and hp < max_hp / 3.0: # Relikt "Überdruck"
+		vented = true
+		_blast(kp, 8.5, M_DMG * _dps_grow() * 12.0, SRC_FUND)
+		if not lid_on():
+			_spit([10, 0, 0, 0])
+		if record_events:
+			events.append({"e": "vent"})
 	if hp <= 0.0 and has(FLICKEN) and not patched:
 		patched = true
-		hp = K_HP * 0.4
+		hp = max_hp * 0.4
 		if record_events:
 			events.append({"e": "patched"})
 	if hp <= 0.0 and not over:
@@ -1966,7 +2086,7 @@ func defeat_reason() -> Dictionary:
 		WERFER:
 			tip = "Werfer bleiben auf Abstand. Krähen, Irrlichter und springende Schleime erreichen sie, ein Golem lenkt sie ab."
 		KOLOSS:
-			tip = "Kolosse halten viel aus. " + ("Es fehlte Schaden: Stufen oder Kraft." if n > 8 else "Mehr Figuren hätten sie vor dem Kessel aufgehalten.")
+			tip = "Kolosse halten viel aus. Es fehlte Schaden: Stufen oder Kraft." if n > 8 else "Kolosse halten viel aus. Mehr Figuren hätten sie vor dem Kessel aufgehalten."
 		BOSS:
 			tip = "Er rührt dir XP aus dem Kessel, solange er steht. Hier fehlte Schaden: Stufen oder Kraft."
 		DECKEL:

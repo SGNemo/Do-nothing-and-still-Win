@@ -1,0 +1,261 @@
+class_name Meta
+extends RefCounted
+## Alles, was zwischen den Runs zählt: Aufgaben, Relikte, Kesselarten, Rezeptbuch.
+## Die Kürzel ("id") stehen im Spielstand und dürfen sich nie ändern, Texte und Zahlen schon.
+
+const START_TROOPS: Array[int] = [Sim.SKELETT, Sim.SCHLEIM, Sim.IRRLICHT, Sim.GOLEM]
+const START_FINDS: Array[int] = [Sim.ZAEHLER, Sim.FLICKEN, Sim.LOEFFEL, Sim.GLUT, Sim.SPAREN, Sim.RACHE]
+
+const T_IDS: Array[String] = ["skelett", "schleim", "irrlicht", "golem", "kraehen", "geist", "pilz", "feuer"]
+const M_IDS: Array[String] = ["knochen", "vulkan", "gewitter", "ritter", "sporen", "drache"]
+const F_IDS: Array[String] = ["zaehler", "ueberkochen", "flicken", "finger", "loeffel", "nachbeben", "glut", "dampf", "sparschwein", "rache", "unruhe", "seelen"]
+const B_IDS: Array[String] = ["umruehrer", "deckel", "feinschmecker"]
+const BOSS_KINDS: Array[int] = [Sim.BOSS, Sim.DECKEL, Sim.SCHLEMMER]
+
+# ---------------------------------------------------------------- Aufgaben
+
+const ARTEN: Array[String] = ["Weit kommen", "Ausprobieren", "Alberner Quatsch"]
+## lohn: ["truppe", Nummer], ["fund", Nummer], ["kessel", Nummer] oder ["ruhm", Menge]
+const TASKS: Array[Dictionary] = [
+	{"id": "premiere", "art": 0, "name": "Vorpremiere", "text": "Beende einen Run, egal wie.", "lohn": ["truppe", Sim.KRAEHEN]},
+	{"id": "umruehrer", "art": 0, "name": "Den Löffel abgeben", "text": "Besiege den Umrührer.", "lohn": ["truppe", Sim.PILZ]},
+	{"id": "gluehen", "art": 0, "name": "Bis zum Rand", "text": "Bring den Kessel zum Glühen.", "lohn": ["truppe", Sim.GEIST]},
+	{"id": "deckel", "art": 0, "name": "Topf sucht Deckel", "text": "Besiege den Deckel.", "lohn": ["truppe", Sim.FEUER]},
+	{"id": "feinschmecker", "art": 0, "name": "Nachtisch", "text": "Besiege den Feinschmecker.", "lohn": ["kessel", Sim.K_DRUCK]},
+	{"id": "masse", "art": 0, "name": "Massenszene", "text": "Besiege insgesamt 10.000 Gegner.", "lohn": ["fund", Sim.UEBERKOCHEN]},
+	{"id": "happyend", "art": 0, "name": "Happy End", "text": "Gewinne drei Runs.", "lohn": ["ruhm", 300]},
+	{"id": "ueberlaenge", "art": 0, "name": "Überlänge", "text": "Besiege vier Bosse in einem Run.", "lohn": ["fund", Sim.NACHBEBEN]},
+	{"id": "knochenjob", "art": 1, "name": "Knochenjob", "text": "Besiege den Umrührer nur mit Skeletten.", "lohn": ["fund", Sim.UNRUHE]},
+	{"id": "diaet", "art": 1, "name": "Nulldiät", "text": "Nimm in einem Run zehnmal nichts.", "lohn": ["kessel", Sim.K_SUPPE]},
+	{"id": "ensemble", "art": 1, "name": "Großes Ensemble", "text": "Besiege einen Boss mit fünf verschiedenen Arten.", "lohn": ["kessel", Sim.K_FONDUE]},
+	{"id": "geheimrezept", "art": 1, "name": "Geheimrezept", "text": "Entdecke eine geheime Mischung.", "lohn": ["fund", Sim.DAMPF]},
+	{"id": "kammerspiel", "art": 1, "name": "Kammerspiel", "text": "Besiege den Deckel mit höchstens zwei Arten.", "lohn": ["fund", Sim.KARTE5]},
+	{"id": "steinlos", "art": 1, "name": "Steinlos glücklich", "text": "Gewinne einen Run ganz ohne Golem.", "lohn": ["fund", Sim.SEELEN]},
+	{"id": "abgang", "art": 1, "name": "Rechtzeitiger Abgang", "text": "Hör nach dem ersten oder zweiten Boss freiwillig auf.", "lohn": ["ruhm", 100]},
+	{"id": "dreifach", "art": 1, "name": "Drei auf einmal", "text": "Lass drei Arten in einem Run ausrasten.", "lohn": ["ruhm", 200]},
+	{"id": "flop", "art": 2, "name": "Kassenflop", "text": "Verliere, bevor der erste Boss kommt.", "lohn": ["ruhm", 50]},
+	{"id": "hosentasche", "art": 2, "name": "Hände in den Taschen", "text": "Nimm fünfmal hintereinander nichts.", "lohn": ["ruhm", 100]},
+	{"id": "muskel", "art": 2, "name": "Muskelkater", "text": "Bring Kraft auf fünf.", "lohn": ["ruhm", 100]},
+	{"id": "geburtstag", "art": 2, "name": "Kindergeburtstag", "text": "Hab %d Winzlinge gleichzeitig auf der Bühne.", "ziel": 24, "lohn": ["ruhm", 150]},
+	{"id": "klassentreffen", "art": 2, "name": "Klassentreffen", "text": "Hab %d Auferstandene gleichzeitig auf der Bühne.", "ziel": 12, "lohn": ["ruhm", 150]},
+	{"id": "pfand", "art": 2, "name": "Pfandsammler", "text": "Öffne in einem Run %d Kisten.", "ziel": 10, "lohn": ["ruhm", 150]},
+	{"id": "menue", "art": 2, "name": "Zehn-Gänge-Menü", "text": "Lass den Feinschmecker in einem Run zehn Truppen fressen.", "lohn": ["ruhm", 150]},
+	{"id": "tropfen", "art": 2, "name": "Auf dem letzten Tropfen", "text": "Besiege einen Boss, während der Kessel unter 30 % hält.", "lohn": ["ruhm", 200]}]
+
+static func task(id: String) -> Dictionary:
+	for t in TASKS:
+		if t.id == id:
+			return t
+	return {}
+
+## Wie weit ist eine Aufgabe? [geschafft, nötig]. Zählt aus dem Run und, wo nötig, aus allen Runs davor.
+## Alles hier kann im Lauf eines Runs nur steigen, deshalb darf man jederzeit fragen.
+static func progress(id: String, sim: Sim, zahlen: Dictionary) -> Array[int]:
+	var runs := int(zahlen.get("runs", 0))
+	if sim == null: # im Kino: nur was über mehrere Runs zählt
+		match id:
+			"masse":
+				return [mini(10000, int(zahlen.get("gegner", 0))), 10000]
+			"happyend":
+				return [mini(3, int(zahlen.get("siege", 0))), 3]
+		return [0, 1]
+	match id:
+		"premiere":
+			return [1 if sim.over or runs > 0 else 0, 1]
+		"umruehrer", "deckel", "feinschmecker":
+			return [mini(1, sim.bosses / (1 + B_IDS.find(id))), 1]
+		"gluehen":
+			return [mini(sim.player_level, Sim.STAGE_LEVEL[3]), Sim.STAGE_LEVEL[3]]
+		"masse":
+			return [mini(10000, int(zahlen.get("gegner", 0)) + sim.kills), 10000]
+		"happyend":
+			return [mini(3, int(zahlen.get("siege", 0)) + (1 if sim.bosses >= 3 else 0)), 3]
+		"ueberlaenge":
+			return [mini(4, sim.bosses), 4]
+		"knochenjob":
+			return [1 if sim.boss_log.size() > 0 and _kinds(sim.boss_log[0]) == [Sim.SKELETT] else 0, 1]
+		"diaet":
+			return [mini(10, sim.kept), 10]
+		"ensemble":
+			var best := 0
+			for b in sim.boss_log:
+				best = maxi(best, _kinds(b).size())
+			return [mini(5, best), 5]
+		"geheimrezept":
+			return [mini(1, sim.mixes.size()), 1]
+		"kammerspiel":
+			return [1 if sim.boss_log.size() > 1 and _kinds(sim.boss_log[1]).size() <= 2 else 0, 1]
+		"steinlos":
+			return [1 if sim.boss_log.size() > 2 and not _kinds(sim.boss_log[2]).has(Sim.GOLEM) else 0, 1]
+		"abgang":
+			return [1 if sim.stopped and sim.bosses < 3 else 0, 1]
+		"dreifach":
+			var n := 0
+			for i in Sim.KINDS:
+				n += 1 if sim.raging(i) and (sim.count[i] > 0 or sim.merged.has(i)) else 0
+			return [mini(3, n), 3]
+		"flop":
+			return [1 if sim.over and sim.hp <= 0.0 and sim.bosses == 0 and sim.boss == null and not sim.won else 0, 1]
+		"hosentasche":
+			return [mini(5, sim.skip_best), 5]
+		"muskel":
+			return [sim.stat[Sim.KRAFT], Sim.MAX_STAT]
+		"geburtstag":
+			return [mini(24, sim.mini_max), 24]
+		"klassentreffen":
+			return [mini(12, sim.raised_max), 12]
+		"pfand":
+			return [mini(10, sim.chests), 10]
+		"menue":
+			return [mini(10, sim.eaten), 10]
+		"tropfen":
+			for b in sim.boss_log:
+				if b.life < 0.3:
+					return [1, 1]
+	return [0, 1]
+
+## Truppenarten, die bei einem Boss dabei waren. Mischungen zählen als ihre beiden Zutaten.
+static func _kinds(entry: Dictionary) -> Array[int]:
+	var out: Array[int] = []
+	for i in Sim.KINDS:
+		if entry.count[i] > 0 or entry.merged.has(i):
+			out.append(i)
+	return out
+
+# ---------------------------------------------------------------- Relikte
+
+## Drei Äste zu je fünf. "braucht": eins davon muss man haben.
+const BRANCHES: Array[String] = ["Drehbuch", "Besetzung", "Requisite"]
+const COST: Array[int] = [60, 150, 200, 400, 700]
+const NEED: Array = [[], [0], [0], [1, 2], [3]]
+const RELICS: Array[Dictionary] = [ # Reihenfolge wie Sim.R_...
+	{"id": "karten", "name": "Große Speisekarte", "text": "Die ersten drei Level-ups zeigen eine Karte mehr."},
+	{"id": "neu", "name": "Klappe, die zweite!", "text": "Einmal pro Run darfst du neue Karten ziehen."},
+	{"id": "hunger", "name": "Appetit holen", "text": "Nach dem Auslassen zeigt das nächste Level-up eine Karte mehr."},
+	{"id": "bereit", "name": "Souffleuse", "text": "Ist eine Art bereit für die nächste Stufe, liegt so eine Karte immer dabei."},
+	{"id": "gold", "name": "Goldener Riecher", "text": "Kann etwas verschmelzen, liegt die goldene Karte immer dabei."},
+	{"id": "vorspeise", "name": "Vorspeise", "text": "Du startest mit doppelt so vielen Skeletten."},
+	{"id": "knall", "name": "Knallerbsen", "text": "Winzlinge verschwinden nicht mehr einfach, sie platzen."},
+	{"id": "zombie", "name": "Zugabe!", "text": "Auferstandene bleiben doppelt so lange."},
+	{"id": "brocken", "name": "Stuntdouble", "text": "In jedem vierten Schwall steckt ein Brocken."},
+	{"id": "applaus", "name": "Applaus", "text": "Rastet eine Art aus, springt sofort noch mehr davon heraus."},
+	{"id": "boden", "name": "Dicker Boden", "text": "Der Kessel hält 20 % mehr aus."},
+	{"id": "kiste", "name": "Requisitenkiste", "text": "Jeder Run beginnt mit einer Kiste."},
+	{"id": "kur", "name": "Kräutertee", "text": "Nichts nehmen heilt den Kessel um 10 %."},
+	{"id": "snack", "name": "Pausensnack", "text": "Jeder besiegte Boss heilt den halben Kessel."},
+	{"id": "druck", "name": "Überdruck", "text": "Fällt der Kessel zum ersten Mal unter ein Drittel, knallt es gewaltig."}]
+
+static func relic_index(id: String) -> int:
+	for i in RELICS.size():
+		if RELICS[i].id == id:
+			return i
+	return -1
+
+static func cost(i: int) -> int:
+	return COST[i % 5]
+
+## Darf dieses Relikt an den Baum, wenn man die anderen schon hat? Der Preis zählt hier nicht.
+static func reachable(i: int, have: Array[int]) -> bool:
+	var need: Array = NEED[i % 5]
+	if need.is_empty():
+		return true
+	for n: int in need:
+		if have.has(i - i % 5 + n):
+			return true
+	return false
+
+## Alles, was ohne Verbindung zur Wurzel in der Luft hängt, fällt weg.
+static func supported(have: Array[int]) -> Array[int]:
+	var out: Array[int] = []
+	for i in RELICS.size(): # Wurzeln stehen immer vor dem, was auf ihnen wächst
+		if have.has(i) and reachable(i, out):
+			out.append(i)
+	return out
+
+# ---------------------------------------------------------------- Kessel
+
+const POTS: Array[Dictionary] = [ # Reihenfolge wie Sim.K_...
+	{"id": "alt", "name": "Der alte Kessel", "text": "Kann alles ein bisschen. Vor allem laufen.", "bild": "kessel"},
+	{"id": "druck", "name": "Schnellkochtopf", "text": "Spuckt alles viel schneller aus, hält aber 30 % weniger aus.", "bild": "kessel-druck"},
+	{"id": "suppe", "name": "Omas Suppentopf", "text": "Auslassen gibt die Hälfte mehr XP. Dafür nur drei Karten zur Wahl.", "bild": "kessel-suppe"},
+	{"id": "fondue", "name": "Fonduetopf", "text": "Platz für sechs Arten statt fünf, dafür weniger von jeder.", "bild": "kessel-fondue"}]
+
+static func pot_index(id: String) -> int:
+	for i in POTS.size():
+		if POTS[i].id == id:
+			return i
+	return 0
+
+# ---------------------------------------------------------------- Rezeptbuch
+
+const T_JOKE: Array[String] = [
+	"Trägt Unterhosen, weil Hosen rutschen.",
+	"Will niemandem wehtun. Kann aber nicht anders.",
+	"Fuchtelt gern. Hat selten einen Plan.",
+	"Kommt langsam. Geht gar nicht mehr.",
+	"Schreiben auf alles, was glänzt, eine Rechnung.",
+	"Erschrickt vor dem eigenen Bettlaken.",
+	"Steht. Riecht. Wächst.",
+	"Hat den Rauchmelder schon dreimal gefressen."]
+const M_JOKE: Array[String] = [
+	"Zwei Freunde, ein Wirbelsäulenproblem.",
+	"Bitte nicht umarmen. Bitte.",
+	"Wetterbericht: Vögel, örtlich Strom.",
+	"Das Pferd ist zu Hause geblieben.",
+	"Gesundheit! Und jetzt alle raus hier.",
+	"Behauptet, es sei Sodbrennen."]
+## Hinweise, ohne die Lösung zu verraten
+const M_HINT: Array[String] = [
+	"Wer nur aus Knochen besteht, braucht manchmal etwas Festes im Rücken.",
+	"Etwas Glibberiges sollte man nie zu nah ans Feuer stellen.",
+	"Was flattert, zieht Blitze an.",
+	"Selbst ein Gespenst hätte gern jemanden mit Schwert dabei.",
+	"Was knallt, verteilt auch, was stinkt.",
+	"Heiß trifft hell. Und der Kessel muss glühen."]
+const F_JOKE: Array[String] = [
+	"Er kann nur bis zehn. Das aber gut.",
+	"Wer putzt das jetzt weg?",
+	"Hält. Fragt nicht, womit.",
+	"Woher der kommt, will niemand wissen.",
+	"Für alle, die nie an den Boden kommen.",
+	"Der Knall hat sich verschluckt.",
+	"Kleine Hände, große Streichhölzer.",
+	"Riecht nach Kohl. Ist kein Kohl.",
+	"Oink.",
+	"Der Kessel vergisst nie. Er ist aus Eisen.",
+	"Können nicht schlafen, wollen nicht liegen.",
+	"Schmeckt wie Kaugummi, sagt der Geist."]
+const B_JOKE: Array[String] = [
+	"Drei Sterne, null Taktgefühl.",
+	"Passt auf jeden Topf. Leider.",
+	"Hat den Kellner gefressen. Dann die Rechnung."]
+const B_HINT: Array[String] = [
+	"Jemand kommt mit einem sehr großen Löffel.",
+	"Irgendwo klappert etwas Rundes.",
+	"Ganz weit hinten knurrt ein Magen."]
+
+const BOOK: Array[String] = ["Truppen", "Mischungen", "Fundstücke", "Bosse"]
+const BOOK_SIZE: Array[int] = [8, 6, 12, 3]
+const BOOK_KEYS: Array[String] = ["truppen", "mischungen", "fundstuecke", "bosse"]
+const BOOK_IDS: Array = [T_IDS, M_IDS, F_IDS, B_IDS]
+
+## Welche Aufgabe schaltet das frei? Leer = von Anfang an dabei.
+static func unlocked_by(sort: String, i: int) -> Dictionary:
+	for t in TASKS:
+		if t.lohn[0] == sort and int(t.lohn[1]) == i:
+			return t
+	return {}
+
+## Was in diesem Run ins Rezeptbuch gehört: [Kapitel, Nummer]
+static func met(sim: Sim) -> Array:
+	var out: Array = []
+	for i in Sim.KINDS:
+		if sim.count[i] > 0 or sim.merged.has(i):
+			out.append([0, i])
+	for m in sim.mixes:
+		out.append([1, m])
+	for f in sim.finds:
+		out.append([2, f])
+	for b in mini(3, sim.bosses):
+		out.append([3, b])
+	return out

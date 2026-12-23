@@ -1,0 +1,353 @@
+# Deutsch, Tabulator, English. \n steht für einen Zeilenumbruch. Prüfen: python3 tools/texte.py
+Ein Nest!	A nest!
+Goldener Wächter!	Golden Guardian!
+Die Toten erwachen!	The dead awaken!
+Umzingelt!	Surrounded!
+glimmt	glimmers
+brodelt	bubbles
+kocht	boils
+glüht	glows
+Skelett	Skeleton
+Bombenschleim	Bomb Slime
+Irrlicht	Wisp
+Golem	Golem
+Krähen	Crows
+Geist	Ghost
+Pilz	Mushroom
+Feuerteufel	Fire Imp
+Knochenkoloss	Bone Colossus
+Vulkanschleim	Volcano Slime
+Gewitterschwarm	Storm Flock
+Geisterritter	Phantom Knight
+Sporenbombe	Spore Bomb
+Drache	Dragon
+Kraft	Power
+Tempo	Speed
+Zähigkeit	Toughness
+Hitze	Heat
+Gewöhnlich	Common
+Selten	Rare
+Episch	Epic
+Legendär	Legendary
+Zählschädel	Counting Skull
+Jeder 10. Tote gibt fünffach XP	Every 10th kill gives five times the XP
+Überkochen	Boil Over
+Jedes Level-up knallt es und acht Winzlinge kommen	Every level-up goes bang and brings eight Tinies
+Flicken	Patch
+Der Kessel zerbricht einmal nicht	The cauldron survives breaking once
+Fünfter Finger	Fifth Finger
+Fünf Karten statt vier	Five cards instead of four
+Langer Löffel	Long Ladle
+Zwei Winzlinge mehr je Schwall, und sie halten länger durch	Two more Tinies per splash, and they last longer
+Nachbeben	Aftershock
+Jeder Knall kommt noch einmal, halb so stark	Every bang happens again at half strength
+Glut	Embers
+Winzlinge zünden Gegner an	Tinies set enemies on fire
+Giftiger Dampf	Toxic Steam
+Wer am Kessel steht, wird vergiftet	Anyone next to the cauldron gets poisoned
+Sparschwein	Piggy Bank
+Auslassen gibt doppelt so viel XP	Skipping gives twice the XP
+Rache	Revenge
+Wer den Kessel trifft, wird selbst getroffen	Whoever hits the cauldron gets hit back
+Unruhige Knochen	Restless Bones
+Gefallene kommen viel schneller zurück	The fallen return much faster
+Seelenfänger	Soul Catcher
+Jeder tote Werfer heilt den Kessel	Every dead Thrower heals the cauldron
+Schläger	Brutes
+Werfer	Throwers
+Kolosse	Colossi
+Der Umrührer	The Stirrer
+Nest	Nest
+Der Deckel	The Lid
+Der Feinschmecker	The Gourmet
+Gemischt	Mixed Bag
+Ansturm	Stampede
+Werferhagel	Throwers' Hail
+Es kamen zu viele durch. Bombenschleime, Pilze oder ein Golem helfen gegen Gruppen, Hitze bringt Gefallene schneller zurück.	Too many got through. Bomb Slimes, Mushrooms or a Golem help against groups, Heat brings the fallen back faster.
+Werfer bleiben auf Abstand. Krähen, Irrlichter und springende Schleime erreichen sie, ein Golem lenkt sie ab.	Throwers keep their distance. Crows, Wisps and leaping Slimes can reach them, a Golem distracts them.
+Kolosse halten viel aus. Es fehlte Schaden: Stufen oder Kraft.	Colossi can take a lot. You lacked damage: ranks or Power.
+Kolosse halten viel aus. Mehr Figuren hätten sie vor dem Kessel aufgehalten.	Colossi can take a lot. More bodies would have stopped them before the cauldron.
+Er rührt dir XP aus dem Kessel, solange er steht. Hier fehlte Schaden: Stufen oder Kraft.	He stirs XP out of your cauldron for as long as he stands. You lacked damage: ranks or Power.
+Solange er auf dem Kessel sitzt, kommt nichts heraus. Zähe Truppen halten durch und prügeln ihn herunter.	Nothing gets out while it sits on the cauldron. Tough troops hold on and beat it off.
+Er frisst deine Truppen, eine nach der anderen. Dagegen helfen viele Figuren und Hitze, damit schnell Nachschub kommt.	He eats your troops one by one. Bring many bodies, and Heat so fresh ones arrive quickly.
+Kommt fast sofort zurück	Returns almost instantly
+Wirft drei Mini-Schleime	Throws three mini slimes
+Blitz springt fünfmal	Lightning jumps five times
+Zerbricht in Brocken	Breaks into boulders
+Stiehlt XP	Steals XP
+Jeder Tote steht auf	Every victim rises
+Gift springt weiter	Poison spreads
+Brennende explodieren	Burning enemies explode
+Geht als Vorhut	Leads the way
+Springt in Gruppen	Leaps into groups
+Beschützt den Kessel	Protects the cauldron
+Steht wie eine Mauer	Stands like a wall
+Jagen weit draußen	Hunt far out
+Weckt Besiegte auf	Wakes the defeated
+Giftfeld am Weg	Poison field along the road
+Legt Feuerspuren	Leaves trails of fire
+Mauer, die Skelette abwirft	A wall that sheds skeletons
+Springt und hinterlässt Feuer	Leaps and leaves fire
+Wolke voller Blitze	A cloud full of lightning
+Reitet durch, Tote folgen ihm	Rides through, the dead follow
+Lässt Giftwolken stehen	Leaves clouds of poison
+Speit Feuer von oben	Breathes fire from above
++20 % Schaden	+20% damage
++15 % Tempo	+15% speed
++25 % Leben	+25% health
+Beschwört 35 % schneller	Summons 35% faster
+Gruppenschaden hilft	area damage helps
+Jäger helfen	hunters help
+hohe Stufen helfen	high ranks help
+rührt XP aus dem Kessel	stirs XP out of the cauldron
+blockiert den Kessel	blocks the cauldron
+frisst Truppen, Nachschub hilft	eats troops, fresh supply helps
+Blubb. Ich koche hier nicht zum Spaß.	Blub. I'm not boiling here for fun.
+Nimm dir Zeit. Ich bin nur ein Kessel mit Gefühlen.	Take your time. I'm just a cauldron with feelings.
+Die Skelette spielen schon Karten.	The skeletons have started a card game.
+Ich warte. Aber nicht umrühren!	I'll wait. But no stirring!
+%s: Gratis-Stufe %d, rastet aus!	%s: free rank %d, goes berserk!
+%s: Gratis-Stufe %d	%s: free rank %d
+ausgerastet!	berserk!
+bereit	ready
+St.%d	Rk.%d
+Andere Karten ziehen (einmal pro Run)	Draw other cards (once per run)
+Rastet aus! %s	Goes berserk! %s
+Stufe %d ► %d	Rank %d ► %d
+für	for
+NEU	NEW
+GEHEIME MISCHUNG	SECRET MIX
+%s ist besiegt!	%s is defeated!
+Als nächster Boss kommt: %s.\nWer jetzt aufhört, bekommt die Hälfte Ruhm obendrauf. Zerbricht der Kessel später, fehlt nur dieser Bonus.	Next boss: %s.\nStop now and you get half your Fame again on top. If the cauldron breaks later, you only miss that bonus.
+Weiter	Carry on
+Der Run ist gewonnen. Endlos wird es immer schwerer, dein Ruhm ist dabei sicher.	The run is won. Endless mode keeps getting harder, but your Fame is safe.
+Endlos weiter	Go endless
+Aufhören\n%d Ruhm	Stop here\n%d Fame
+Tempo x%d	Speed x%d
+Nur zum Testen	For testing only
+Ton an	Sound on
+Ton aus	Sound off
+Vollbild (F11)	Fullscreen (F11)
+Ins Kino	To the cinema
+Level %d	Level %d
+Nichts nehmen: +%d %% XP bis zum Ende des Runs	Take nothing: +%d%% XP until the end of the run
+Bisher: +%d %%	So far: +%d%%
+%s ist da!	%s is here!
+Als Nächstes: %s	Up next: %s
+Kessel %s	Cauldron %s
++%d %% XP	+%d%% XP
+voller geht es nicht	full to the brim
+ab Level %d: %s	from level %d: %s
+Kessel hält zu %d %%	Cauldron at %d%%
+Welle %d von %d: %s	Wave %d of %d: %s
+Endlos, Welle %d: %s	Endless, wave %d: %s
+danach: %s	then: %s
+Moment, ich spule vor …	Hold on, fast-forwarding …
+%s rastet aus!	%s goes berserk!
+%s gefressen!	%s eaten!
+Deckel drauf!	Lid on!
+Geflickt!	Patched!
+Überdruck!	Overpressure!
+Aufgabe erledigt!	Task done!
+Weit kommen	Go Far
+Ausprobieren	Try Things
+Alberner Quatsch	Pure Nonsense
+Vorpremiere	Sneak Preview
+Beende einen Run, egal wie.	Finish a run, no matter how.
+Den Löffel abgeben	Kick the Ladle
+Besiege den Umrührer.	Defeat the Stirrer.
+Bis zum Rand	To the Brim
+Bring den Kessel zum Glühen.	Make the cauldron glow.
+Topf sucht Deckel	Blow Your Lid
+Besiege den Deckel.	Defeat the Lid.
+Nachtisch	Just Desserts
+Besiege den Feinschmecker.	Defeat the Gourmet.
+Massenszene	Cast of Thousands
+Besiege insgesamt 10.000 Gegner.	Defeat 10,000 enemies in total.
+Happy End	Happy Ending
+Gewinne drei Runs.	Win three runs.
+Überlänge	Director's Cut
+Besiege vier Bosse in einem Run.	Defeat four bosses in one run.
+Knochenjob	Skeleton Crew
+Besiege den Umrührer nur mit Skeletten.	Defeat the Stirrer with nothing but Skeletons.
+Nulldiät	Crash Diet
+Nimm in einem Run zehnmal nichts.	Take nothing ten times in one run.
+Großes Ensemble	Ensemble Cast
+Besiege einen Boss mit fünf verschiedenen Arten.	Defeat a boss with five different kinds.
+Geheimrezept	Secret Recipe
+Entdecke eine geheime Mischung.	Discover a secret mix.
+Kammerspiel	Two-Hander
+Besiege den Deckel mit höchstens zwei Arten.	Defeat the Lid with two kinds at most.
+Steinlos glücklich	Stone Cold Without
+Gewinne einen Run ganz ohne Golem.	Win a run without any Golem.
+Rechtzeitiger Abgang	Graceful Exit
+Hör nach dem ersten oder zweiten Boss freiwillig auf.	Stop by choice after the first or second boss.
+Drei auf einmal	Triple Tantrum
+Lass drei Arten in einem Run ausrasten.	Make three kinds go berserk in one run.
+Kassenflop	Box Office Flop
+Verliere, bevor der erste Boss kommt.	Lose before the first boss shows up.
+Hände in den Taschen	Look, No Hands
+Nimm fünfmal hintereinander nichts.	Take nothing five times in a row.
+Muskelkater	Gym Rat
+Bring Kraft auf fünf.	Raise Power to five.
+Kindergeburtstag	Kids' Birthday
+Hab %d Winzlinge gleichzeitig auf der Bühne.	Have %d Tinies on stage at once.
+Klassentreffen	Class Reunion
+Hab %d Auferstandene gleichzeitig auf der Bühne.	Have %d risen enemies on stage at once.
+Pfandsammler	Hoarder
+Öffne in einem Run %d Kisten.	Open %d chests in one run.
+Zehn-Gänge-Menü	Ten-Course Meal
+Lass den Feinschmecker in einem Run zehn Truppen fressen.	Let the Gourmet eat ten troops in one run.
+Auf dem letzten Tropfen	Last Drop
+Besiege einen Boss, während der Kessel unter 30 % hält.	Defeat a boss while the cauldron is below 30%.
+Drehbuch	Script
+Besetzung	Cast
+Requisite	Props
+Große Speisekarte	Big Menu
+Die ersten drei Level-ups zeigen eine Karte mehr.	The first three level-ups show one more card.
+Klappe, die zweite!	Take Two!
+Einmal pro Run darfst du neue Karten ziehen.	Once per run you may draw new cards.
+Appetit holen	Work Up an Appetite
+Nach dem Auslassen zeigt das nächste Level-up eine Karte mehr.	After skipping, the next level-up shows one more card.
+Souffleuse	The Prompter
+Ist eine Art bereit für die nächste Stufe, liegt so eine Karte immer dabei.	If a kind is ready for its next rank, such a card is always on offer.
+Goldener Riecher	Nose for Gold
+Kann etwas verschmelzen, liegt die goldene Karte immer dabei.	If something can fuse, the golden card is always on offer.
+Vorspeise	Starter
+Du startest mit doppelt so vielen Skeletten.	You start with twice as many Skeletons.
+Knallerbsen	Popping Peas
+Winzlinge verschwinden nicht mehr einfach, sie platzen.	Tinies no longer just vanish, they burst.
+Zugabe!	Encore!
+Auferstandene bleiben doppelt so lange.	Risen enemies stay twice as long.
+Stuntdouble	Stunt Double
+In jedem vierten Schwall steckt ein Brocken.	Every fourth splash contains a Lump.
+Applaus	Applause
+Rastet eine Art aus, springt sofort noch mehr davon heraus.	When a kind goes berserk, more of it jumps out at once.
+Dicker Boden	Thick Bottom
+Der Kessel hält 20 % mehr aus.	The cauldron can take 20% more.
+Requisitenkiste	Prop Box
+Jeder Run beginnt mit einer Kiste.	Every run starts with a chest.
+Kräutertee	Herbal Tea
+Nichts nehmen heilt den Kessel um 10 %.	Taking nothing heals the cauldron by 10%.
+Pausensnack	Intermission Snack
+Jeder besiegte Boss heilt den halben Kessel.	Every defeated boss heals half the cauldron.
+Überdruck	Overpressure
+Fällt der Kessel zum ersten Mal unter ein Drittel, knallt es gewaltig.	The first time the cauldron drops below a third, there is a mighty bang.
+Der alte Kessel	The Old Cauldron
+Kann alles ein bisschen. Vor allem laufen.	Can do a bit of everything. Mostly walking.
+Schnellkochtopf	Pressure Cooker
+Spuckt alles viel schneller aus, hält aber 30 % weniger aus.	Spits everything out much faster, but can take 30% less.
+Omas Suppentopf	Grandma's Soup Pot
+Auslassen gibt die Hälfte mehr XP. Dafür nur drei Karten zur Wahl.	Skipping gives half as much XP again. But only three cards to choose from.
+Fonduetopf	Fondue Pot
+Platz für sechs Arten statt fünf, dafür weniger von jeder.	Room for six kinds instead of five, but fewer of each.
+Trägt Unterhosen, weil Hosen rutschen.	Wears underpants because trousers fall down.
+Will niemandem wehtun. Kann aber nicht anders.	Doesn't want to hurt anyone. Can't help it.
+Fuchtelt gern. Hat selten einen Plan.	Loves waving. Rarely has a plan.
+Kommt langsam. Geht gar nicht mehr.	Arrives slowly. Never leaves.
+Schreiben auf alles, was glänzt, eine Rechnung.	Send an invoice for anything shiny.
+Erschrickt vor dem eigenen Bettlaken.	Scared of its own bedsheet.
+Steht. Riecht. Wächst.	Stands. Smells. Grows.
+Hat den Rauchmelder schon dreimal gefressen.	Has eaten the smoke alarm three times.
+Zwei Freunde, ein Wirbelsäulenproblem.	Two friends, one back problem.
+Bitte nicht umarmen. Bitte.	Please don't hug. Please.
+Wetterbericht: Vögel, örtlich Strom.	Forecast: birds, with local electricity.
+Das Pferd ist zu Hause geblieben.	The horse stayed at home.
+Gesundheit! Und jetzt alle raus hier.	Bless you! Now everybody out.
+Behauptet, es sei Sodbrennen.	Claims it's heartburn.
+Wer nur aus Knochen besteht, braucht manchmal etwas Festes im Rücken.	If you're nothing but bones, you sometimes need something solid behind you.
+Etwas Glibberiges sollte man nie zu nah ans Feuer stellen.	Never put something wobbly too close to a fire.
+Was flattert, zieht Blitze an.	Things that flutter attract lightning.
+Selbst ein Gespenst hätte gern jemanden mit Schwert dabei.	Even a spook would like someone with a sword around.
+Was knallt, verteilt auch, was stinkt.	What goes bang also spreads what stinks.
+Heiß trifft hell. Und der Kessel muss glühen.	Hot meets bright. And the cauldron must glow.
+Er kann nur bis zehn. Das aber gut.	Can only count to ten. But does it well.
+Wer putzt das jetzt weg?	Who's going to clean that up?
+Hält. Fragt nicht, womit.	It holds. Don't ask what with.
+Woher der kommt, will niemand wissen.	Nobody wants to know where it came from.
+Für alle, die nie an den Boden kommen.	For everyone who never reaches the bottom.
+Der Knall hat sich verschluckt.	The bang got the hiccups.
+Kleine Hände, große Streichhölzer.	Small hands, big matches.
+Riecht nach Kohl. Ist kein Kohl.	Smells like cabbage. Is not cabbage.
+Oink.	Oink.
+Der Kessel vergisst nie. Er ist aus Eisen.	The cauldron never forgets. It's made of iron.
+Können nicht schlafen, wollen nicht liegen.	Can't sleep, won't lie down.
+Schmeckt wie Kaugummi, sagt der Geist.	Tastes like chewing gum, says the Ghost.
+Drei Sterne, null Taktgefühl.	Three stars, zero manners.
+Passt auf jeden Topf. Leider.	Fits every pot. Sadly.
+Hat den Kellner gefressen. Dann die Rechnung.	Ate the waiter. Then the bill.
+Jemand kommt mit einem sehr großen Löffel.	Someone is coming with a very big spoon.
+Irgendwo klappert etwas Rundes.	Something round is rattling somewhere.
+Ganz weit hinten knurrt ein Magen.	Far, far away a stomach growls.
+Truppen	Troops
+Mischungen	Mixes
+Fundstücke	Finds
+Bosse	Bosses
+Der Spielstand war beschädigt. Die Sicherung ist geladen.	Your save was damaged. The backup has been loaded.
+Der Spielstand war nicht mehr lesbar. Es geht von vorn los.	Your save could not be read. Starting over.
+Dieser Spielstand kommt aus einer neueren Version. Eine Kopie ist aufgehoben.	This save is from a newer version. A copy has been kept.
+Dein Fortschritt aus dem Prototyp ist übernommen.	Your progress from the prototype has been carried over.
+Der letzte Run passt nicht mehr zu dieser Version. Sein Ruhm ist gutgeschrieben.	Your last run doesn't fit this version any more. Its Fame has been credited.
+Heute ist auch noch ein Topf.	Every pot has its day.
+Ich hab schon mal vorgeglüht.	I've been preheating.
+Setz dich. Mach nichts. Du kannst das.	Sit down. Do nothing. You've got this.
+Früher war hier jeder Platz besetzt.	Every seat used to be taken.
+Popcorn ist auch nur ein sehr kleiner Bombenschleim.	Popcorn is just a very small Bomb Slime.
+Wer rührt, fliegt.	Stir and you're out.
+Farbe ist wie Suppe. Man braucht Geduld.	Colour is like soup. It takes patience.
+Ein Topf hat keinen schlechten Tag. Nur einen heißen.	A pot has no bad days. Only hot ones.
+Einmal löten, dann geht das wieder.	A bit of solder and I'm fine.
+Morgen wird weitergekocht.	Tomorrow we brew another day.
+Leer hier. Koch was, dann kommt schon jemand.	Empty in here. Cook something and they will come.
+Beenden	Quit
+Alle Aufgaben	All Tasks
+%d von %d	%d of %d
+Relikte	Relics
+%d Ruhm	%d Fame
+(etwas zu holen!)	(something to buy!)
+Rezeptbuch	Recipe Book
+Kessel wählen	Choose a pot
+Weiterspielen	Continue
+Vorhang auf!	Curtain Up!
+Der Run wartet auf dich	Your run is waiting
+Neuer Run	New run
+Run beenden und Ruhm mitnehmen	End the run and keep the Fame
+Aufgaben	Tasks
+Welcher Kessel läuft los?	Which pot goes for a walk?
+Zurück	Back
+Goldener Rand: ein Vorschlag für den nächsten Run. Es zählen aber immer alle.	Golden frame: a suggestion for your next run. All of them always count.
+Gibt es für die Aufgabe „%s“.	Comes with the task “%s”.
+Lern es dem Kessel mit einer Karte.	Teach it to the cauldron with a card.
+Steckt irgendwo in einer Kiste.	Hidden in a chest somewhere.
+Läuft als Nächstes	Goes next
+Alles zurückgeben	Return everything
+Relikte gelten in jedem Run. Klick zum Kaufen, noch ein Klick gibt den vollen Ruhm zurück.	Relics work in every run. Click to buy, click again for a full refund.
+Umverteilen kostet nichts.	Rearranging is free.
+Gehört dir. Ein Klick gibt %d Ruhm zurück.	Yours. One click returns %d Fame.
+Kostet %d Ruhm. Erst muss eins darüber leuchten.	Costs %d Fame. One above it has to shine first.
+Kostet %d Ruhm. Dir fehlen noch %d.	Costs %d Fame. You need %d more.
+Kostet %d Ruhm. Klick zum Kaufen.	Costs %d Fame. Click to buy.
+Der Kessel ist zerbrochen.	The cauldron broke.
+Geschafft! Alle drei Bosse sind weg.	Done! All three bosses are gone.
+Rechtzeitig aufgehört.	Stopped just in time.
+Vorhang zu.	Curtain down.
+Zerstört von: %s (%d %% des Schadens am Ende).	Destroyed by: %s (%d%% of the final damage).
+Ruhm	Fame
+Wellen	Waves
+Besiegte Gegner	Enemies defeated
+Rechtzeitig aufgehört	Stopped in time
+Neu	New
+Aufgabe „%s“	Task “%s”
+Im Rezeptbuch eingetragen:	Added to the recipe book:
+Diesmal nichts Neues. Im Kino hängen Vorschläge, was du ausprobieren kannst.	Nothing new this time. The posters in the cinema suggest things to try.
+Gleich nochmal	Go again
+Dieselben Wellen nochmal	Same waves again
+Winzlinge %d %%	Tinies %d%%
+Mischungen %d %%	Mixes %d%%
+Fundstücke %d %%	Finds %d%%
+%s %d %%	%s %d%%
+Welle %d, %s Minuten, %d Gegner besiegt, Level %d, %d-mal nichts genommen, %d Kisten	Wave %d, %s minutes, %d enemies defeated, level %d, took nothing %d times, %d chests
+Schaden: %s	Damage: %s
+Neue Art: %s	New kind: %s
+Neues Fundstück: %s	New find: %s
+Neuer Kessel: %s	New pot: %s

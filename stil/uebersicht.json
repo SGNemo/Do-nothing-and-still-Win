@@ -760,5 +760,38 @@
    50,
    48
   ]
+ },
+ "figuren/kessel-druck": {
+  "bild": [
+   380,
+   352
+  ],
+  "fuss": [
+   190,
+   332
+  ],
+  "speicher_kb": 14042
+ },
+ "figuren/kessel-suppe": {
+  "bild": [
+   380,
+   352
+  ],
+  "fuss": [
+   190,
+   332
+  ],
+  "speicher_kb": 14042
+ },
+ "figuren/kessel-fondue": {
+  "bild": [
+   380,
+   352
+  ],
+  "fuss": [
+   190,
+   332
+  ],
+  "speicher_kb": 14042
  }
 }

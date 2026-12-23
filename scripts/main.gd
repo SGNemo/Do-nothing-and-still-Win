@@ -23,6 +23,14 @@ var snd_chest: Array[AudioStreamWAV] = []
 var snd_lose: AudioStreamWAV
 # Automatik für Tests
 var opt := {}
+var kino := Kino.new()
+var save: Save
+var run := {} # läuft gerade: Startwert und alle Entscheidungen, siehe save.gd
+var in_kino := false
+var replay: Array = [] # Entscheidungen, die beim Fortsetzen noch nachzuspielen sind
+var replaying := false
+var quit_after := false # nach dem Nachspielen gleich beenden
+var announced: Array[String] = []
 var auto_rng := RandomNumberGenerator.new()
 var shots: Array[float] = []
 var busy := false
@@ -33,8 +41,15 @@ func _ready() -> void:
 		var kv := a.split("=", true, 1)
 		if kv.size() == 2:
 			opt[kv[0]] = kv[1]
+	Texte.setup()
+	save = Save.new(opt.get("save", "user://auto" if opt.has("auto") else "user://"))
+	set_language(opt.get("lang", save.data.sprache))
+	muted = not save.data.ton
 	add_child(world)
 	add_child(hud)
+	add_child(kino)
+	kino.hide()
+	hud.sound_btn.text = "Ton aus" if muted else "Ton an"
 	add_child(player)
 	player.volume_db = -14.0
 	snd_pause = tone([523.0, 659.0, 784.0], 0.16, 0.9)
@@ -43,34 +58,166 @@ func _ready() -> void:
 		snd_chest.append(tone([659.0, 880.0, 1109.0, 1319.0, 1760.0].slice(0, n + 2), 0.09, 0.6))
 	snd_win = tone([523.0, 659.0, 784.0, 1047.0], 0.18, 1.0)
 	snd_lose = tone([330.0, 262.0, 196.0], 0.25, 1.0)
-	hud.take_pressed.connect(func(id: String) -> void:
-		if sim.take(id):
-			chosen(id))
-	hud.keep_pressed.connect(func() -> void:
-		sim.keep()
-		chosen(""))
-	hud.go_on_pressed.connect(func() -> void:
-		sim.go_on()
-		waited = 0.0)
-	hud.stop_pressed.connect(func() -> void: sim.stop())
-	hud.restart_pressed.connect(func(same: bool) -> void: new_run(sim.seed_value if same else randi() % 1000000))
+	hud.take_pressed.connect(decide)
+	hud.keep_pressed.connect(decide.bind("nichts"))
+	hud.go_on_pressed.connect(decide.bind("weiter"))
+	hud.stop_pressed.connect(decide.bind("aufhören"))
+	hud.redeal_pressed.connect(decide.bind("neu"))
+	hud.kino_pressed.connect(to_kino)
+	hud.result.kino_pressed.connect(to_kino)
+	hud.result.again_pressed.connect(func(same: bool) -> void: new_run(sim.seed_value if same else randi() % 1000000))
 	hud.speed_pressed.connect(func() -> void:
 		speed = SPEEDS[(SPEEDS.find(speed) + 1) % SPEEDS.size()]
-		hud.speed_btn.text = "Tempo x%d" % int(speed))
-	hud.sound_pressed.connect(func() -> void:
-		muted = not muted
-		hud.sound_btn.text = "Ton aus" if muted else "Ton an")
+		hud.speed_btn.text = tr("Tempo x%d") % int(speed))
+	hud.sound_pressed.connect(toggle_sound)
 	hud.fullscreen_pressed.connect(toggle_fullscreen)
+	kino.start_pressed.connect(func() -> void: new_run(randi() % 1000000))
+	kino.resume_pressed.connect(resume)
+	kino.finish_pressed.connect(func() -> void:
+		quit_after = true
+		resume())
+	kino.sound_pressed.connect(toggle_sound)
+	kino.fullscreen_pressed.connect(toggle_fullscreen)
+	kino.quit_pressed.connect(func() -> void: get_tree().quit())
+	kino.language_pressed.connect(func() -> void:
+		set_language("en" if TranslationServer.get_locale() == "de" else "de")
+		save.store()
+		kino.refresh())
 	randomize()
 	if opt.has("shotat"):
 		for s: String in opt.shotat.split(","):
 			shots.append(float(s))
 	speed = float(opt.get("speed", "1"))
-	new_run(int(opt.get("seed", str(randi() % 1000000))))
-	waited = float(opt.get("waited", "0"))
+	if opt.has("auto"):
+		new_run(int(opt.get("seed", str(randi() % 1000000))))
+		waited = float(opt.get("waited", "0"))
+	else:
+		run = save.open_run()
+		to_kino()
+
+func set_language(lang: String) -> void:
+	var got := Texte.use(lang)
+	if lang != "": # nur merken, was jemand gewählt hat
+		save.data.sprache = got
+
+func toggle_sound() -> void:
+	muted = not muted
+	save.data.ton = not muted
+	save.store()
+	hud.sound_btn.text = "Ton aus" if muted else "Ton an"
+	if in_kino:
+		kino.sound_btn.text = hud.sound_btn.text
+
+## Ins Kino. Ein laufender Run bleibt stehen und wartet dort.
+func to_kino() -> void:
+	in_kino = true
+	world.hide()
+	hud.hide()
+	kino.open(save, not run.is_empty(), sim != null and sim.over and sim.hp <= 0.0)
+
+func leave_kino() -> void:
+	in_kino = false
+	kino.hide()
+	world.show()
+	hud.show()
+
+## Weiterspielen: entweder steht der Run noch da, oder er wird aus seinen Entscheidungen nachgespielt.
+func resume() -> void:
+	if sim != null and not sim.over and not run.is_empty():
+		leave_kino()
+		if quit_after:
+			quit_after = false
+			sim.give_up()
+		return
+	if run.is_empty():
+		to_kino()
+		return
+	replay = run.wahl.duplicate()
+	replaying = true
+	kino.bubble.text = "Moment, ich spule vor …"
+	kino.talk = 60.0
+	sim = Sim.new(int(run.seed), false, run.load)
+
+func _replay() -> void:
+	var until := Time.get_ticks_msec() + 25
+	while Time.get_ticks_msec() < until:
+		if sim.over:
+			return _replay_failed()
+		if sim.paused:
+			if replay.is_empty():
+				replaying = false
+				sim.record_events = true
+				leave_kino()
+				_begin()
+				if sim.decision:
+					hud.shop.hide()
+					hud.show_decision()
+				if quit_after:
+					quit_after = false
+					sim.give_up()
+				return
+			if not _apply(replay.pop_front()):
+				return _replay_failed()
+		sim.step()
+
+func _replay_failed() -> void:
+	replaying = false
+	quit_after = false
+	save.give_glory(run)
+	run = {}
+	sim = null
+	to_kino()
+
+func _apply(choice: String) -> bool:
+	match choice:
+		"nichts":
+			if sim.decision:
+				return false
+			sim.keep()
+		"weiter":
+			if not sim.decision:
+				return false
+			sim.go_on()
+		"aufhören":
+			if not sim.decision:
+				return false
+			sim.stop()
+		"neu":
+			return sim.redeal()
+		_:
+			return sim.take(choice)
+	return true
+
+## Jede Entscheidung geht hier durch und wird sofort gesichert.
+func decide(choice: String) -> void:
+	if not _apply(choice):
+		return
+	if not sim.over:
+		run.wahl.append(choice)
+		run.ruhm = sim.glory()
+		save.store_run(run)
+	if choice == "neu":
+		hud.open_shop()
+	elif choice == "weiter":
+		waited = 0.0
+	elif choice != "aufhören":
+		chosen(choice if choice != "nichts" else "")
+
+## Neu erledigte Aufgaben gleich melden, verbucht werden sie am Ende des Runs.
+func _announce() -> void:
+	for id in save.fulfilled(sim):
+		if not announced.has(id):
+			announced.append(id)
+			hud.show_task(id)
+			sound(snd_chest[3])
+			return # die nächste beim nächsten Halt
 
 func new_run(s: int) -> void:
-	sim = Sim.new(s, true)
+	var load_out: Dictionary = {} if opt.has("auto") and not opt.has("save") else save.load_out()
+	sim = Sim.new(s, true, load_out)
+	run = {"id": "%d-%d" % [Time.get_unix_time_from_system(), s], "spiel": Save.game_version(), "seed": s, "load": load_out, "wahl": [], "ruhm": 0}
+	save.store_run(run)
+	announced.clear()
 	print("Run gestartet, Seed ", s)
 	if opt.has("mix"): # zum Ansehen: Start mit fertigen Mischungen
 		for m: String in opt.mix.split(","):
@@ -85,19 +232,30 @@ func new_run(s: int) -> void:
 		sim.wave_left = 1.0
 		sim.time = sim.wave * Sim.WAVE_TIME
 		sim.player_level = sim.wave * 3
+	auto_rng.seed = s * 7919 + 13
+	leave_kino()
+	_begin()
+
+func _begin() -> void:
 	acc = 0.0
 	waited = 0.0
 	nags = 0
 	end_shown = false
-	auto_rng.seed = s * 7919 + 13
 	world.start(sim)
 	hud.start(sim)
 
 func chosen(id: String) -> void:
 	waited = 0.0
-	hud.close_shop("%s rastet aus!" % Sim.T_NAMES[int(id[1])] if id != "" and id[0] == "l" and sim.raging(int(id[1])) else "")
+	_announce()
+	hud.close_shop(tr("%s rastet aus!") % tr(Sim.T_NAMES[int(id[1])]) if id != "" and id[0] == "l" and sim.raging(int(id[1])) else "")
 
 func _process(delta: float) -> void:
+	if in_kino:
+		Engine.max_fps = 30
+		kino.draw(delta)
+		if replaying:
+			_replay()
+		return
 	if not busy:
 		_advance(delta)
 	var moving := not sim.paused and not sim.over
@@ -119,9 +277,8 @@ func _advance(delta: float) -> void:
 		if not end_shown:
 			end_shown = true
 			sound(snd_win if sim.won else snd_lose)
-			hud.show_end()
-			if not opt.has("auto"):
-				remember()
+			hud.show_end(save.finish(sim, run.id))
+			run = {}
 			if opt.has("auto"):
 				print("Ende: Sieg=%s Zeit=%.1f Leben=%.1f Prüfwert=%s" % [sim.won, sim.time, sim.hp, sim.fingerprint()])
 				if opt.has("perf"):
@@ -160,7 +317,7 @@ func _advance(delta: float) -> void:
 			sim.step()
 		for ev: Dictionary in sim.events:
 			if ev.e == "chest":
-				hud.show_chest(ev.rare, ev.text)
+				hud.show_chest(ev.rare, ev.lines)
 				sound(snd_chest[ev.rare])
 			elif ev.e == "place":
 				if ev.kind != Sim.ORT_BOSS:
@@ -168,14 +325,16 @@ func _advance(delta: float) -> void:
 				if ev.kind == Sim.ORT_FRIEDHOF:
 					sound(snd_chest[1])
 			elif ev.e == "fuse":
-				hud.show_banner("%s!" % Sim.T_NAMES[ev.kind])
+				hud.show_banner("%s!" % tr(Sim.T_NAMES[ev.kind]))
 				sound(snd_chest[3])
 			elif ev.e == "eat":
-				hud.show_banner("%s gefressen!" % Sim.T_NAMES[ev.kind])
+				hud.show_banner(tr("%s gefressen!") % tr(Sim.T_NAMES[ev.kind]))
 			elif ev.e == "lid":
 				hud.show_banner("Deckel drauf!")
 			elif ev.e == "patched":
 				hud.show_banner("Geflickt!")
+			elif ev.e == "vent":
+				hud.show_banner("Überdruck!")
 			if ev.e == "wave":
 				hud.show_banner(Sim.W_NAMES[sim.wave_kinds[sim.wave]])
 			else:
@@ -192,39 +351,11 @@ func _advance(delta: float) -> void:
 				sound(snd_pause)
 				if sim.decision:
 					sound(snd_win)
+					_announce()
 					hud.show_decision()
 				else:
 					hud.open_shop()
 			return
-
-## Zählt mit, was in Runs passiert ist. Grundlage für spätere Freischaltungen.
-func remember() -> void:
-	const PATH := "user://statistik.json"
-	var d := {}
-	if FileAccess.file_exists(PATH):
-		var old: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
-		if old is Dictionary:
-			d = old
-	var add := func(group: String, key: String) -> void:
-		if not d.has(group):
-			d[group] = {}
-		d[group][key] = int(d[group].get(key, 0)) + 1
-	add.call("runs", "gewonnen" if sim.won else "verloren")
-	for i in sim.bosses:
-		add.call("bosse", Sim.E_NAMES[[Sim.BOSS, Sim.DECKEL, Sim.SCHLEMMER][i % 3]])
-	for m in sim.mixes:
-		add.call("mischungen", Sim.T_NAMES[Sim.KNOCHEN + m])
-	d["ruhm"] = int(d.get("ruhm", 0)) + sim.glory(sim.stopped)
-	for i in Sim.KINDS:
-		if sim.count[i] > 0:
-			add.call("truppen", Sim.T_NAMES[i])
-		if sim.raging(i):
-			add.call("ausgerastet", Sim.T_NAMES[i])
-	for f in sim.finds:
-		add.call("fundstuecke", Sim.FINDS[f][0])
-	var file := FileAccess.open(PATH, FileAccess.WRITE)
-	if file != null:
-		file.store_string(JSON.stringify(d, "\t"))
 
 func snap(label: String) -> void:
 	if not opt.has("shots"):
