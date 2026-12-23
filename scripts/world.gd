@@ -49,6 +49,7 @@ class Show: # was zu einer Figur auf dem Bildschirm gehört
 	var freund := false
 	var hof: Sprite3D # heller Hof hinter einem Boss
 	var platz := Vector2.ZERO # rückt im Gedränge zur Seite, siehe platz.gd
+	var schub := Vector2.ZERO # so viel davon kam in diesem Bild dazu
 	var z := Trick.Zug.new() # Haltung, siehe trick.gd
 
 class Drop:
@@ -621,9 +622,9 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 	elif enemy and u.kind == Sim.SCHLEMMER:
 		goal = 1.0 + minf(0.6, 0.06 * u.look)
 	s.size = lerpf(s.size, goal, minf(1.0, delta * 9.0))
-	var step := p - s.feet
+	var step := p - s.feet - v3(s.schub) # Ausweichen allein dreht niemanden um
 	s.feet = p
-	var walking := moving and step.length() > 0.24 * delta # je Sekunde gerechnet, sonst hängt es von der Bildrate ab
+	var walking := moving and (step.length() > 0.24 * delta or s.schub.length() > 1.2 * delta) # je Sekunde gerechnet, sonst hängt es von der Bildrate ab
 	# Blickrichtung: beim Laufen dahin, wo es hingeht, sonst zum Ziel. Kleine Schwankungen drehen niemanden um.
 	var look := step.x / maxf(delta, 0.001) * 0.67 if walking else 0.0
 	if s.act > 0.0 or not walking:

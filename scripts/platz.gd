@@ -41,6 +41,7 @@ func rechne(delta: float) -> void:
 			var starr := w.sitzt_fest(u, feind)
 			if starr:
 				s.platz = Vector2.ZERO
+				s.schub = Vector2.ZERO
 			ort.append(u.pos)
 			bild.append(u.pos + s.platz)
 			breit.append(s.wide * 0.5 * s.size * (0.8 if not feind and u.kind == Sim.BLUBB else 1.0))
@@ -56,7 +57,7 @@ func rechne(delta: float) -> void:
 		if fest[i] == 1:
 			continue
 		var s: World.Show = w.shows[nummer[i]]
-		var p := s.platz * (1.0 - 1.6 * dt) + (druck[i] * 9.0).limit_length(5.0) * dt
+		var p := s.platz * (1.0 - 1.6 * dt) + (druck[i] * minf(9.0 * dt, 0.25)).limit_length(5.0 * dt)
 		var grenze := WEIT
 		var weg := _vom_topf(bild[i], breit[i])
 		if weg != 0.0:
@@ -64,7 +65,9 @@ func rechne(delta: float) -> void:
 			grenze = TOPF_WEIT
 		elif p.length_squared() > WEIT * WEIT: # kommt vom Kessel zurück, nicht springen
 			grenze = maxf(WEIT, s.platz.length() - 2.0 * dt)
-		s.platz = p.limit_length(grenze)
+		p = p.limit_length(grenze)
+		s.schub = p - s.platz
+		s.platz = p
 
 ## Nachbarn schieben sich gegenseitig weg. Raster, damit auch eine volle Horde billig bleibt.
 func _paare(n: int) -> void:
