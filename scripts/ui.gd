@@ -16,8 +16,8 @@ const TEXT: FontFile = preload("res://stil/fraunces.ttf") # alles andere
 const RELIC_PIC: Array[String] = ["@z-karten", "@z-neu", "@z-hunger", "@z-bereit", "@z-gold",
 	"t0", "#figuren/diener-1-winzling", "#figuren/auferstanden-tintenteufel", "#figuren/diener-3-brocken", "@z-applaus",
 	"@z-boden", "kiste", "@z-kur", "@z-snack", "@z-druck"]
-const BOSS_PIC: Array[String] = ["#figuren/boss-umruehrer", "#figuren/boss-deckel", "#figuren/boss-feinschmecker",
-	"#figuren/boss-western-duellant", "#figuren/boss-western-abkuppler", "#figuren/boss-western-gegenzug", "#figuren/boss-krimi-schattenmann"]
+const BOSS_PIC: Array[String] = ["@boss-umruehrer", "@boss-deckel", "@boss-feinschmecker",
+	"@boss-western-duellant", "@boss-western-abkuppler", "@boss-western-gegenzug", "@boss-krimi-schattenmann"]
 const BOSS_NAME: Array[String] = ["Der Umrührer", "Der Deckel", "Der Feinschmecker", "Der Duellant", "Der Abkuppler", "Der Gegenzug", "Der Schattenmann"]
 
 ## Gezeichnete Fläche, siehe tusche.gd. Form: blatt, karte, ticket, band, stern, blase
