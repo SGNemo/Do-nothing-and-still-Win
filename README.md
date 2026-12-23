@@ -38,6 +38,14 @@ Der Kessel wandert von Ort zu Ort und spuckt Diener aus. Weg und Orte: `_walk`, 
 - Stand 0.18, 360 Runs: Startausrüstung 58 %, alles frei 46 %, alle Relikte 80 %. Runs vergleichen immer mit denselben Seeds (`FROM=900`), ganze Seed-Blöcke unterscheiden sich um bis zu 10 Punkte.
 - Ziele beim Einstellen: etwa jeder zweite Run besiegt Boss 3, mit Startausrüstung (`ausr=start`) wie mit allem frei. Gelegentlich auslassen gewinnt öfter als nie, jedes zweite Mal ist zu viel. Vorsicht: Einstellungen, die nur mit allem frei gemessen sind, können den allerersten Run viel zu leicht machen.
 
+## Gewürze, Tauschgeschäfte, Meisterkarten
+- `scripts/karten.gd`: Namen, Texte und Stellschrauben. Kürzel `g0` bis `g11` (Nummer / 2 ist der Geschmack), `p0` bis `p7`, `m0` bis `m7`. Wirkung in `sim.gd`, zu finden über `gewuerze[…]`, `handel_[…]` und `meister`, bei Treffern gebündelt in `_wuerzen`.
+- `Karten.wer(sim, id)`: Arten im Topf, denen die Karte hilft. Dieselbe Liste steht unten auf der Karte. `Karten.passt(sim, id)`: 0 bis 1, für die Automaten.
+- Höchstens eine Meisterkarte je Run. Nach dem ersten Boss liegt sicher eine dabei, bis man etwas nimmt oder auslässt. Häufigkeit und erstes Level: `G_…`, `P_…`, `M_…`, `S_GEWICHT` (Zahlenkarten).
+- Neu ziehen: `redeal()`, zweimal je Run, einmal mehr je Boss, zweimal mehr mit dem Relikt. Vormerken: `pin(id)`, die Karte liegt dann bei jedem Angebot, bis man sie nimmt oder löst, und nimmt einer neuen den Platz weg. In der gespeicherten Wahl stehen dafür `neu` und `merk:<Kürzel>`.
+- Neue Spieler: im ersten Run nur Gewürze, im zweiten auch Tauschgeschäfte, ab dem dritten Meisterkarten (`Einstieg.kartensorten`).
+- Neue Karte: Zeile und Nummer in `karten.gd`, `_hilft` und `passt` ergänzen, Wirkung in `sim.gd`, Bild in `tools/werkstatt/karten.py`, englischer Text. Prüfen: `godot --headless --path . --script tools/karten.gd` (wirkt jede Karte?). Ansehen: Startoptionen `karten=g0,p1,m2` (liegen zuerst aus) und `hat=g3,p0` (schon genommen).
+
 ## Zwischen den Runs
 - `scripts/meta.gd`: Aufgaben, Relikte mit Preisen, Kesselarten, Rezeptbuch. Reine Daten und Regeln.
 - `scripts/save.gd`: Spielstand mit Sicherung, Übernahme älterer Stände. Ein offener Run wird als Seed und Entscheidungen gespeichert und beim Weiterspielen nachgespielt.

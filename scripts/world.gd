@@ -631,7 +631,7 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 		elif u.slow_t > 0.0:
 			c = Color(0.7, 1.0, 1.25)
 	f.modulate = c
-	if enemy and u.frage > Fragen.SCHWARM and f.visible and not Sim.is_boss(u.kind):
+	if enemy and u.frage > Fragen.SCHWARM and f.visible and u.lit and not Sim.is_boss(u.kind): # im Dunkeln verrät kein Hut etwas
 		_hut(u.frage, p + Vector3(0, y, 0), s, squash)
 	if f.visible:
 		_marks(u, p, leader)
@@ -643,7 +643,7 @@ func _hut(q: int, p: Vector3, s: Show, squash: float) -> void:
 		return
 	var g := clampf(s.wide * 0.62, 0.8, 2.0) * s.size
 	var b := cam.global_basis
-	var kopf := p + b.y * (s.mitte / 0.42 * s.size * squash * 0.86)
+	var kopf := p + b.y * (s.mitte / 0.42 * s.size * squash * 0.68)
 	m.set_instance_transform(hute[q - 1], Transform3D(b.scaled(Vector3.ONE * g), kopf))
 	hute[q - 1] += 1
 

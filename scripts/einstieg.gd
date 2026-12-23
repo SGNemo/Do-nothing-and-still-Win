@@ -6,7 +6,7 @@ extends Control
 ## Geheime Mischungen kommen hier nie vor, auch nicht als Andeutung.
 
 ## Im allerersten Run ab diesem Level zu sehen, danach immer
-const AB := {"auslassen": 3, "zeichen": 4, "wellen": 4, "klein": 6}
+const AB := {"auslassen": 3, "neuziehen": 4, "merken": 5, "zeichen": 4, "wellen": 4, "klein": 6}
 const HALT := 7.5 # so lange bleibt ein Tipp im Kampf stehen
 const PAUSE := 4.0 # und so lange ist danach Ruhe
 
@@ -18,6 +18,11 @@ const TEXT := {
 	"zeichen": "Die kleinen Zeichen verraten, welche Werte eine Art noch braucht, um aufzusteigen.",
 	"gold": "Eine gelbe Karte! Damit steigt eine Art auf. Auf Stufe 4 rastet sie aus.",
 	"fragen": "Oben siehst du, was kommt. Trägt eine Karte denselben Hut, trifft sie genau diese Gegner doppelt.",
+	"gewuerz": "Ein Gewürz! Es hilft nur bestimmten Truppen. Wem, siehst du unten auf der Karte.",
+	"handel": "Ein Tauschgeschäft. Oben steht, was du bekommst, rot darunter, was es kostet.",
+	"meister": "Eine Meisterkarte! Davon gibt es nur eine pro Run, und sie ändert den ganzen Plan.",
+	"neuziehen": "Nur Murks dabei? Hier gibt es andere Karten. Aber nur ein paar Mal pro Run.",
+	"merken": "Mit der Nadel merkst du dir eine Karte. Sie liegt dann beim nächsten Mal wieder da.",
 	"klein": "Hast du nebenbei zu tun? Dieser Knopf schiebt mich in die Ecke. Ich melde mich, wenn es Karten gibt.",
 	"ruhm": "Ruhm gibst du später im Kino aus. Den gibt es auch, wenn ich zerbreche.",
 	# Im Kampf
@@ -88,6 +93,10 @@ class Hand extends Control:
 
 static func erster_run(s: Save) -> bool:
 	return s != null and int(s.data.zahlen.runs) == 0
+
+## Was im Run schon angeboten wird: im ersten nur Gewürze, im zweiten dazu Tauschgeschäfte, ab dem dritten auch Meisterkarten.
+static func kartensorten(s: Save) -> int:
+	return mini(3, 1 + int(s.data.zahlen.runs))
 
 ## Was im Kino schon zu sehen ist. Hängt nur an Zahlen im Spielstand, ältere Stände sehen also alles.
 static func im_kino(s: Save, was: String) -> bool:
@@ -196,6 +205,16 @@ func karten() -> void:
 		_zeig("zeichen", _karte(_hat_zeichen), Vector2.UP)
 	elif _neu("fragen") and l >= AB.wellen + 1 and _karte(_hat_hut) != null:
 		_zeig("fragen", hud.programm, Vector2.LEFT)
+	elif _neu("meister") and _sorte("m") != null:
+		_zeig("meister", _sorte("m"), Vector2.UP)
+	elif _neu("handel") and _sorte("p") != null:
+		_zeig("handel", _sorte("p"), Vector2.UP)
+	elif _neu("gewuerz") and _sorte("g") != null:
+		_zeig("gewuerz", _sorte("g"), Vector2.UP)
+	elif _neu("neuziehen") and l >= AB.neuziehen:
+		_zeig("neuziehen", hud.redeal_btn, Vector2.RIGHT)
+	elif _neu("merken") and l >= AB.merken:
+		_zeig("merken", hud.card_row.get_child(0), Vector2.DOWN)
 	elif _neu("klein") and l >= AB.klein:
 		_zeig("klein", hud.small_btn, Vector2.DOWN)
 
@@ -204,6 +223,9 @@ func _hat_zeichen(id: String) -> bool:
 
 func _hat_hut(id: String) -> bool:
 	return Fragen.gesucht(hud.sim, id) > 0.0
+
+func _sorte(s: String) -> Control:
+	return _karte(func(id: String) -> bool: return id[0] == s)
 
 func _karte(passt: Callable) -> Control:
 	for i in hud.sim.offer.size():

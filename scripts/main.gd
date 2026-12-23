@@ -61,6 +61,7 @@ func _ready() -> void:
 	hud.go_on_pressed.connect(decide.bind("weiter"))
 	hud.stop_pressed.connect(decide.bind("aufhören"))
 	hud.redeal_pressed.connect(decide.bind("neu"))
+	hud.pin_pressed.connect(func(id: String) -> void: decide("merk:" + id))
 	hud.kino_pressed.connect(_szene.bind(to_kino))
 	hud.result.kino_pressed.connect(_szene.bind(to_kino))
 	hud.result.again_pressed.connect(func(same: bool) -> void: _vorhang(sim.seed_value if same else randi() % 1000000))
@@ -263,6 +264,8 @@ func _apply(choice: String) -> bool:
 			sim.stop()
 		"neu":
 			return sim.redeal()
+		_ when choice.begins_with("merk:"):
+			return sim.pin(choice.substr(5))
 		_:
 			return sim.take(choice)
 	return true
@@ -276,7 +279,10 @@ func decide(choice: String) -> void:
 		run.ruhm = sim.glory()
 		save.store_run(run)
 	if choice == "neu":
+		waited = 0.0
 		hud.open_shop()
+	elif choice.begins_with("merk:"):
+		hud.show_pins()
 	elif choice == "weiter":
 		waited = 0.0
 	elif choice != "aufhören":
@@ -312,6 +318,11 @@ func new_run(s: int) -> void:
 			for k: int in Sim.MIX[int(m)]:
 				sim.count[k] = 3
 			sim._fuse(int(m))
+	if opt.has("karten"): # zum Ansehen: diese Karten liegen zuerst aus, etwa "g0,p1,m2"
+		sim.offer.assign(opt.karten.split(","))
+	if opt.has("hat"): # zum Ansehen: diese Karten schon genommen
+		for id: String in opt.hat.split(","):
+			sim._learn(id[0], Sim.num(id))
 	if opt.has("wave"): # zum Ansehen: später einsteigen
 		sim.wave = int(opt.wave) - 1
 		sim.bosses = sim.wave / Sim.SECTION if not sim is Krimi else 0
@@ -338,7 +349,7 @@ func _begin() -> void:
 	hud.szene = false
 	_stage()
 	world.start(sim)
-	if run.wahl.any(func(w: String) -> bool: return not w in ["nichts", "neu", "weiter", "aufhören"]):
+	if run.wahl.any(func(w: String) -> bool: return not w in ["nichts", "neu", "weiter", "aufhören"] and not w.begins_with("merk:")) or opt.has("karten"):
 		world.bring_colour(true)
 	hud.draw_grey(world)
 	hud.einstieg.start(save if not opt.has("auto") or opt.has("save") else null)
@@ -353,6 +364,8 @@ func chosen(id: String, took := id != "") -> void:
 	hud.einstieg.genommen(took)
 	_announce()
 	hud.close_shop(tr("%s rastet aus!") % tr(Sim.T_NAMES[Sim.num(id)]) if id != "" and id[0] == "l" and sim.raging(Sim.num(id)) else "")
+	if sim.paused and not sim.decision and not sim.over: # "Anschreiben lassen": gleich die nächste Wahl
+		hud.open_shop()
 
 func _process(delta: float) -> void:
 	if mess.active():

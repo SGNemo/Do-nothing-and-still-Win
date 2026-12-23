@@ -1,9 +1,9 @@
 class_name Programm
 extends HBoxContainer
-## Der laufende Abschnitt als Filmstreifen: ein Bild je Welle, mit dem Hut der Gegner, die etwas Besonderes verlangen.
+## Oben links im Level-up: Der laufende Abschnitt als Filmstreifen: ein Bild je Welle, mit dem Hut der Gegner, die etwas Besonderes verlangen.
 ## Ganz rechts der Boss mit der Leitfrage. Die nächste Welle ist hell, vergangene sind blass.
 
-const BILD := 40.0
+const BILD := 34.0
 
 func _init() -> void:
 	alignment = BoxContainer.ALIGNMENT_CENTER
