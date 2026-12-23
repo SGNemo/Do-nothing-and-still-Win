@@ -10,7 +10,7 @@ const KNACKEN := Vector2(1.5, 7.0) # Sekunden zwischen zwei Knacksern
 ## Was die Bearbeitung an Lautheit kostet oder bringt, bei halber und voller Stärke. Gemessen, damit der Regler nur die Farbe ändert
 const AUSGLEICH := {"Musik": [-1.0, 0.9], "Geraeusche": [-1.4, -1.2]}
 
-var staerke := 60 # 0 bis 100
+var staerke := 100 # 0 bis 100
 var leise := false # kleines Fenster: kein Projektor, kein Knacken
 
 var _t := 0.0
