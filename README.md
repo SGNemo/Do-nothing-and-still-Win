@@ -36,6 +36,14 @@ Der Kessel wandert von Ort zu Ort und spuckt Diener aus. Weg und Orte: `_walk`, 
 - `scripts/klein.gd`: eigene Anzeige, gerechnet auf 480 x 270. Liest nur aus `Sim` und `Hud`, wählt über dieselben Signale. Neue Kartenarten bekommen ihre Texte in `Hud.card_words`, das gilt für beide Ansichten.
 - Prüfen: `godot --headless --path . --script tools/fenster.gd` rechnet erdachte Monitore durch. Bilder wie unten mit `EXTRA=klein=1 tools/shots.sh …`.
 
+## Welt 2: Western (Test)
+Eigener Start: `godot --path . res://western.tscn`. Welt 1 merkt davon nichts, gespeichert werden nur Ton, Film und Sprache unter `user://western`.
+- `scripts/western.gd` erbt von `Sim` und überschreibt nur, was anders ist: Gleis statt Wanderweg, Waggons mit Plätzen, Gegner, der Gegenzug als Boss. Alle Zahlen stehen oben. Neue Regeln für andere Welten nie in `sim.gd`, dort stehen nur leere Haken wie `deck()` oder `wave_name()`.
+- Truppen und Gegner rechnen mit `kp`. Während sie dran sind, zeigt `kp` auf ihren Waggon, der echte Platz des Kessels steht dann in `engine`.
+- `scripts/western_welt.gd` zeichnet (Haken in `world.gd`: `_ground`, `_scene_names`, `_ahead`), `scripts/western_main.gd` startet ohne Kino.
+- Einstellen: `tools/schnell.sh 8 welt=western "styles=zufällig,ein Favorit" "keep=nie auslassen" set=Western/TOUGH:0.7`. `Western/bot_wagons:1` begrenzt die Waggons. Ziel: etwa jeder zweite Run gewinnt, und kurze wie lange Züge lohnen sich.
+- Bilder: `SZENE=res://western.tscn tools/shots.sh …`, Windows-Datei: `--export-release Western-Test build/Brew-Another-Day-Western-Test.exe`
+
 ## Werkzeuge (Godot 4.7.2 als `godot` im Pfad)
 - Simulation auf allen Kernen: `tools/schnell.sh 24 "styles=zufällig,Golem" "keep=nie auslassen,jedes 4."` (Runs je Feld). Dazu `ausr=start` oder `ausr=voll`, `endlos=1` und `set=POWER:1.3,T_DMG.3:60` zum Ausprobieren von Werten. Etwa 35 Runs je Minute, unter 200 Runs ist die Streuung groß.
 - Ein Run als Protokoll: `godot --headless --path . --script tools/trace.gd -- 5 "jedes 4." zufällig`

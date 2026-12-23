@@ -19,7 +19,7 @@ func _ready() -> void:
 
 static func headline(sim: Sim) -> String:
 	if sim.won:
-		return "Geschafft! Alle drei Bosse sind weg." if sim.bosses >= 3 else "Rechtzeitig aufgehört."
+		return sim.win_text()
 	return "Vorhang zu." if sim.hp > 0.0 else "Der Kessel ist zerbrochen."
 
 func open(sim: Sim, news: Dictionary) -> void:
@@ -27,7 +27,7 @@ func open(sim: Sim, news: Dictionary) -> void:
 	Ui.title(body, headline(sim), 44, Ui.GOLD if sim.won else Color("ff8a70"))
 	if sim.hp <= 0.0:
 		var r := sim.defeat_reason()
-		var why := tr("Zerstört von: %s (%d %% des Schadens am Ende).") % [tr(Sim.E_NAMES[r.kind]), r.share]
+		var why := tr("Zerstört von: %s (%d %% des Schadens am Ende).") % [tr(sim.enemy_name(r.kind)), r.share]
 		Ui.block(body, why + ("" if sim.won else "\n" + tr(r.tip)), 18, Ui.PALE, 940, false)
 	var h := Ui.line(body, 18)
 	# Links der Ruhm
@@ -74,11 +74,12 @@ func open(sim: Sim, news: Dictionary) -> void:
 			ic.mouse_filter = Control.MOUSE_FILTER_PASS
 			f.add_child(ic)
 	if news.tasks.is_empty() and news.book.is_empty():
-		Ui.block(right, "Diesmal nichts Neues. Im Kino hängen Vorschläge, was du ausprobieren kannst.", 17, Ui.PALE, 560, false)
+		Ui.block(right, news.get("text", "Diesmal nichts Neues. Im Kino hängen Vorschläge, was du ausprobieren kannst."), 17, Ui.PALE, 560, false)
 	Ui.block(body, _stats(sim), 15, Ui.DIM, 940, false)
 	var foot := Ui.line(body, 12)
 	var k := Ui.button(foot, "Ins Kino", 25, func() -> void: kino_pressed.emit())
 	Ui.paint(k, Ui.GOLD, Color("fff0b0"))
+	k.visible = not news.has("text") # Testwelten haben kein Kino
 	Ui.button(foot, "Gleich nochmal", 21, func() -> void: again_pressed.emit(false))
 	Ui.button(foot, "Dieselben Wellen nochmal", 21, func() -> void: again_pressed.emit(true))
 	for b in foot.get_children():

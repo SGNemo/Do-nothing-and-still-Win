@@ -6,7 +6,7 @@ const SPEEDS: Array[float] = [1.0, 2.0, 4.0]
 const NAG_AT: Array[float] = [45.0, 180.0]
 
 var sim: Sim
-var world := World.new()
+var world := _new_world()
 var hud := Hud.new()
 var acc := 0.0
 var speed := 1.0
@@ -44,7 +44,7 @@ func _ready() -> void:
 		if kv.size() == 2:
 			opt[kv[0]] = kv[1]
 	Texte.setup()
-	save = Save.new(opt.get("save", "user://auto" if opt.has("auto") else "user://"))
+	save = _new_save(opt.get("save", "user://auto" if opt.has("auto") else "user://"))
 	set_language(opt.get("lang", save.data.sprache))
 	muted = not save.data.ton
 	Film.an = save.data.film and opt.get("film", "1") != "0"
@@ -123,6 +123,20 @@ func _ready() -> void:
 		run = save.open_run()
 		to_kino()
 
+## Andere Welten setzen hier ihre eigenen Regeln ein, siehe western_main.gd.
+func _new_world() -> World:
+	return World.new()
+
+func _new_sim(s: int, with_events: bool, load_out: Dictionary) -> Sim:
+	return Sim.new(s, with_events, load_out)
+
+## Meldungen, die es nur in einer anderen Welt gibt.
+func _event(_ev: Dictionary) -> void:
+	pass
+
+func _new_save(where: String) -> Save:
+	return Save.new(where)
+
 func set_language(lang: String) -> void:
 	var got := Texte.use(lang)
 	if lang != "": # nur merken, was jemand gewählt hat
@@ -174,7 +188,7 @@ func resume() -> void:
 	replaying = true
 	kino.bubble.text = "Moment, ich spule vor …"
 	kino.talk = 60.0
-	sim = Sim.new(int(run.seed), false, run.load)
+	sim = _new_sim(int(run.seed), false, run.load)
 
 func _replay() -> void:
 	var until := Time.get_ticks_msec() + 25
@@ -252,7 +266,7 @@ func _announce() -> void:
 
 func new_run(s: int) -> void:
 	var load_out: Dictionary = {} if opt.has("auto") and not opt.has("save") else save.load_out()
-	sim = Sim.new(s, true, load_out)
+	sim = _new_sim(s, true, load_out)
 	run = {"id": "%d-%d" % [Time.get_unix_time_from_system(), s], "spiel": Save.game_version(), "seed": s, "load": load_out, "wahl": [], "ruhm": 0}
 	save.store_run(run)
 	announced.clear()
@@ -421,8 +435,9 @@ func _advance(delta: float) -> void:
 				hud.show_banner("Geflickt!")
 			elif ev.e == "vent":
 				hud.show_banner("Überdruck!")
+			_event(ev)
 			if ev.e == "wave":
-				hud.show_banner(Sim.W_NAMES[sim.wave_kinds[sim.wave]])
+				hud.show_banner(sim.wave_name(sim.wave_kinds[sim.wave]))
 			else:
 				world.play(ev)
 		sim.events.clear()

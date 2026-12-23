@@ -187,11 +187,11 @@ func _fight(sim: Sim, share: float, over: bool) -> void:
 	wave.visible = not over
 	boss.visible = there and not over
 	if there:
-		wave.text = Sim.E_NAMES[sim.boss.kind]
+		wave.text = sim.enemy_name(sim.boss.kind)
 		boss.value = sim.boss.hp / sim.boss.max_hp
 	else:
-		var n := "%d/%d" % [sim.wave + 1, Sim.WAVES] if sim.wave < Sim.WAVES else "%d" % (sim.wave + 1)
-		wave.text = "%s  %s" % [n, tr(Sim.W_NAMES[sim.wave_kinds[sim.wave]])]
+		var n := "%d/%d" % [sim.wave + 1, sim.last_wave()] if sim.wave < sim.last_wave() else "%d" % (sim.wave + 1)
+		wave.text = "%s  %s" % [n, tr(sim.wave_name(sim.wave_kinds[sim.wave]))]
 	life.value = share
 	var fill: StyleBoxFlat = life.get_theme_stylebox("fill")
 	var c := Color("74e048") if share > 0.6 else (Hud.GOLD if share > 0.3 else Hud.RED)
@@ -328,7 +328,7 @@ func _words(b: Button, head: String, text: String, left := 0) -> VBoxContainer:
 func _card(g: Node, id: String) -> void:
 	var sim := hud.sim
 	var i := int(id[1])
-	var own := id if id[0] == "s" or id[0] == "f" else "t%d" % i
+	var own := id if id[0] in ["s", "f", "w"] else "t%d" % i
 	var special := id[0] == "l" or id[0] == "f"
 	var b := _choice(g, hud.take_pressed.emit.bind(id), Hud.GOLD if id[0] == "f" else (Color("ffe9a8") if special else Hud.PAPER))
 	b.disabled = not sim.can_take(id)
@@ -396,7 +396,7 @@ func _end() -> void:
 	why.size_flags_vertical = SIZE_EXPAND_FILL
 	if sim.hp <= 0.0:
 		var r := sim.defeat_reason()
-		why.text = tr("Zerstört von: %s (%d %% des Schadens am Ende).") % [tr(Sim.E_NAMES[r.kind]), r.share]
+		why.text = tr("Zerstört von: %s (%d %% des Schadens am Ende).") % [tr(sim.enemy_name(r.kind)), r.share]
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 6)
 	h.custom_minimum_size.y = 56

@@ -504,6 +504,33 @@ static func all_cards() -> Array[String]:
 		out.append("f%d" % i)
 	return out
 
+## Was eine andere Welt anders macht, siehe western.gd.
+func deck() -> Array[String]:
+	return all_cards()
+
+func wave_name(k: int) -> String:
+	return W_NAMES[k]
+
+func wave_tip(_k: int) -> String:
+	return "" # Welt 1: siehe W_TEXT in hud.gd
+
+func enemy_name(k: int) -> String:
+	return E_NAMES[k]
+
+func last_wave() -> int:
+	return WAVES
+
+func win_text() -> String:
+	return "Geschafft! Alle drei Bosse sind weg." if bosses >= 3 else "Rechtzeitig aufgehört."
+
+## Überschrift und Text einer Karte, die es nur dort gibt.
+func extra_card(_id: String) -> Array:
+	return ["", ""]
+
+## Zusätzliche Zeile unter dem Zustand des Kessels.
+func extra_line() -> String:
+	return ""
+
 ## Level-up: hält an und zieht vier verschiedene Karten.
 func _offer() -> void:
 	player_level += 1
@@ -532,7 +559,7 @@ func _hand_size() -> int:
 func _deal() -> void:
 	offer = []
 	var pool: Array[String] = []
-	for id in all_cards():
+	for id in deck():
 		if available(id):
 			pool.append(id)
 	if relic(R_GOLD):

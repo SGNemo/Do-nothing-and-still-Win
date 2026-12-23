@@ -109,17 +109,17 @@ func _ready() -> void:
 	add_child(fx_root)
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(170, 130)
-	ground.shader = load("res://stil/shader/boden3d.gdshader")
+	ground.shader = load(_ground())
 	ground.set_shader_parameter("einheit", 56.0 / H)
 	var floor_ := MeshInstance3D.new()
 	floor_.mesh = plane
 	floor_.material_override = ground
 	rig.add_child(floor_)
-	for n in SCENE:
+	for n in _scene_names():
 		var tx: Texture2D = load("res://stil/landschaft/%s.png" % n)
 		var q := QuadMesh.new()
 		q.size = tx.get_size() * UNITS
-		q.center_offset = Vector3(0, q.size.y * 0.5 - 12.0 * UNITS, 0)
+		q.center_offset = Vector3(0, q.size.y * 0.5 - _scene_foot() * UNITS, 0)
 		var m := ShaderMaterial.new()
 		m.shader = load("res://scripts/landschaft.gdshader")
 		m.set_shader_parameter("bild", tx)
@@ -220,6 +220,23 @@ func _field_at(p: Vector3, r: float, c: Color) -> void:
 		field_mm.set_instance_color(fields, c)
 		fields += 1
 
+## Was eine andere Welt anders zeichnet, siehe western_welt.gd: Boden, acht Dinge am Wegrand und wie tief ihr Fuß im Bild sitzt.
+func _ground() -> String:
+	return "res://stil/shader/boden3d.gdshader"
+
+func _scene_names() -> Array[String]:
+	return SCENE
+
+func _scene_foot() -> float:
+	return 12.0
+
+## Wohin die Kamera vom Kessel aus blickt.
+func _ahead() -> Vector3:
+	return v3(Vector2.from_angle(sim.heading)) * 2.5
+
+func _may_stand(_at: Vector3) -> bool:
+	return true
+
 ## Landschaft: Ort und Sorte hängen nur vom Feld ab.
 func _scenery(p: Vector2) -> void:
 	const SIZE := 6.0
@@ -235,8 +252,9 @@ func _scenery(p: Vector2) -> void:
 			if r.randf() > 0.42:
 				continue
 			var k: int = [0, 1, 2, 3, 4, 5, 6, 6, 7, 7][r.randi() % 10]
-			if n[k] < scene_mm[k].instance_count:
-				scene_mm[k].set_instance_transform(n[k], Transform3D(Basis.IDENTITY, Vector3((x + r.randf()) * SIZE, 0, (y + r.randf()) * SIZE)))
+			var at := Vector3((x + r.randf()) * SIZE, 0, (y + r.randf()) * SIZE)
+			if n[k] < scene_mm[k].instance_count and _may_stand(at):
+				scene_mm[k].set_instance_transform(n[k], Transform3D(Basis.IDENTITY, at))
 				n[k] += 1
 	for k in n.size():
 		scene_mm[k].visible_instance_count = n[k]
@@ -309,7 +327,7 @@ func draw(delta: float, alpha: float, moving: bool) -> void:
 	rings = 0
 	fields = 0
 	kpos = v3(sim.kp_prev.lerp(sim.kp, alpha))
-	var ahead := v3(Vector2.from_angle(sim.heading)) * 2.5
+	var ahead := _ahead()
 	rig.position = rig.position.lerp(kpos + ahead, 1.0 if rig.position.distance_to(kpos) > 12.0 else minf(1.0, delta * 3.0))
 	_scenery(Vector2(rig.position.x, rig.position.z))
 	_draw_sites()
