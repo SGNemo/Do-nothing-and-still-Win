@@ -28,6 +28,7 @@ class Tracht: # alles, was eine Figur trägt
 	var hute: Array[Hut] = []
 	var gross := 0.0 # Kranz am Boden
 	var gv := 0.0
+	var rueck := 0.0 # siehe World.Show.ruht
 	var wart := -1.0 # so lange noch, bis der neue Hut kommt
 	var neu := 0
 	var anim := ""
@@ -164,7 +165,11 @@ func _trag(s: World.Show, stufe: int, u: Sim.Unit, nr: int, delta: float) -> voi
 		t.wart -= delta
 		if t.wart < 0.0:
 			_wechsel(t, s, stufe)
-	_folge(t, s, delta)
+	if s.ruht: # dieses Bild gleitet sie nur, die Hüte gleiten mit
+		t.rueck += delta
+	else:
+		_folge(t, s, delta + t.rueck)
+		t.rueck = 0.0
 	if t.stufe >= 4 and u.air <= 0.0:
 		_kranz(t, s, minf(delta, 0.05))
 
@@ -260,7 +265,7 @@ func _kranz(t: Tracht, s: World.Show, dt: float) -> void:
 	if kraenze >= boden.instance_count or t.gross < 0.02 or s.f.position.y - s.z.hop > 0.7: # wer auf einem Wagen steht, hat unter sich keinen Boden
 		return
 	var g := t.gross * clampf(s.wide * 1.7, 2.8, 3.8) * (1.0 + 0.05 * absf(sin(w.trick.wipp * PI)))
-	boden.set_instance_transform(kraenze, Transform3D(Basis(Vector3.UP, w.t * 0.35).scaled(Vector3.ONE * g), Vector3(s.feet.x, 0.045, s.feet.z)))
+	boden.set_instance_transform(kraenze, Transform3D(Basis(Vector3.UP, w.t * 0.35).scaled(Vector3.ONE * g), Vector3(s.feet.x + s.weit.x, 0.045, s.feet.z + s.weit.z)))
 	kraenze += 1
 
 ## Der Hut liegt nur auf: Er hebt ab, wenn der Kopf schnell nach unten geht, und schwingt nach.

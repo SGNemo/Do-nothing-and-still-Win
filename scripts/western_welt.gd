@@ -98,6 +98,13 @@ func _draw_ground_marks() -> void:
 		if u.kind == west.duel_kind and u.dead <= 0.0 and shows.has(u.id):
 			_ring_at(shows[u.id].feet, 1.1 + 0.15 * sin(t * 9.0), ROT)
 
+func fremde() -> Array[Node]: # wer aufsitzt, steht zwischen den Wagen
+	var out := super()
+	for c in cars:
+		out.append(c.body)
+		out.append(c.rope)
+	return out
+
 func _sprite(tx: Texture2D, prio: int) -> Sprite3D:
 	var s := Sprite3D.new()
 	s.texture = tx

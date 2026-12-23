@@ -178,9 +178,17 @@ Nach einem frischen Klon einmal `godot --headless --path . --import` ausführen.
 ## Getümmel lesbar halten
 Alles nur im Bild, die Orte in `sim.gd` bleiben gleich.
 - `scripts/platz.gd` rückt Figuren im Gedränge auseinander (`WEIT`), Freund und Feind etwas mehr (`FRONT`), und hält den Platz vor und hinter dem Kessel frei (`TOPF_WEIT`). Hohe Hüte zählen mit. Der Kessel wird über alle gezeichnet, die dicht davor stehen, außer ein Boss ist in der Nähe. Der Versatz steht in `Show.platz`, `Show.feet` enthält ihn schon. Wer nicht rücken darf (Bosse, Nester, Pilz, Strudel, Sitzplätze im Zug), steht in `sitzt_fest`.
-- Gewöhnliche Gegner sind matter als gezeichnet (`feind.gdshader`, im Krimi `matt` in `nacht_figur.gdshader`), die roten Augen leuchten weiter. In Grau hebt `truppen` in `grau.gdshader` kräftige Farben an, also deine Truppen.
+- Gewöhnliche Gegner sind matter als gezeichnet (`matt` in `_feindkleid`, gerechnet in `figuren.gdshader`), die roten Augen leuchten weiter. In Grau hebt `truppen` in `grau.gdshader` kräftige Farben an, also deine Truppen.
 - Kessel und Bosse haben einen hellen Hof (`_schein`, Farbe `HOF`), im Krimi beim Boss nur im Licht.
 - Effekte (`_vorn` in `world.gd`): Der erste große Knall liegt vor den Figuren, weitere am selben Fleck dahinter, vor dem Bauch des Kessels keiner. Zeichen aus `marke()` werden dort durchsichtig. In großen Momenten (`Trick.fahrt`) gilt das nicht.
+
+## Horde zeichnen
+- `scripts/schar.gd` zeichnet alle häufigen Figuren samt Hüten gebündelt. Beim ersten Run in einer Welt kopiert es ihre Bilder auf gemeinsame Bögen, `figuren.gdshader` sucht sich über ein Verzeichnis das richtige Bild. Neue Figuren machen von allein mit, sobald sie in `held` stehen.
+- `Show.f` ist deshalb ein `Statist` (`scripts/statist.gd`): kein Knoten, aber mit denselben Namen wie eine `Figur` (`play`, `frame`, `modulate`, `position`, dazu `x` und `y` als Achsen). Bosse, Mischungen und Nester stecken als echte `Figur` in `Statist.echt`. Was an einer Figur hängt, ist ein `Statist.Teil` in `teile`.
+- Was sich sonst zwischen die Figuren schiebt (Kessel, Knalle, Wagen, Laternen), muss `fremde()` nennen, sonst liegt es davor oder dahinter falsch.
+- Bei mehr als 96 Bildern je Sekunde rechnet eine ruhige Figur ihre Haltung nur noch `HALTUNGEN`-mal je Sekunde und gleitet dazwischen mit (`_gleiten` in `world.gd`).
+- Prüfen: `tools/schar_vergleich.gd` nimmt dasselbe Bild gebündelt und mit einzelnen Figuren auf und vergleicht. Kleine Abweichungen kommen von Knallen, die genau aufeinander liegen.
+- Last ohne das Ausmalen messen: `GALLIUM_NOOP=1 FPS=144 tools/messen.sh 1170 3`. `zufall=1` macht die Darstellung wiederholbar.
 
 ## Inszenierung im Trickfilm-Stil
 `scripts/trick.gd` spielt alles, was albern federt: Ausholen, Schläge, Zucken, Todes-Gags, Mischungen, Auftritt und Ende der Bosse, Schlussbild. Reine Darstellung, `sim.gd` weiß nichts davon.

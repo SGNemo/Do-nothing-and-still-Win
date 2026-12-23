@@ -53,6 +53,16 @@ class Show: # was zu einer Figur auf dem Bildschirm gehört
 	var schub := Vector2.ZERO # so viel davon kam in diesem Bild dazu
 	var z := Trick.Zug.new() # Haltung, siehe trick.gd
 	var tracht: Rang.Tracht # Hüte, siehe rang.gd
+	var da := 0 # Nummer des Bilds, in dem es sie zuletzt gab
+	var gleitet := false # darf das nächste Bild einfach mitgleiten
+	var hut := 0 # Hut ihrer Frage, 0: keiner
+	var ruht := false # in diesem Bild nur mitgeglitten, siehe _gleiten
+	var rueck := 0.0 # so viel Zeit fehlt der Haltung deshalb noch
+	var wo := Vector2.ZERO # Ort in den Regeln beim letzten Bild
+	var weit := Vector3.ZERO # so weit ist sie seit der letzten Haltung geglitten
+	var glitt := Vector2.ZERO # davon durchs Ausweichen, siehe platz.gd
+	var huthoch := 0.0
+	var hutstauch := 1.0
 	var rea: Reaktion.Stand # nur Gegner, denen etwas passiert ist, siehe reaktion.gd
 
 class Drop:
@@ -125,6 +135,7 @@ var keep: Array[Resource] = [] # Effekte und Orte, immer geladen
 var seen := {}
 var fresh: Array[String] = []
 var gezeigt: Array[MultiMesh] = [] # was dafür gerade einen Punkt zeigt
+var bildnr := 0
 var warm := 0 # so viele Bilder lang wird noch vorgewärmt
 var bolt_mat := StandardMaterial3D.new()
 var film_layer: CanvasLayer
@@ -487,19 +498,31 @@ func draw(delta: float, alpha: float, moving: bool) -> void:
 	uhr = Messung.teil("Sonst", uhr)
 	platz.rechne(delta)
 	uhr = Messung.teil("Platz", uhr)
-	var alive := {}
-	for u in sim.troops:
-		alive[u.id] = true
-		_place(u, false, delta, alpha, moving)
-	for u in sim.minions:
-		alive[u.id] = true
-		_place(u, false, delta, alpha, moving)
-	for e in sim.enemies:
-		alive[e.id] = true
-		_place(e, true, delta, alpha, moving)
+	var jedes := clampi(int(1.0 / (HALTUNGEN * maxf(delta, 0.0001)) + 0.01), 1, 4) if moving and trick.halt_t <= 0.0 else 1 # auf 144 Hz jedes dritte Bild, auf 60 Hz jedes
+	bildnr += 1
+	for list: Array in [sim.troops, sim.minions, sim.enemies]:
+		var feind := is_same(list, sim.enemies)
+		for u: Sim.Unit in list:
+			var s: Show = shows.get(u.id)
+			if s == null:
+				_place(u, feind, delta, alpha, moving)
+				shows[u.id].da = bildnr
+				continue
+			s.da = bildnr
+			if jedes > 1 and s.gleitet and (u.id + bildnr) % jedes != 0:
+				_gleiten(u, s, delta, alpha)
+			elif s.ruht:
+				s.ruht = false
+				_place(u, feind, delta + s.rueck, alpha, moving)
+				s.rueck = 0.0
+				s.glitt = Vector2.ZERO
+				s.weit = Vector3.ZERO
+			else:
+				_place(u, feind, delta, alpha, moving)
 	for id: int in shows.keys():
-		if not alive.has(id):
-			_farewell(shows[id])
+		var s: Show = shows[id]
+		if s.da != bildnr:
+			_farewell(s)
 			shows.erase(id)
 	uhr = Messung.teil("Figuren", uhr)
 	trick.laufen(delta)
@@ -648,6 +671,28 @@ func _name_of(u: Sim.Unit, enemy: bool) -> String:
 		return "figuren/" + RISEN[clampi(u.look, 0, 2)]
 	return "figuren/" + TROOP[u.kind]
 
+const HALTUNGEN := 48.0 # so oft je Sekunde rechnet jede Figur mindestens ihre Haltung, dazwischen gleitet sie nur mit
+
+## Das günstige Bild dazwischen: Die Figur wandert genau mit den Regeln mit, Haltung und Zeichnung bleiben.
+## Wer springt, fällt, auftritt oder gerade eine Reaktion spielt, bekommt weiter jedes Bild, siehe das Ende von _place.
+func _gleiten(u: Sim.Unit, s: Show, delta: float, alpha: float) -> void:
+	var wo := u.prev.lerp(u.pos, alpha)
+	var schub := s.trieb * delta
+	s.platz += schub
+	s.glitt += schub
+	var d := Vector3(wo.x - s.wo.x + schub.x, 0.0, wo.y - s.wo.y + schub.y)
+	s.wo = wo
+	s.weit += d
+	s.f.position += d
+	s.ruht = true
+	s.rueck += delta
+	var p := s.feet + s.weit
+	_shadow(p, 1.1 if s.wide < 1.3 else s.wide * minf(s.size, 1.2))
+	if s.hut > 0:
+		_hut(s.hut, Vector3(p.x, p.y + s.huthoch, p.z), s, s.hutstauch)
+	elif s.freund and u.kind >= Sim.PILZ and u.kind < Sim.ALL_KINDS:
+		_marks(u, p, true)
+
 func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) -> void:
 	var s: Show = shows.get(u.id)
 	var wo := u.prev.lerp(u.pos, alpha)
@@ -695,22 +740,26 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 			s.z.art = "mischung"
 		s.z.held = heroes.erase(u.id)
 		shows[u.id] = s
+	s.wo = wo
 	var f := s.f
 	if not enemy and u.dead > 0.0:
 		if f.visible:
 			_fallen(u, s)
 			f.visible = false
+			s.gleitet = false
 			s.size = 0.1
 			s.z.art = ""
 			s.z.tod = ""
 		return
 	if trick.halt_t > 0.0 and trick.steht(s, u): # großer Moment, gleich geht es weiter
 		trick.starr(s, delta)
+		s.gleitet = false
 		_marks(u, s.feet, not enemy and u.kind < Sim.ALL_KINDS)
 		_shadow(s.feet, 1.1 if s.wide < 1.3 else s.wide * minf(s.size, 1.2))
 		return
-	s.schub = s.trieb * minf(delta, 0.05)
-	s.platz += s.schub
+	var schub := s.trieb * minf(delta - s.rueck, 0.05)
+	s.platz += schub
+	s.schub = schub + s.glitt
 	p.x += s.platz.x
 	p.z += s.platz.y
 	if enemy:
@@ -798,7 +847,7 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 		f.frame = 3
 	elif walking or not _faxen(s, delta):
 		_play(f, &"laufen" if walking else &"warten")
-		trick.bild(f, s.name, u.id, walking, s.z.eigen)
+		trick.bild(f, u.id, walking, s.z.eigen)
 	# Treffer und Zustände
 	s.flash = maxf(0.0, s.flash - delta)
 	var c := Color.WHITE
@@ -818,7 +867,14 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 	c = _ton(s, u, enemy, c)
 	if f.modulate != c:
 		f.modulate = c
-	if enemy and u.frage > Fragen.SCHWARM and da and u.lit and not Sim.is_boss(u.kind): # im Dunkeln verrät kein Hut etwas
+	var z := s.z
+	s.gleitet = da and not s.boss and u.air <= 0.0 and u.emerge <= 0.0 and s.flash <= 0.0 and z.hop <= 0.0 and z.hv <= 0.0 and z.spin == 0.0 and z.art == "" and not z.eis and z.ov.length_squared() < 0.04 and z.nach == Vector3.ZERO \
+			and (not enemy or u.fall <= 0.0 and (s.rea == null or s.rea.art < 0 and s.rea.weg == Vector2.ZERO)) # was schnell ausschlägt, ruckelt sonst
+	s.hut = 0
+	if enemy and u.frage > Fragen.SCHWARM and da and u.lit and not s.boss: # im Dunkeln verrät kein Hut etwas
+		s.hut = u.frage
+		s.huthoch = y
+		s.hutstauch = squash
 		_hut(u.frage, p + Vector3(0, y, 0), s, squash)
 	if leader and da:
 		_marks(u, p, leader)

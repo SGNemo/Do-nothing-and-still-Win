@@ -153,7 +153,7 @@ func spiel(s: World.Show, u: Sim.Unit, delta: float, moving: bool, geht: bool) -
 	if r.lage in ["laufen", "warten"]:
 		if s.f.animation != a:
 			s.f.animation = a
-		w.trick.bild(s.f, s.name, u.id, r.lage == "laufen", s.z.eigen)
+		w.trick.bild(s.f, u.id, r.lage == "laufen", s.z.eigen)
 	else:
 		_zeig(s.f, a, int(r.lt * s.f.sprite_frames.get_animation_speed(a)))
 

@@ -88,6 +88,7 @@ func teil(n: String) -> Statist.Teil:
 ## Einmal je Bild ganz am Ende, wenn alles steht.
 func zeichne(delta: float) -> void:
 	var auge := w.cam.get_camera_transform().origin
+	var bz := w.trick.bz
 	reihe.clear()
 	var k := 0
 	for i in leute.size():
@@ -99,7 +100,7 @@ func zeichne(delta: float) -> void:
 		if s.laeuft and s.speed_scale != 0.0:
 			s.weiter(delta)
 		if s.echt != null:
-			s.nachmachen(w.trick.bz)
+			s.nachmachen(bz)
 		elif s.visible:
 			var m := s.jetzt.mitte[s.frame]
 			reihe.append(int((auge.distance_to(s.position + s.x * (-m.x if s.flip_h else m.x) + s.y * m.y) - s.sorting_offset) * 4096.0) << 20 | k)
@@ -146,17 +147,22 @@ func zeichne(delta: float) -> void:
 			platz = mm.instance_count
 			voll = 0
 		letzte = e >> 20
-		var ton := s.modulate.clamp() # wie bei den Figuren von Godot, heller als gezeichnet geht nicht
-		var schluck := s.hell if s.augen else s.hell + 2.0
-		for t in s.teile:
-			if t.hinten and t.da:
-				_teil(mm, voll, s, t, ton)
-				voll += 1
+		var ton := s.modulate
+		if ton != Color.WHITE:
+			ton = ton.clamp() # wie bei den Figuren von Godot, heller als gezeichnet geht nicht
+		var kahl := s.teile.is_empty()
+		if not kahl:
+			for t in s.teile:
+				if t.hinten and t.da:
+					_teil(mm, voll, s, t, ton)
+					voll += 1
 		var b := s.jetzt.erstes + s.frame
-		mm.set_instance_transform(voll, Transform3D(s.x, s.y, w.trick.bz, s.position))
+		mm.set_instance_transform(voll, Transform3D(s.x, s.y, bz, s.position))
 		mm.set_instance_color(voll, ton)
-		mm.set_instance_custom_data(voll, Color(b & 1023, (b >> 10 << 1) + (1 if s.flip_h else 0) + (s.samen << 4), s.matt, schluck))
+		mm.set_instance_custom_data(voll, Color(b & 1023, (b >> 10 << 1) + (1 if s.flip_h else 0) + (s.samen << 4), s.matt, s.hell if s.augen else s.hell + 2.0))
 		voll += 1
+		if kahl:
+			continue
 		for t in s.teile:
 			if not t.hinten and t.da:
 				_teil(mm, voll, s, t, ton)

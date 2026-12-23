@@ -9,6 +9,7 @@ class Bewegung: # eine Bewegung aus der tres-Datei
 	var viele := 1
 	var tempo := 1.0
 	var schleife := true
+	var tief := -1 # das Bild, in dem der Körper am tiefsten steht, siehe trick.gd
 	var mitte := PackedVector2Array() # Bildmitte je Bild, in Metern vom Fuß aus, nach rechts schauend
 
 class Teil: # etwas, das an der Figur hängt: Hut oder Strahlenkranz
