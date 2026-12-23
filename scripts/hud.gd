@@ -641,7 +641,10 @@ func draw(delta: float) -> void:
 	fill.bg_color = c
 	hp_label.text = tr("Kessel hält zu %d %%") % ceili(life * 100.0)
 	var k := sim.wave_kinds[sim.wave]
-	wave_label.text = (tr("Welle %d von %d: %s") % [sim.wave + 1, Sim.WAVES, tr(Sim.W_NAMES[k])]) if sim.wave < Sim.WAVES else tr("Endlos, Welle %d: %s") % [sim.wave + 1, tr(Sim.W_NAMES[k])]
+	var head: String = (tr("Welle %d von %d: %s") % [sim.wave + 1, Sim.WAVES, tr(Sim.W_NAMES[k])]) if sim.wave < Sim.WAVES else tr("Endlos, Welle %d: %s") % [sim.wave + 1, tr(Sim.W_NAMES[k])]
+	if wave_label.text != head: # lange Namen kleiner, sonst stoßen sie an die Knöpfe
+		wave_label.text = head
+		wave_label.add_theme_font_size_override("font_size", mini(29, int(29 * 440.0 / LOBSTER.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 29).x)))
 	wave_bar.value = 1.0 - sim.wave_left / sim.wave_len()
 	wave_bar.visible = not sim.is_boss_wave()
 	next_wave.visible = not sim.is_boss_wave() and not sim.paused
