@@ -12,6 +12,7 @@ const RARE_COLOR: Array[Color] = [Color("e9e5df"), Color("24c0f0"), Color("ff5fa
 const DROPS: Array[Color] = [Color("ffd21e"), Color("24e0f0"), Color("ff5fae"), Color("74e048"), Color("ff8a2e")]
 const GOLD := Color("ffc21e")
 const INK := Color("1a1218")
+const HOF := Color(1.0, 0.95, 0.81, 0.5)
 
 const TROOP: Array[String] = ["skelett", "bombenschleim", "irrlicht", "golem", "kraehen", "geist", "pilz", "feuerteufel", "rollmops", "trommelhase", "krake", "suppenhuhn",
 	"mix-knochenkoloss", "mix-vulkanschleim", "mix-gewitterschwarm", "mix-geisterritter", "mix-sporenbombe", "mix-drache",
@@ -30,6 +31,7 @@ enum { P_FIELD = -5, P_SHADOW = -4, P_RING = -3, P_SCENE = -2, P_FIGURE = 0, P_D
 
 class Show: # was zu einer Figur auf dem Bildschirm gehört
 	var f: Figur
+	var id := 0
 	var name: String:
 		set(n):
 			name = n
@@ -45,6 +47,7 @@ class Show: # was zu einer Figur auf dem Bildschirm gehört
 	var wide := 1.0
 	var mitte := 1.0 # halbe Höhe der Zeichnung in Metern
 	var freund := false
+	var hof: Sprite3D # heller Hof hinter einem Boss
 	var platz := Vector2.ZERO # rückt im Gedränge zur Seite, siehe platz.gd
 	var z := Trick.Zug.new() # Haltung, siehe trick.gd
 
@@ -63,6 +66,7 @@ var trick := Trick.new(self) # Inszenierung: Haltung, Gags, Auftritte
 var bosse := Bosse.new(self) # Schauspiel der Bosse
 var platz := Platz.new(self) # Abstände im Getümmel
 var kleider := {} # Bilddatei -> Material der Gegner
+var wuerze := Wuerze.new(self) # Geschmäcker, Gewürze und Meisterkarten im Kampf
 var schau := 0.0 # so lange läuft noch ein Bosstod oder Schlussbild, erst danach kommt eine Tafel
 var drops: Array[Drop] = []
 var unit_root := Node3D.new()
@@ -131,6 +135,8 @@ func _ready() -> void:
 	add_child(trick)
 	trick.bereit()
 	grau.material.set_shader_parameter("truppen", 1.0)
+	add_child(wuerze)
+	wuerze.bereit()
 	kulisse = Umgebung.new(_kulisse(), cam.basis)
 	add_child(kulisse)
 	var flat := PlaneMesh.new()
@@ -170,7 +176,10 @@ func _ready() -> void:
 	bolt_mat.no_depth_test = true
 	bolt_mat.render_priority = P_DROP
 	add_child(kettle)
-	schein = _schein()
+	schein = _schein(5.6)
+	schein.basis = cam.basis
+	schein.sorting_use_aabb_center = false
+	schein.sorting_offset = 0.9 # gleich hinter dem Kessel
 	add_child(schein)
 	summoner = _figure("figuren/beschwoerer")
 	add_child(summoner)
@@ -238,7 +247,7 @@ func _flat_mat(form: int, prio: int) -> ShaderMaterial:
 	m.render_priority = prio
 	return m
 
-func _schein() -> Sprite3D:
+func _schein(breit: float) -> Sprite3D:
 	var g := Gradient.new()
 	g.offsets = [0.0, 0.62, 1.0]
 	g.colors = [Color.WHITE, Color(1, 1, 1, 0.75), Color(1, 1, 1, 0)]
@@ -251,12 +260,10 @@ func _schein() -> Sprite3D:
 	tx.height = 128
 	var s := Sprite3D.new()
 	s.texture = tx
-	s.pixel_size = 5.6 / 128.0
+	s.pixel_size = breit / 128.0
 	s.shaded = false
 	s.no_depth_test = true
-	s.basis = cam.basis
-	s.sorting_use_aabb_center = false
-	s.sorting_offset = 0.9 # gleich hinter dem Kessel
+	s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
 	return s
 
 func _egg_mesh(tx: Texture2D) -> MultiMesh:
@@ -324,6 +331,7 @@ func start(s: Sim) -> void:
 		c.queue_free()
 	shows.clear()
 	trick.start()
+	wuerze.start()
 	bosse.start()
 	schau = 0.0
 	drops.clear()
@@ -418,6 +426,7 @@ func draw(delta: float, alpha: float, moving: bool) -> void:
 			_farewell(shows[id])
 			shows.erase(id)
 	trick.laufen(delta)
+	wuerze.laufen(delta, moving)
 	schau = maxf(0.0, schau - delta)
 	_draw_ground_marks()
 	_draw_drops(delta)
@@ -553,12 +562,19 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 		s = Show.new()
 		s.name = n
 		s.f = _figure(n)
+		s.id = u.id
 		s.feet = p
 		s.wide = maxf(1.1, float(s.f.masse.get("breit", s.f.masse.bild[0])) * s.f.pixel_size * 0.55) # Bilder mit Platz für Wischer sind breiter als die Figur
 		s.mitte = float(s.f.masse.get("hoch", s.f.masse.fuss[1])) * s.f.pixel_size * 0.42
 		s.freund = not enemy
 		if enemy:
 			s.f.material_override = _feindkleid(s, u)
+			if Sim.is_boss(u.kind): # Bosse stehen im Rampenlicht wie der Kessel
+				s.hof = _schein(s.mitte * 3.4)
+				s.hof.offset.y = s.mitte / s.hof.pixel_size
+				s.hof.sorting_offset = -0.4
+				s.hof.modulate = HOF
+				s.f.add_child(s.hof)
 		s.z.eigen = (fposmod(u.id * 0.618, 1.0) - 0.5) * 0.12
 		held[n.get_file()] = s.f.sprite_frames
 		unit_root.add_child(s.f)
@@ -868,7 +884,7 @@ func _draw_kettle(delta: float, moving: bool) -> void:
 	schein.scale = Vector3.ONE * shown_scale
 	schein.position = kpos
 	schein.offset.y = 3.5 * 128.0 / 5.6
-	schein.modulate = Color("fff3cf").lerp(brew, 0.25) * Color(1, 1, 1, 0.5)
+	schein.modulate = Color(HOF.lerp(brew, 0.25), HOF.a)
 	schein.visible = not kettle.aus
 	var face := cos(sim.heading)
 	if absf(face) > 0.25 and summoner.flip_h != (face < 0.0):
@@ -944,6 +960,8 @@ func _draw_drops(delta: float) -> void:
 # ---------------------------------------------------------------- Effekte
 
 func play(ev: Dictionary) -> void:
+	if ev.get("warten", 0.0) <= 0.0 or ev.e == "die": # was wartet, kommt gleich noch einmal
+		wuerze.ereignis(ev)
 	match ev.e:
 		"shot":
 			if ev.src == Sim.SRC_IRRLICHT:
@@ -990,7 +1008,7 @@ func play(ev: Dictionary) -> void:
 			var rauch := 0 # knallt es überall, bleiben die Wolken kleiner, sonst sieht man die Horde nicht mehr
 			for f in fx_root.get_children():
 				rauch += 1 if f.has_meta("rauch") else 0
-			big *= clampf(1.12 - 0.08 * rauch, 0.6, 1.0)
+			big *= clampf(1.12 - 0.08 * rauch, 0.6, 1.0) * (0.62 if wuerze.knallt else 1.0)
 			trick.knall = ev.pos
 			var gold: bool = ev.src in [Sim.SRC_FEUER, Sim.SRC_FUND, Sim.SRC_MIX]
 			_fx("explosion-gold" if gold else "explosion-gruen", v3(ev.pos, 0.6), big)

@@ -685,6 +685,8 @@ func treffer(s: World.Show, src: int, zuckt: bool) -> void:
 		_:
 			z.tv = -8.0 * z.seite * schwer
 			z.qv = -5.0 * schwer
+	if not klein and w.wuerze.treffer(s, src): # schmeckt nach etwas, dann statt des Sterns das
+		return
 	if src != Sim.SRC_KESSEL and src != Sim.SRC_IRRLICHT and src != Sim.SRC_PILZ and frei >= 1.0 and not klein:
 		frei -= 1.0
 		marke(STERN, s.feet + bx * randf_range(-0.4, 0.4) + by * randf_range(0.9, 1.6), 1.5, CREME if randf() < 0.5 else World.GOLD, 0.24)
