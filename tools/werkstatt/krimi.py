@@ -1,3 +1,4 @@
+# Hinweis: Die Landschaft kommt seit 23.12.2026 aus kulissen.py, hier zaehlen nur noch die Figuren.
 # Figuren, Landschaft und Laternen fuer Welt 3 (Krimi). Braucht wie western.py toon.py, neu.py, diener.py, paket.py,
 # dazu western.py unter dem Namen western_fig.py und welten.py (design/welten/werkstatt).
 # Aufruf: python3 krimi.py <Ordner stil/> [Probebild]

@@ -5,9 +5,7 @@ extends World
 
 const FOE: Array[String] = ["gegner-krimi-langfinger", "gegner-krimi-ganove", "gegner-krimi-motte", "boss-krimi-schattenmann"]
 const FOE_RISEN: Array[String] = ["auferstanden-krimi-langfinger", "auferstanden-krimi-ganove", "auferstanden-krimi-motte"]
-const DINGE := 7 # so viele Sorten Kleinkram, danach kommen die Häuser
 const LICHTER := 12
-const HAUS := 1.7
 const WARM := {Sim.FEUER: 1.0, Sim.VULKAN: 1.0, Sim.DRACHE: 1.0, Sim.PHOENIX: 1.0}
 
 class Lampe:
@@ -20,58 +18,19 @@ var lampen := {} # id -> Lampe
 var helle := {} # id -> wie hell die Figur gerade ist
 var licht_r := 0.0
 var strahl := PackedVector4Array()
-var ding_shader: Shader = load("res://stil/shader/nacht_ding.gdshader")
 var figur_shader: Shader = load("res://stil/shader/nacht_figur.gdshader")
 
 func _ready() -> void:
 	super()
 	strahl.resize(LICHTER)
-	for i in scene_mat.size():
-		scene_mat[i].shader = ding_shader
-		scene_mat[i].set_shader_parameter("fenster", 1.0 if i >= DINGE else 0.0)
 	for n: String in FOE.slice(0, 3) + FOE_RISEN + ["krimi-laterne"]:
 		held[n] = load("res://stil/figuren/%s.tres" % n)
 
-func _ground() -> String:
-	return "res://stil/shader/boden_strasse.gdshader"
-
-func _scene_names() -> Array[String]:
-	return ["krimi-gully", "krimi-zeitung", "krimi-tonne", "krimi-hydrant", "krimi-kiste", "krimi-briefkasten", "krimi-bank", "krimi-haus-1", "krimi-haus-2", "krimi-haus-3"]
-
-func _scene_foot() -> float:
-	return 36.0
+func _kulisse() -> String:
+	return "krimi"
 
 func _ahead() -> Vector3: # die Häuserzeile bleibt oben im Bild
 	return Vector3(2.5, 0, -0.55 * kpos.z)
-
-## Häuser in einer Reihe, Kleinkram auf dem Gehweg, Gullys und Zeitungen auch auf der Straße.
-func _scenery(p: Vector2) -> void:
-	const FELD := 3.0
-	var c := Vector2i(int(floorf(p.x / FELD)), 0)
-	if c == cell:
-		return
-	cell = c
-	var n: Array[int] = []
-	n.resize(scene_mm.size())
-	n.fill(0)
-	var r := RandomNumberGenerator.new()
-	for x in range(c.x - 15, c.x + 16):
-		r.seed = hash(x)
-		if x % 3 == 0:
-			_steht(n, DINGE + r.randi() % 3, Vector3(x * FELD, 0, -13.4), HAUS)
-		if r.randf() < 0.5:
-			_steht(n, r.randi_range(2, 6), Vector3((x + r.randf()) * FELD, 0, -10.7), 1.0)
-		if r.randf() < 0.45:
-			_steht(n, r.randi_range(1, 6), Vector3((x + r.randf()) * FELD, 0, r.randf_range(14.6, 16.5)), 1.0)
-		if r.randf() < 0.22:
-			_steht(n, r.randi() % 2, Vector3((x + r.randf()) * FELD, 0, r.randf_range(-8.5, 12.0)), 0.9)
-	for k in n.size():
-		scene_mm[k].visible_instance_count = n[k]
-
-func _steht(n: Array[int], k: int, at: Vector3, s: float) -> void:
-	if n[k] < scene_mm[k].instance_count:
-		scene_mm[k].set_instance_transform(n[k], Transform3D(Basis.from_scale(Vector3.ONE * s), at))
-		n[k] += 1
 
 func start(s: Sim) -> void:
 	krimi = s
@@ -152,9 +111,7 @@ func _lichter(delta: float) -> void:
 			n += 1
 	for i in range(n, LICHTER):
 		strahl[i] = Vector4.ZERO
-	ground.set_shader_parameter("licht", strahl)
-	for m in scene_mat:
-		m.set_shader_parameter("licht", strahl)
+	kulisse.setze("licht", strahl)
 
 func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) -> void:
 	super(u, enemy, delta, alpha, moving)
