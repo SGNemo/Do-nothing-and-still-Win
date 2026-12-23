@@ -53,6 +53,7 @@ class Show: # was zu einer Figur auf dem Bildschirm gehört
 	var schub := Vector2.ZERO # so viel davon kam in diesem Bild dazu
 	var z := Trick.Zug.new() # Haltung, siehe trick.gd
 	var tracht: Rang.Tracht # Hüte, siehe rang.gd
+	var rea: Reaktion.Stand # nur Gegner, denen etwas passiert ist, siehe reaktion.gd
 
 class Drop:
 	var from: Vector3
@@ -71,6 +72,7 @@ var rang := Rang.new(self) # Hüte je Stufe und Strahlenkranz
 var platz := Platz.new(self) # Abstände im Getümmel
 var kleider := {} # Bilddatei -> Material der Gegner
 var wuerze := Wuerze.new(self) # Geschmäcker, Gewürze und Meisterkarten im Kampf
+var reaktion := Reaktion.new(self) # wie Gegner auf Treffer reagieren
 var schau := 0.0 # so lange läuft noch ein Bosstod oder Schlussbild, erst danach kommt eine Tafel
 var drops: Array[Drop] = []
 var unit_root := Node3D.new()
@@ -146,6 +148,8 @@ func _ready() -> void:
 	grau.material.set_shader_parameter("truppen", 1.0)
 	add_child(wuerze)
 	wuerze.bereit()
+	add_child(reaktion)
+	reaktion.bereit()
 	kulisse = Umgebung.new(_kulisse(), cam.basis)
 	add_child(kulisse)
 	var flat := PlaneMesh.new()
@@ -371,6 +375,7 @@ func start(s: Sim) -> void:
 	shows.clear()
 	trick.start()
 	wuerze.start()
+	reaktion.start()
 	bosse.start()
 	rang.start(s)
 	schau = 0.0
@@ -495,6 +500,7 @@ func draw(delta: float, alpha: float, moving: bool) -> void:
 			shows.erase(id)
 	uhr = Messung.teil("Figuren", uhr)
 	trick.laufen(delta)
+	reaktion.laufen(delta)
 	uhr = Messung.teil("Trick", uhr)
 	rang.lauf(delta)
 	uhr = Messung.teil("Hüte", uhr)
@@ -664,6 +670,7 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 			s.size = old.size
 			s.platz = old.platz
 			s.z = old.z
+			s.rea = old.rea
 			s.z.stil = ""
 			old.f.queue_free()
 		elif enemy and Sim.is_boss(u.kind):
@@ -692,6 +699,8 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 	s.platz += s.schub
 	p.x += s.platz.x
 	p.z += s.platz.y
+	if enemy:
+		p += reaktion.lauf(s, u, delta)
 	if s.z.eis or s.z.nach != Vector3.ZERO:
 		p = trick.aufholen(s, p, delta)
 	trick.fuehren(s, u, enemy, delta, moving)
@@ -746,6 +755,8 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 		_shadow(p, 1.1)
 	else:
 		_shadow(p, s.wide * minf(s.size, 1.2))
+	if s.rea != null:
+		reaktion.haltung(s, u, delta)
 	trick.stelle(s, p, y, squash, walking)
 	# Bewegung
 	s.act = maxf(0.0, s.act - delta)
@@ -782,6 +793,8 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 			c = Color(1.0, 0.86, 1.12)
 		elif u.slow_t > 0.0:
 			c = Color(0.7, 1.0, 1.25)
+	if s.rea != null:
+		c *= s.rea.ton
 	c = _ton(s, u, enemy, c)
 	if f.modulate != c:
 		f.modulate = c

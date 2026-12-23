@@ -3,7 +3,7 @@ extends Node3D
 ## Inszenierung wie im alten Trickfilm: ausholen, dehnen, stauchen, Todes-Gags, Mischungen, Bosse, Finale.
 ## Reine Darstellung. Liest aus Sim und den Ereignissen, ändert dort nichts und benutzt auch nicht dessen Zufall.
 ##
-## Neue Figur: läuft von allein mit. Wer mehr will, trägt sie in STIL ein, neue Schadensquellen in ZUCKEN und TOD.
+## Neue Figur: läuft von allein mit. Wer mehr will, trägt sie in STIL ein, neue Schadensquellen in ZUCKEN und Reaktion.VON.
 
 ## Angriff je Bilddatei. Ohne Eintrag gilt "hieb".
 ## hieb: ausholen und nach vorn werfen. stampf: hochspringen und platschen. spuck: aufblasen und zurückprallen.
@@ -18,30 +18,11 @@ const STIL := {
 	"diener-1-winzling": "biss", "boss-feinschmecker": "biss",
 	"diener-4-kracher": "knall", "boss-deckel-sitz": "stampf",
 }
-## Zucken eines Gegners, je nachdem wovon er getroffen wird. Ohne Eintrag: "stoss".
+## Kurzes Zucken eines Gegners, wenn reaktion.gd nichts Größeres spielt (Koloss, sehr viele zugleich). Ohne Eintrag: "stoss".
 static var ZUCKEN := {
 	Sim.SRC_GOLEM: "platt", Sim.SRC_GEIST: "schreck", Sim.SRC_IRRLICHT: "zappel", Sim.SRC_SCHLEIM: "huepf", Sim.SRC_FEUER: "huepf", Sim.SRC_FUND: "huepf",
 	Sim.SRC_HASE: "huepf", Sim.SRC_HUHN: "huepf", Sim.SRC_KRAKE: "zappel",
 }
-## Todes-Gags eines gewöhnlichen Gegners je Schadensquelle, einer davon wird ausgelost. Ohne Eintrag gilt TOD_SONST.
-static var TOD := {
-	Sim.SRC_KESSEL: ["puff", "puff", "puff", "platt"],
-	Sim.SRC_SKELETT: ["weg", "platt", "puff"],
-	Sim.SRC_SCHLEIM: ["weg", "weg", "asche"],
-	Sim.SRC_IRRLICHT: ["strom"],
-	Sim.SRC_GOLEM: ["platt"],
-	Sim.SRC_KRAEHEN: ["geklaut", "geklaut", "weg"],
-	Sim.SRC_GEIST: ["schreck"],
-	Sim.SRC_PILZ: ["ballon"],
-	Sim.SRC_FEUER: ["asche"],
-	Sim.SRC_MOPS: ["weg", "weg", "platt"],
-	Sim.SRC_HASE: ["weg", "puff"],
-	Sim.SRC_KRAKE: ["platt", "schreck"],
-	Sim.SRC_HUHN: ["asche", "weg"],
-	Sim.SRC_FUND: ["weg", "asche"],
-	Sim.SRC_MIX: ["weg", "asche", "platt", "strom"],
-}
-const TOD_SONST: Array = ["weg", "platt", "puff"]
 ## Auftritt und Ende der Bosse je Bilddatei. Ohne Eintrag: "fall" und "kreisel".
 const BOSS_KOMMT := {"boss-umruehrer": "fall", "boss-deckel": "rollt", "boss-feinschmecker": "huepft", "boss-western-gegenzug": "", "boss-western-abkuppler": "", "boss-krimi-schattenmann": "", "boss-western-duellant": "fall"}
 const BOSS_GEHT := {"boss-umruehrer": "kreisel", "boss-deckel": "scheppert", "boss-deckel-sitz": "scheppert", "boss-deckel-benommen": "scheppert", "boss-feinschmecker": "luftballon", "boss-western-abkuppler": "scheppert", "boss-krimi-schattenmann": "kreisel", "boss-western-duellant": "luftballon"}
@@ -133,7 +114,11 @@ var klein := false # kleines Fenster: weniger Trubel
 var gags := 0
 var frei := 6.0 # so viele Treffersterne dürfen gerade noch kommen
 var topf_ruhe := 0.0
-var knall := Vector2.INF # letzter Knall, schleudert von sich weg
+var knall := Vector2.INF: # letzter Knall, schleudert von sich weg
+	set(p):
+		knall = p
+		knall_t = w.t
+var knall_t := 0.0
 var wipp := 0.0 # Wippen im Stand: eine Eins je Ruhepunkt
 var schritt := 0.0 # Laufen: eine Eins je Schritt
 var raster := 0.24 # Sekunden zwischen zwei Punkten, auf denen zugeschlagen wird
@@ -669,14 +654,16 @@ func schlag(s: World.Show) -> void:
 func treffer(s: World.Show, src: int, zuckt: bool) -> void:
 	var z := s.z
 	z.src = src
-	z.seite = signf(s.feet.x - (knall.x if knall != Vector2.INF else w.kpos.x))
+	z.seite = signf(s.feet.x - (knall.x if knall != Vector2.INF and w.t - knall_t < 0.3 else w.kpos.x))
 	if z.seite == 0.0:
 		z.seite = 1.0
 	if not zuckt or z.art != "":
 		return
 	z.wach = true
 	var schwer := 0.35 if s.wide > 3.0 else 1.0 # Große wackeln nur
-	match ZUCKEN.get(src, "stoss"):
+	match ZUCKEN.get(src, "stoss") if not w.reaktion.treffer(s, src) else "spielt":
+		"spielt":
+			pass
 		"platt":
 			z.q = lerpf(1.0, 0.38, schwer)
 			z.qv = 0.0
@@ -754,12 +741,9 @@ func todesart(s: World.Show, kind: int) -> void:
 	if s.z.src < 0 or gags >= (MAX_GAGS_KLEIN if klein or w.pace > 5.0 else MAX_GAGS):
 		s.z.tod = "puff"
 	else:
-		var wahl: Array = TOD.get(s.z.src, TOD_SONST)
-		s.z.tod = wahl[randi() % wahl.size()]
-		if randf() < WITZ and s.f.sprite_frames.has_animation("witz"): # sein eigener Abgang
+		s.z.tod = w.reaktion.todesart(s, s.z.src, kind == Sim.KOLOSS)
+		if randf() < w.reaktion.witz(s, s.z.src) and s.f.sprite_frames.has_animation("witz"): # sein eigener Abgang
 			s.z.tod = "witz"
-		if kind == Sim.KOLOSS and s.z.tod in ["geklaut", "weg"]: # dafür ist er zu schwer
-			s.z.tod = "platt"
 	if s.z.tod != "puff":
 		gags += 1
 
@@ -775,7 +759,7 @@ func abgang(s: World.Show, art: String) -> bool:
 	a.von = s.feet
 	a.dur = {"puff": 12.0 / maxf(1.0, s.f.sprite_frames.get_animation_speed("sterben")) / 1.3 if art == "puff" else 1.0, "weg": 0.85, "platt": 0.75, "strom": 0.7, "asche": 0.7,
 		"geklaut": 0.9, "schreck": 0.6, "ballon": 1.1, "seele": 0.85, "bissen": 0.35, "witz": 1.3, "versinken": 0.35, "topf": 0.55,
-		"kreisel": BOSS_ENDE, "scheppert": BOSS_ENDE, "luftballon": BOSS_ENDE}.get(art, 0.6)
+		"kreisel": BOSS_ENDE, "scheppert": BOSS_ENDE, "luftballon": BOSS_ENDE}.get(art, Reaktion.EIGENE.get(art, 0.6))
 	s.z.spin = 0.0
 	a.wart = s.z.wart
 	akte.append(a)
@@ -785,10 +769,10 @@ func abgang(s: World.Show, art: String) -> bool:
 
 func _beginnt(a: Akt) -> void:
 	var s := a.s
-	s.f.modulate = Color.WHITE
+	s.f.modulate = Color.WHITE if a.art != "puff" else w.reaktion.ton(s)
 	s.f.speed_scale = 1.3
-	var ruhe := "ko" if s.f.sprite_frames.has_animation("ko") else "getroffen" # alle viere von sich
-	w._play(s.f, a.art if a.art == "witz" else "sterben" if a.art == "puff" else ("laufen" if a.art in ["topf", "versinken"] or a.art == "geklaut" and ruhe != "ko" else ruhe))
+	var ruhe := "ko" if s.f.sprite_frames.has_animation("ko") and not a.art in Reaktion.STEIF else "getroffen" # alle viere von sich
+	w._play(s.f, a.art if a.art == "witz" else "sterben" if a.art == "puff" else ("laufen" if a.art in ["topf", "versinken"] or a.art in Reaktion.LAEUFT or a.art == "geklaut" and ruhe != "ko" else ruhe))
 	if a.art == "witz":
 		s.f.speed_scale = 0.0 # das Bild folgt der Uhr des Abgangs
 	elif a.art == "puff":
@@ -831,6 +815,8 @@ func _spiel(a: Akt, k: float, delta: float) -> void:
 		"strom", "asche": # wird rußschwarz und zerbröselt
 			var hell := a.art == "strom" and int(a.t * 11.0) % 2 == 1 and k < 0.5
 			f.modulate = Color(1.7, 1.7, 1.5) if hell else Color(0.1, 0.08, 0.1)
+			if a.art == "strom" and k < 0.62 and not s.freund:
+				f.modulate = w.reaktion.strom(a.t, p + by * s.mitte * g, 2.0 * s.mitte * g)
 			var q := 1.0 - 0.95 * smoothstep(0.62, 1.0, k)
 			var x := sin(a.t * 70.0) * 0.14 * (1.0 - smoothstep(0.3, 0.6, k)) if a.art == "strom" else 0.0
 			_setz(f, p + bx * x, g * (1.0 + 0.25 * (1.0 - q)), g * q * (1.12 if hell else 1.0))
@@ -879,12 +865,15 @@ func _spiel(a: Akt, k: float, delta: float) -> void:
 			_setz(f, p.lerp(zu, k) + by * sin(k * PI) * 5.0, q * 0.9, q * 1.15, 0.0, -signf(zu.x - p.x + 0.01) * TAU * k, s.mitte)
 			schatten = 1.0 - k
 		_:
-			schatten = _bosstod(a, k)
+			schatten = _bosstod(a, k) if not Reaktion.EIGENE.has(a.art) else w.reaktion.spiel(a, k)
 	if schatten > 0.0:
 		w._shadow(p, s.wide * g * schatten)
 
 func _schluss(a: Akt) -> void:
 	var p := a.s.f.position
+	if Reaktion.EIGENE.has(a.art):
+		w.reaktion.schluss(a)
+		return
 	match a.art:
 		"weg", "ballon", "geklaut":
 			if not klein:
