@@ -370,7 +370,7 @@ func refresh_units() -> void:
 	order.sort_custom(func(a: int, b: int) -> bool: return sim.aroma[a] > sim.aroma[b] or sim.aroma[a] == sim.aroma[b] and a < b)
 	for g: int in order:
 		if sim.aroma[g] > 0:
-			combo_row.add_child(Requisite.Combo.new(g, sim.aroma[g], 0, 24.0, true))
+			combo_row.add_child(Requisite.Combo.new(g, sim.aroma[g], 0, 27.0, true))
 	for i in Sim.ALL_KINDS:
 		if sim.count[i] == 0:
 			continue

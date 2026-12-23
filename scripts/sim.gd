@@ -102,21 +102,21 @@ const NEEDS: Array = [
 
 # --- Combos: was ab zwei, drei und vier Arten mit demselben Geschmack gilt. Texte: Geschmack.REGEL ---
 static var COMBOS := 1.0 # 0 schaltet sie ab, zum Messen
-static var SCHARF_BRAND := 0.35 # so viel vom Treffer brennt je Sekunde weiter
-static var SCHARF_GLUT := 1.8 # Stufe 3: Feuer geht nicht mehr aus und brennt so viel stärker
-static var KNALL_JEDER := 6 # Stufe 1: jeder wievielte Besiegte platzt
+static var SCHARF_BRAND := 0.12 # so viel vom Treffer brennt je Sekunde weiter
+static var SCHARF_GLUT := 3.0 # Stufe 3: Feuer geht nicht mehr aus und brennt so viel stärker
+static var KNALL_JEDER := 10 # Stufe 1: jeder wievielte Besiegte platzt
 static var KNALL_TEIL := 0.35 # vom vollen Leben dessen, der platzt
 static var KNALL_WEIT := 1.25 # Stufe 2: Knalle reichen weiter
 static var KNALL_TAUMEL := 0.7 # und wer drinsteht, taumelt so lange
-static var SPUK_CHANCE := 0.35 # Stufe 1: wer durch Spukige fällt, steht so viel öfter für dich auf
+static var SPUK_CHANCE := 0.2 # Stufe 1: wer durch Spukige fällt, steht so viel öfter für dich auf
 static var SPUK_KRAFT := 0.02 # Stufe 2: Auferstandene schlagen mit einem Teil des Lebens, das sie als Gegner hatten
-static var SCHLEIM_ZEIT := 1.5 # Stufe 1: so lange bremst ein Treffer
+static var SCHLEIM_ZEIT := 1.0 # Stufe 1: so lange bremst ein Treffer
 static var SCHLEIM_MEHR := 1.3 # Stufe 2: Schaden an Gebremsten
 static var SCHLEIM_GIFT := 0.03 # Stufe 3: Anteil vom Leben je Sekunde, den Gebremste verlieren, Bosse ein Zehntel davon
 static var HERZ_LEBEN := 1.8 # Stufe 2: Leben der Herzhaften
 static var HERZ_SCHUTZ := 0.5 # Stufe 3: Schaden am Kessel, solange ein Herzhafter steht
-static var SPRITZ_JEDER := 4 # Stufe 1: jeder wievielte Treffer mehrfach zählt
-static var SPRITZ_MAL := 2.5
+static var SPRITZ_JEDER := 5 # Stufe 1: jeder wievielte Treffer mehrfach zählt
+static var SPRITZ_MAL := 2.0
 static var SPRITZ_RAUSCH := 0.03 # Stufe 2: so viel schneller macht jeder Besiegte alle, klingt ab
 static var SPRITZ_SPRUNG := 0.5 # Stufe 3: so stark trifft jeder Treffer noch einen zweiten
 
@@ -2919,8 +2919,6 @@ func _season(e: Unit, dmg: float, src: int) -> float:
 		treffer += 1
 		if treffer % SPRITZ_JEDER == 0:
 			dmg *= SPRITZ_MAL
-			if record_events:
-				events.append({"e": "spritz", "id": e.id})
 		if combo(Geschmack.SPRITZIG) == 3:
 			_hop(e, dmg * SPRITZ_SPRUNG, src)
 	return dmg

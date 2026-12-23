@@ -26,11 +26,11 @@ const MAX_STUFE := 3
 ## Was ab Stufe 1, 2 und 3 gilt, jede behält die vorigen. Werte: sim.gd, "Combos"
 const REGEL: Array = [
 	["Scharfe Treffer zünden an", "Feuer springt über, wenn einer fällt", "Feuer geht nie mehr aus"],
-	["Jeder sechste Besiegte platzt", "Jeder Knall wirft alle um", "Kettenreaktion: Wer im Knall fällt, platzt auch"],
+	["Jeder zehnte Besiegte platzt", "Jeder Knall wirft alle um", "Wer im Knall fällt, platzt auch"],
 	["Spukige holen Besiegte auf deine Seite", "Auferstandene schlagen viel härter zu", "Auferstandene bleiben für immer"],
 	["Schleimige Treffer bremsen", "Gebremste stecken mehr ein", "Gebremste verlieren ständig Leben"],
-	["Herzhafte fangen Würfe für den Kessel ab", "Herzhafte halten viel mehr aus", "Halber Schaden am Kessel, solange ein Herzhafter steht"],
-	["Jeder vierte spritzige Treffer sitzt doppelt", "Jeder Besiegte macht alle kurz schneller", "Spritzige Treffer springen auf einen Zweiten über"]]
+	["Herzhafte fangen Würfe ab", "Herzhafte halten viel mehr aus", "Herzhafte halbieren den Schaden am Kessel"],
+	["Spritzige treffen oft doppelt", "Jeder Besiegte macht alle schneller", "Spritzige treffen gleich zwei"]]
 
 ## Alle drei Regeln eines Geschmacks untereinander, für den Hinweis unter der Maus
 static func erklaert(g: int, arten: int) -> String:
