@@ -235,13 +235,15 @@ def dinge(c, k, u): # keine Bewegung, sondern acht Sachen, die den Kessel beglei
 ZEILEN = [flamme, teufelsflamme, zisch, hopser, platz, konfetti, knallring, taumel, russ, geist, kralle, grabhand, seelenring, pfuetze, honig, platsch, faeden, blasen, klumpen,
           deckel, wache, wucht, kruste, kruemel, rettich, spritzer, doppel, saftbogen, sause, schote, pfeffer, brause, mehl, knochen, dampf, kandis, licht, garglut, dinge]
 
-if __name__ == '__main__':
-    q = GR * PXZ; A = Image.new('RGBA', (q * BILDER, q * len(ZEILEN)))
-    for j, f in enumerate(ZEILEN):
+def schreibe(zeilen, name, vorschau=''):
+    q = GR * PXZ; A = Image.new('RGBA', (q * BILDER, q * len(zeilen)))
+    for j, f in enumerate(zeilen):
         for k in range(BILDER):
             c = Blatt(GR, GR, px=PXZ, tusche=1.6); c.c.scale(.87, .87); f(c, k, k / (BILDER - 1)); b = c.bild(); A.paste(b, (k * q, j * q)); d = np.array(b)[..., 3]
             if d[[0, -1]].any() or d[:, [0, -1]].any(): print('abgeschnitten:', f.__name__, k)
-    A.save(Z + 'effekte/geschmack.png', optimize=True); print(len(ZEILEN), 'Zeilen', A.size, os.path.getsize(Z + 'effekte/geschmack.png') // 1024, 'KB')
-    if len(sys.argv) > 1:
-        os.makedirs(sys.argv[1], exist_ok=True); n = 13
-        for i in range(0, len(ZEILEN), n): t = A.crop((0, i * q, A.width, min(A.height, (i + n) * q))); o = Image.new('RGB', t.size, (150, 158, 118)); o.paste(t, (0, 0), t); o.save('%s/geschmack-%d.png' % (sys.argv[1], i // n))
+    ziel = Z + 'effekte/%s.png' % name; A.save(ziel, optimize=True); print(len(zeilen), 'Zeilen', A.size, os.path.getsize(ziel) // 1024, 'KB')
+    if vorschau:
+        os.makedirs(vorschau, exist_ok=True); n = 13
+        for i in range(0, len(zeilen), n): t = A.crop((0, i * q, A.width, min(A.height, (i + n) * q))); o = Image.new('RGB', t.size, (150, 158, 118)); o.paste(t, (0, 0), t); o.save('%s/%s-%d.png' % (vorschau, name, i // n))
+
+if __name__ == '__main__': schreibe(ZEILEN, 'geschmack', sys.argv[1] if len(sys.argv) > 1 else '')

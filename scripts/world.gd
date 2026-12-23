@@ -71,6 +71,7 @@ var rang := Rang.new(self) # Hüte je Stufe und Strahlenkranz
 var platz := Platz.new(self) # Abstände im Getümmel
 var kleider := {} # Bilddatei -> Material der Gegner
 var wuerze := Wuerze.new(self) # Geschmäcker, Gewürze und Meisterkarten im Kampf
+var gespann := Gespann.new(self) # gemeinsame Momente der Zusammenspiele
 var schau := 0.0 # so lange läuft noch ein Bosstod oder Schlussbild, erst danach kommt eine Tafel
 var drops: Array[Drop] = []
 var unit_root := Node3D.new()
@@ -146,6 +147,8 @@ func _ready() -> void:
 	grau.material.set_shader_parameter("truppen", 1.0)
 	add_child(wuerze)
 	wuerze.bereit()
+	add_child(gespann)
+	gespann.bereit()
 	kulisse = Umgebung.new(_kulisse(), cam.basis)
 	add_child(kulisse)
 	var flat := PlaneMesh.new()
@@ -371,6 +374,7 @@ func start(s: Sim) -> void:
 	shows.clear()
 	trick.start()
 	wuerze.start()
+	gespann.start()
 	bosse.start()
 	rang.start(s)
 	schau = 0.0
@@ -500,6 +504,8 @@ func draw(delta: float, alpha: float, moving: bool) -> void:
 	uhr = Messung.teil("Hüte", uhr)
 	wuerze.laufen(delta, moving)
 	uhr = Messung.teil("Geschmack", uhr)
+	gespann.laufen(delta, moving)
+	uhr = Messung.teil("Gespanne", uhr)
 	schau = maxf(0.0, schau - delta)
 	_draw_ground_marks()
 	_draw_drops(delta)
@@ -1058,6 +1064,7 @@ func _draw_drops(delta: float) -> void:
 func play(ev: Dictionary) -> void:
 	if ev.get("warten", 0.0) <= 0.0 or ev.e == "die": # was wartet, kommt gleich noch einmal
 		wuerze.ereignis(ev)
+		gespann.ereignis(ev)
 	match ev.e:
 		"shot":
 			if ev.src == Sim.SRC_IRRLICHT:
@@ -1070,7 +1077,7 @@ func play(ev: Dictionary) -> void:
 				_fx("blitztreffer-tuerkis", v3(ev.to, 0.8), 1.0)
 			elif ev.src == Sim.SRC_KESSEL: # Spucker
 				_drop(v3(ev.from, 0.9), v3(ev.to, 0.7), Color("2ee6b0"), 0.5, ev.t, 1.0)
-			else:
+			elif not gespann.wirft: # sonst fliegt schon etwas Eigenes
 				_drop(v3(ev.from, 1.2), v3(ev.to, 0.7), kind_color(clampi(ev.src - 1, 0, Sim.KINDS)), 0.85, ev.t, 1.4)
 		"throw":
 			_drop(v3(ev.from, 1.8), v3(ev.to, 2.2), Color("3a343c"), 0.65, 0.5, 2.5)
