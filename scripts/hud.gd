@@ -537,6 +537,12 @@ func _add_card(id: String) -> void:
 	tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	Requisite.passend(tl, 26, b.custom_minimum_size.x - 28.0)
 	var x := label(v, words[1], 17, INK)
+	if Ui.TEXT.get_multiline_string_size(tr(words[1]), HORIZONTAL_ALIGNMENT_CENTER, b.custom_minimum_size.x - 28.0, 17).y > Ui.TEXT.get_height(17) * 2.5: # drei Zeilen: kleineres Bild
+		x.add_theme_font_size_override("font_size", 15)
+		x.add_theme_constant_override("line_spacing", -2)
+		b.bildhoch = 110.0
+		hold.custom_minimum_size.y = 102
+		face.custom_minimum_size = Vector2.ONE * 98.0
 	x.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	x.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var stub := _icons(b, 5) # Abschnitt unten
@@ -778,7 +784,12 @@ func draw(delta: float) -> void:
 	for more: String in [sim.extra_line(), pot_words(sim), Meta.STUFEN[sim.stufe].name if sim.stufe > 0 else ""]:
 		if more != "":
 			lines.append(tr(more))
-	hp_label.text = "\n".join(lines)
+	var more_text := "\n".join(lines)
+	if hp_label.text != more_text: # Langes umbrechen, sonst reicht die Tafel bis ans Bild des Bosses
+		hp_label.text = more_text
+		var wide := Ui.TEXT.get_multiline_string_size(more_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x > 190.0
+		hp_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wide else TextServer.AUTOWRAP_OFF
+		hp_label.custom_minimum_size.x = 190.0 if wide else 0.0
 	hp_label.visible = not lines.is_empty()
 	if left_sign.size.y > left_sign.get_combined_minimum_size().y or left_sign.size.x > left_sign.get_combined_minimum_size().x:
 		left_sign.reset_size()
