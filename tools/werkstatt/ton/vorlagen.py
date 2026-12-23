@@ -1,5 +1,5 @@
-"""Hörvorlagen für ein Songmodell: Boss, Kino, Western-Zugfahrt, Western-Boss. Klang roh, Melodie, Ablauf und Tempo sind gemeint.
-python3 vorlagen.py <Ordner> [boss kino zug zugboss]"""
+"""Hörvorlagen für ein Songmodell: Boss, Kino, Western-Zugfahrt, Western-Boss, Western-Saloon, Krimi, Krimi-Boss. Klang roh, Melodie, Ablauf und Tempo sind gemeint.
+python3 vorlagen.py <Ordner> [boss kino zug zugboss saloon krimi krimiboss]"""
 import sys
 from band import *
 from stuecke import solo
@@ -231,7 +231,171 @@ def zugboss():
     s.ev = s.ev[:n] + [(t, k, w, p + (1 if w != "drums" and k < 2 else 0), v) for t, k, w, p, v in s.ev[n:]] # einen Halbton höher
     return s, at + 12
 
-STUECKE = {"boss": boss, "kino": kino, "zug": zug, "zugboss": zugboss}
+# ---------------------------------------------------------------- Western, zweites Stück
+
+def saloon():
+    s = Song(196, 0.55, 210)
+    for n, p, v, pan, c in (("klavier", 3, 118, 52, 0), ("geige", 40, 127, 78, -4), ("dposaune", 59, 122, 90, 0), ("banjo", 105, 66, 28, 0), ("klarinette", 71, 92, 66, 0), ("links", 3, 84, 44, 0), ("bass", 32, 92, 60, 0), ("trompete", 56, 96, 74, 0), ("posaune", 57, 104, 84, 4)): s.player(n, p, v, pan, 0, 34, c)
+    s.player("drums", "drums", 62)
+    CA, CB = bars("G | E7 | A7 | D7 | G | E7 | A7 D7 | G |"), bars("C | C#o | G | E7 | A7 | A7 | D7 | D7 |")
+    A = "r:.5 d5:.5 g5:.5 b5:1 g5:.5 d5:1' | r:.5 e5:.5 g#5:.5 b5:1 g#5:.5 e5:1' | c#5:.5 e5:.5 a5:.5 g5:1 e5:.5 c#5:1' | d5:1' f#5:.5 a5:.5 c6:1' r:1 | b5:.5 a5:.5 g5:.5 d5:1 b4:.5 d5:1' | e5:.5 f5:.5 e5:.5 d5:1 b4:.5 g#4:1' | a4:.5 c#5:.5 e5:.5 g5:.5 f#5:.5 d5:.5 a4:.5 c5:.5 | b4:1' g4:1' g5:1'! r:1"
+    P = "r:4 | r:4 | r:4 | r:3 ~a3:1' | r:4 | r:3.5 d4:.5 | r:4 | r:1 ~b3:1' r:1 g3:1'!"
+    B = "~e5:2 g5:1' c5:1' | e5:.5 g5:.5 bb5:1' g5:1' r:1 | ~d5:2 g5:1' b4:1' | d5:.5 e5:.5 g#5:1' b5:1' r:1 | ~c#6:2 a5:1' g5:1' | e5:.5 g5:.5 a5:1' c#5:1' r:1 | c6:1'! a5:1' f#5:1' d5:1' | d5:.5 e5:.5 f#5:.5 a5:.5 c6:1'! r:1"
+    PB = "r:4 | r:3 ~g3:1' | r:4 | r:3 ~g#3:1' | r:4 | r:3 ~e3:1' | r:4 | r:3 ~d4:1'!"
+    def fahren(at, cs, stopp=0):
+        """Ragtime-Linke, Banjo und Zug auf der kleinen Trommel. stopp: Die Band schlägt nur die Eins"""
+        for i, bar in enumerate(cs):
+            a = at + 4 * i
+            for b, d, (r, pcs, bs) in bar:
+                if stopp and i % 4 != 3:
+                    if b == 0:
+                        for p in voicing(pcs, 58): s.note("banjo", a, 0.3, p, 112); s.note("links", a, 0.3, p, 90)
+                        s.note("bass", a, 0.4, near(r, 38), 116); D(s, a, 36, 108); D(s, a, 38, 96)
+                    continue
+                for k in range(int(b), int(b + d)):
+                    if k % 2 == 0: s.note("links", a + k, 0.5, near(r if k % 4 == 0 or d < 4 else pcs[2], 43), 86); s.note("bass", a + k, 0.8, near(r if k % 4 == 0 or d < 4 else pcs[2], 38), 104)
+                    else:
+                        for p in voicing(pcs, 58): s.note("links", a + k, 0.25, p, 74)
+                    for j, p in enumerate(voicing(pcs, 64)): s.note("banjo", a + k + (0 if k % 2 else .5) + j * 0.012, 0.2, p, 92 if k % 2 else 60)
+            if stopp and i % 4 != 3: continue
+            for k in range(8): D(s, a + k / 2, 38, (80, 48, 60, 74, 80, 48, 98, 62)[k]) # tschuk-tschuk, schwer auf der Eins
+            for k in (0, 2): D(s, a + k, 36, 84)
+            for k in (1, 2.5, 3): D(s, a + k, 76, 62)
+            if i % 8 == 7: wirbel(s, a + 3, 1)
+    def rechte(at, tx, vel=112): s.line("klavier", at, tx, vel); s.line("klavier", at, tx, vel - 22, up=12)
+    def At(at, voll=0):
+        fahren(at, CA); rechte(at, A); s.line("dposaune", at, P, 116); D(s, at, 49, 84)
+        if voll: satz(s, "geige", at, A, CA, 112, ("klarinette", "trompete")); s.line("posaune", at, "g3:1' r:2 ~d3:1 | e3:1' r:2 ~b2:1 | a3:1' r:2 ~e3:1 | d3:1' r:1 d3:1' r:1 | g3:1' r:2 ~d3:1 | e3:1' r:2 ~g#3:1 | a3:1' r:1 d3:1' r:1 | g3:1'! r:1 g3:1'! r:1", 100)
+    def Bt(at, voll=0):
+        fahren(at, CB); s.line("geige", at, B, 116); s.line("dposaune", at, PB, 118); D(s, at, 49, 84); solo(s, "klavier", at, CB, 79, 84 if voll else 66, 8)
+        if voll: satz(s, "klarinette", at, B, CB, 96, ("trompete", "posaune"))
+    rechte(0, "g5:.5 f#5:.5 f5:.5 e5:.5 d5:.5 c#5:.5 c5:.5 b4:.5 | g4:1'! r:1 g5:1'! r:1", 108) # erst nur das Klavier, dann rollt der Zug an
+    fahren(8, bars("G | D7 |")); s.line("dposaune", 8, "~g3:1.5 r:.5 ~g3:1.5 r:.5 | ~a3:1 ~c4:1 ~d4:1' r:1", 116)
+    at = 16
+    for t in (At, At, Bt, At): t(at); at += 32
+    fahren(at, CA + CA); solo(s, "geige", at, CA + CA, 78, 118, 10); D(s, at, 49, 84); at += 64
+    fahren(at, CA + CA, 1); solo(s, "klavier", at, CA + CA, 78, 120, 11); at += 64 # Band stoppt, Klavier spielt allein weiter
+    fahren(at, CB); solo(s, "dposaune", at, CB, 60, 120, 8); D(s, at, 49, 84); at += 32
+    for t in (At, Bt, At): t(at, 1); at += 32
+    fahren(at, bars("A7 | D7 |")); rechte(at, "a4:.5 c#5:.5 e5:.5 g5:.5 a5:.5 g5:.5 e5:.5 c#5:.5 | d5:1'! f#5:1'! a5:1'! r:1", 116); s.line("geige", at + 4, "d5:1'! f#5:1'! a5:1'! r:1", 116)
+    ende(s, at + 8, "G", (("trompete", 79), ("posaune", 55), ("klarinette", 83), ("geige", 79), ("dposaune", 59), ("banjo", 67), ("klavier", 67), ("klavier", 79)))
+    return s, at + 8
+
+def ende(s, at, c, wer):
+    """Ein kurzer, trockener Schlag der genannten Stimmen"""
+    s.note("bass", at, 0.4, near(chord(c)[0], 36), 120, 0.005)
+    for w, p in wer: s.note(w, at, 0.35, p, 120, 0.005)
+    for p in (36, 38, 55): D(s, at, p, 112)
+
+# ---------------------------------------------------------------- Krimi
+
+def krimiband(s, *mehr):
+    for n, p, v, pan, c in (("bari", 67, 122, 50, 0), ("gedaempft", 59, 120, 80, 0), ("klarinette", 71, 108, 60, 0), ("trompete", 56, 108, 76, 0), ("tr2", 56, 98, 90, 6), ("posaune", 57, 112, 84, 4), ("klavier", 0, 70, 40, 0), ("bass", 32, 92, 62, 0)) + mehr: s.player(n, p, v, pan, 0, 40, c)
+    s.player("drums", "drums", 58)
+
+def krimi():
+    s = Song(176, 0.65, 211); krimiband(s, ("zupf", 45, 88, 34, 0))
+    CA, CB = bars("Cm | Cm | Fm6 | G7 | Cm | Ab7 | Dh G7 | Cm |"), bars("Fm6 | Fm6 | Cm | Cm | D7 | D7 | G7 | G7 |")
+    A = "g3:1' r:.5 eb3:.5 c3:1' r:1 | r:.5 c3:.5 eb3:.5 g3:.5 a3:1' g3:1' | ab3:1' r:.5 f3:.5 d3:1' r:1 | r:.5 d3:.5 f3:.5 ab3:.5 b3:1' r:1 | c4:1' r:.5 g3:.5 eb3:1' c3:1' | r:.5 c3:.5 eb3:.5 gb3:.5 ab3:1' r:1 | f3:.5 ab3:.5 d3:1' g3:.5 f3:.5 b2:1' | c3:1'! r:1 c3:1'! r:1"
+    T = "r:3 eb5:1'! | r:4 | r:3 d5:1'! | r:3 g5:.5 f5:.5 | eb5:1' r:3 | r:3 gb5:.5 eb5:.5 | r:4 | r:1 c5:.5 eb5:.5 g5:1'! r:1"
+    B = "~d5:2 f5:1' ab5:1' | g5:.5 f5:.5 d5:1' c5:1' r:1 | ~eb5:2 g5:1' c5:1' | d5:.5 eb5:.5 g5:1' a5:1' r:1 | ~f#5:2 a5:1' c5:1' | eb5:.5 d5:.5 c5:1' a4:1' r:1 | b4:1' r:1 d5:1' r:1 | f5:.5 ab5:.5 g5:.5 f5:.5 d5:1'! r:1"
+    def schleichen(at, cs, voll=0):
+        for i, bar in enumerate(cs):
+            a = at + 4 * i; gehen(s, a, bar, 106)
+            for k in range(4): D(s, a + k, 36, 58 + 14 * voll); D(s, a + k, 42, 62)
+            for k in (1, 3): D(s, a + k, 37, 88); D(s, a + k + .5, 42, 58); D(s, a + k, 44, 60)
+            if voll:
+                for k in (1, 3): D(s, a + k, 38, 84)
+                for k in (0, 1, 1.5, 2, 3, 3.5): D(s, a + k, 51, 62)
+            for b, d, (r, pcs, bs) in bar:
+                for k in range(int(b), int(b + d)):
+                    for p in voicing(pcs, 67): s.note("zupf", a + k + .5, 0.2, p, 96) # Pizzicato auf Zehenspitzen
+                if d == 4 and i % 2: [s.note("klavier", a + 2.5, 0.25, p, 86) for p in voicing(pcs, 55)]
+            if i % 8 == 7: D(s, a + 3, 76, 84); D(s, a + 3.5, 77, 88) # Absätze auf dem Pflaster
+    def At(at, voll=0):
+        schleichen(at, CA, voll); s.line("bari", at, A, 116); s.line("gedaempft", at, T, 116)
+        if voll:
+            s.line("posaune", at, A, 104); s.line("klarinette", at, A, 92, up=24)
+            for i in (1, 3, 5): schlag_auf(s, at + 4 * i, CA[i][0][2], ("trompete", "tr2"), 3.5, 104)
+            D(s, at, 49, 92)
+    def Bt(at, voll=0):
+        schleichen(at, CB, voll); satz(s, "gedaempft", at, B, CB, 114, ("klarinette",)); s.line("bari", at, "f3:1' r:2 ~d3:1 | f3:1' r:3 | c3:1' r:2 ~g3:1 | c3:1' r:3 | d3:1' r:2 ~a3:1 | d3:1' r:3 | g3:1' r:1 f3:1' r:1 | d3:1' b2:1' g2:1'! r:1", 104)
+        if voll: satz(s, "trompete", at, B, CB, 96, ("tr2", "posaune")); D(s, at, 49, 92)
+    gang = bars("Cm | Cm | Fm6 | G7 |")
+    for i, bar in enumerate(gang): # Kontrabass schleicht allein, dann Pizzicato, dann Schritte
+        gehen(s, 4 * i, bar, 112)
+        for k in (1, 3): D(s, 4 * i + k, 37, 84)
+        if i > 1: [s.note("zupf", 4 * i + k + .5, 0.2, p, 98) for k in range(4) for p in voicing(bar[0][2][1], 67)]
+    s.line("bari", 12, "r:2 ~g2:1' g2:1'!", 112)
+    at = 16
+    for t in (At, At, Bt, At): t(at); at += 32
+    schleichen(at, CA + CA); solo(s, "klarinette", at, CA + CA, 74, 116, 11)
+    for i in (3, 7, 11, 15): s.line("bari", at + 4 * i, "r:3 ~g2:1'" if i % 8 == 3 else "c3:1' r:1 c3:1' r:1", 104)
+    at += 64
+    for i, bar in enumerate(CA): # Stehen bleiben und lauschen: Takt da, Takt still
+        a = at + 4 * i
+        for k in range(4): D(s, a + k, 42, 60)
+        if i % 2 == 0: schlag_auf(s, a, bar[0][2], ("trompete", "tr2", "posaune", "klavier"), 0, 112); s.note("bass", a, 0.5, near(bar[0][2][0], 36), 116); D(s, a, 36, 104); D(s, a + 2, 76, 92); D(s, a + 2.5, 77, 84); D(s, a + 3, 76, 96)
+        else: s.line("bari" if i % 4 == 1 else "gedaempft", a, ("r:.5 c3:.5 eb3:.5 g3:.5 a3:1' g3:1'", "r:.5 d5:.5 f5:.5 ab5:.5 g5:1'! r:1", "r:.5 c3:.5 eb3:.5 gb3:.5 ab3:1' r:1", "c5:.5 eb5:.5 g5:1'! r:2")[i // 2], 118)
+    at += 32
+    schleichen(at, CB + CB, 1); D(s, at, 49, 92) # Trompete und Bariton streiten, je zwei Takte
+    for i in range(0, 16, 2): solo(s, *(("gedaempft", at + 4 * i, (CB + CB)[i:i + 2], 74) if i % 4 == 0 else ("bari", at + 4 * i, (CB + CB)[i:i + 2], 53)), 120, 8)
+    at += 64
+    for t in (At, Bt, At): t(at, 1); at += 32
+    gehen(s, at, gang[0], 108); gehen(s, at + 4, gang[3], 108); s.line("bari", at, "g3:1' r:.5 eb3:.5 c3:1' r:1 | r:2 ~g2:1' r:1", 108); [D(s, at + k, 37, 86) for k in (1, 3, 5)]
+    ende(s, at + 8, "Cm", (("bari", 48), ("posaune", 55), ("trompete", 75), ("tr2", 72), ("klarinette", 79), ("gedaempft", 72), ("klavier", 48), ("klavier", 63)))
+    return s, at + 8
+
+def krimiboss():
+    s = Song(228, 0.6, 212); krimiband(s, ("tuba", 58, 92, 60, 0))
+    CA, CB = bars("Fm | Fm | Db7 | C7 | Fm | Fm | Bbm6 C7 | Fm |"), bars("Bbm6 | Bbm6 | Fm | Fm | G7 | G7 | C7 | C7 |")
+    A = "f5:.5'! f5:.5'! r:1 ab5:.5'! f5:.5'! r:1 | r:1 c5:.5'! f5:.5'! ab5:1'! r:1 | f5:.5'! f5:.5'! r:1 ab5:.5'! b5:.5'! r:1 | r:1 g5:.5'! bb5:.5'! c6:1'! r:1 | f5:.5'! f5:.5'! r:1 ab5:.5'! f5:.5'! r:1 | r:1 ab5:.5'! c6:.5'! f5:1'! r:1 | db5:1'! g5:1'! e5:1'! bb5:1'! | ab5:.5'! f5:.5'! r:1 f5:1'! r:1"
+    K = "c6:.5 ab5:.5 f5:.5 g5:.5 ab5:.5 bb5:.5 c6:.5 eb6:.5 | f6:.5 c6:.5 ab5:.5 f5:.5 g5:.5 ab5:.5 f5:1' | f6:.5 db6:.5 b5:.5 ab5:.5 b5:.5 db6:.5 f6:.5 ab6:.5 | g6:.5 e6:.5 c6:.5 bb5:.5 g5:.5 bb5:.5 c6:1' | c6:.5 ab5:.5 f5:.5 g5:.5 ab5:.5 bb5:.5 c6:.5 eb6:.5 | f6:.5 eb6:.5 c6:.5 ab5:.5 bb5:.5 ab5:.5 f5:1' | g6:.5 db6:.5 bb5:.5 g5:.5 e5:.5 g5:.5 c6:.5 e6:.5 | f6:1'! r:3"
+    B = "~db6:2 bb5:1' f5:1' | g5:.5 bb5:.5 db6:1' bb5:1' r:1 | ~c6:2 ab5:1' f5:1' | ab5:.5 bb5:.5 c6:1' f5:1' r:1 | ~b5:2 g5:1' d5:1' | f5:.5 g5:.5 b5:1' d6:1' r:1 | c6:1'! bb5:1' g5:1' e5:1' | c5:.5 e5:.5 g5:.5 bb5:.5 c6:1'! r:1"
+    def hetzen(at, cs, halt=(), voll=0):
+        """halt: Takte, in denen ab der Drei plötzlich alles schweigt"""
+        for i, bar in enumerate(cs):
+            a = at + 4 * i; bis = 2 if i in halt else 4; n = len(s.ev); gehen(s, a, bar, 108)
+            for k in range(4): D(s, a + k, 36, 88 + 10 * voll); D(s, a + k, 51, 74)
+            for k in (0.5, 1.5, 2.5, 3.5): D(s, a + k, 51, 52); D(s, a + k, 38, 44)
+            for k in (1, 3): D(s, a + k, 38, 100); D(s, a + k, 44, 70)
+            for b, d, (r, pcs, bs) in bar:
+                for k in range(int(b), int(b + d)):
+                    if k % 2: [s.note("klavier", a + k + .5, 0.2, p, 88) for p in voicing(pcs, 62)]
+                    elif d == 4 or k == b: s.note("tuba", a + k, 0.4, near(r if k == 0 or d < 4 else pcs[2], 36), 104)
+            if i % 8 == 7: wirbel(s, a + (0 if bis == 2 else 3), 1)
+            if bis == 2: g = s.t(a + 2) - .05; s.ev = s.ev[:n] + [(min(e[0], g + .03) if e[1] == 0 else e[0],) + e[1:] for e in s.ev[n:] if e[1] != 1 or e[0] < g]
+    def At(at, voll=0, halt=(7,)):
+        hetzen(at, CA, halt, voll); satz(s, "trompete", at, A, CA, 116, ("tr2", "posaune")); s.line("klarinette", at, K, 112); D(s, at, 49, 100)
+        s.line("bari", at, "f3:.5'! f3:.5'! r:3 | r:2 ab3:1'! r:1 | db3:.5'! db3:.5'! r:3 | r:2 c3:1'! r:1 | f3:.5'! f3:.5'! r:3 | r:2 f3:1'! r:1 | bb3:1'! r:1 c3:1'! r:1 | f3:.5'! f3:.5'! r:1 f3:1'! r:1", 112)
+        if voll: s.line("gedaempft", at, K, 100); [D(s, at + k + 2, 55, 82) for k in range(0, 28, 4)]
+    def Bt(at, voll=0):
+        hetzen(at, CB, (), voll); satz(s, "trompete", at, B, CB, 112, ("tr2", "posaune")); solo(s, "klarinette", at, CB, 82, 96, 9); D(s, at, 49, 100)
+        for i, bar in enumerate(CB): s.note("bari", at + 4 * i + 2, 0.4, near(bar[0][2][2], 48), 104); s.note("bari", at + 4 * i + 3, 0.4, near(bar[0][2][0], 46), 104)
+    for i, c in enumerate(("Fm", "Fm", "Db7", "C7")): # Taschenlampe an, aus, an
+        a = 4 * i; schlag_auf(s, a, chord(c), ("trompete", "tr2", "posaune", "klavier"), 0, 122); s.note("tuba", a, .5, near(chord(c)[0], 34), 116); D(s, a, 49, 108); D(s, a, 36, 116)
+        for k in range(8): D(s, a + k / 2, 42, 72 if k % 2 == 0 else 48)
+        if i % 2: s.line("klarinette", a, "r:1 f5:.5 g5:.5 ab5:.5 bb5:.5 c6:1'" if i == 1 else "r:1 e5:.5 g5:.5 bb5:.5 c6:.5 e6:1'!", 108)
+    at = 16
+    for t in (lambda a: At(a), lambda a: At(a, 0, (3, 7)), Bt, lambda a: At(a)): t(at); at += 32
+    hetzen(at, CA + CA, (7, 15)); solo(s, "bari", at, (CA + CA)[:7], 54, 124, 9); solo(s, "bari", at + 32, CA[:7], 55, 124, 9); D(s, at, 49, 100)
+    for i in (1, 5, 9, 13): schlag_auf(s, at + 4 * i, (CA + CA)[i][0][2], ("trompete", "tr2", "posaune"), 2.5, 108)
+    at += 64
+    for i in range(0, 16, 4): # Licht und Schatten: zwei Takte alle, zwei Takte fast nichts
+        a = at + 4 * i; cs = (CB + CA)[i:i + 4]; hetzen(a, cs[:2], (), 1); solo(s, "trompete", a, cs[:2], 77, 116, 7); D(s, a, 57, 112)
+        for j in (0, 4): schlag_auf(s, a + j, cs[j // 4][0][2], ("tr2", "posaune"), 0, 112)
+        for j, bar in enumerate(cs[2:]):
+            gehen(s, a + 8 + 4 * j, bar, 84)
+            for k in range(4): D(s, a + 8 + 4 * j + k, 42, 50)
+        solo(s, "klarinette", a + 8, cs[2:], 72, 78, 8)
+    at += 64
+    hetzen(at, CB); solo(s, "klarinette", at, CB, 82, 122, 11); D(s, at, 49, 100); at += 32
+    for t in (lambda a: At(a, 1, (3, 7)), lambda a: Bt(a, 1), lambda a: At(a, 1), lambda a: At(a, 1, (3, 7))): t(at); at += 32
+    s.line("klarinette", at, "f5:.5 g5:.5 ab5:.5 bb5:.5 c6:.5 db6:.5 e6:.5 g6:.5 | f6:1'! r:3", 116); satz(s, "trompete", at, "f5:.5'! f5:.5'! r:1 f5:.5'! f5:.5'! r:1 | c6:1'! r:3", bars("Fm | C7 |"), 118, ("tr2", "posaune")); wirbel(s, at + 2, 2)
+    ende(s, at + 8, "Fm", (("bari", 53), ("tuba", 41), ("posaune", 60), ("trompete", 80), ("tr2", 72), ("klarinette", 89), ("klavier", 53), ("klavier", 65)))
+    return s, at + 8
+
+STUECKE = {"boss": boss, "kino": kino, "zug": zug, "zugboss": zugboss, "saloon": saloon, "krimi": krimi, "krimiboss": krimiboss}
 if __name__ == "__main__":
     for name in sys.argv[2:] or STUECKE:
         s, n = STUECKE[name](); x = s.render(f"{sys.argv[1]}/{name}")
