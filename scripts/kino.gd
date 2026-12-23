@@ -435,7 +435,7 @@ func _tag(r: Rect2, text: String, panel: String) -> void:
 	b.add_theme_font_override("font", Ui.LOBSTER)
 	b.add_theme_font_size_override("font_size", 19)
 	for st: String in ["normal", "hover", "pressed"]:
-		(b.get_theme_stylebox(st) as StyleBoxFlat).set_content_margin_all(2)
+		b.get_theme_stylebox(st).set_content_margin_all(2)
 
 func _ticket() -> void:
 	var b := Ui.button(props, "", 30, func() -> void:

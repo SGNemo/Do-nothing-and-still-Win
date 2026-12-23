@@ -9,7 +9,9 @@ const INK := Color("1a1218")
 const PANEL := Color("2a2026")
 const PAPER := Color("f6ebd2")
 const PAPER_DIM := Color("7a675c")
-const LOBSTER: FontFile = preload("res://stil/lobster.ttf")
+const RED := Color("c8413e")
+const LOBSTER: FontFile = preload("res://stil/lobster.ttf") # Überschriften
+const TEXT: FontFile = preload("res://stil/fraunces.ttf") # alles andere
 ## Bilder der Relikte, Reihenfolge wie Sim.R_...
 const RELIC_PIC: Array[String] = ["@z-karten", "@z-neu", "@z-hunger", "@z-bereit", "@z-gold",
 	"t0", "#figuren/diener-1-winzling", "#figuren/auferstanden-tintenteufel", "#figuren/diener-3-brocken", "@z-applaus",
@@ -18,39 +20,56 @@ const BOSS_PIC: Array[String] = ["#figuren/boss-umruehrer", "#figuren/boss-decke
 	"#figuren/boss-western-duellant", "#figuren/boss-western-abkuppler", "#figuren/boss-western-gegenzug", "#figuren/boss-krimi-schattenmann"]
 const BOSS_NAME: Array[String] = ["Der Umrührer", "Der Deckel", "Der Feinschmecker", "Der Duellant", "Der Abkuppler", "Der Gegenzug", "Der Schattenmann"]
 
-static func box(c: Color, border: Color, r: int, pad: int) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
-	s.bg_color = c
-	s.border_color = border
-	s.set_border_width_all(3)
-	s.set_corner_radius_all(r)
-	s.set_content_margin_all(pad)
-	return s
+## Gezeichnete Fläche, siehe tusche.gd. Form: blatt, karte, ticket, band, stern, blase
+static func box(c: Color, border: Color, r: int, pad: int, form := "blatt") -> Tusche:
+	return Tusche.neu(form, c, border, r, pad)
 
 static func theme() -> Theme:
 	var th := Theme.new()
+	TEXT.fallbacks = [ThemeDB.fallback_font] # für Zeichen, die Fraunces nicht hat
+	th.default_font = TEXT
 	th.default_font_size = 18
 	th.set_color("font_color", "Label", PALE)
-	th.set_stylebox("panel", "PanelContainer", box(Color(PANEL, 0.97), PAPER, 16, 16))
+	th.set_stylebox("panel", "PanelContainer", box(PANEL, INK, 16, 16))
 	button_look(th, PAPER)
 	th.set_stylebox("focus", "Button", StyleBoxEmpty.new())
 	for st: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
 		th.set_color(st, "Button", INK)
 	th.set_color("font_disabled_color", "Button", Color("5c5048"))
-	th.set_stylebox("background", "ProgressBar", box(Color(PANEL, 0.95), INK, 8, 0))
+	var bar := box(PANEL, INK, 8, 0)
+	bar.wurf = Vector2.ZERO
+	th.set_stylebox("background", "ProgressBar", bar)
+	# Kurze Erklärungen an der Maus: ein kleiner Zettel
+	th.set_stylebox("panel", "TooltipPanel", box(PAPER, INK, 8, 8))
+	th.set_color("font_color", "TooltipLabel", INK)
 	return th
 
 static func button_look(th: Theme, c: Color) -> void:
-	th.set_stylebox("normal", "Button", box(c, INK, 10, 8))
-	th.set_stylebox("hover", "Button", box(GOLD, INK, 10, 8))
-	th.set_stylebox("pressed", "Button", box(GOLD.darkened(0.2), INK, 10, 8))
-	th.set_stylebox("disabled", "Button", box(Color("a89c8a"), INK, 10, 8))
+	for st: String in ["normal", "hover", "pressed", "disabled"]:
+		th.set_stylebox(st, "Button", _state(box(c, INK, 10, 8), st, GOLD))
 
-static func paint(b: Button, c: Color, hover := Color.WHITE, r := 10, border := INK) -> void:
-	b.add_theme_stylebox_override("normal", box(c, border, r, 8))
-	b.add_theme_stylebox_override("hover", box(hover if hover != Color.WHITE else c.lightened(0.35), GOLD, r, 8))
-	b.add_theme_stylebox_override("pressed", box(c.darkened(0.1), GOLD, r, 8))
-	b.add_theme_stylebox_override("disabled", box(c, border, r, 8))
+static func _state(s: Tusche, st: String, hover: Color) -> Tusche:
+	match st:
+		"hover":
+			return s.in_farbe(hover)
+		"pressed": # eingedrückt: kein Schlagschatten mehr
+			var p := s.in_farbe(hover.darkened(0.12))
+			p.wurf = Vector2.ZERO
+			return p
+		"disabled":
+			var d := s.in_farbe(Color("b9ab92"))
+			d.wurf = Vector2.ZERO
+			return d
+	return s
+
+## Eigene Farbe und Form für einen Knopf. Ohne hover wird er beim Überfahren heller.
+static func paint(b: Button, c: Color, hover := Color.WHITE, r := 10, border := INK, form := "blatt") -> void:
+	look(b, box(c, border, r, 8, form), hover if hover != Color.WHITE else c.lightened(0.35))
+
+static func look(b: Button, s: Tusche, hover: Color) -> void:
+	for st: String in ["normal", "hover", "pressed"]:
+		b.add_theme_stylebox_override(st, _state(s, st, hover))
+	b.add_theme_stylebox_override("disabled", s)
 
 static func label(p: Node, text := "", size := 18, c := PALE) -> Label:
 	var l := Label.new()
@@ -100,6 +119,7 @@ static func button(p: Node, text: String, size: int, f: Callable) -> Button:
 	b.add_theme_font_size_override("font_size", size)
 	b.pressed.connect(f)
 	p.add_child(b)
+	Feder.an(b)
 	return b
 
 static func push(p: Node) -> void: # schiebt alles danach an den Rand

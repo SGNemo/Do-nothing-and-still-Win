@@ -86,6 +86,13 @@ Welche Welt läuft, steht im Spielstand unter `welt` und in der Ausrüstung des 
 - Der Kessel läuft im Takt: `Ton.schlag()` sagt, wo die Musik ist, `scripts/kessel.gd` setzt auf jedem zweiten Schlag einen Fuß auf. Das Tempo kommt aus `Ton.schlagdauer()` und darf wechseln. Neue Stücke brauchen den ersten Schlag ganz am Anfang der Datei und eine Länge von ganzen Viererblöcken. Prüfen: `godot --headless --path . -s tools/takt.gd`.
 - Dateien in `ton/`, erzeugt mit `tools/werkstatt/ton/`, Herkunft in `QUELLEN.md` dort.
 
+## Gezeichnete Oberfläche
+- `scripts/tusche.gd` ist eine StyleBox, die sich selbst zeichnet: Tuschelinie mit wechselnder Dicke, ein Schatten unten rechts, Schlagschatten. Formen: `blatt`, `karte`, `ticket`, `band`, `stern`, `blase` (Spitze über `zipfel`). `zier = 1` zieht einen Rahmen innen, `zier = 2` dazu verzierte Ecken.
+- Benutzt wird sie über `Ui.box(…)`, `Ui.paint(…)` und `Ui.look(…)`. Glatte `StyleBoxFlat` nur noch dort, wo keine Linie zu sehen sein soll.
+- `Feder.an(knopf)` lässt einen Knopf federn, `Ui.button` macht das von allein.
+- Überschriften in Lobster (`Ui.title`), alles andere in Fraunces (`Ui.TEXT`, beide OFL).
+- Kino und Menüs ansehen, ohne das Spiel zu bedienen: `tools/kinobilder.sh /tmp/bilder was=kino,relikte stand=mitte` (auch `neu`, `voll`, `lang=en`), Bildfolge mit `folge=12 takt=0.05`.
+
 ## Werkzeuge (Godot 4.7.2 als `godot` im Pfad)
 - Simulation auf allen Kernen: `tools/schnell.sh 24 "styles=zufällig,Golem" "keep=nie auslassen,jedes 4."` (Runs je Feld). Dazu `ausr=start` oder `ausr=voll`, `endlos=1` und `set=POWER:1.3,T_DMG.3:60` zum Ausprobieren von Werten. Etwa 35 Runs je Minute, unter 200 Runs ist die Streuung groß.
 - Ein Run als Protokoll: `godot --headless --path . --script tools/trace.gd -- 5 "jedes 4." zufällig`
