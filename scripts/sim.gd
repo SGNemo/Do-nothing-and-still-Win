@@ -390,6 +390,7 @@ var max_hp := K_HP
 var skipped_last := false
 var redealt := false
 var vented := false
+var fragen_log: Array = [] # je Welle: Frage, wie gut der Aufbau antwortet, Schaden am Kessel, Truppen. Nur zum Messen.
 # Zähler für die Aufgaben, beeinflussen nichts
 var skip_row := 0
 var skip_best := 0
@@ -425,6 +426,7 @@ func _init(s: int, with_events := false, load_out := {}) -> void:
 		max_hp = K_HP * (1.1 if relic(R_BODEN) else 1.0)
 		hp = max_hp
 	_plan_waves()
+	_notieren()
 	wave_left = wave_len()
 	card_rng.seed = s * 31 + 7
 	spawn_acc = 3.0
@@ -1031,6 +1033,7 @@ func step() -> void:
 	wave_left -= TICK
 	if wave_left <= 0.0 and boss == null:
 		wave += 1
+		_notieren()
 		if wave >= wave_kinds.size() - 1:
 			_plan_waves()
 		wave_left = wave_len()
@@ -2881,8 +2884,13 @@ func _hurt_kettle(k: int, dmg: float) -> void:
 		won = bosses >= 3 # in der Endlosrunde ist der Sieg schon sicher
 
 
+func _notieren() -> void:
+	fragen_log.append([fragen[wave], Fragen.antwort(self, fragen[wave]) if fragen[wave] >= 0 else 0.0, 0.0, count.duplicate(), wave_kinds[wave]])
+
 ## Welche Frage hat dem Kessel zugesetzt? Für den Hinweis nach einer Niederlage.
 func _merken(k: int, dmg: float) -> void:
+	if not fragen_log.is_empty():
+		fragen_log[-1][2] += dmg / max_hp
 	if wer >= 0 and not is_boss(k):
 		recent_frage[wer] += dmg
 
