@@ -494,6 +494,9 @@ func _advance(delta: float) -> void:
 			sim.events.clear()
 		if sim.paused or sim.over:
 			acc = Sim.TICK
+	if opt.has("auf") and int(sim.time / float(opt.auf)) > int(sim.time / float(opt.auf) - delta * speed * Sim.PACE / float(opt.auf)): # zum Ansehen: alle auf=8 Sekunden steigt jede Art eine Stufe
+		for k in Sim.KINDS:
+			sim.level[k] = mini(Sim.MAX_LEVEL, sim.level[k] + 1)
 	acc += minf(delta, 0.25) * speed * Sim.PACE
 	while acc >= Sim.TICK:
 		acc -= Sim.TICK

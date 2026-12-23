@@ -22,14 +22,29 @@ static func neu(name_: String, skelett_hoehe: float) -> Figur:
 	f.no_depth_test = true
 	f.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	f.schau(false)
+	f.frame_changed.connect(f._rueck)
+	f.animation_changed.connect(f._rueck)
 	f.play(f.sprite_frames.get_animation_names()[0])
 	return f
 
 ## Alle Figuren sind nach rechts gezeichnet.
 func schau(links: bool) -> void:
 	flip_h = links
+	_rueck()
+
+## Rückt das Bild an den Fuß. Godot spiegelt zwar den Ausschnitt, aber nicht seinen Platz im Rahmen, und der ist in jedem Bild ein anderer.
+## Ohne den Ausgleich rutscht eine Figur, die nach links schaut, neben ihren Schatten.
+func _rueck() -> void:
 	var fx: float = masse.fuss[0]
-	offset = Vector2(-(masse.bild[0] - fx) if links else -fx, -(masse.bild[1] - masse.fuss[1]))
+	var x := -fx
+	if flip_h:
+		x = fx - float(masse.bild[0])
+		var a := sprite_frames.get_frame_texture(animation, frame) as AtlasTexture
+		if a != null:
+			x += a.margin.size.x - 2.0 * a.margin.position.x
+	var o := Vector2(x, -(masse.bild[1] - masse.fuss[1]))
+	if offset != o:
+		offset = o
 
 ## Bunte Fläche in Metern für einen Kesselstand von 0 (glimmt) bis 3 (glüht).
 static func bunt_radius(stufe: float, skelett_hoehe: float) -> float:

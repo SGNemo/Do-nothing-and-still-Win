@@ -7,6 +7,7 @@ Quelltext aller Figuren. Braucht Python mit pillow, numpy, scipy. Alles selbst g
 | `toon.py` | Zeichenmaschine: Tuschelinie, Schläuche, Handschuhe, Schuhe, Augen |
 | `trickfilm.py` | baut darauf auf: Haltungslinie, Nachschwingen, Wischbilder, lebendiger Strich, Gang mit Gewicht |
 | `truppen.py` | alle eigenen Figuren im Spiel, damit wird gepackt |
+| `rang.py` | Hüte je Stufe und Strahlenkranz, Anleitung im README unter Inszenierung |
 | `neu.py`, `mehr.py`, `diener.py`, `truppen2.py`, `figuren_alt.py` | ältere Zeichnungen, dienen noch als Bausteine |
 | `paket.py`, `pruef.py`, `fx.py` | alter Packer, Rahmenprüfung, alte Effekte |
 

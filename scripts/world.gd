@@ -46,6 +46,7 @@ class Show: # was zu einer Figur auf dem Bildschirm gehört
 	var mitte := 1.0 # halbe Höhe der Zeichnung in Metern
 	var freund := false
 	var z := Trick.Zug.new() # Haltung, siehe trick.gd
+	var tracht: Rang.Tracht # Hüte, siehe rang.gd
 
 class Drop:
 	var from: Vector3
@@ -60,6 +61,7 @@ var sim: Sim
 var shows := {} # id -> Show
 var trick := Trick.new(self) # Inszenierung: Haltung, Gags, Auftritte
 var bosse := Bosse.new(self) # Schauspiel der Bosse
+var rang := Rang.new(self) # Hüte je Stufe und Strahlenkranz
 var schau := 0.0 # so lange läuft noch ein Bosstod oder Schlussbild, erst danach kommt eine Tafel
 var drops: Array[Drop] = []
 var unit_root := Node3D.new()
@@ -281,6 +283,7 @@ func start(s: Sim) -> void:
 	shows.clear()
 	trick.start()
 	bosse.start()
+	rang.start(s)
 	schau = 0.0
 	drops.clear()
 	heroes.clear()
@@ -311,6 +314,10 @@ func _warm_up() -> void:
 			zeig_kurz(r)
 	for n: String in held:
 		zeig_kurz(held[n])
+	var hut := rang.probe()
+	fx_root.add_child(hut)
+	hut.position = at
+	_later(hut, 0.15)
 	var site := _figure("orte/ort-lagerfeuer")
 	site.pixel_size = 0.0003
 	site.material_override = _site_mat(site)
@@ -373,6 +380,7 @@ func draw(delta: float, alpha: float, moving: bool) -> void:
 			_farewell(shows[id])
 			shows.erase(id)
 	trick.laufen(delta)
+	rang.lauf(delta)
 	schau = maxf(0.0, schau - delta)
 	_draw_ground_marks()
 	_draw_drops(delta)
@@ -650,7 +658,7 @@ func _hut(q: int, p: Vector3, s: Show, squash: float) -> void:
 ## Was einer Truppe am Boden folgt: Ring und Kreise
 func _marks(u: Sim.Unit, p: Vector3, leader: bool) -> void:
 	if leader and u.air <= 0.0:
-		if sim.raging(u.kind) or u.kind >= Sim.KINDS: # nur Ausgerastete stehen auf einem Ring
+		if u.kind >= Sim.KINDS: # nur Mischungen stehen auf einem Ring, Ausgerastete haben ihren Kranz
 			_ring_at(p, 1.1 + 0.08 * sin(t * 5.0), GOLD)
 		if u.kind == Sim.PILZ:
 			_field_at(p, u.home, Color("e06ad0"))
@@ -677,6 +685,7 @@ func _fallen(u: Sim.Unit, s: Show) -> void:
 	g.left = s.left
 	g.f.schau(s.left)
 	unit_root.add_child(g.f)
+	rang.erben(g, u.kind)
 	trick.abgang(g, art)
 	if art == "bissen":
 		trick.akte[-1].zu = s.z.maul
