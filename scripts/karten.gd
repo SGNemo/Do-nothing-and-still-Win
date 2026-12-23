@@ -3,8 +3,6 @@ extends RefCounted
 ## Gewürze ("g"), Tauschgeschäfte ("p") und Meisterkarten ("m"): Texte, Zahlen und zu wem sie passen.
 ## Was sie im Kampf tun, steht in sim.gd, zu finden über gewuerz(), handel() und meister.
 
-enum { SCHARF, KNALLIG, SPUKIG, SCHLEIMIG, ZAEH, FLOTT }
-
 enum { CHILI, PFEFFER, BRAUSE, BACKPULVER, KNOCHENMEHL, MUSKAT, STAERKE, HONIG, PANIERMEHL, MEERRETTICH, ESPRESSO, KANDIS }
 ## Name, Wirkung. Nummer / 2 ist der Geschmack.
 const GEWUERZE: Array = [
@@ -16,32 +14,33 @@ const GEWUERZE: Array = [
 	["Muskat", "Auferstandene schlagen doppelt so hart zu"],
 	["Speisestärke", "Wer gebremst oder vergiftet ist, steckt 40 % mehr ein"],
 	["Honig", "Treffer schleimiger Truppen bremsen"],
-	["Paniermehl", "Zähe Truppen stecken nur die Hälfte ein"],
-	["Meerrettich", "Wer zähe Truppen schlägt, tut sich selbst weh"],
-	["Espresso", "Flotte Truppen handeln 40 % schneller"],
-	["Kandis", "Jeder vierte Treffer flotter Truppen zählt dreifach"]]
+	["Paniermehl", "Herzhafte Truppen stecken nur die Hälfte ein"],
+	["Meerrettich", "Wer herzhafte Truppen schlägt, tut sich selbst weh"],
+	["Espresso", "Spritzige Truppen handeln 40 % schneller"],
+	["Kandis", "Jeder vierte Treffer spritziger Truppen zählt dreifach"]]
 
 enum { LIMIT, KOST, GEPAECK, PERSONAL, KUECHE, PUMP, BESETZUNG, LOCKSTOFF }
 ## Name, was man bekommt, was es kostet
 const HANDEL: Array = [
-	["Dünner Boden", "Alle Truppen: +40 % Schaden", "Der Kessel hält 30 % weniger aus"],
-	["Schwere Kost", "Alle Truppen: doppelt so viel Leben", "Alle Truppen: 20 % langsamer"],
-	["Leichtgepäck", "Gefallene kommen dreimal so schnell zurück", "Alle Truppen: halb so viel Leben"],
-	["Personal entlassen", "Alle Truppen: +30 % Schaden und Leben", "Der Kessel macht keine Winzlinge mehr"],
-	["Großküche", "Doppelt so viele Winzlinge", "Alle Truppen: 20 % weniger Schaden"],
+	["Dünner Boden", "Alle: +40 % Schaden", "Der Kessel hält 30 % weniger aus"],
+	["Schwere Kost", "Alle: doppelt so viel Leben", "Alle: 20 % langsamer"],
+	["Leichtgepäck", "Gefallene kommen dreimal so schnell zurück", "Alle: halb so viel Leben"],
+	["Personal entlassen", "Alle: +30 % Schaden und Leben", "Keine Winzlinge mehr aus dem Kessel"],
+	["Großküche", "Doppelt so viele Winzlinge", "Alle: 20 % weniger Schaden"],
 	["Anschreiben lassen", "Nimm sofort noch zwei Karten", "20 % weniger XP bis zum Ende"],
-	["Kleine Besetzung", "Alle Truppen: +30 % Schaden und Leben", "Ein Platz weniger für neue Arten"],
+	["Kleine Besetzung", "Alle: +30 % Schaden und Leben", "Ein Platz weniger für neue Arten"],
 	["Duftnote", "15 % mehr XP bis zum Ende", "Ein Viertel mehr Gegner"]]
 
-enum { HAUPTROLLE, BUFFET, GEISTERSTUNDE, PULVERFASS, GAREN, DICKSCHAEDEL, FASTENKUR }
+enum { HAUPTROLLE, BUFFET, GEISTERSTUNDE, PULVERFASS, GAREN, DICKSCHAEDEL, FASTENKUR, VERSTAERKER }
 const MEISTER: Array = [
 	["Hauptrolle", "%s: doppelter Schaden", "Alle anderen: halber Schaden"],
 	["Großes Buffet", "Ein Platz mehr, und jede Art macht alle 6 % stärker", "Höchstens zwei Karten je Art"],
-	["Geisterstunde", "Jeder dritte Besiegte steht für dich auf", "Der Kessel macht keine Winzlinge mehr"],
+	["Geisterstunde", "Jeder dritte Besiegte steht für dich auf", "Keine Winzlinge mehr aus dem Kessel"],
 	["Pulverfass", "Jeder Knall: +80 % Schaden", "Alles andere: 30 % weniger"],
 	["Langsam garen", "Feuer und Gift wirken dreifach", "Alles andere: 35 % weniger"],
 	["Dickschädel", "Zähigkeit zählt auch als Kraft", "Tempo-Karten gibt es nicht mehr"],
-	["Fastenkur", "Jedes Auslassen macht alle Truppen 5 % stärker", "Eine Karte weniger zur Wahl"]]
+	["Fastenkur", "Jedes Auslassen macht alle Truppen 5 % stärker", "Eine Karte weniger zur Wahl"],
+	["Geschmacksverstärker", "Ab zwei Arten zählt jeder Geschmack eine mehr", "Alle: 20 % weniger Schaden"]]
 
 # --- Stellschrauben ---
 static var G_AB := 2 # ab diesem Level im Angebot
@@ -60,13 +59,11 @@ static var ESPRESSO_MEHR := 0.4
 ## Hat diese Art den Geschmack? Mischungen schmecken nach beiden Zutaten.
 static func schmeckt(k: int, g: int) -> bool:
 	if k < Sim.KINDS:
-		return g in GESCHMACK[k]
+		return g in Geschmack.VON[k]
 	if k < Sim.KNOCHEN + Sim.MIX.size():
-		return Sim.MIX[k - Sim.KNOCHEN].any(func(t: int) -> bool: return g in GESCHMACK[t])
+		return Sim.MIX[k - Sim.KNOCHEN].any(func(t: int) -> bool: return g in Geschmack.VON[t])
 	return false
 
-const GESCHMACK: Array = [[SPUKIG, ZAEH], [KNALLIG, SCHLEIMIG], [SCHARF, SPUKIG], [SCHARF, ZAEH], [SPUKIG, FLOTT], [SPUKIG, SCHLEIMIG],
-	[SCHLEIMIG, ZAEH], [SCHARF, KNALLIG], [ZAEH, FLOTT], [SCHARF, FLOTT], [KNALLIG, SCHLEIMIG], [KNALLIG, FLOTT]]
 
 static func alle() -> Array[String]:
 	var out: Array[String] = []
@@ -102,16 +99,16 @@ static func wer(s: Sim, id: String) -> Array[int]:
 	return out
 
 static func brennt(s: Sim, k: int) -> bool:
-	return k in [Sim.FEUER, Sim.VULKAN, Sim.DRACHE, Sim.PHOENIX] or s.gewuerz(CHILI) and schmeckt(k, SCHARF)
+	return k in [Sim.FEUER, Sim.VULKAN, Sim.DRACHE, Sim.PHOENIX] or s.gewuerz(CHILI) and schmeckt(k, Geschmack.SCHARF)
 
 static func knallt(k: int) -> bool:
 	return k in [Sim.SCHLEIM, Sim.HUHN, Sim.VULKAN, Sim.SPOREN, Sim.PHOENIX, Sim.SCHIFF]
 
 static func weckt(s: Sim, k: int) -> bool:
-	return k in [Sim.GEIST, Sim.RITTER, Sim.POLTER, Sim.SCHIFF] or s.gewuerz(KNOCHENMEHL) and schmeckt(k, SPUKIG)
+	return k in [Sim.GEIST, Sim.RITTER, Sim.POLTER, Sim.SCHIFF] or s.gewuerz(KNOCHENMEHL) and schmeckt(k, Geschmack.SPUKIG)
 
 static func bremst(s: Sim, k: int) -> bool:
-	return k in [Sim.IRRLICHT, Sim.GEIST, Sim.PILZ, Sim.RITTER, Sim.SPOREN, Sim.STRUDEL] or s.gewuerz(HONIG) and schmeckt(k, SCHLEIMIG)
+	return k in [Sim.IRRLICHT, Sim.GEIST, Sim.PILZ, Sim.RITTER, Sim.SPOREN, Sim.STRUDEL] or s.gewuerz(HONIG) and schmeckt(k, Geschmack.SCHLEIMIG)
 
 static func _hilft(s: Sim, id: String, k: int) -> bool:
 	var i := Sim.num(id)
@@ -134,7 +131,7 @@ static func _hilft(s: Sim, id: String, k: int) -> bool:
 		HAUPTROLLE:
 			return k == s.beste_art()
 		GEISTERSTUNDE:
-			return schmeckt(k, SPUKIG)
+			return schmeckt(k, Geschmack.SPUKIG)
 		PULVERFASS:
 			return knallt(k)
 		GAREN:
@@ -186,4 +183,6 @@ static func passt(s: Sim, id: String) -> float:
 			return 0.2 * s.stat[Sim.ZAEH]
 		FASTENKUR:
 			return 0.15 * s.kept
+		VERSTAERKER:
+			return 0.3 * range(Geschmack.ANZAHL).filter(func(g: int) -> bool: return s.aroma[g] in [2, 3]).size()
 	return minf(1.0, a * 1.3)

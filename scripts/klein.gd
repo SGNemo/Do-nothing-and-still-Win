@@ -331,6 +331,10 @@ func _words(b: Button, head: String, text: String, left := 0) -> VBoxContainer:
 	hud.label(v, text, 13, Hud.INK).add_theme_constant_override("line_spacing", -3)
 	return v
 
+## So viele Zeilen braucht ein Text auf einer Karte.
+func _zeilen(text: String, s: int) -> int:
+	return roundi(Ui.TEXT.get_multiline_string_size(tr(text), HORIZONTAL_ALIGNMENT_LEFT, 149.0, s).y / Ui.TEXT.get_height(s))
+
 func _card(g: Node, id: String) -> void:
 	var sim := hud.sim
 	var i := Sim.num(id)
@@ -346,12 +350,19 @@ func _card(g: Node, id: String) -> void:
 	var v := _words(b, words[0], words[1], 56)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	(v.get_child(1) as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var eng := _zeilen(words[1], 13) > 2
+	if eng:
+		(v.get_child(1) as Label).add_theme_font_size_override("font_size", 11)
 	var haken := Hud.card_catch(sim, id)
 	if haken != "": # wenig Platz: beide Sätze kleiner
 		(v.get_child(1) as Label).add_theme_font_size_override("font_size", 11)
+		eng = _zeilen(words[1], 11) + _zeilen(haken, 11) > 2
 		var y := hud.label(v, haken, 11, Color("b3261a"))
 		y.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		y.add_theme_constant_override("line_spacing", -3)
+		if eng:
+			y.add_theme_font_size_override("font_size", 10)
+			(v.get_child(1) as Label).add_theme_font_size_override("font_size", 10)
 	var mark := Hud.card_mark(sim, id)
 	if not mark.is_empty():
 		var m := Requisite.Marke.new(tr(mark[0]), mark[1], 13)
@@ -382,12 +393,13 @@ func _card(g: Node, id: String) -> void:
 	if hud.einstieg.zeigt("merken") and not b.disabled: # vormerken
 		var nadel := Requisite.Knopf.new("nadel", 24.0)
 		nadel.an = sim.pinned == id
+		nadel.greif = 4.0
 		nadel.text = "Vorgemerkt: liegt wieder dabei" if nadel.an else "Vormerken"
 		b.add_child(nadel)
 		nadel.set_anchors_and_offsets_preset(PRESET_BOTTOM_LEFT)
 		nadel.position = Vector2(3, b.size.y - 26)
 		nadel.pressed.connect(_pick.bind(hud.pin_pressed.emit.bind(id)))
-	Requisite.passend(v.get_child(0), 18, 150.0 - (corner.get_combined_minimum_size().x if corner != null else 0.0))
+	Requisite.passend(v.get_child(0), 14 if eng else 18, 150.0 - (corner.get_combined_minimum_size().x if corner != null else 0.0))
 
 ## Zeichen oben rechts auf einer Karte, neben dem Namen
 func _corner(b: Control) -> HBoxContainer:

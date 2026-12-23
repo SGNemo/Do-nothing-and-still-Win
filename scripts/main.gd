@@ -318,6 +318,11 @@ func new_run(s: int) -> void:
 			for k: int in Sim.MIX[int(m)]:
 				sim.count[k] = 3
 			sim._fuse(int(m))
+	if opt.has("karten"): # zum Ansehen: diese Karten liegen zuerst aus, etwa "g0,p1,m2"
+		sim.offer.assign(opt.karten.split(","))
+	if opt.has("hat"): # zum Ansehen: diese Karten schon genommen
+		for id: String in opt.hat.split(","):
+			sim._learn(id[0], Sim.num(id))
 	if opt.has("wave"): # zum Ansehen: später einsteigen
 		sim.wave = int(opt.wave) - 1
 		sim.bosses = sim.wave / Sim.SECTION if not sim is Krimi else 0
@@ -344,7 +349,7 @@ func _begin() -> void:
 	hud.szene = false
 	_stage()
 	world.start(sim)
-	if run.wahl.any(func(w: String) -> bool: return not w in ["nichts", "neu", "weiter", "aufhören"] and not w.begins_with("merk:")):
+	if run.wahl.any(func(w: String) -> bool: return not w in ["nichts", "neu", "weiter", "aufhören"] and not w.begins_with("merk:")) or opt.has("karten"):
 		world.bring_colour(true)
 	hud.draw_grey(world)
 	hud.einstieg.start(save if not opt.has("auto") or opt.has("save") else null)

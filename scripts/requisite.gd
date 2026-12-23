@@ -646,6 +646,7 @@ class Schnoerkel extends Control:
 class Knopf extends Button:
 	var zeichen := ""
 	var an := false # eingerastet, für Schalter
+	var greif := 0.0 # so weit daneben zählt noch als getroffen
 	var drauf := false
 	func _init(z: String, g := 38.0) -> void:
 		zeichen = z
@@ -665,6 +666,8 @@ class Knopf extends Button:
 		if an:
 			Requisite.plopp(self, Vector2(0.88, 1.14), 0.4)
 		queue_redraw()
+	func _has_point(p: Vector2) -> bool:
+		return Rect2(Vector2.ZERO, size).grow(greif).has_point(p)
 	func _get_tooltip(_p: Vector2) -> String:
 		return atr(text) + (" (%s)" % tooltip_text if tooltip_text != "" else "")
 	func _draw() -> void:

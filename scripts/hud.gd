@@ -628,9 +628,10 @@ func _add_card(id: String) -> void:
 		_sticker(b, sort[0], sort[1], 15, 0.5 if mark.is_empty() else 0.0)
 	var nadel := Requisite.Knopf.new("nadel", 38.0) # vormerken
 	nadel.name = "Nadel"
+	nadel.greif = 10.0 # knapp daneben soll nicht gleich die Karte nehmen
 	nadel.text = "Vormerken"
 	b.add_child(nadel)
-	nadel.position = Vector2(b.custom_minimum_size.x * 0.5 - 19.0, b.custom_minimum_size.y - 13.0)
+	nadel.position = Vector2(b.custom_minimum_size.x - 45.0, b.bildhoch - 22.0) # unten rechts am Bild
 	nadel.pressed.connect(func() -> void: pin_pressed.emit(id))
 
 ## Zeigt, welche Karte vorgemerkt ist

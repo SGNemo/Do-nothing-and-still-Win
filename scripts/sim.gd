@@ -320,6 +320,8 @@ var summon_turn := 0
 var hp := K_HP
 var kettle_cd := 0.0
 var count: Array[int] = [] # je Art, siehe _init
+var aroma: Array[int] = [0, 0, 0, 0, 0, 0] # Arten je Geschmack, siehe geschmack.gd. Nur _taste() schreibt hier.
+var prise: Array[int] = [0, 0, 0, 0, 0, 0] # zählt wie zusätzliche Arten, für Karten und Fundstücke. Danach _taste() aufrufen.
 var level: Array[int] = []
 var merged: Array[int] = [] # in einer Mischung aufgegangen
 var mixes: Array[int] = []
@@ -891,6 +893,7 @@ func _learn(sort: String, i: int) -> void:
 			meister = i
 			if i == Karten.HAUPTROLLE:
 				star = beste_art()
+			_taste()
 	_schmecken()
 
 ## Merkt sich, welche Geschmäcker in welchem Schaden stecken. Alle Mischungen teilen sich eine Quelle.
@@ -930,6 +933,30 @@ func _fuse(i: int) -> void:
 	_add_troop(k)
 	if record_events:
 		events.append({"e": "fuse", "kind": k})
+
+## Zählt die Geschmäcker neu. Eine Mischung schmeckt weiter nach allem, was in ihr steckt.
+func _taste() -> void:
+	var before := aroma.duplicate()
+	aroma.assign(prise)
+	for k in KINDS:
+		if count[k] > 0 or merged.has(k):
+			for g: int in Geschmack.VON[k]:
+				aroma[g] += 1
+	if meister == Karten.VERSTAERKER:
+		for g in Geschmack.ANZAHL:
+			aroma[g] += 1 if aroma[g] >= 2 else 0
+	if record_events:
+		for g in Geschmack.ANZAHL:
+			if Geschmack.stufe(aroma[g]) > Geschmack.stufe(before[g]):
+				events.append({"e": "combo", "g": g, "stufe": Geschmack.stufe(aroma[g])})
+
+## Erreichte Stufe eines Geschmacks: 0, oder 1 bis 3 ab zwei, drei und vier Arten.
+func combo(g: int) -> int:
+	return Geschmack.stufe(aroma[g])
+
+## Geschmäcker, die diese Karte weiterbringt: nur bei Arten, die noch nicht dabei sind.
+func new_taste(id: String) -> Array:
+	return Geschmack.VON[num(id)] if id[0] == "t" and count[num(id)] == 0 else []
 
 func _refresh_hp() -> void:
 	for u in troops:
@@ -983,7 +1010,7 @@ func _all_up() -> float:
 	return f
 
 func _dmg_up(k: int) -> float:
-	var f := (1.4 if handel_[Karten.LIMIT] else 1.0) * (0.8 if handel_[Karten.KUECHE] else 1.0)
+	var f := (1.4 if handel_[Karten.LIMIT] else 1.0) * (0.8 if handel_[Karten.KUECHE] else 1.0) * (0.8 if meister == Karten.VERSTAERKER else 1.0)
 	if meister == Karten.HAUPTROLLE:
 		f *= 2.0 if k == star else 0.5
 	return f
@@ -1003,6 +1030,7 @@ func _dps_grow() -> float:
 
 ## Der Kessel lernt eine Art oder bekommt mehr davon: Die Neuen springen sofort heraus.
 func _add_troop(k: int) -> void:
+	_taste()
 	for i in BODIES[k]:
 		_add_body(k, (count[k] - 1) * BODIES[k] + i, i == 0)
 
@@ -1799,13 +1827,13 @@ func _wuerzen(e: Unit, src: int) -> float:
 	var bits := schmeckt_src[src]
 	if in_dot or bits == 0:
 		return f
-	if gewuerze[Karten.KANDIS] and bits & 1 << Karten.FLOTT:
+	if gewuerze[Karten.KANDIS] and bits & 1 << Geschmack.SPRITZIG:
 		strikes += 1
 		if strikes % 4 == 0:
 			f *= 3.0
-	if gewuerze[Karten.HONIG] and bits & 1 << Karten.SCHLEIMIG:
+	if gewuerze[Karten.HONIG] and bits & 1 << Geschmack.SCHLEIMIG:
 		e.slow_t = maxf(e.slow_t, 2.0)
-	if gewuerze[Karten.CHILI] and bits & 1 << Karten.SCHARF:
+	if gewuerze[Karten.CHILI] and bits & 1 << Geschmack.SCHARF:
 		_ignite(e, _troop_dmg(src - 1 if src != SRC_MIX else KNOCHEN + mixes[-1]) * Karten.CHILI_FEUER)
 	return f
 
@@ -1846,7 +1874,7 @@ func _on_death(e: Unit, src: int) -> void:
 		var chance := RAISE_CHANCE
 		if src == SRC_GEIST or src == SRC_MIX and count[RITTER] + count[POLTER] + count[SCHIFF] > 0:
 			chance = 1.0 if raging(GEIST) else 0.5
-		if gewuerze[Karten.KNOCHENMEHL] and schmeckt_src[src] & 1 << Karten.SPUKIG:
+		if gewuerze[Karten.KNOCHENMEHL] and schmeckt_src[src] & 1 << Geschmack.SPUKIG:
 			chance = maxf(chance, Karten.AUFSTEHEN)
 		if meister == Karten.GEISTERSTUNDE:
 			chance = maxf(chance, 0.33)
@@ -2006,7 +2034,7 @@ func _troop(u: Unit) -> void:
 	if u.boost > 0.0:
 		u.boost -= TICK
 		u.cd -= TICK * _rhythm()
-	if gewuerze[Karten.ESPRESSO] and Karten.schmeckt(u.kind, Karten.FLOTT):
+	if gewuerze[Karten.ESPRESSO] and Karten.schmeckt(u.kind, Geschmack.SPRITZIG):
 		u.cd -= TICK * Karten.ESPRESSO_MEHR
 	match u.kind:
 		MOPS:
@@ -2649,12 +2677,12 @@ func _hurt_friend(u: Unit, dmg: float) -> void:
 		return
 	if u.hold > 0.0 and u.kind in [MOPS, ABRISS, DISCO]: # im Rollen unverwundbar
 		return
-	if gewuerze[Karten.PANIERMEHL] and Karten.schmeckt(u.kind, Karten.ZAEH):
+	if gewuerze[Karten.PANIERMEHL] and Karten.schmeckt(u.kind, Geschmack.HERZHAFT):
 		dmg *= 0.5
 	u.hp -= dmg
 	if u.hp > 0.0:
 		return
-	if gewuerze[Karten.BACKPULVER] and Karten.schmeckt(u.kind, Karten.KNALLIG):
+	if gewuerze[Karten.BACKPULVER] and Karten.schmeckt(u.kind, Geschmack.KNALLIG):
 		_blast(u.pos, 2.6, _troop_dmg(u.kind) * 1.5, u.kind + 1 if u.kind < KINDS else SRC_MIX)
 	if u.kind == BLUBB or u.kind == DIENER:
 		_pop(u)
@@ -2934,7 +2962,7 @@ func _strike(e: Unit) -> void:
 	var d := _enemy_dmg(e)
 	var tg := e.target
 	_hurt_friend(tg, d)
-	if gewuerze[Karten.MEERRETTICH] and Karten.schmeckt(tg.kind, Karten.ZAEH):
+	if gewuerze[Karten.MEERRETTICH] and Karten.schmeckt(tg.kind, Geschmack.HERZHAFT):
 		_hurt(e, _troop_dmg(tg.kind) * Karten.DORNEN, tg.kind + 1 if tg.kind < KINDS else SRC_MIX)
 	if e.kind == KOLOSS or e.kind == BOSS:
 		var r := 1.6 if e.kind == KOLOSS else 3.2

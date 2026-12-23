@@ -12,7 +12,6 @@ const COLOR := {
 	"g": Color("8fd0c0"), "p": Color("e0705a"), "m": Color("8a6be0"), # je Sorte, siehe farbe()
 	"w0": Color("d8703c"), "h0": Color("ffd46a"), "kiste": Color("c07a38"), "kessel": Color("3a3f58")}
 const INK := Color("1a1218")
-const GESCHMACK: Array[Color] = [Color("ff5a34"), Color("ffc93a"), Color("a98af0"), Color("7ed04a"), Color("c08a5a"), Color("4aa8ff")]
 
 static var held := {} # Bilder festhalten, sonst sind sie beim nächsten Bild wieder weg
 var rim := INK
@@ -34,7 +33,7 @@ static func make(k: String, size: float, full := true) -> Icon:
 
 ## Hintergrund einer Karte. Gewürze haben die Farbe ihres Geschmacks.
 static func farbe(k: String) -> Color:
-	return COLOR[k] if COLOR.has(k) else GESCHMACK[Sim.num(k) / 2] if k[0] == "g" else COLOR[k[0]]
+	return COLOR[k] if COLOR.has(k) else Geschmack.COLOR[Sim.num(k) / 2] if k[0] == "g" else COLOR[k[0]]
 
 func _p(a: Array) -> PackedVector2Array:
 	var out := PackedVector2Array()
