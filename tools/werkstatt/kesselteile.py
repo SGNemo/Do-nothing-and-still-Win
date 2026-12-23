@@ -42,7 +42,13 @@ def tiles(art):
     t('mundo',18,18,9,9,lambda c:(c.ell(0,0,4.5,5.5,H('6b1420')),c.ell(0,-2.6,2.6,2,H('f07a6a'),0,0)))
     t('faust',26,26,13,13,lambda c:c.glove(0,0,7.6,0,'faust'))
     t('offen',30,30,14,15,lambda c:c.glove(0,0,7.6,0,'offen'))
-    t('schuh',34,20,13,15,lambda c:c.shoe(0,0,0,9.5,H('8a3f1c'),H('5c2812')))
+    t('schuh',36,24,14,17,lambda c:c.shoe(0,0,0,9.5,H('8a3f1c'),H('5c2812')))
+    # heller Saum um den ganzen Topf, damit er sich vom dunklen Boden abhebt
+    from paket import rand
+    c=T(84,74,42,66,1.5); c.shape(cat([(-27,34),(-32,18),(-24,2),(-9,-6),(9,-6),(24,2),(32,18),(27,34)]),I); c.shape(cat([(-30,39),(-28,33.5),(0,30),(28,33.5),(30,39),(28,41),(-28,41)]),I); c.ell(0,43,27,7.5,I)
+    for s in(-1,1): c.ell(s*32.5,24.5,4.4,5.6,I)
+    R['saum']=(rand(c.out(),H('f3ead2'),5),42,66)
+    b,x,y=R['schuh']; R['schuh']=(rand(b,H('f3ead2'),4),x,y)
     return R
 def pack(R,W=1024):
     pos={};x=y=h=0

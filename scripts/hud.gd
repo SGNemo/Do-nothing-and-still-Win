@@ -11,6 +11,7 @@ signal kino_pressed
 signal speed_pressed
 signal sound_pressed
 signal fullscreen_pressed
+signal film_pressed
 
 const GOLD := Color("ffc93a")
 const PALE := Color("f9f0dc") # Schrift auf Tusche
@@ -79,6 +80,8 @@ var nag: PanelContainer
 var nag_label: Label
 var speed_btn: Button
 var sound_btn: Button
+var film_btn: Button
+var grau := ColorRect.new() # nimmt am Anfang eines Runs die Farbe weg
 var t := 0.0
 
 func _ready() -> void:
@@ -103,6 +106,12 @@ func _ready() -> void:
 	_build_top()
 	_build_units()
 	_build_finds()
+	grau.set_anchors_preset(Control.PRESET_FULL_RECT) # Karten liegen darüber und sind das einzig Bunte
+	grau.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var m := ShaderMaterial.new()
+	m.shader = load("res://scripts/grau.gdshader")
+	grau.material = m
+	root.add_child(grau)
 	_build_shop()
 	root.add_child(result)
 	_build_decision()
@@ -544,6 +553,7 @@ func _build_corner() -> void:
 	speed_btn = _small(h, tr("Tempo x%d") % 1, func() -> void: speed_pressed.emit())
 	speed_btn.tooltip_text = "Nur zum Testen"
 	sound_btn = _small(h, "Ton an", func() -> void: sound_pressed.emit())
+	film_btn = _small(h, "Film an", func() -> void: film_pressed.emit())
 	_small(h, "Vollbild (F11)", func() -> void: fullscreen_pressed.emit())
 	_small(h, "Ins Kino", func() -> void: kino_pressed.emit())
 
@@ -576,9 +586,10 @@ func open_shop() -> void:
 	for id in sim.offer:
 		_add_card(id)
 	redeal_btn.visible = sim.can_redeal()
+	keep_btn.add_theme_stylebox_override("normal", box(Color("b9b5ae") if grau.visible else Color("cdee9a"), INK, 14, 8)) # am Anfang sind nur die Karten bunt
 	shop_title.text = tr("Level %d") % sim.player_level
 	shop_wave.text = _wave_hint()
-	keep_icon.tint = World.STAGE_COLOR[sim.stage()]
+	keep_icon.tint = World.STAGE_COLOR[sim.stage()] if not grau.visible else Color("8d8a86")
 	keep_icon.queue_redraw()
 	keep_label.text = tr("Nichts nehmen: +%d %% XP bis zum Ende des Runs") % roundi(sim.skip_gain() * 100.0)
 	if sim.xp_bonus > 0.0:
@@ -623,6 +634,16 @@ func show_end(news: Dictionary) -> void:
 static func clock(s: float) -> String:
 	return "%d:%02d" % [int(s) / 60, int(s) % 60]
 
+## hole: Mitte und Radius der Farbe, siehe World.colour_hole
+func draw_grey(hole: Vector3) -> void:
+	grau.visible = hole.z >= 0.0
+	if grau.visible:
+		var m: ShaderMaterial = grau.material
+		m.set_shader_parameter("mitte", Vector2(hole.x, hole.y))
+		m.set_shader_parameter("radius", hole.z)
+		m.set_shader_parameter("seite", root.size.x / root.size.y)
+		m.set_shader_parameter("zeit", t)
+
 func draw(delta: float) -> void:
 	if sim == null:
 		return
@@ -664,5 +685,5 @@ func draw(delta: float) -> void:
 	left.visible = not sim.paused and not sim.over
 	banner.visible = not sim.paused and not sim.over
 	veil.visible = sim.paused or sim.over
-	glow.visible = sim.paused and not sim.over
+	glow.visible = sim.paused and not sim.over and not grau.visible
 	glow.modulate.a = 0.4 + 0.2 * sin(t * 1.5)

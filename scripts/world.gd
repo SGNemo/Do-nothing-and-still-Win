@@ -58,7 +58,8 @@ var cam := Camera3D.new()
 var kettle := Kessel.new()
 var summoner: Figur
 var ground := ShaderMaterial.new()
-var film := ShaderMaterial.new()
+var film := Film.new()
+var farbe_t := -1.0 # Sekunden seit der ersten Karte, -1: noch alles grau
 var scene_mat: Array[ShaderMaterial] = []
 var scene_mm: Array[MultiMesh] = []
 var shadow_mm: MultiMesh
@@ -136,12 +137,7 @@ func _ready() -> void:
 	add_child(summoner)
 	var layer := CanvasLayer.new() # Filmrand und Korn, liegt unter der Anzeige
 	layer.layer = 0
-	var rect := ColorRect.new()
-	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
-	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	film.shader = load("res://stil/shader/film.gdshader")
-	rect.material = film
-	layer.add_child(rect)
+	layer.add_child(film)
 	add_child(layer)
 	for n in SERVANT + ENEMY.slice(0, 3) + RISEN + TROOP.slice(0, Sim.KINDS): # alles, was ständig gebraucht wird
 		held[n] = load("res://stil/figuren/%s.tres" % n)
@@ -236,6 +232,9 @@ func start(s: Sim) -> void:
 	rig.position = Vector3.ZERO
 	shown_scale = STAGE_SCALE[0]
 	color_r = 0.0
+	farbe_t = -1.0
+	film.kraft = 1.0
+	film.auf.call_deferred(film.size * Vector2(0.5, 0.45))
 
 static func v3(p: Vector2, y := 0.0) -> Vector3:
 	return Vector3(p.x, y, p.y)
@@ -279,10 +278,70 @@ func draw(delta: float, alpha: float, moving: bool) -> void:
 	shadow_mm.visible_instance_count = shadows
 	ring_mm.visible_instance_count = rings
 	field_mm.visible_instance_count = fields
-	film.set_shader_parameter("tt", t)
+	_draw_colour(delta)
+	film.kraft = move_toward(film.kraft, 1.0 if farbe_t < DROP_T else 0.6, delta * 0.5)
+	film.lauf(delta)
 	shake = maxf(0.0, shake - delta * 1.6)
-	cam.h_offset = sin(t * 47.0) * shake * 0.35
-	cam.v_offset = cos(t * 39.0) * shake * 0.35
+	cam.h_offset = sin(t * 47.0) * shake * 0.35 + film.wackeln.x * 35.0
+	cam.v_offset = cos(t * 39.0) * shake * 0.35 + film.wackeln.y * 35.0
+
+# ---------------------------------------------------------------- Farbe kommt in die Welt
+
+const DROP_T := 1.1 # so lange fällt der erste Farbtropfen
+const BURST_T := 1.5 # dann läuft die Farbe über das ganze Bild
+
+## Die erste Karte bringt die Farbe. sofort: der Run lief schon, nichts vorspielen.
+func bring_colour(sofort := false) -> void:
+	if farbe_t < 0.0:
+		farbe_t = 99.0 if sofort else 0.0
+		film.offen()
+
+func _draw_colour(delta: float) -> void:
+	if farbe_t < 0.0 or farbe_t > 90.0:
+		return
+	var before := farbe_t
+	farbe_t += delta
+	if before < DROP_T and farbe_t >= DROP_T: # Platsch
+		kettle.jolt(2.4)
+		shake = 1.0
+		_fx("explosion-gold", kpos + Vector3(0, 3.6, 0), 3.2)
+		for i in 34:
+			_splat(kpos + Vector3(0, 3.8 * shown_scale, 0), DROPS[i % 5], 6.0, 1.0)
+	elif farbe_t < DROP_T:
+		var at := drop_mm.visible_instance_count
+		drop_mm.visible_instance_count = at + 1
+		drop_mm.set_instance_transform(at, Transform3D(Basis.from_scale(Vector3.ONE * 2.2), _drop_pos()))
+		drop_mm.set_instance_color(at, DROPS[int(farbe_t * 20.0) % 5])
+	if farbe_t > DROP_T + BURST_T + 0.5:
+		farbe_t = 99.0
+
+func _drop_pos() -> Vector3:
+	var q := clampf(farbe_t / DROP_T, 0.0, 1.0)
+	return kpos + Vector3(0, lerpf(24.0, 3.6 * shown_scale, q * q), 0)
+
+## Wo im Bild ist schon Farbe? Mitte (0 bis 1) und Radius in Bildhöhen. Radius -1: überall.
+func colour_hole() -> Vector3:
+	if farbe_t > 90.0:
+		return Vector3(0, 0, -1)
+	var full := Vector2(get_viewport().get_visible_rect().size)
+	var p := kpos + Vector3(0, 2.0, 0)
+	var r := 0.0
+	if farbe_t >= DROP_T:
+		var q := (farbe_t - DROP_T) / BURST_T
+		if q >= 1.0:
+			return Vector3(0, 0, -1)
+		r = 0.10 + 1.6 * pow(q, 1.35)
+	elif farbe_t >= 0.0:
+		p = _drop_pos()
+		r = 0.055
+	var c := cam.unproject_position(p) / full
+	return Vector3(c.x, c.y, r)
+
+## Radius der bunten Fläche am Boden: platzt groß auf und zieht sich dann um den Kessel zusammen.
+func _ground_goal(s: int) -> float:
+	if farbe_t < DROP_T:
+		return 0.0
+	return 45.0 if farbe_t < DROP_T + BURST_T else Figur.bunt_radius(s, H)
 
 func _farewell(s: Show) -> void:
 	if corpses.size() >= MAX_CORPSES or not s.f.visible or not s.f.sprite_frames.has_animation("sterben"):
@@ -448,7 +507,7 @@ func _site(k: Variant, n: String, p: Vector3) -> void:
 func _draw_kettle(delta: float, moving: bool) -> void:
 	var s := sim.stage()
 	shown_scale = lerpf(shown_scale, STAGE_SCALE[s], minf(1.0, delta * 4.0))
-	color_r = lerpf(color_r, Figur.bunt_radius(s, H), minf(1.0, delta * 1.6))
+	color_r = lerpf(color_r, _ground_goal(s), minf(1.0, delta * 1.6))
 	brew = brew.lerp(STAGE_COLOR[s], minf(1.0, delta * 3.0))
 	kick = maxf(0.0, kick - delta * 6.0)
 	if kick > last_kick:

@@ -45,11 +45,13 @@ func _ready() -> void:
 	save = Save.new(opt.get("save", "user://auto" if opt.has("auto") else "user://"))
 	set_language(opt.get("lang", save.data.sprache))
 	muted = not save.data.ton
+	Film.an = save.data.film and opt.get("film", "1") != "0"
 	add_child(world)
 	add_child(hud)
 	add_child(kino)
 	kino.hide()
 	hud.sound_btn.text = "Ton aus" if muted else "Ton an"
+	hud.film_btn.text = "Film an" if Film.an else "Film aus"
 	add_child(player)
 	player.volume_db = -14.0
 	snd_pause = tone([523.0, 659.0, 784.0], 0.16, 0.9)
@@ -70,6 +72,7 @@ func _ready() -> void:
 		speed = SPEEDS[(SPEEDS.find(speed) + 1) % SPEEDS.size()]
 		hud.speed_btn.text = tr("Tempo x%d") % int(speed))
 	hud.sound_pressed.connect(toggle_sound)
+	hud.film_pressed.connect(toggle_film)
 	hud.fullscreen_pressed.connect(toggle_fullscreen)
 	kino.start_pressed.connect(func() -> void: new_run(randi() % 1000000))
 	kino.resume_pressed.connect(resume)
@@ -77,12 +80,16 @@ func _ready() -> void:
 		quit_after = true
 		resume())
 	kino.sound_pressed.connect(toggle_sound)
+	kino.film_pressed.connect(toggle_film)
 	kino.fullscreen_pressed.connect(toggle_fullscreen)
 	kino.quit_pressed.connect(func() -> void: get_tree().quit())
 	kino.language_pressed.connect(func() -> void:
 		set_language("en" if TranslationServer.get_locale() == "de" else "de")
 		save.store()
 		kino.refresh())
+	if opt.has("nah"): # für Clips: dicht heran, ohne Anzeige
+		world.cam.position *= float(opt.nah)
+		hud.root.modulate.a = 0.0
 	randomize()
 	if opt.has("shotat"):
 		for s: String in opt.shotat.split(","):
@@ -107,6 +114,14 @@ func toggle_sound() -> void:
 	hud.sound_btn.text = "Ton aus" if muted else "Ton an"
 	if in_kino:
 		kino.sound_btn.text = hud.sound_btn.text
+
+func toggle_film() -> void:
+	Film.an = not Film.an
+	save.data.film = Film.an
+	save.store()
+	hud.film_btn.text = "Film an" if Film.an else "Film aus"
+	if in_kino:
+		kino.film_btn.text = hud.film_btn.text
 
 ## Ins Kino. Ein laufender Run bleibt stehen und wartet dort.
 func to_kino() -> void:
@@ -242,9 +257,14 @@ func _begin() -> void:
 	nags = 0
 	end_shown = false
 	world.start(sim)
+	if run.wahl.any(func(w: String) -> bool: return not w in ["nichts", "neu", "weiter", "aufhören"]):
+		world.bring_colour(true)
+	hud.draw_grey(world.colour_hole())
 	hud.start(sim)
 
-func chosen(id: String) -> void:
+func chosen(id: String, took := id != "") -> void:
+	if took:
+		world.bring_colour()
 	waited = 0.0
 	_announce()
 	hud.close_shop(tr("%s rastet aus!") % tr(Sim.T_NAMES[int(id[1])]) if id != "" and id[0] == "l" and sim.raging(int(id[1])) else "")
@@ -270,6 +290,7 @@ func _process(delta: float) -> void:
 		perf[1] += used
 		perf[2] = maxf(perf[2], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
 	hud.draw(delta)
+	hud.draw_grey(world.colour_hole())
 	# Bildrate gedeckelt: im Vordergrund 60, im Hintergrund oder in der Pause 30.
 	if not opt.has("auto"):
 		Engine.max_fps = 60 if focused and moving else 30
@@ -289,16 +310,21 @@ func _advance(delta: float) -> void:
 				get_tree().quit()
 		return
 	if sim.paused:
+		if waited < float(opt.get("zeig", "0")): # für Clips: Karten so lange stehen lassen
+			waited += delta
+			return
 		if opt.has("auto"):
+			waited = 0.0
 			await snap(("level%02d" % sim.player_level) if not sim.decision else "boss%d" % sim.bosses)
 			hud.ask.hide()
 			var had := sim.level.duplicate()
+			var bonus := sim.xp_bonus
 			Bots.choose(sim, opt.get("keep", "jedes 4."), opt.auto, auto_rng)
 			var up := ""
 			for i in Sim.KINDS:
 				if sim.level[i] > had[i]:
 					up = "l%d" % i
-			chosen(up)
+			chosen(up, sim.xp_bonus == bonus)
 			return
 		waited += delta
 		if nags < NAG_AT.size() and waited > NAG_AT[nags]:

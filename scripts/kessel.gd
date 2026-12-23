@@ -353,6 +353,7 @@ func _build(cam: Basis, k: float) -> void:
 		if i != near:
 			_arm(i, body, d, side)
 	tf = body
+	_part("saum")
 	_part("sud%d%d" % [stage, int(t * [3.0, 5.0, 8.0, 11.0][stage]) % 6])
 	_part("bauch")
 	if stage > 1:
@@ -438,12 +439,11 @@ func _face() -> void:
 			_part("auge", at, 0.0, Vector2(w, 1.0) * big)
 			_part("pupille", at + Vector2(eyes.x * 7.0 * w, eyes.y * 8.0) * big, 0.0, Vector2(w * (1.0 if f >= 0.0 else -1.0), 1.0) * big)
 			if stage == 0 or trick in [1, 5]:
-				_part("lid", at + Vector2(0, 2.0 if trick != 5 else 0.0), 0.0, Vector2(w, 0.95) * big)
-		if stage > 0 or trick >= 0:
-			var tilt: float = [0.1, -0.25, 0.4, -0.45][stage] * s
-			var c := at + Vector2(0, 14.5 * big + 1.5 * sin(t * 3.0) + (3.0 if trick in [0, 6] else 0.0))
-			var e := Vector2(cos(tilt), sin(tilt)) * 4.6 * w
-			_hose(PackedVector2Array([c - e, c + e]), 1.6, 0.0)
+				_part("lid", at + Vector2(0, 2.0 if trick in [1, 5] else 5.5), 0.0, Vector2(w, 0.95) * big)
+		var tilt: float = [-0.3, -0.25, 0.4, -0.45][stage] * s
+		var c := at + Vector2(0, 14.5 * big + 1.5 * sin(t * 3.0) + (3.0 if trick in [0, 6] else 0.0))
+		var e := Vector2(cos(tilt), sin(tilt)) * 4.6 * w
+		_hose(PackedVector2Array([c - e, c + e]), 1.6, 0.0)
 	var c0 := cos(f)
 	if c0 > 0.1:
 		var m := "mundo" if trick in [4, 6] and trick_t < 1.6 else "mund%d" % stage

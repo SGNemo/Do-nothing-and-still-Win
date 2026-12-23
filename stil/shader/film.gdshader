@@ -1,5 +1,34 @@
-// Filmrand und Korn: ColorRect ueber dem ganzen Bild, tt = Zeit in Sekunden
-shader_type canvas_item;render_mode unshaded;uniform float tt=0.;
-float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
-void fragment(){float f=floor(tt*12.);vec2 u=UV-.5;float v=smoothstep(.42,.86,length(u*vec2(1.,.9)));float g=h(floor(UV*vec2(960.,540.))+f)-.5;float k=v*.62+max(-g,0.)*.05;vec3 c=vec3(.10,.05,.07);
-float s=step(.9965,h(vec2(floor(UV.x*420.),floor(f/5.))))*.10*step(.5,h(vec2(f,3.)));COLOR=vec4(mix(c,vec3(1.,.95,.8),step(k,s)),max(k,s));}
+// Alter Projektor ueber dem ganzen Bild: runder Bildrand, warmes Licht, Flackern, Korn, Irisblende.
+// Zwei Texturabfragen, kein Lesen des Bildschirms. Die Werte setzt film.gd zwoelfmal je Sekunde.
+shader_type canvas_item;
+render_mode unshaded, blend_premul_alpha;
+uniform sampler2D korn : repeat_enable, filter_linear;
+uniform vec2 bild = vec2(1280.0, 720.0); // Groesse in Bildpunkten
+uniform vec2 sprung; // Korn sitzt in jedem Filmbild woanders
+uniform vec2 ruck; // Bildstand, bewegt nur den Rand
+uniform float hell = 0.0; // Flackern, -1 bis 1
+uniform float kraft = 1.0;
+uniform float iris = 9.0; // Radius der Blende in Bildhoehen
+uniform vec2 iris_mitte = vec2(0.5);
+void fragment() {
+	float h = bild.y;
+	vec2 px = UV * bild;
+	vec3 g = texture(korn, px / (h / 1080.0 * 1.45) / 256.0 + sprung).rgb;
+	float fleck = texture(korn, UV * vec2(0.55, 0.32) + sprung * 0.13).g - 0.5;
+	// abgerundetes Filmfenster mit leicht unruhiger Kante
+	vec2 q = abs(UV - 0.5 - ruck) * bild / h;
+	vec2 halb = vec2(bild.x / h, 1.0) * 0.5 - 0.004;
+	const float rund = 0.075;
+	vec2 e = q - halb + rund;
+	float rand = length(max(e, 0.0)) + min(max(e.x, e.y), 0.0) - rund + fleck * 0.006;
+	float schwarz = smoothstep(-0.004, 0.003, rand);
+	float saum = smoothstep(-0.36, 0.0, rand);
+	float korn_ = g.r - 0.5;
+	float dunkel = saum * saum * 0.5 + max(-korn_, 0.0) * 0.42 + max(-fleck, 0.0) * 0.25 + max(-hell, 0.0) * 0.10;
+	vec3 licht = vec3(1.0, 0.88, 0.66) * (0.028 + max(korn_, 0.0) * 0.16 + max(fleck, 0.0) * 0.10 + max(hell, 0.0) * 0.045) * (1.0 - saum * 0.7);
+	float a = clamp(dunkel * kraft, 0.0, 1.0);
+	vec3 c = licht * kraft + vec3(0.055, 0.035, 0.03) * a;
+	float zu = max(schwarz, smoothstep(iris - 0.006, iris + 0.006, length((UV - iris_mitte) * bild / h)));
+	c = mix(c, vec3(0.035, 0.024, 0.03), zu);
+	COLOR = vec4(c, mix(a, 1.0, zu));
+}
