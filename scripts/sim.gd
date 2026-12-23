@@ -1300,14 +1300,6 @@ func _praegen(e: Unit, q: int) -> void:
 	e.frage = q
 	e.hp = e.max_hp
 
-## Klingen, Schnäbel und Winzlinge kommen kaum durchs Blech, alles andere schon.
-func _blech(src: int) -> float:
-	if src == SRC_KESSEL:
-		return Fragen.BLECH[0]
-	if src >= SRC_FUND or Fragen.HILFT[Fragen.PANZER].has(src - 1):
-		return 1.0
-	return Fragen.BLECH[level[src - 1] - 1]
-
 func _encounter(w: int) -> void:
 	var mix: Array = W_MIX[w]
 	var kind := next_kind
@@ -1410,6 +1402,8 @@ func _spawn(k: int, at: Vector2, p: Pack = null) -> Unit:
 	e.cd = rng.randf() * 0.5
 	if praegung >= 0 and k <= KOLOSS:
 		_praegen(e, praegung)
+	elif is_boss(k):
+		e.frage = fragen[wave]
 	enemies.append(e)
 	if record_events:
 		events.append({"e": "emerge", "pos": e.pos, "kind": k})
@@ -1683,8 +1677,9 @@ func _hits() -> void:
 func _hurt(e: Unit, dmg: float, src: int) -> void:
 	if e.gone:
 		return
-	if e.frage == Fragen.PANZER:
-		dmg *= _blech(src)
+	if e.frage >= 0: # Bosse trifft die Frage nur halb so stark
+		var f := Fragen.wirkung(self, e.frage, src)
+		dmg *= sqrt(f) if is_boss(e.kind) else f
 	match e.kind:
 		DECKEL: # sitzt er, prallen Diener ab. Liegt er benommen da, tut alles mehr weh.
 			dmg *= (0.3 if src == SRC_KESSEL else 1.0) if e.look == 1 else (1.6 if e.look == 2 else 1.0)
@@ -2627,7 +2622,7 @@ func _friend_near(p: Vector2, r: float, nur_truppen := false) -> Unit:
 	return best
 
 func _eile(e: Unit) -> float:
-	return Fragen.TEMPO if e.frage == Fragen.SCHNELL else 1.0
+	return Fragen.TEMPO if e.frage == Fragen.SCHNELL and not is_boss(e.kind) else 1.0
 
 func _enemy(e: Unit) -> void:
 	if e.emerge > 0.0:
@@ -2674,11 +2669,11 @@ func _enemy(e: Unit) -> void:
 	var sp := E_SPEED[k] * TICK * ((0.8 if k == BOSS else 0.5) if slow else 1.0) * _eile(e)
 	var to_k := kp - e.pos
 	var dist := to_k.length()
-	var weit := Fragen.WURF if e.frage == Fragen.FERN else E_REACH[k]
+	var weit := Fragen.WURF if e.frage == Fragen.FERN and k == WERFER else E_REACH[k]
 	var reach := E_REACH[k] + 0.7
 	if k != WERFER:
 		if (tick + e.id) % 4 == 0 or (e.target != null and (e.target.dead > 0.0 or e.target.gone)):
-			e.target = _friend_near(e.pos, reach + (1.6 if k != BOSS else 0.5), e.frage == Fragen.SCHNELL and e.slow_t <= 0.0)
+			e.target = _friend_near(e.pos, reach + (1.6 if k != BOSS else 0.5), e.frage == Fragen.SCHNELL and k != BOSS and e.slow_t <= 0.0)
 		if e.target != null: # Truppen und Diener halten den Gegner auf
 			var d2 := e.target.pos.distance_squared_to(e.pos)
 			if d2 < reach * reach:
@@ -2843,7 +2838,7 @@ func _strike(e: Unit) -> void:
 					return
 
 func _enemy_dmg(e: Unit) -> float:
-	return E_DMG[e.kind] * (1.0 + 0.5 * (bosses / 3) if is_boss(e.kind) else (1.0 + E_DMG_UP * _tier()) * pow(ENDLESS_DMG, _late())) * (Fragen.FERN_DMG if e.frage == Fragen.FERN else 1.0) * (WUT if boss_mad and is_boss(e.kind) else 1.0) * (1.0 + STUFE_DMG * stufe)
+	return E_DMG[e.kind] * (1.0 + 0.5 * (bosses / 3) if is_boss(e.kind) else (1.0 + E_DMG_UP * _tier()) * pow(ENDLESS_DMG, _late())) * (Fragen.FERN_DMG if e.frage == Fragen.FERN and e.kind == WERFER else 1.0) * (WUT if boss_mad and is_boss(e.kind) else 1.0) * (1.0 + STUFE_DMG * stufe)
 
 func _swing(e: Unit, to: Vector2) -> void:
 	if record_events:

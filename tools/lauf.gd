@@ -3,7 +3,7 @@ extends RefCounted
 ## Werte ausprobieren, ohne die Datei zu ändern: set="POWER:1.3,T_DMG.3:60"
 
 static func run(args: PackedStringArray) -> void:
-	var o := {"runs": "50", "from": "1", "styles": ",".join(Bots.STYLES), "keep": ",".join(Bots.KEEP), "endlos": "0", "set": "", "ausr": "", "welt": "", "topf": "0", "stufe": "0"}
+	var o := {"runs": "50", "from": "1", "styles": ",".join(Bots.STYLES), "keep": ",".join(Bots.KEEP), "endlos": "0", "set": "", "ausr": "", "welt": "", "topf": "0", "stufe": "0", "seeds": "6", "welle": "10"}
 	for a in args:
 		var kv := a.split("=")
 		o[kv[0]] = kv[1]
@@ -22,6 +22,9 @@ static func run(args: PackedStringArray) -> void:
 		if not name.contains(".") and sc.get(name) != v:
 			print("ERROR: unbekannter Wert ", name)
 			return
+	if o.has("teil"): # Prüfstand für die Fragen
+		load("res://tools/fragen.gd").run(o)
+		return
 	for style: String in o.styles.split(","):
 		for keep: String in o.keep.split(","):
 			if keep == "immer auslassen" and style != "gleichmäßig":

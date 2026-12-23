@@ -8,19 +8,20 @@ const ANZAHL := 4
 const NAMES: Array[String] = ["Schwarm", "Gepanzerte", "Fernkämpfer", "Schnelle"]
 const COLOR: Array[Color] = [Color("e07ab8"), Color("8f9bb0"), Color("e8703c"), Color("3fb8c8")]
 ## Ein Satz zur Vorschau
-const TEXT: Array[String] = ["Sehr viele Kleine. Triff mehrere auf einmal.", "Klingen prallen am Blech ab. Knall, Blitz, Feuer und Gift gehen durch.",
+const TEXT: Array[String] = ["Sehr viele Kleine. Triff mehrere auf einmal.", "Hartes Blech. Knall, Blitz, Feuer und Gift gehen durch.",
 	"Sie werfen von weit weg. Geh zu ihnen hin oder lenk sie ab.", "Sie rennen an Winzlingen vorbei. Halte sie auf oder brems sie."]
 ## Nach einer Niederlage
 const FEHLT: Array[String] = ["Gefehlt hat etwas, das viele auf einmal trifft.", "Gefehlt hat etwas, das durch Blech geht.",
 	"Gefehlt hat jemand, der Werfer in der Ferne erreicht oder ablenkt.", "Gefehlt hat jemand, der Schnelle aufhält oder bremst."]
 const SCHWACH: Array[String] = ["Deine Antwort auf den Schwarm war noch zu schwach: mehr Stufen, mehr Figuren.", "Deine Antwort auf Gepanzerte war noch zu schwach: mehr Stufen, mehr Figuren.",
 	"Deine Antwort auf Fernkämpfer war noch zu schwach: mehr Stufen, mehr Figuren.", "Deine Antwort auf Schnelle war noch zu schwach: mehr Stufen, mehr Figuren."]
-## Truppen, die gut darauf antworten
+## Truppen, die gut darauf antworten: Sie treffen diese Gegner doppelt, siehe `wirkung`. Jede Truppe kann genau zwei Fragen,
+## jede Frage hat sechs Antworten, zwei davon in der Startausrüstung.
 const HILFT: Array = [
-	[Sim.SCHLEIM, Sim.GOLEM, Sim.PILZ, Sim.FEUER, Sim.MOPS, Sim.HUHN],
-	[Sim.SCHLEIM, Sim.IRRLICHT, Sim.GOLEM, Sim.PILZ, Sim.FEUER, Sim.HUHN],
-	[Sim.IRRLICHT, Sim.GOLEM, Sim.KRAEHEN, Sim.GEIST, Sim.KRAKE, Sim.SCHLEIM],
-	[Sim.SKELETT, Sim.GOLEM, Sim.PILZ, Sim.HASE, Sim.KRAKE, Sim.MOPS]]
+	[Sim.SKELETT, Sim.SCHLEIM, Sim.PILZ, Sim.FEUER, Sim.MOPS, Sim.HUHN],
+	[Sim.SCHLEIM, Sim.IRRLICHT, Sim.GEIST, Sim.PILZ, Sim.FEUER, Sim.HASE],
+	[Sim.IRRLICHT, Sim.GOLEM, Sim.KRAEHEN, Sim.GEIST, Sim.KRAKE, Sim.HUHN],
+	[Sim.SKELETT, Sim.GOLEM, Sim.KRAEHEN, Sim.MOPS, Sim.HASE, Sim.KRAKE]]
 ## Geschmäcker, die gut darauf antworten
 const WUERZE: Array = [[Geschmack.KNALLIG, Geschmack.SCHARF], [Geschmack.SCHARF, Geschmack.SCHLEIMIG],
 	[Geschmack.HERZHAFT, Geschmack.SPUKIG], [Geschmack.SCHLEIMIG, Geschmack.SPRITZIG]]
@@ -28,16 +29,34 @@ const WUERZE: Array = [[Geschmack.KNALLIG, Geschmack.SCHARF], [Geschmack.SCHARF,
 const WELLE: Array[int] = [Sim.W_ANSTURM, Sim.W_KOLOSSE, Sim.W_WERFER, Sim.W_SCHNELL]
 
 # --- Stärken ---
+static var GUT := 2.0 # Schaden einer Truppe, die passt
+static var FALSCH := 0.55 # Schaden einer Truppe, die nicht passt
+static var WINZIG := 0.4 # Schaden der Winzlinge und Auferstandenen
+static var SONST := 1.2 # Mischungen und Fundstücke
+static var WUERZIG := 0.15 # je Stufe eines passenden Geschmacks so viel mehr für alle
+static var TROMMEL := 0.08 # je Trommelhase so viel mehr für alle, wenn er passt: Er trifft selbst kaum
 static var ANTEIL := 0.6 # so viele Trupps im Höhepunkt stellen die Leitfrage
 static var GEFOLGE := 22.0 # beim Boss kommt so oft ein Trupp, der die Leitfrage stellt
 static var SCHWARM_MAL := 2.2 # so viel mehr Figuren je Trupp
 static var SCHWARM_HP := 0.5
-static var BLECH: Array[float] = [0.2, 0.3, 0.45] # so viel kommt von einer Klinge auf Stufe 1, 2 und 3 durch
 static var PANZER_HP := 1.0
 static var WURF := 10.5 # Wurfweite der Fernkämpfer, sonst 7
 static var FERN_DMG := 1.25
 static var TEMPO := 2.0
 static var SCHNELL_HP := 0.8
+
+## So stark trifft diese Quelle einen Gegner, der die Frage stellt.
+static func wirkung(sim: Sim, frage: int, src: int) -> float:
+	var f := SONST
+	if src == Sim.SRC_KESSEL:
+		f = WINZIG
+	elif src <= Sim.KINDS:
+		f = GUT if HILFT[frage].has(src - 1) else FALSCH
+	for g: int in WUERZE[frage]:
+		f += WUERZIG * sim.combo(g)
+	if HILFT[frage].has(Sim.HASE):
+		f += TROMMEL * sim.count[Sim.HASE]
+	return f
 
 ## Wie gut antwortet diese Karte auf die Frage? 0 gar nicht, 1 gut. Mischungen bleiben geheim und zählen nie.
 static func hilft(sim: Sim, id: String, frage: int) -> float:

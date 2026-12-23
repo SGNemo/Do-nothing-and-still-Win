@@ -6,7 +6,7 @@ F = ["Zählschädel", "Überkochen", "Flicken", "Fünfter Finger", "Langer Löff
 K = ["Schläger", "Werfer", "Koloss", "Umrührer", "Nest", "Deckel", "Feinschmecker"]
 W = ["Gemischt", "Ansturm", "Werferhagel", "Kolosse", "Boss 1", "Boss 2", "Boss 3", "Goldrausch", "Nacht der Toten", "Brutzeit", "Eingekesselt", "Alle auf einmal", "Ruhe", "Eilige"]
 ints = lambda s: [int(x) for x in s.split("-") if x]
-fragen = []
+fragen, stand = [], {}
 rows, seen, zug, nacht = [], set(), [], []
 for l in sys.stdin:
     if l.startswith("W;"): # Western: Sieg, Waggons, belegte Plätze, kaputte Waggons, Zusammenstöße
@@ -14,6 +14,9 @@ for l in sys.stdin:
         continue
     if l.startswith("K;"): # Krimi: Sieg, Karten "Mehr Licht", Laternen aus, Beute gerettet und weg, Boss geblendet, Anteil im Dunkeln
         nacht.append([int(x) for x in l[2:].split(";")])
+        continue
+    if l.startswith("P;"):
+        k, q, d = l[2:].split(";"); stand[int(k), int(q)] = float(d)
         continue
     if l.startswith("Q;"): # Wellenart, Nummer, Frage, Antwort, Schaden, gestorben, Truppen, Stil
         f = l.rstrip("\n").split(";")[1:]
@@ -25,6 +28,11 @@ for l in sys.stdin:
     f = l.rstrip("\n").split(";")[1:]
     rows.append(dict(style=f[0], keep=f[1], won=int(f[3]), t=int(f[4]) / MIN, wave=int(f[8]), kinds=ints(f[9]), killer=int(f[10]), lt=ints(f[11]), lv=int(f[12]), kept=int(f[13]),
         chests=int(f[14]), dealt=ints(f[15]), count=ints(f[16]), level=ints(f[17]), finds=ints(f[18]), bosses=int(f[19]), mixes=ints(f[20]), bt=ints(f[21]), low=ints(f[22])))
+if stand: # Prüfstand, siehe tools/fragen.gd
+    print("%-10s" % "" + "".join("%13s" % n for n in ["ohne Frage", "Schwarm", "Gepanzerte", "Fernkämpfer", "Schnelle"]))
+    m = {q: sum(stand[k, q] for k in range(12)) / 12 for q in range(-1, 4)}
+    for k in range(12): print("%-10s" % T[k] + "".join("%13.0f" % (100 * stand[k, q] / max(1, m[q])) for q in range(-1, 4)))
+    print("%-10s" % "Schaden" + "".join("%13.0f" % m[q] for q in range(-1, 4))); sys.exit()
 def q(v, p): v = sorted(v); return v[min(len(v) - 1, int(p * len(v)))] if v else 0
 def pc(r): return "-" if not r else "%.0f%%" % (100 * sum(x["won"] for x in r) / len(r))
 def pn(r): return "-" if not r else "%s±%.0f (%d)" % (pc(r), 100 * math.sqrt(max(.01, (p := sum(x["won"] for x in r) / len(r)) * (1 - p)) / len(r)), len(r))
@@ -73,6 +81,11 @@ for q, name in enumerate(["Schwarm", "Gepanzerte", "Fernkämpfer", "Schnelle"]):
     if not v: continue
     teil = [[z for z in v if a <= z[3] < b] for a, b in ((0, 1), (1, 3), (3, 99))]
     print("%-12s" % name + " | ".join("%4d Wellen %3.0f%% †%4.1f%%" % (len(t), 100 * sum(z[4] for z in t) / max(1, len(t)), 100 * sum(z[5] for z in t) / max(1, len(t))) for t in teil))
+    gut, schlecht = [], [] # jede Welle für sich: bessere gegen schlechtere Hälfte der Aufbauten
+    for n in {z[1] for z in v}:
+        x = sorted((z for z in v if z[1] == n), key=lambda z: z[3])
+        schlecht += x[:len(x) // 2]; gut += x[(len(x) + 1) // 2:]
+    print("   schlechtere / bessere Hälfte je Welle: %.0f%% †%.1f%% / %.0f%% †%.1f%%" % tuple(100 * sum(z[i] for z in t) / max(1, len(t)) for t in (schlecht, gut) for i in (4, 5)))
     w = [z for z in v if z[1] >= 6] # Schaden mit der Truppe gegen ohne
     d = lambda t: 100 * sum(z[4] for z in t) / max(1, len(t))
     print("   mit/ohne ab Welle 7: " + ", ".join("%s %.0f/%.0f" % (T[k], d([z for z in w if z[6][k] >= 2]), d([z for z in w if z[6][k] == 0])) for k in range(12)))
