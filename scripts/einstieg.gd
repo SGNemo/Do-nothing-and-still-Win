@@ -6,7 +6,7 @@ extends Control
 ## Geheime Mischungen kommen hier nie vor, auch nicht als Andeutung.
 
 ## Im allerersten Run ab diesem Level zu sehen, danach immer
-const AB := {"auslassen": 3, "neuziehen": 4, "merken": 5, "zeichen": 4, "wellen": 4, "klein": 6}
+const AB := {"auslassen": 3, "combo": 2, "neuziehen": 4, "merken": 5, "zeichen": 4, "wellen": 4, "klein": 6}
 const HALT := 7.5 # so lange bleibt ein Tipp im Kampf stehen
 const PAUSE := 4.0 # und so lange ist danach Ruhe
 
@@ -16,6 +16,7 @@ const TEXT := {
 	"leiste": "Besiegte Gegner füllen die goldene Leiste. Ist sie voll, darfst du wieder wählen.",
 	"auslassen": "Nichts dabei? Dann nimm nichts. Ab jetzt füllt sich die Leiste dafür schneller. Ab und zu lohnt sich das, ständig nicht.",
 	"zeichen": "Die kleinen Zeichen verraten, welche Werte eine Art noch braucht, um aufzusteigen.",
+	"combo": "Jede Art hat zwei Geschmäcker. Ab zwei Arten mit demselben gibt es eine Combo, mit drei und vier wird sie besser.",
 	"gold": "Eine gelbe Karte! Damit steigt eine Art auf. Auf Stufe 4 rastet sie aus.",
 	"fragen": "Oben siehst du, was kommt. Trägt eine Karte denselben Hut, trifft sie genau diese Gegner doppelt.",
 	"gewuerz": "Ein Gewürz! Es hilft nur bestimmten Truppen. Wem, siehst du unten auf der Karte.",
@@ -197,6 +198,8 @@ func karten() -> void:
 		_zeig("karte")
 	elif _neu("leiste") and l >= 2:
 		_zeig("leiste", hud.xp_bar, Vector2.UP, 0.12)
+	elif _neu("combo") and l >= AB.combo and _karte(_macht_combo) != null:
+		_zeig("combo", _karte(_macht_combo), Vector2.UP)
 	elif _neu("auslassen") and l >= AB.auslassen:
 		_zeig("auslassen", hud.keep_btn)
 	elif _neu("gold") and _karte(func(id: String) -> bool: return id[0] == "l") != null:
@@ -217,6 +220,9 @@ func karten() -> void:
 		_zeig("merken", hud.card_row.get_child(0), Vector2.DOWN)
 	elif _neu("klein") and l >= AB.klein:
 		_zeig("klein", hud.small_btn, Vector2.DOWN)
+
+func _macht_combo(id: String) -> bool:
+	return not Hud.combo_hits(hud.sim, hud.sim.new_taste(id)).is_empty()
 
 func _hat_zeichen(id: String) -> bool:
 	return id[0] == "t" and hud.sim.missing(Sim.num(id)).max() > 0

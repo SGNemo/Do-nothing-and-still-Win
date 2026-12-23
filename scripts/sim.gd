@@ -101,6 +101,26 @@ const NEEDS: Array = [
 	[[0, 0, 1], [0, 1, 2], [0, 2, 4]],
 	[[1, 0, 0], [2, 1, 0], [4, 2, 0]]]
 
+# --- Combos: was ab zwei, drei und vier Arten mit demselben Geschmack gilt. Texte: Geschmack.REGEL ---
+static var COMBOS := 1.0 # 0 schaltet sie ab, zum Messen
+static var SCHARF_BRAND := 0.12 # so viel vom Treffer brennt je Sekunde weiter
+static var SCHARF_GLUT := 4.5 # Stufe 3: Feuer geht nicht mehr aus und brennt so viel stärker
+static var KNALL_JEDER := 8 # Stufe 1: jeder wievielte Besiegte platzt
+static var KNALL_TEIL := 0.6 # vom vollen Leben dessen, der platzt
+static var KNALL_WEIT := 1.4 # Stufe 2: Knalle reichen weiter
+static var KNALL_TAUMEL := 0.7 # und wer drinsteht, taumelt so lange
+static var SPUK_CHANCE := 0.2 # Stufe 1: wer durch Spukige fällt, steht so viel öfter für dich auf
+static var SPUK_KRAFT := 0.035 # Stufe 2: Auferstandene schlagen mit einem Teil des Lebens, das sie als Gegner hatten
+static var SCHLEIM_ZEIT := 1.0 # Stufe 1: so lange bremst ein Treffer
+static var SCHLEIM_MEHR := 1.3 # Stufe 2: Schaden an Gebremsten
+static var SCHLEIM_GIFT := 0.045 # Stufe 3: Anteil vom Leben je Sekunde, den Gebremste verlieren, Bosse ein Zehntel davon
+static var HERZ_LEBEN := 1.8 # Stufe 2: Leben der Herzhaften
+static var HERZ_SCHUTZ := 0.5 # Stufe 3: Schaden am Kessel, solange ein Herzhafter steht
+static var SPRITZ_JEDER := 5 # Stufe 1: jeder wievielte Treffer mehrfach zählt
+static var SPRITZ_MAL := 2.0
+static var SPRITZ_RAUSCH := 0.045 # Stufe 2: so viel schneller macht jeder Besiegte alle, klingt ab
+static var SPRITZ_SPRUNG := 1.0 # Stufe 3: so stark trifft jeder Treffer noch einen zweiten
+
 # --- Level-ups ---
 const CARDS := 4
 static var GAP_START := 36.0 # XP bis zum nächsten Level-up
@@ -273,6 +293,7 @@ class Unit:
 	var slipped := false
 	var frage := -1 # welche Frage er stellt, siehe fragen.gd
 	var wert := 1.0 # Anteil an den üblichen XP
+	var awake := 0.0 # vorher wirft ihn kein Knall mehr um
 	var encore := false # steht schon zum zweiten Mal hier, bringt keine XP mehr
 	var boost := 0.0 # nur eigene: so lange feuert die Trommel noch an
 	var done: Variant = null # Rollmops: wen er in dieser Runde schon umgeworfen hat
@@ -327,6 +348,10 @@ var hp := K_HP
 var kettle_cd := 0.0
 var count: Array[int] = [] # je Art, siehe _init
 var aroma: Array[int] = [0, 0, 0, 0, 0, 0] # Arten je Geschmack, siehe geschmack.gd. Nur _taste() schreibt hier.
+var zunge: Array[int] = [] # je Schadensquelle, siehe _tongue()
+var treffer := 0 # Stufe 1 von Spritzig zählt mit
+var rausch := 0.0 # Stufe 2 von Spritzig: so viel schneller sind gerade alle
+var nachher := false # Brand, Gift und Folgetreffer lösen keine weiteren Combos aus
 var prise: Array[int] = [0, 0, 0, 0, 0, 0] # zählt wie zusätzliche Arten, für Karten und Fundstücke. Danach _taste() aufrufen.
 var level: Array[int] = []
 var merged: Array[int] = [] # in einer Mischung aufgegangen
@@ -432,6 +457,7 @@ func _init(s: int, with_events := false, load_out := {}) -> void:
 		level.append(1 if k < KINDS else MAX_LEVEL)
 	power.resize(MIX.size())
 	dealt.resize(SRC_MIX + 1)
+	zunge.resize(SRC_MIX + 1)
 	gewuerze.resize(Karten.GEWUERZE.size())
 	handel_.resize(Karten.HANDEL.size())
 	schmeckt_src.resize(SRC_MIX + 1)
@@ -967,6 +993,7 @@ func _taste() -> void:
 	if meister == Karten.VERSTAERKER:
 		for g in Geschmack.ANZAHL:
 			aroma[g] += 1 if aroma[g] >= 2 else 0
+	_tongue()
 	if record_events:
 		for g in Geschmack.ANZAHL:
 			if Geschmack.stufe(aroma[g]) > Geschmack.stufe(before[g]):
@@ -974,11 +1001,24 @@ func _taste() -> void:
 
 ## Erreichte Stufe eines Geschmacks: 0, oder 1 bis 3 ab zwei, drei und vier Arten.
 func combo(g: int) -> int:
-	return Geschmack.stufe(aroma[g])
+	return Geschmack.stufe(aroma[g]) if COMBOS > 0.0 else 0
 
 ## Geschmäcker, die diese Karte weiterbringt: nur bei Arten, die noch nicht dabei sind.
 func new_taste(id: String) -> Array:
 	return Geschmack.VON[num(id)] if id[0] == "t" and count[num(id)] == 0 else []
+
+## Welche wirksamen Geschmäcker in jeder Schadensquelle stecken, als Bits. Nur Arten mit erreichter Stufe.
+func _tongue() -> void:
+	zunge.fill(0)
+	for k in KINDS:
+		var bits := 0
+		for g: int in Geschmack.VON[k]:
+			if combo(g) > 0:
+				bits |= 1 << g
+		if count[k] > 0:
+			zunge[SRC_SKELETT + k] = bits
+		elif merged.has(k):
+			zunge[SRC_MIX] |= bits
 
 func _refresh_hp() -> void:
 	for u in troops:
@@ -1010,7 +1050,7 @@ func _might(k: int) -> float:
 	return 1.0 if k < KINDS else (0.9 if k == KNOCHEN else 0.6) + 0.4 * power[k - KNOCHEN]
 
 func _troop_hp(k: int) -> float:
-	return T_HP[k] * (1.0 + LEVEL_BONUS * (level[k] - 1)) * _might(k) * (1.0 + 0.25 * stat[ZAEH]) * (1.0 + variety()) * _all_up() * (2.0 if handel_[Karten.KOST] else 1.0) * (0.5 if handel_[Karten.GEPAECK] else 1.0)
+	return T_HP[k] * (1.0 + LEVEL_BONUS * (level[k] - 1)) * _might(k) * (1.0 + 0.25 * stat[ZAEH]) * (1.0 + variety()) * _all_up() * (2.0 if handel_[Karten.KOST] else 1.0) * (0.5 if handel_[Karten.GEPAECK] else 1.0) * (HERZ_LEBEN if combo(Geschmack.HERZHAFT) >= 2 and schmeckt(k, Geschmack.HERZHAFT) else 1.0)
 
 func _troop_dmg(k: int) -> float:
 	return T_DMG[k] * (1.0 + LEVEL_BONUS * (level[k] - 1)) * _might(k) * POWER * (1.0 + 0.2 * _kraft()) * (1.0 + variety()) * _all_up() * _dmg_up(k)
@@ -1042,7 +1082,7 @@ func _drive() -> float:
 	return Schwung.faktor(player_level)
 
 func _haste() -> float:
-	return drive * (1.0 + 0.15 * stat[TEMPO]) * (0.8 if handel_[Karten.KOST] else 1.0)
+	return drive * (1.0 + 0.15 * stat[TEMPO]) * (0.8 if handel_[Karten.KOST] else 1.0) * (1.0 + rausch)
 
 func _respawn(base: float) -> float:
 	return base * (0.4 if has(UNRUHE) else 1.0) * (0.33 if handel_[Karten.GEPAECK] else 1.0)
@@ -1187,6 +1227,7 @@ func step() -> void:
 	minions = _living(minions)
 	hp = minf(max_hp, hp + K_REGEN[stage()] * TICK * (REST_REGEN if wave_kinds[wave] == W_RUHE else 1.0))
 	press *= 0.99
+	rausch *= 0.98
 	frozen -= TICK
 	crowd_max = maxi(crowd_max, enemies.size())
 	for i in recent_hurt.size():
@@ -1736,7 +1777,8 @@ func _minion(u: Unit) -> void:
 	if u.air > 0.0:
 		_glide(u)
 		return
-	u.ttl -= TICK
+	if u.kind != DIENER or combo(Geschmack.SPUKIG) < 3: # auf Stufe 3 bleiben Auferstandene
+		u.ttl -= TICK
 	if u.ttl <= 0.0:
 		if u.kind == BLUBB and relic(R_KNALL):
 			_blast(u.pos, 1.8, M_DMG * _dps_grow() * 1.0, SRC_KESSEL)
@@ -1770,6 +1812,8 @@ func _minion(u: Unit) -> void:
 		elif u.cd <= 0.0:
 			u.cd = 1.3 if form == BROCKEN else (1.0 if form == SPUCKER else 0.8)
 			var d := M_DMG * _dps_grow() * (1.8 if form < 0 else F_DMG[form])
+			if form < 0 and combo(Geschmack.SPUKIG) >= 2:
+				d += difficulty * E_HP[mini(u.look, KOLOSS)] * _hp_grow() * SPUK_KRAFT
 			if form < 0 and gewuerze[Karten.MUSKAT]:
 				d *= 2.0
 			if record_events:
@@ -1862,6 +1906,9 @@ func _hurt(e: Unit, dmg: float, src: int) -> void:
 				dmg *= 1.6
 	if src == SRC_KRAEHEN and e.poison_t > 0.0: # Krähen picken Vergiftete härter
 		dmg *= 1.5
+	dmg = _season(e, dmg, src)
+	if e.gone: # ein Folgetreffer war schneller
+		return
 	dmg *= _wuerzen(e, src)
 	dealt[src] += minf(dmg, e.hp)
 	e.hp -= dmg
@@ -1915,6 +1962,7 @@ func _wuerzen(e: Unit, src: int) -> float:
 
 ## Was ein Tod auslöst: Kiste, Feuer, Gift, neue Diener.
 func _on_death(e: Unit, src: int) -> void:
+	_last_bite(e)
 	if e.chest:
 		_open_chest(e.pos)
 	if e.kind == WERFER and has(SEELEN):
@@ -1950,6 +1998,8 @@ func _on_death(e: Unit, src: int) -> void:
 		var chance := RAISE_CHANCE
 		if src == SRC_GEIST or src == SRC_MIX and count[RITTER] + count[POLTER] + count[SCHIFF] > 0:
 			chance = 1.0 if raging(GEIST) else 0.5
+		if zunge[src] & 1 << Geschmack.SPUKIG:
+			chance += SPUK_CHANCE
 		if gewuerze[Karten.KNOCHENMEHL] and schmeckt_src[src] & 1 << Geschmack.SPUKIG:
 			chance = maxf(chance, Karten.AUFSTEHEN)
 		if meister == Karten.GEISTERSTUNDE:
@@ -1982,6 +2032,9 @@ func _trigger_slimes(p: Vector2, r: float) -> void:
 ## Brennen, Gift, Bremse und Feuerspuren, alle halbe Sekunde.
 func _status() -> void:
 	var dt := TICK * 5.0
+	var heat := SCHARF_GLUT if combo(Geschmack.SCHARF) == 3 else 1.0
+	var acid := SCHLEIM_GIFT * dt if combo(Geschmack.SCHLEIMIG) == 3 else 0.0
+	nachher = true
 	var fire := _troop_dmg(FEUER)
 	for f in flames:
 		f.ttl -= dt
@@ -2011,12 +2064,16 @@ func _status() -> void:
 			_poison(e, 9.0 * _dps_grow())
 		in_dot = true
 		if e.burn_t > 0.0:
-			_hurt(e, e.burn * dt * (2.0 if gewuerze[Karten.PFEFFER] else 1.0), fire_src)
-			e.burn_t -= dt
+			_hurt(e, e.burn * heat * dt * (2.0 if gewuerze[Karten.PFEFFER] else 1.0), fire_src)
+			if heat == 1.0:
+				e.burn_t -= dt
 		if e.poison_t > 0.0 and not e.gone:
 			_hurt(e, e.poison * dt, poison_src)
 			e.poison_t -= dt
+		if acid > 0.0 and e.slow_t > 0.0 and not e.gone:
+			_hurt(e, e.max_hp * acid * (0.1 if is_boss(e.kind) else 1.0), poison_src)
 		in_dot = false
+	nachher = false
 
 ## Fundstücke, die bei jedem Level-up wirken: "Stoppuhr" und "Überkochen"
 func _boil() -> void:
@@ -2079,13 +2136,19 @@ func _blast(p: Vector2, r: float, dmg: float, src: int, echo := false) -> void:
 		h.src = src
 		h.echo = true
 		hits.append(h)
+	var before := kills
+	var big := combo(Geschmack.KNALLIG) >= 2
+	if big:
+		r *= KNALL_WEIT
 	if record_events:
 		events.append({"e": "blast", "pos": p, "r": r, "src": src})
-	var before := kills
 	var was := [in_blast, in_dot] # ein Knall kann mitten im Brennen kommen
 	in_dot = false
 	for e in enemies:
 		if not e.gone and p.distance_squared_to(e.pos) <= r * r:
+			if big and time > e.awake and not is_boss(e.kind): # danach eine Weile standfest, sonst käme niemand mehr an
+				e.awake = time + 4.0
+				e.stun = maxf(e.stun, KNALL_TAUMEL)
 			in_blast = true # jedes Mal neu, ein Tod kann selbst einen Knall auslösen
 			_hurt(e, dmg, src)
 	in_blast = was[0]
@@ -2935,6 +2998,11 @@ func _enemy(e: Unit) -> void:
 				e.pos -= to_k / dist * sp * 0.5
 		if e.cd <= 0.0:
 			e.cd = E_INTERVAL[k]
+			var brave := _brave(e.pos) if k == WERFER and combo(Geschmack.HERZHAFT) > 0 else null
+			if brave != null:
+				_swing(e, brave.pos)
+				_hurt_friend(brave, _enemy_dmg(e))
+				return
 			_swing(e, kp)
 			_hurt_kettle(k, _enemy_dmg(e))
 			if k == BOSS: # rührt XP heraus
@@ -3066,6 +3134,7 @@ func _swing(e: Unit, to: Vector2) -> void:
 
 func _hurt_kettle(k: int, dmg: float) -> void:
 	dmg *= (1.0 - K_ARMOR[stage()]) * clampf(0.15 + 0.85 * time / GRACE, 0.0, 1.0) # Schonfrist am Anfang
+	dmg *= _shield()
 	if lid_on() and k != DECKEL: # unter dem Deckel ist der Kessel auch ein wenig geschützt
 		dmg *= 0.5
 	if k != BOSS and k != DECKEL and k != SCHLEMMER:
@@ -3130,6 +3199,74 @@ func _separate(list: Array[Unit]) -> void:
 				if b.kind != NEST and not is_boss(b.kind) or b.src >= 0:
 					b.pos -= push
 		here.append(a)
+
+# ---------------------------------------------------------------- Combos
+
+func schmeckt(k: int, g: int) -> bool:
+	if k < KINDS:
+		return Geschmack.VON[k].has(g)
+	return k < ALL_KINDS and MIX[k - KNOCHEN].any(func(part: int) -> bool: return Geschmack.VON[part].has(g))
+
+## Würzt einen Treffer, bevor er ankommt.
+func _season(e: Unit, dmg: float, src: int) -> float:
+	if e.slow_t > 0.0 and combo(Geschmack.SCHLEIMIG) >= 2:
+		dmg *= SCHLEIM_MEHR
+	var z := zunge[src]
+	if z == 0:
+		return dmg
+	if z & 1 << Geschmack.SCHLEIMIG:
+		e.slow_t = maxf(e.slow_t, SCHLEIM_ZEIT)
+	if nachher:
+		return dmg
+	if z & 1 << Geschmack.SCHARF:
+		_ignite(e, dmg * SCHARF_BRAND)
+	if z & 1 << Geschmack.SPRITZIG:
+		treffer += 1
+		if treffer % SPRITZ_JEDER == 0:
+			dmg *= SPRITZ_MAL
+		if combo(Geschmack.SPRITZIG) == 3:
+			_hop(e, dmg * SPRITZ_SPRUNG, src)
+	return dmg
+
+## Der Treffer springt auf den nächsten Nachbarn über.
+func _hop(e: Unit, dmg: float, src: int) -> void:
+	var best: Unit = null
+	var bd := 9.0
+	for o in enemies:
+		if o != e and not o.gone and o.emerge <= 0.0:
+			var d := o.pos.distance_squared_to(e.pos)
+			if d < bd:
+				bd = d
+				best = o
+	if best == null:
+		return
+	nachher = true
+	_hurt(best, dmg, src)
+	nachher = false
+
+## Was die Combos aus einem Besiegten machen.
+func _last_bite(e: Unit) -> void:
+	if combo(Geschmack.SPRITZIG) >= 2:
+		rausch = minf(0.5, rausch + SPRITZ_RAUSCH)
+	if e.burn_t > 0.0 and combo(Geschmack.SCHARF) >= 2:
+		_spread_fire(e)
+	var k := combo(Geschmack.KNALLIG)
+	if k > 0 and not is_boss(e.kind) and (kills % KNALL_JEDER == 0 or k == 3 and in_blast):
+		var before := nachher
+		nachher = true
+		_blast(e.pos, 2.2, e.max_hp * KNALL_TEIL, SRC_FUND)
+		nachher = before
+
+## Solange ein Herzhafter steht, kommt weniger am Kessel an.
+func _shield() -> float:
+	return HERZ_SCHUTZ if combo(Geschmack.HERZHAFT) == 3 and _brave(kp) != null else 1.0
+
+## Ein Herzhafter in Reichweite, der sich vor den Kessel wirft.
+func _brave(from: Vector2) -> Unit:
+	for u in troops:
+		if u.dead <= 0.0 and u.air <= 0.0 and u.pos.distance_squared_to(from) < 144.0 and schmeckt(u.kind, Geschmack.HERZHAFT):
+			return u
+	return null
 
 # ---------------------------------------------------------------- Auswertung
 

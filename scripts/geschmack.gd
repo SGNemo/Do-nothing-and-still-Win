@@ -23,11 +23,23 @@ const VON: Array = [
 	[SCHARF, SCHLEIMIG], # Krake
 	[KNALLIG, SPRITZIG]] # Suppenhuhn
 const MAX_STUFE := 3
+## Was ab Stufe 1, 2 und 3 gilt, jede behält die vorigen. Werte: sim.gd, "Combos"
+const REGEL: Array = [
+	["Scharfe Treffer zünden an", "Feuer springt über, wenn einer fällt", "Feuer geht nie mehr aus"],
+	["Jeder achte Besiegte platzt", "Jeder Knall wirft alle um", "Wer im Knall fällt, platzt auch"],
+	["Spukige holen Besiegte auf deine Seite", "Auferstandene schlagen viel härter zu", "Auferstandene bleiben für immer"],
+	["Schleimige Treffer bremsen", "Gebremste stecken mehr ein", "Gebremste verlieren ständig Leben"],
+	["Herzhafte fangen Würfe ab", "Herzhafte halten viel mehr aus", "Herzhafte halbieren den Schaden am Kessel"],
+	["Spritzige treffen oft doppelt", "Jeder Besiegte macht alle schneller", "Spritzige treffen gleich zwei"]]
+
+## Alle drei Regeln eines Geschmacks untereinander, für den Hinweis unter der Maus
+static func erklaert(g: int, arten: int) -> String:
+	var ts := TranslationServer
+	var out: Array[String] = [ts.translate(NAMES[g])]
+	for s in MAX_STUFE:
+		out.append("%s %d: %s" % ["►" if arten >= s + 2 else "   ", s + 2, ts.translate(REGEL[g][s])])
+	return "\n".join(out)
 
 ## Stufe 0 bis 3 bei so vielen Arten
 static func stufe(arten: int) -> int:
 	return clampi(arten - 1, 0, MAX_STUFE)
-
-## So viele Arten braucht diese Stufe.
-static func braucht(s: int) -> int:
-	return s + 1
