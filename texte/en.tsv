@@ -92,13 +92,13 @@ Wolke voller Blitze	A cloud full of lightning
 Reitet durch, Tote folgen ihm	Rides through, the dead follow
 Lässt Giftwolken stehen	Leaves clouds of poison
 Speit Feuer von oben	Breathes fire from above
-+20 % Schaden	+20% damage
-+15 % Tempo	+15% speed
-+25 % Leben	+25% health
-Beschwört 35 % schneller	Summons 35% faster
-Gruppenschaden hilft	area damage helps
-Jäger helfen	hunters help
-hohe Stufen helfen	high ranks help
+Alle: +20 % Schaden	Everyone: +20% damage
+Alle: +15 % Tempo	Everyone: +15% speed
+Alle: +25 % Leben	Everyone: +25% health
+Nachschub kommt 35 % schneller	Reinforcements come 35% faster
+viele auf einmal	lots at once
+sie werfen von weitem	they throw from afar
+wenige, aber dicke	few, but big
 rührt XP aus dem Kessel	stirs XP out of the cauldron
 blockiert den Kessel	blocks the cauldron
 frisst Truppen, Nachschub hilft	eats troops, fresh supply helps
@@ -114,7 +114,7 @@ St.%d	Rk.%d
 Andere Karten ziehen (einmal pro Run)	Draw other cards (once per run)
 Rastet aus! %s	Goes berserk! %s
 Stufe %d ► %d	Rank %d ► %d
-für	for
+Aufstieg:	Rank-up:
 NEU	NEW
 GEHEIME MISCHUNG	SECRET MIX
 %s ist besiegt!	%s is defeated!
@@ -576,3 +576,24 @@ Kommt nach einem Sieg in der Vorstellung davor.	Comes after a win in the show be
 Nach dem ersten Sieg gibt es spätere Vorstellungen: härter, mit mehr Ruhm.	After your first win there are later shows: harder, with more fame.
 Gegner halten %d %% mehr aus und schlagen %d %% härter zu.	Enemies can take %d%% more and hit %d%% harder.
 Dazu: %s	On top of that: %s
+# Einstieg für neue Spieler
+Such dir eine Zutat aus. Sie wirkt bis zum Ende. Kämpfen tun wir dann ganz allein.	Pick an ingredient. It lasts until the end. We'll do all the fighting ourselves.
+Besiegte Gegner füllen die goldene Leiste. Ist sie voll, darfst du wieder wählen.	Beaten enemies fill the golden bar. When it's full, you get to pick again.
+Nichts dabei? Dann nimm nichts. Ab jetzt füllt sich die Leiste dafür schneller. Ab und zu lohnt sich das, ständig nicht.	Nothing you like? Take nothing. From now on the bar fills faster. Worth it now and then, but not every time.
+Die kleinen Zeichen verraten, welche Werte eine Art noch braucht, um aufzusteigen.	The little symbols show which stats a kind still needs to rank up.
+Eine gelbe Karte! Damit steigt eine Art auf. Auf Stufe 4 rastet sie aus.	A yellow card! It ranks up one kind. At rank 4 they go berserk.
+Hast du nebenbei zu tun? „Klein“ schiebt mich in die Ecke. Ich melde mich, wenn es Karten gibt.	Got other things to do? “Mini” tucks me into the corner. I'll let you know when there are cards.
+Ruhm gibst du später im Kino aus. Den gibt es auch, wenn ich zerbreche.	You spend fame later, in the cinema. You get it even if I break.
+Fertig! Jetzt lehn dich zurück und schau zu.	Done! Now lean back and enjoy the show.
+Kisten gehen von allein auf. Was drin ist, gilt sofort.	Chests open by themselves. Whatever is inside works right away.
+Blubb! Ich werde voller. Jetzt halte ich mehr aus.	Blub! I'm getting fuller. Now I can take more hits.
+Autsch! Zerbreche ich, ist der Film vorbei. Ein bisschen flicke ich mich selbst.	Ouch! If I break, the film is over. I do patch myself up a little.
+Dein erster Ruhm! Auf der Leinwand gibt es dafür Relikte. Die helfen in jedem Run.	Your first fame! Spend it on relics up on the screen. They help in every run.
+Die Plakate sind Aufgaben. Dafür gibt es neue Truppen und mehr.	The posters are tasks. They earn you new troops and more.
+Das Rezeptbuch merkt sich, wen du getroffen hast.	The recipe book remembers everyone you've met.
+Im Regal steht ein neuer Kessel! Der hat eigene Regeln.	There's a new cauldron on the shelf! It has its own rules.
+Gewonnen! Jetzt gibt es eine härtere Vorstellung, mit mehr Ruhm.	You won! Now there's a tougher showing, with more fame.
+Ein Kessel zieht los.	A cauldron sets out.
+Er kocht sich seine eigene Truppe, und die kämpft ganz von allein.	It brews its own troupe, and they do all the fighting themselves.
+Du suchst nur die Zutaten aus.	You just pick the ingredients.
+Ruhm gibst du im Kino aus. Komm mit!	You spend fame in the cinema. Come along!
