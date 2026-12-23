@@ -11,7 +11,9 @@ FAKTOR = (1.0, 1.05, 1.1, 1.15) # wie scripts/schwung.gd
 TRACKS = {"grau": ("zehen", 6.05, 1.0, (0,)), "party": ("posaune", 0.0, 0.97, (1, 2, 3, 4)), "mambo": ("kollision", 0.4, 1.0, (1, 2, 3, 4)), "finale": ("tuba", 3.4, 1.0, (4,))}
 # Nach einer Vorlage aus vorlagen.py oder party.py gespielt, deshalb festes Tempo: Titel, Tempo, Lage von Schlag 0 in Sekunden (messen mit vergleich.py), Stufen
 RASTER = {"boss": ("Giant Stomp", 220, -0.097, (0, 1, 2, 3, 4)), "zugboss": ("Runaway Locomotives", 240, -0.005, (0, 1, 2, 3, 4)), "zug": ("Bandits On Board", 216, -0.005, (0, 1, 2, 3, 4)), "kino": ("Cartoon Cinema", 138, -0.005, (0,)),
-    "schleich": ("Rubber Leg Boogie", 208, -0.005, (1, 2, 3, 4)), "loeffel": ("The Spoon Thief", 232, 0.0, (1, 2, 3, 4)), "tour": ("Cartoon Parade March", 240, 0.0, (1, 2, 3, 4))}
+    "schleich": ("Rubber Leg Boogie", 208, -0.005, (1, 2, 3, 4)), "loeffel": ("The Spoon Thief", 232, 0.0, (1, 2, 3, 4)), "tour": ("Cartoon Parade March", 240, 0.0, (1, 2, 3, 4)),
+    "mitternacht": ("Kitchen Brawl Mambo", 184, -0.005, (1, 2, 3, 4)), "saloon": ("Saloon Train", 196, 0.0, (0, 1, 2, 3, 4)), "krimi": ("Soup Sleuth", 176, 0.0, (0, 1, 2, 3, 4)), "krimiboss": ("Rubberhose Chase", 228, -0.01, (0, 1, 2, 3, 4)),
+    "altgrau": ("Rubber Leg Stomp", 150, 0.01, (0,))} # altgrau heißt im Spiel loeffel0
 T = tempfile.mkdtemp()
 
 def schlaege(datei, ab):
