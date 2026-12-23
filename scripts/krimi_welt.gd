@@ -22,6 +22,7 @@ var figur_shader: Shader = load("res://stil/shader/nacht_figur.gdshader")
 
 func _ready() -> void:
 	super()
+	cam.fov = 43.0
 	strahl.resize(LICHTER)
 	for n: String in FOE.slice(0, 3) + FOE_RISEN + ["krimi-laterne"]:
 		held[n] = load("res://stil/figuren/%s.tres" % n)
@@ -29,9 +30,22 @@ func _ready() -> void:
 func _kulisse() -> String:
 	return "krimi"
 
-## Die Kamera schaut etwas über den Kessel hinweg, damit die Häuserzeile unter der Wellentafel hervorschaut.
+## Die Kamera schaut einen Meter über den Kessel hinweg, damit die Häuserzeile unter der Wellentafel hervorschaut.
 func _ahead() -> Vector3:
-	return Vector3(2.5, 0, -0.6 * kpos.z - (0.6 if trick.klein else 2.5))
+	return Vector3(2.5, 0, -0.6 * kpos.z - (0.6 if trick.klein else 1.0))
+
+## Dafür ist der Ausschnitt etwas weiter: So sieht man die Häuser, und vorn verschwinden kaum mehr Gegner hinter der Truppenleiste.
+func near(on: bool) -> void:
+	super(on)
+	cam.fov = 40.5 if on else 43.0
+
+func dahinter(feld: Rect2) -> bool:
+	if krimi == null:
+		return false
+	for e in krimi.alle:
+		if e.dead <= 0.0 and shows.has(e.id) and feld.has_point(cam.unproject_position(shows[e.id].feet + Vector3(0, 1.2, 0))):
+			return true
+	return false
 
 func start(s: Sim) -> void:
 	krimi = s

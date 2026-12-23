@@ -424,6 +424,7 @@ func _process(delta: float) -> void:
 		if fenster.update(delta):
 			save.store()
 		hud.klein.draw(delta)
+	hud.durchscheinen(world, delta)
 	hud.draw_grey(world)
 	hud.topf = world.cam.unproject_position(world.kpos + Vector3(0, 2.0, 0))
 	mess.add(Messung.ANZEIGE, before)

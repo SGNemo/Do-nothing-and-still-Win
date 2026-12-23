@@ -10,13 +10,13 @@ static var AN := 1.0 # 0 schaltet alle ab, zum Messen
 # --- Alter Kessel: tritt weg, wer ihm zu nahe kommt. Der Tritt schmeckt nach dem stärksten Geschmack im Topf. ---
 static var TRITT_ALLE := 3.5 # auf Stufe 3 des Geschmacks, ohne Geschmack doppelt so lang
 static var TRITT_WEIT := 4.2
-static var TRITT_DMG := 1.5 # in Hieben eines Winzlings, wie alles hier, mal der Wucht des Geschmacks
+static var TRITT_DMG := 1.0 # in Hieben eines Winzlings, wie alles hier, mal der Wucht des Geschmacks
 static var TRITT_STOSS := 3.0
 static var TRITT_VIELE := 9 # so viele trifft er höchstens
 static var TRITT_BRAND := 1.4 # die folgenden je Wucht des Geschmacks, siehe wucht()
-static var TRITT_KNALL := 1.4
+static var TRITT_KNALL := 0.9
 static var TRITT_HOLT := 0.13 # Spukig: Wer nur noch so viel Leben hat, fällt und steht auf
-static var TRITT_GIFT := 0.8
+static var TRITT_GIFT := 0.5
 static var TRITT_HEILT := 0.0015
 static var TRITT_RAUSCH := 0.08
 # --- Schnellkochtopf: bläst unter Druck heißen Dampf in den dichtesten Haufen. Verbrühte trifft jeder Knall härter. ---
@@ -29,12 +29,12 @@ static var DAMPF_ZEIT := 4.0
 static var DAMPF_KNALL := 2.4
 static var DRUCK_KNALL := 0.35 # und so viel stärker ist jeder Knall überall je Druck
 # --- Suppentopf: Oma gibt dem, der es am nötigsten hat, einen Nachschlag. Köchelt es, reicht er für mehr. ---
-static var SUPPE_ALLE := 4.0
+static var SUPPE_ALLE := 3.0
 static var SUPPE_AB := 0.65 # erst unter so viel Leben
 static var SUPPE_HEILT := 0.8
 static var SUPPE_ZEIT := 6.0 # so lange ist er satt
 static var SUPPE_SATT := 0.3 # und steckt nur so viel ein
-static var SUPPE_KRAFT := 5.6 # so viel härter schlägt seine ganze Art zu, zweimal geteilt durch die Zahl der Arten: zu zweit 2,4-fach, zu viert 1,35-fach
+static var SUPPE_KRAFT := 11.0 # so viel härter schlägt seine ganze Art zu, zweimal geteilt durch die Zahl der Arten: zu zweit 3,75-fach, zu viert 1,7-fach
 # --- Fonduetopf: hängt je Art einen Gegner an denselben Käsefaden. Ein Teil jedes einzelnen Treffers geht an alle daran. ---
 static var FADEN_ALLE := 8.0
 static var FADEN_ZEIT := 5.0

@@ -112,6 +112,8 @@ func ereignis(ev: Dictionary) -> void:
 			var im := Vector2(weg.dot(w.trick.bx), weg.dot(w.trick.by))
 			var z := _neu(STRAHL, von + weg * 0.55, Vector2(im.length() * 1.25, 4.2 + 0.9 * ev.druck), 0.6)
 			z.dreh = im.angle()
+			for id: int in ev.ids: # verbrüht zucken sie wie im Feuer
+				w.reaktion.als(id, Reaktion.FEUER)
 		Sim.K_SUPPE:
 			w.kettle.kunst(Vector2.ZERO)
 			for i: int in ev.ids.size():
