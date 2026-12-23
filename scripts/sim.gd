@@ -406,7 +406,7 @@ func _init(s: int, with_events := false, load_out := {}) -> void:
 		level.append(1 if k < KINDS else MAX_LEVEL)
 	power.resize(MIX.size())
 	dealt.resize(SRC_MIX + 1)
-	if not load_out.is_empty():
+	if load_out.has("troops"):
 		open_troops.assign(load_out.troops)
 		open_finds.assign(load_out.finds)
 		relics.assign(load_out.relics)
@@ -627,6 +627,17 @@ func enemy_name(k: int) -> String:
 
 func last_wave() -> int:
 	return WAVES
+
+## Kürzel der Welt für Spielstand und Aufgaben. Bosse in der Reihenfolge, in der sie kommen.
+func welt() -> String:
+	return "suppe"
+
+func boss_kinds() -> Array[int]:
+	return [BOSS, DECKEL, SCHLEMMER]
+
+## Meldung und Ton zu einem Ereignis, das es nur in einer anderen Welt gibt.
+func headline(_ev: Dictionary) -> Array:
+	return []
 
 func win_text() -> String:
 	return "Geschafft! Alle drei Bosse sind weg." if bosses >= 3 else "Rechtzeitig aufgehört."

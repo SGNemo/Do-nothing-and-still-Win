@@ -6,7 +6,7 @@ const SPEEDS: Array[float] = [1.0, 2.0, 4.0]
 const NAG_AT: Array[float] = [45.0, 180.0]
 
 var sim: Sim
-var world := _new_world()
+var world := World.new()
 var hud := Hud.new()
 var acc := 0.0
 var speed := 1.0
@@ -39,7 +39,7 @@ func _ready() -> void:
 		if kv.size() == 2:
 			opt[kv[0]] = kv[1]
 	Texte.setup()
-	save = _new_save(opt.get("save", "user://auto" if opt.has("auto") else "user://"))
+	save = Save.new(opt.get("save", "user://auto" if opt.has("auto") else "user://"))
 	set_language(opt.get("lang", save.data.sprache))
 	ton.setzen(save.data.ton, int(save.data.musik), int(save.data.geraeusche))
 	Film.an = save.data.film and opt.get("film", "1") != "0"
@@ -91,9 +91,7 @@ func _ready() -> void:
 		set_language("en" if TranslationServer.get_locale() == "de" else "de")
 		save.store()
 		kino.refresh())
-	if opt.has("nah"): # für Clips: dicht heran, ohne Anzeige
-		world.cam.position *= float(opt.nah)
-		hud.root.modulate.a = 0.0
+	_near()
 	randomize()
 	if opt.has("shotat"):
 		for s: String in opt.shotat.split(","):
@@ -122,19 +120,22 @@ func _ready() -> void:
 		run = save.open_run()
 		to_kino()
 
-## Andere Welten setzen hier ihre eigenen Regeln ein, siehe western_main.gd.
-func _new_world() -> World:
-	return World.new()
+## Kulisse wechseln, falls der Run in einer anderen Welt spielt als der letzte.
+func _stage() -> void:
+	var west := sim is Western
+	if world is WesternWelt == west:
+		return
+	remove_child(world)
+	world.queue_free()
+	world = WesternWelt.new() if west else World.new()
+	add_child(world)
+	move_child(world, 0)
+	_near()
 
-func _new_sim(s: int, with_events: bool, load_out: Dictionary) -> Sim:
-	return Sim.new(s, with_events, load_out)
-
-## Meldungen, die es nur in einer anderen Welt gibt.
-func _event(_ev: Dictionary) -> void:
-	pass
-
-func _new_save(where: String) -> Save:
-	return Save.new(where)
+func _near() -> void:
+	if opt.has("nah"): # für Clips: dicht heran, ohne Anzeige
+		world.cam.position *= float(opt.nah)
+		hud.root.modulate.a = 0.0
 
 func set_language(lang: String) -> void:
 	var got := Texte.use(lang)
@@ -190,7 +191,7 @@ func resume() -> void:
 	replaying = true
 	kino.bubble.text = "Moment, ich spule vor …"
 	kino.talk = 60.0
-	sim = _new_sim(int(run.seed), false, run.load)
+	sim = Meta.new_sim(int(run.seed), false, run.load)
 
 func _replay() -> void:
 	var until := Time.get_ticks_msec() + 25
@@ -267,7 +268,10 @@ func _announce() -> void:
 
 func new_run(s: int) -> void:
 	var load_out: Dictionary = opt.load if opt.has("load") else {} if opt.has("auto") and not opt.has("save") else save.load_out()
-	sim = _new_sim(s, true, load_out)
+	if opt.has("welt"):
+		load_out = load_out.duplicate()
+		load_out.welt = opt.welt
+	sim = Meta.new_sim(s, true, load_out)
 	run = {"id": "%d-%d" % [Time.get_unix_time_from_system(), s], "spiel": Save.game_version(), "seed": s, "load": load_out, "wahl": [], "ruhm": 0}
 	save.store_run(run)
 	announced.clear()
@@ -295,6 +299,7 @@ func new_run(s: int) -> void:
 	if opt.has("bossleben"): # zum Ansehen: Bosse mit so viel weniger Leben
 		for i in Sim.BOSS_HP.size():
 			Sim.BOSS_HP[i] *= float(opt.bossleben)
+			Western.BOSS_LIFE[i] *= float(opt.bossleben)
 	auto_rng.seed = s * 7919 + 13
 	leave_kino()
 	_begin()
@@ -306,6 +311,7 @@ func _begin() -> void:
 	end_shown = false
 	news = {}
 	hud.szene = false
+	_stage()
 	world.start(sim)
 	if run.wahl.any(func(w: String) -> bool: return not w in ["nichts", "neu", "weiter", "aufhören"]):
 		world.bring_colour(true)
@@ -473,7 +479,11 @@ func _advance(delta: float) -> void:
 				hud.show_banner("Überdruck!")
 			elif ev.e == "mad":
 				hud.show_banner(tr("%s ruft Verstärkung!") % tr(sim.enemy_name(ev.kind)))
-			_event(ev)
+			var line := sim.headline(ev)
+			if not line.is_empty():
+				hud.show_banner(line[0])
+				if line[1] != "":
+					ton.spiel(line[1])
 			if ev.e == "wave":
 				hud.show_banner(sim.wave_name(sim.wave_kinds[sim.wave]))
 			else:

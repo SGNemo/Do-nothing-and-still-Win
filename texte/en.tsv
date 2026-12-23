@@ -392,18 +392,15 @@ von beiden Seiten zugleich	from both sides at once
 Zeit zum Flicken	time for repairs
 kommt auf deinem Gleis	coming down your track
 Waggon anhängen	Add a wagon
-Plätze %d ► %d. Ein Waggon mehr, den du verteidigen musst.	Seats %d ► %d. One more wagon you have to defend.
+Plätze %d ► %d. Mehr Platz, aber auch mehr zu verteidigen.	Seats %d ► %d. More room, but also more to defend.
 Gegenzug: noch %d m	Oncoming train: %d m left
 Alle %d Plätze besetzt.\nMehr Truppen brauchen einen Waggon	All %d seats taken.\nMore troops need a wagon
 Plätze: %d von %d besetzt	Seats: %d of %d taken
 Kakteen und Reiter	Cacti and riders
 Revolver	Revolvers
-Freie Fahrt! Der Gegenzug ist entgleist.	Clear track ahead! The oncoming train has derailed.
 Sie kamen bis zum Kessel durch. Sind alle Waggons kaputt, steht er allein da. Weniger Waggons lassen sich leichter verteidigen.	They got through to the cauldron. Once every wagon is wrecked, it stands alone. Fewer wagons are easier to defend.
 Revolver schießen aus der Ferne. Krähen und Irrlichter erreichen sie, auch vom Waggon aus.	Revolvers shoot from a distance. Crows and wisps can reach them, even from a wagon.
 Jedes Viertel Schaden wirft den Gegenzug ein Stück zurück. Hier fehlte Schaden: Stufen oder Kraft.	Every quarter of damage pushes the train back a bit. You lacked damage here: ranks or power.
-Das war ein Test der zweiten Welt. Ruhm und Aufgaben zählen hier nicht, dein Spielstand bleibt, wie er ist.	This was a test of the second world. Fame and tasks don't count here, your save stays as it is.
-Neu anfangen	Start over
 Waggon kaputt!	Wagon wrecked!
 Waggon geflickt!	Wagon patched up!
 Waggon angehängt!	Wagon added!
@@ -480,6 +477,66 @@ Geht zweimal am Tag richtig.	Right twice a day.
 Der älteste Witz der Welt. Funktioniert.	The oldest joke in the world. Still works.
 Noch vier Stempel bis zur Bratpfanne.	Four more stamps until the free frying pan.
 Zu jedem Kampf gehört ein Snack.	Every fight needs a snack.
+Western	Western
+Zwölf Uhr mittags	Twelve o'Clock Sharp
+Besiege den Duellanten.	Defeat the Duellist.
+Fest verbunden	Tightly Coupled
+Besiege den Abkuppler.	Defeat the Uncoupler.
+Gegenverkehr	Oncoming Traffic
+Besiege den Gegenzug.	Defeat the Oncoming Train.
+Schneller als sein Schatten	Faster Than His Shadow
+Gewinne in einem Run %d Duelle.	Win %d duels in one run.
+Kurzer Zug	Short Train
+Besiege den Abkuppler mit höchstens zwei Waggons.	Defeat the Uncoupler with two wagons at most.
+Goldgrube	Gold Mine
+Schnapp dir in einem Run %d Goldreiter.	Catch %d gold riders in one run.
+Feuerwerk	Fireworks
+Jag in einem Run %d Pulverfässer hoch, bevor sie ankommen.	Blow up %d powder kegs in one run before they arrive.
+Vorfahrt	Right of Way
+Besiege den Gegenzug, ohne dass er dich einmal rammt.	Defeat the Oncoming Train without it ramming you once.
+Schießt schneller, als er denkt. Das ist keine Kunst.	Shoots faster than he thinks. That's not hard.
+Sammelt Waggons. Hat zu Hause kein Gleis.	Collects wagons. Has no tracks at home.
+Hat Vorfahrt. Sagt er.	Has right of way. Or so it says.
+In der Wüste zählt jemand rückwärts von zwölf.	Someone in the desert is counting down from twelve.
+Hinter dem letzten Waggon quietscht etwas.	Something is squeaking behind the last wagon.
+Auf deinem Gleis ist noch jemand unterwegs.	Someone else is using your track.
+Grusel	Horror
+Nacht der lebenden Zutaten	Night of the Living Ingredients
+Der Kessel zieht durch den Wald. Alles, was krabbelt, will an die Suppe.	The cauldron wanders the woods. Everything that crawls is after the soup.
+Zwölf Uhr Mittagessen	High Lunch
+Der Kessel zieht einen Zug durch die Wüste. Jeder Waggon hat Plätze für deine Truppen, und jeder will verteidigt sein.	The cauldron pulls a train through the desert. Every wagon has seats for your troops, and every one needs defending.
+Wir haben einen neuen Film! Frag am Kartenschalter.	We've got a new film! Ask at the ticket booth.
+Was läuft heute?	What's on today?
+Neu im Programm: %s	New on screen: %s
+Heute läuft: %s	Now showing: %s
+Demnächst	Coming Soon
+Läuft an, sobald du die Aufgabe „%s“ geschafft hast.	Opens once you have completed the task "%s".
+Der Duellant	The Duellist
+Der Abkuppler	The Uncoupler
+Dicke Luft	Short Fuse
+Goldtransport	Gold Shipment
+Pulverfässer laufen auf dich zu	powder kegs come running
+lass die Kiste nicht entwischen	don't let the chest get away
+zieht schneller, als du denkst	draws faster than you think
+hat es auf den letzten Waggon abgesehen	is after your last wagon
+Duell! Noch %d s, triff ihn hart	Duel! %d s left, hit him hard
+Er liegt am Boden, drauf!	He's down, get him!
+Gleich zieht er wieder	He's about to draw again
+Er zieht den Waggon weg! Prügelt ihn los	He's dragging the wagon off! Beat him loose
+Er ist benommen, drauf!	He's dazed, get him!
+Er will den letzten Waggon	He wants the last wagon
+Zwölf Uhr! Duell gegen %s!	High noon! Duel with %s!
+Zu langsam, Partner!	Too slow, partner!
+Er war schneller!	He was faster!
+Abgekuppelt!	Uncoupled!
+Waggon gerettet!	Wagon saved!
+Da reitet das Gold!	There rides the gold!
+Das Gold ist weg!	The gold got away!
+Pulverfässer	Powder kegs
+Freie Fahrt! Alle drei Bosse sind weg.	Clear track ahead! All three bosses are gone.
+Pulverfässer knallen erst, wenn sie ankommen. Wer sie vorher trifft, jagt die Nachbarn gleich mit hoch.	Powder kegs only blow when they arrive. Hit them earlier and they take their neighbours along.
+Beim Duell zählt, wie viel Schaden du in wenigen Sekunden machst. Verlierst du, fällt deine stärkste Truppe aus.	In a duel, what counts is how much damage you deal within seconds. Lose, and your strongest troop is out for a while.
+Der Abkuppler holt sich einen Waggon nach dem anderen. Erst wenn alle kaputt sind, geht er auf den Kessel los.	The Uncoupler takes one wagon after another. Only when all are wrecked does he go for the cauldron.
 Nachteule	Night Owl
 Gewinne eine Mitternachtsvorstellung.	Win a Midnight Show.
 Bis zum Abspann	Until the Credits

@@ -7,7 +7,7 @@ if [ -z "$INNEN" ]; then
 	grep -E "ERROR|SCRIPT|WARNING: .*script|at: .*gd|Seed|DEUTSCH" "$1/spiel.log" | sort | uniq -c | head -20; exit
 fi
 OUT=$1; SAVE=$2; STEPS=$3; shift 3
-godot --path . --audio-driver Dummy --resolution $R $SZENE -- save="$SAVE" "$@" > "$OUT/spiel.log" 2>&1 & G=$!
+godot --path . --audio-driver Dummy --resolution $R -- save="$SAVE" "$@" > "$OUT/spiel.log" 2>&1 & G=$!
 sleep ${START:-6}
 IFS=";" read -ra LIST <<< "$STEPS"
 for s in "${LIST[@]}"; do read -r a b c <<< "$s"

@@ -602,9 +602,9 @@ func _build_decision() -> void:
 ## Nach einem Boss: aufhören oder weiter?
 func show_decision() -> void:
 	shop.hide()
-	ask_title.text = tr("%s ist besiegt!") % tr(Sim.E_NAMES[[Sim.BOSS, Sim.DECKEL, Sim.SCHLEMMER][(sim.bosses - 1) % 3]])
+	ask_title.text = tr("%s ist besiegt!") % tr(sim.enemy_name(sim.boss_kinds()[(sim.bosses - 1) % 3]))
 	if sim.bosses < 3:
-		var nxt: String = ["", "Der Deckel", "Der Feinschmecker"][sim.bosses]
+		var nxt: String = sim.enemy_name(sim.boss_kinds()[sim.bosses])
 		ask_text.text = tr("Als nächster Boss kommt: %s.\nWer jetzt aufhört, bekommt die Hälfte Ruhm obendrauf. Zerbricht der Kessel später, fehlt nur dieser Bonus.") % tr(nxt)
 		ask_go.text = "Weiter"
 	else:

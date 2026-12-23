@@ -18,7 +18,7 @@ Der Kessel wandert von Ort zu Ort und spuckt Diener aus. Weg und Orte: `_walk`, 
 - Geheime Mischungen: `MIX`, `_fuse`. Zwei ausgerastete Truppen werden zu einer neuen Figur.
 - Neue Art: Eintrag in jeder `T_…`-Liste, `BODIES`, `NEEDS`, `FLYING`, eigene Quelle `SRC_…`, eine Funktion in `_troop`. Dazu `World.TROOP`, `Icon.COLOR`, Texte in `hud.gd`, Kürzel und Spruch in `meta.gd`, Aufgabe zum Freischalten. Figuren zeichnet `tools/werkstatt/truppen2.py`.
 - Gegner schieben und ziehen: `_shove`, benommen machen: `stun`. Bosse und Nester rührt beides nicht. Wer eine Trommel hört (`boost`), schlägt schneller zu (`_rhythm`).
-- Welt 2 kennt Rollmops, Trommelhase, Krake, Suppenhuhn und die letzten vier Fundstücke noch nicht, `western.gd` filtert sie heraus.
+- Neue Arten laufen im Western von allein mit. Wer sich lange einen Platz merkt (`hold`), gehört dort in die Liste in `_troop`, sonst fährt ihm der Zug davon.
 - Bosse: Umrührer, `_lid`, `_gourmet`. Danach `go_on()` oder `stop()`, ab dem dritten endlos.
 
 ## Ablauf und Balance
@@ -51,13 +51,19 @@ Der Kessel wandert von Ort zu Ort und spuckt Diener aus. Weg und Orte: `_walk`, 
 - `scripts/klein.gd`: eigene Anzeige, gerechnet auf 480 x 270. Liest nur aus `Sim` und `Hud`, wählt über dieselben Signale. Neue Kartenarten bekommen ihre Texte in `Hud.card_words`, das gilt für beide Ansichten.
 - Prüfen: `godot --headless --path . --script tools/fenster.gd` rechnet erdachte Monitore durch. Bilder wie unten mit `EXTRA=klein=1 tools/shots.sh …`.
 
-## Welt 2: Western (Test)
-Eigener Start: `godot --path . res://western.tscn`. Welt 1 merkt davon nichts, gespeichert werden nur Ton, Film und Sprache unter `user://western`.
-- `scripts/western.gd` erbt von `Sim` und überschreibt nur, was anders ist: Gleis statt Wanderweg, Waggons mit Plätzen, Gegner, der Gegenzug als Boss. Alle Zahlen stehen oben. Neue Regeln für andere Welten nie in `sim.gd`, dort stehen nur leere Haken wie `deck()` oder `wave_name()`.
+## Welten
+Welche Welt läuft, steht im Spielstand unter `welt` und in der Ausrüstung des Runs (`load_out.welt`). `main.gd` setzt danach die Regeln (`Meta.new_sim`) und die Kulisse (`_stage`) ein. Gewählt wird im Kino über die Leiste über dem Startknopf (`_film_page`), Namen und Bedingung stehen in `Meta.WORLDS` und `Save.world_open`. Zum Ansehen: Startoption `welt=western`.
+- Neue Regeln für andere Welten nie in `sim.gd`, dort stehen nur Haken wie `deck()`, `wave_name()`, `boss_kinds()` oder `headline()` (Meldungen).
+- Aufgaben: `Meta.ONLY_SOUP` zählen nur in Welt 1, die mit `"art": 3` nur im Western, der Rest überall.
+
+### Western
+- `scripts/western.gd` erbt von `Sim`: Gleis statt Wanderweg, Waggons mit Plätzen, eigene Gegner und Bosse. Aufbau des Runs, Tempostufen, Endlos und Beute wie in Welt 1. Alle Zahlen stehen oben.
 - Truppen und Gegner rechnen mit `kp`. Während sie dran sind, zeigt `kp` auf ihren Waggon, der echte Platz des Kessels steht dann in `engine`.
-- `scripts/western_welt.gd` zeichnet (Haken in `world.gd`: `_ground`, `_scene_names`, `_ahead`), `scripts/western_main.gd` startet ohne Kino.
-- Einstellen: `tools/schnell.sh 8 welt=western "styles=zufällig,ein Favorit" "keep=nie auslassen" set=Western/TOUGH:0.7`. `Western/bot_wagons:1` begrenzt die Waggons. Ziel: etwa jeder zweite Run gewinnt, und kurze wie lange Züge lohnen sich.
-- Bilder: `SZENE=res://western.tscn tools/shots.sh …`, Windows-Datei: `--export-release Western-Test build/Brew-Another-Day-Western-Test.exe`
+- Waggons ändern: Plätze `SEATS`, Abstand `GAP`, Leben `WAGON_HP`, höchstens `MAX_WAGONS`. Wo einer steht, sagt nur `wagon_pos`, wo jemand sitzt nur `seat_pos`. Bild: `stil/landschaft/western-wagen-*.png`, gezeichnet in `western_welt.gd` (`_car`, `_draw_car`).
+- Bosse: `_duellist` (Duell: genug Schaden in `DRAW` Sekunden, sonst fällt die stärkste Art), `_uncoupler` (hängt den letzten Waggon ab), `_oncoming` (Gegenzug). Leben: `BOSS_LIFE`. Pulverfässer: `_barrel`, Goldreiter: `_gold_run`.
+- `scripts/western_welt.gd` zeichnet (Haken in `world.gd`: `_ground`, `_scene_names`, `_ahead`). Figuren: `tools/werkstatt/western.py`, `western2.py`, Plakate: `plakate.py`.
+- Einstellen: `tools/schnell.sh 40 welt=western "styles=zufällig,ein Favorit" "keep=nie auslassen" set=Western/TOUGH:0.4`. `Western/bot_wagons:1` begrenzt die Waggons. Ziel wie in Welt 1.
+- Bilder: `EXTRA="welt=western wave=6" tools/shots.sh …`
 
 ## Musik und Geräusche
 - `scripts/ton.gd`: spielt alles ab, hört auf die Ereignisse der Sim (`ereignis`) und zeigt die Regler. Musik und Geräusche haben eigene Busse, gespeichert unter `ton`, `musik`, `geraeusche`. Mindestabstände häufiger Geräusche: `REGELN`.
@@ -72,7 +78,7 @@ Eigener Start: `godot --path . res://western.tscn`. Welt 1 merkt davon nichts, g
 - Ein Run als Protokoll: `godot --headless --path . --script tools/trace.gd -- 5 "jedes 4." zufällig`
 - Gleicher Seed, gleiches Ergebnis: `godot --headless --path . --script tools/simulate.gd -- check=1`
 - Screenshots vom laufenden Spiel: `tools/shots.sh /tmp/bilder 3 "ein Favorit" "jedes 4." 70,450,560`
-- Prüfwert ohne Grafik, muss zu dem von `shots.sh` passen: `godot --headless --path . --script tools/fingerprint.gd -- 3 "jedes 4." "ein Favorit"`
+- Prüfwert ohne Grafik, muss zu dem von `shots.sh` passen: `godot --headless --path . --script tools/fingerprint.gd -- 3 "jedes 4." "ein Favorit"` (Welt 2: dahinter `western`)
 - Weg und Bewegung der Horde in Zahlen: `godot --headless --path . --script tools/weg.gd`
 - Relikt-Baum leer gegen voll: `tools/fortschritt.sh baum 24`, Fortschritt über viele Runs: `tools/fortschritt.sh weg 8`
 - Sind alle Aufgaben schaffbar: `godot --headless --path . --script tools/aufgaben.gd`

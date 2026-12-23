@@ -996,5 +996,65 @@
   ],
   "speicher_kb": 14257,
   "faktor": 1.2
+ },
+ "figuren/boss-western-duellant": {
+  "bild": [
+   544,
+   496
+  ],
+  "fuss": [
+   228,
+   420
+  ],
+  "speicher_kb": 22528,
+  "faktor": 1.1
+ },
+ "figuren/boss-western-abkuppler": {
+  "bild": [
+   504,
+   428
+  ],
+  "fuss": [
+   248,
+   372
+  ],
+  "speicher_kb": 23936,
+  "faktor": 1.1
+ },
+ "figuren/gegner-western-pulverfass": {
+  "bild": [
+   240,
+   224
+  ],
+  "fuss": [
+   116,
+   196
+  ],
+  "speicher_kb": 4932,
+  "faktor": 1.1
+ },
+ "figuren/gegner-western-gold": {
+  "bild": [
+   368,
+   244
+  ],
+  "fuss": [
+   148,
+   202
+  ],
+  "speicher_kb": 7119,
+  "faktor": 1.15
+ },
+ "figuren/auferstanden-western-pulverfass": {
+  "bild": [
+   240,
+   224
+  ],
+  "fuss": [
+   116,
+   196
+  ],
+  "speicher_kb": 4932,
+  "faktor": 1.0
  }
 }

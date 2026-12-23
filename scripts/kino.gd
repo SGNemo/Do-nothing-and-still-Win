@@ -189,6 +189,8 @@ func say() -> void:
 		lost = false
 	elif save.data.zahlen.runs == 0:
 		text = "Leer hier. Koch was, dann kommt schon jemand."
+	elif save.world_open(1) and save.data.zahlen.western == 0:
+		text = "Wir haben einen neuen Film! Frag am Kartenschalter."
 	bubble.text = text
 
 # ---------------------------------------------------------------- Kino
@@ -202,6 +204,7 @@ func refresh() -> void:
 	_screen()
 	_counter()
 	_ticket()
+	_now_showing()
 	sign_.share = maxf(0.08, save.share())
 	sign_.queue_redraw()
 	if open_panel != "":
@@ -442,7 +445,7 @@ func show_panel(which: String, at_tab := 0) -> void:
 	overlay.add_child(pc)
 	var v := Ui.rows(pc, 10)
 	var head := Ui.line(v, 10)
-	Ui.title(head, {"aufgaben": "Aufgaben", "buch": "Rezeptbuch", "relikte": "Relikte", "kessel": "Welcher Kessel läuft los?"}[which], 40, Ui.INK)
+	Ui.title(head, {"aufgaben": "Aufgaben", "buch": "Rezeptbuch", "relikte": "Relikte", "kessel": "Welcher Kessel läuft los?", "filme": "Was läuft heute?"}[which], 40, Ui.INK)
 	Ui.push(head)
 	match which:
 		"aufgaben":
@@ -455,6 +458,8 @@ func show_panel(which: String, at_tab := 0) -> void:
 			_relic_page(head, v)
 		"kessel":
 			_pot_page(v)
+		"filme":
+			_film_page(v)
 	var x := Ui.button(head, "Zurück", 18, close)
 	x.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	Ui.paint(x, Color("c8413e").lightened(0.35))
@@ -702,3 +707,46 @@ func _explain(i: int) -> void:
 		detail_2.text = tr("Kostet %d Ruhm. Dir fehlen noch %d.") % [cost, cost - save.glory_free()]
 	else:
 		detail_2.text = tr("Kostet %d Ruhm. Klick zum Kaufen.") % cost
+
+# ---------------------------------------------------------------- Filme
+
+## Leiste über dem Startknopf: welcher Film läuft, ein Klick wechselt ihn. Während eines Runs steht er fest.
+func _now_showing() -> void:
+	var i := save.world()
+	if running:
+		return
+	var fresh: bool = save.world_open(1) and save.data.zahlen.western == 0 and i == 0
+	_tag(Rect2(676, 496, 264, 36), tr("Neu im Programm: %s") % tr(Meta.WORLDS[1].genre) if fresh else tr("Heute läuft: %s") % tr(Meta.WORLDS[i].genre), "filme")
+	if fresh:
+		Ui.paint(props.get_child(props.get_child_count() - 1), Ui.GOLD, Color("fff0b0"), 6)
+
+func _film_page(p: Node) -> void:
+	Ui.push(p)
+	var g := _grid(p, 2, 20)
+	for i in Meta.WORLDS.size():
+		var film_: Dictionary = Meta.WORLDS[i]
+		var open_ := save.world_open(i)
+		var on := save.world() == i
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(536, 500)
+		b.disabled = not open_
+		Ui.paint(b, Color("d5e8b4") if on else (Ui.PAPER if open_ else Color("cfc0a0")), Color.WHITE, 12, Ui.GOLD.darkened(0.15) if on else Ui.INK)
+		b.pressed.connect(func() -> void:
+			save.set_world(i)
+			refresh())
+		g.add_child(b)
+		var v := _fill(b, 18, 8)
+		var pic := TextureRect.new()
+		pic.texture = load("res://stil/kino/plakat-%s.png" % film_.id)
+		pic.custom_minimum_size = Vector2(500, 320)
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pic.modulate = Color.WHITE if open_ else Color(0.16, 0.13, 0.16)
+		v.add_child(pic)
+		Ui.block(v, film_.name if open_ else "Demnächst", 30, Ui.INK, 480).add_theme_font_override("font", Ui.LOBSTER)
+		Ui.block(v, film_.text if open_ else tr("Läuft an, sobald du die Aufgabe „%s“ geschafft hast.") % tr(Meta.task("umruehrer").name), 17, Ui.INK, 480)
+		Ui.push(v)
+		if on:
+			Ui.block(v, "Läuft als Nächstes", 17, Color("3f7a22"), 480)
+	Ui.push(p)

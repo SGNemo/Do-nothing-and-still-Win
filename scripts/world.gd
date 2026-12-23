@@ -359,7 +359,7 @@ func draw(delta: float, alpha: float, moving: bool) -> void:
 	fields = 0
 	kpos = v3(sim.kp_prev.lerp(sim.kp, alpha))
 	var ahead := _ahead()
-	rig.position = rig.position.lerp(kpos + ahead, 1.0 if rig.position.distance_to(kpos) > 12.0 else minf(1.0, delta * 3.0))
+	rig.position = rig.position.lerp(kpos + ahead, 1.0 if rig.position.distance_to(kpos + ahead) > 30.0 else minf(1.0, delta * 3.0))
 	_scenery(Vector2(rig.position.x, rig.position.z))
 	_draw_sites()
 	_draw_kettle(delta, moving)

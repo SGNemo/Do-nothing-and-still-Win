@@ -139,12 +139,25 @@ func _initialize() -> void:
 	s.finish(sim, "a-1")
 	ok("Derselbe Run zählt nur einmal (%d Ruhm, %d Aufgaben, %d im Buch)" % [news.ruhm, news.tasks.size(), news.book.size()], s.glory_total() == had and had > 0 and s.data.zahlen.runs == 1)
 	# Fortsetzen: unterbrechen, über die Datei zurückholen, muss genau gleich enden
-	for load_out: Dictionary in [s.load_out(), {"troops": range(Sim.KINDS), "finds": range(Sim.FINDS.size()), "relics": range(15), "pot": 3}]:
+	for load_out: Dictionary in [s.load_out(), {"troops": range(Sim.KINDS), "finds": range(Sim.FINDS.size()), "relics": range(15), "pot": 3}, {"troops": range(Sim.KINDS), "finds": range(Sim.FINDS.size()), "relics": range(15), "pot": 1, "welt": "western"}]:
 		var whole := _run(load_out, 9999)
 		var cut := _run(load_out, 9)
 		s.store_run({"id": "b-1", "spiel": Save.game_version(), "seed": 21, "load": load_out, "wahl": cut[1], "ruhm": 33})
 		var again := _continue(Save.new(D).open_run())
 		ok("Fortgesetzter Run endet genau gleich", whole[0].fingerprint() == again.fingerprint() and again.tick > 100)
+	# Zweite Welt: erst zu, dann offen, und ihre Bosse zählen nur für sie
+	wipe()
+	s = Save.new(D)
+	s.set_world(1)
+	ok("Western ist am Anfang zu", s.world() == 0 and s.load_out().welt == "suppe")
+	s.data.aufgaben.append("umruehrer")
+	s.set_world(1)
+	s = Save.new(D)
+	ok("Western nach dem ersten Boss offen und gemerkt", s.world() == 1 and s.load_out().welt == "western")
+	var ride := _run({"troops": range(Sim.KINDS), "finds": range(Sim.FINDS.size()), "relics": range(15), "pot": 0, "welt": "western"}, 9999)
+	s.finish(ride[0], "c-1")
+	ok("Western-Bosse zählen nur im Western (%d besiegt)" % ride[0].bosses, ride[0].bosses > 0 and s.done("duellant") and not s.done("deckel") and s.data.buch.bosse[0] == "duellant" and s.data.zahlen.western == 1)
+	s.store_run({"id": "b-1", "spiel": Save.game_version(), "seed": 21, "load": s.load_out(), "wahl": [], "ruhm": 33})
 	var old := s.open_run()
 	old.spiel = "0.1"
 	s.store_run(old)
@@ -171,7 +184,7 @@ func _pick(sim: Sim) -> String:
 	return id
 
 func _run(load_out: Dictionary, n: int) -> Array:
-	var sim := Sim.new(21, true, load_out)
+	var sim := Meta.new_sim(21, true, load_out)
 	var log_: Array = []
 	while not sim.over and log_.size() < n and sim.time < 2500.0:
 		if sim.paused:
@@ -181,7 +194,7 @@ func _run(load_out: Dictionary, n: int) -> Array:
 	return [sim, log_]
 
 func _continue(run: Dictionary) -> Sim:
-	var sim := Sim.new(int(run.seed), false, run.load)
+	var sim := Meta.new_sim(int(run.seed), false, run.load)
 	var list: Array = run.wahl.duplicate()
 	while not sim.over and sim.time < 2500.0:
 		if sim.paused:

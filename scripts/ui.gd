@@ -14,7 +14,9 @@ const LOBSTER: FontFile = preload("res://stil/lobster.ttf")
 const RELIC_PIC: Array[String] = ["@z-karten", "@z-neu", "@z-hunger", "@z-bereit", "@z-gold",
 	"t0", "#figuren/diener-1-winzling", "#figuren/auferstanden-tintenteufel", "#figuren/diener-3-brocken", "@z-applaus",
 	"@z-boden", "kiste", "@z-kur", "@z-snack", "@z-druck"]
-const BOSS_PIC: Array[String] = ["#figuren/boss-umruehrer", "#figuren/boss-deckel", "#figuren/boss-feinschmecker"]
+const BOSS_PIC: Array[String] = ["#figuren/boss-umruehrer", "#figuren/boss-deckel", "#figuren/boss-feinschmecker",
+	"#figuren/boss-western-duellant", "#figuren/boss-western-abkuppler", "#figuren/boss-western-gegenzug"]
+const BOSS_NAME: Array[String] = ["Der Umrührer", "Der Deckel", "Der Feinschmecker", "Der Duellant", "Der Abkuppler", "Der Gegenzug"]
 
 static func box(c: Color, border: Color, r: int, pad: int) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
@@ -140,7 +142,7 @@ static func task_text(t: Dictionary) -> String:
 	return s % t.ziel if t.has("ziel") else s
 
 static func book_pic(chapter: int, i: int) -> String:
-	return ["t%d" % i, "f%d" % i, "kiste", BOSS_PIC[i % 3]][chapter]
+	return ["t%d" % i, "f%d" % i, "kiste", BOSS_PIC[i % BOSS_PIC.size()]][chapter]
 
 static func book_name(chapter: int, i: int) -> String:
-	return [Sim.T_NAMES[i % Sim.KINDS], Sim.T_NAMES[Sim.KNOCHEN + i % Sim.MIX.size()], Sim.FINDS[i][0], Sim.E_NAMES[Meta.BOSS_KINDS[i % 3]]][chapter]
+	return [Sim.T_NAMES[i % Sim.KINDS], Sim.T_NAMES[Sim.KNOCHEN + i % Sim.MIX.size()], Sim.FINDS[i][0], BOSS_NAME[i % BOSS_NAME.size()]][chapter]

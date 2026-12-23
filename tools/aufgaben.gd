@@ -32,7 +32,8 @@ func play(id: String, s: int, load_out: Dictionary) -> Array[int]:
 	load_out.stufe = {"nachteule": Sim.V_ZUGABE, "abspann": Sim.V_FINALE}.get(id, 0)
 	if id in ["topfgucker", "buffet"]:
 		load_out.pot = Sim.K_FONDUE
-	var sim := Sim.new(s, false, load_out)
+	var sim: Sim = Western.new(s, false, load_out) if Meta.task(id).art == 3 else Sim.new(s, false, load_out)
+	Western.bot_wagons = 2 if id == "kurzzug" else 4
 	r.seed = s * 7919 + 13
 	var limit := 5000.0 if id == "ueberlaenge" else 3600.0
 	while not sim.over and sim.time < limit:
