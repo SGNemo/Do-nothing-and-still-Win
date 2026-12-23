@@ -19,7 +19,7 @@ for l in sys.stdin:
         continue
     f = l.rstrip("\n").split(";")[1:]
     rows.append(dict(style=f[0], keep=f[1], won=int(f[3]), t=int(f[4]) / MIN, wave=int(f[8]), kinds=ints(f[9]), killer=int(f[10]), lt=ints(f[11]), lv=int(f[12]), kept=int(f[13]),
-        chests=int(f[14]), dealt=ints(f[15]), count=ints(f[16]), level=ints(f[17]), finds=ints(f[18]), bosses=int(f[19]), mixes=ints(f[20]), bt=ints(f[21]), low=ints(f[22])))
+        chests=int(f[14]), dealt=ints(f[15]), count=ints(f[16]), level=ints(f[17]), finds=ints(f[18]), bosses=int(f[19]), mixes=ints(f[20]), bt=ints(f[21]), low=ints(f[22]), karten=[x for x in f[23].split(",") if x] if len(f) > 23 else []))
 def q(v, p): v = sorted(v); return v[min(len(v) - 1, int(p * len(v)))] if v else 0
 def pc(r): return "-" if not r else "%.0f%%" % (100 * sum(x["won"] for x in r) / len(r))
 def pn(r): return "-" if not r else "%s±%.0f (%d)" % (pc(r), 100 * math.sqrt(max(.01, (p := sum(x["won"] for x in r) / len(r)) * (1 - p)) / len(r)), len(r))
@@ -52,6 +52,11 @@ print("Sieg mit mind. 2 / ohne:", ", ".join("%s %s / %s" % (T[i], pn([r for r in
 print("Schaden je Karte (Tausend):", ", ".join("%s %.0f" % (T[i], sum(r["dealt"][i + 1] / r["count"][i] for r in r0 if r["count"][i]) / max(1, sum(1 for r in r0 if r["count"][i])) / 1000) for i in range(len(T))))
 print("Sieg mit Fundstück:", ", ".join("%s %s" % (F[i], pn([r for r in r0 if i in r["finds"]])) for i in range(len(F))))
 print("Sieg mit Mischung:", ", ".join("%d %s" % (i + 1, pn([r for r in r0 if i in r["mixes"]])) for i in range(12)), "| ohne:", pn([r for r in r0 if not r["mixes"]]))
+ALLE = sorted({k for r in r0 for k in r["karten"]}, key=lambda k: (k[0].isupper(), k[0], int(k[1:]) if k[1:].isdigit() else 0, k))
+if ALLE: # nur innerhalb derselben Spielweise vergleichen, sonst misst man, wer die Karte nimmt
+    print("Sieg mit / ohne Karte oder Combo, je Spielweise:")
+    for st, r in group("style").items():
+        print("  %-18s" % st, ", ".join("%s %s/%s (%d)" % (k, pc(a), pc([x for x in r if k not in x["karten"]]), len(a)) for k in ALLE if len(a := [x for x in r if k in x["karten"]]) >= 5))
 print("Tiefster Stand des Kessels je Welle in %, Mitte aller Runs (unteres Viertel):", " ".join("%d:%s%d(%d)" % (w + 1, {4: "B", 5: "B", 6: "B", 9: "h", 10: "h", 11: "h", 12: "r", 7: "l", 8: "l"}.get(next(r["kinds"][w] for r in r0 if len(r["kinds"]) > w), ""), q(v, .5), q(v, .25)) for w in range(max(len(r["low"]) for r in r0)) if (v := [r["low"][w] for r in r0 if len(r["low"]) > w])))
 print("Siege, bei denen der Kessel mindestens einmal unter 50 %% war: %.0f%%" % (100 * sum(min(r["low"], default=100) < 50 for r in r0 if r["won"]) / max(1, sum(r["won"] for r in r0))))
 print("Runs gesamt:", len(rows))
