@@ -20,6 +20,7 @@ class Hut:
 	var q := 1.0 # gestaucht
 	var qv := 0.0
 	var faellt := false
+	var gross := 1.0
 
 class Tracht: # alles, was eine Figur trägt
 	var art: String
@@ -99,6 +100,7 @@ func _bild(n: String, pixel: float) -> Sprite3D:
 	s.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
 	s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	s.pixel_size = pixel
+	s.sorting_use_aabb_center = false
 	s.set_meta("punkt", maske[n][1])
 	_wende(s, false)
 	return s
@@ -181,7 +183,7 @@ func _zieh_an(t: Tracht, s: World.Show, stufe: int, fallend: bool) -> void:
 			continue
 		var h := Hut.new()
 		h.b = _bild("%s-%d" % [t.art, st], s.f.pixel_size)
-		h.b.sorting_offset = 0.012 + 0.001 * i
+		h.gross = 0.85 if st == 4 else 1.0
 		s.f.add_child(h.b)
 		h.faellt = fallend
 		h.y = FALL + 0.5 * i
@@ -236,8 +238,16 @@ func _folge(t: Tracht, s: World.Show, delta: float) -> void:
 		var a := p[i * 3 + 2] * f_links + h.dreh
 		var c := cos(a)
 		var sn := sin(a)
-		var breit := 1.0 / sqrt(h.q)
-		h.b.transform = Transform3D(Vector3(c, sn, 0) * breit, Vector3(-sn, c, 0) * h.q, Vector3(0, 0, 1), Vector3(h.x, h.y, 0))
+		var breit := h.gross / sqrt(h.q)
+		h.b.transform = Transform3D(Vector3(c, sn, 0) * breit, Vector3(-sn, c, 0) * h.q * h.gross, Vector3(0, 0, 1), Vector3(h.x, h.y, 0))
+		_reihe(h.b, f, 0.02 + 0.01 * i)
+## Godot zeichnet nach dem Abstand zur Kamera, und der ist oben am Kopf ein anderer als in der Mitte der Figur.
+## So liegt ein Teil trotzdem immer knapp vor (oder mit vor < 0 hinter) seiner Figur, und nie über einer, die weiter vorn steht.
+func _reihe(b: Sprite3D, f: Figur, vor: float) -> void:
+	var auge := w.cam.global_position
+	var mitte := f.global_transform * f.get_aabb().get_center() if f.sorting_use_aabb_center else f.global_position
+	b.sorting_offset = auge.distance_to(b.global_position) - auge.distance_to(mitte) + f.sorting_offset + vor
+
 ## Wie auf einem alten Filmplakat, dreht sich langsam unter den Füßen. Liegt am Boden, damit er niemanden verdeckt.
 func _kranz(t: Tracht, s: World.Show, dt: float) -> void:
 	if t.hute.is_empty() or not t.hute[0].faellt: # springt auf, sobald der Hut sitzt
@@ -311,13 +321,13 @@ func _grosser_auftritt(s: World.Show, oben: Vector3) -> void:
 	w._fx("kraft-gold", s.feet + Vector3(0, 1.0, 0), 2.6)
 	w.kettle.freu(1.6)
 	var plakat := _bild("kranz", s.f.pixel_size) # für einen Augenblick geht hinter ihm die Sonne auf
-	plakat.sorting_offset = -0.012
 	s.f.add_child(plakat)
 	var mitte := Vector3(0, s.mitte * 1.4, 0)
 	var tw := plakat.create_tween().set_speed_scale(tr._tempo())
 	tw.tween_method(func(k: float) -> void:
 		var g := 1.9 * minf(1.0, k * 7.0) * (1.0 - smoothstep(0.75, 1.0, k)) + 0.01
-		plakat.transform = Transform3D(Basis(Vector3(0, 0, 1), k * 1.6).scaled(Vector3.ONE * g), mitte), 0.0, 1.0, 1.3)
+		plakat.transform = Transform3D(Basis(Vector3(0, 0, 1), k * 1.6).scaled(Vector3.ONE * g), mitte)
+		_reihe(plakat, s.f, -0.02), 0.0, 1.0, 1.3)
 	tw.tween_callback(plakat.queue_free)
 	for i in 16:
 		w._splat(oben, World.DROPS[i % 5], 4.5, 0.65)
