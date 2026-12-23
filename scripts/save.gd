@@ -257,7 +257,7 @@ func toggle_relic(i: int) -> bool:
 
 ## Was der nächste Run davon mitbekommt.
 func load_out() -> Dictionary:
-	return {"troops": troops(), "finds": finds(), "relics": relics(), "pot": pot(), "welt": data.welt, "stufe": int(data.stufe)}
+	return {"troops": troops(), "finds": finds(), "relics": relics(), "pot": pot(), "welt": data.welt, "stufe": int(data.stufe), "karten": Einstieg.kartensorten(self)}
 
 func in_book(chapter: int, i: int) -> bool:
 	return data.buch[Meta.BOOK_KEYS[chapter]].has(Meta.BOOK_IDS[chapter][i])

@@ -7,6 +7,7 @@ signal keep_pressed
 signal go_on_pressed
 signal stop_pressed
 signal redeal_pressed
+signal pin_pressed(id: String)
 signal kino_pressed
 signal speed_pressed
 signal sound_pressed
@@ -318,16 +319,33 @@ func show_toast(pic: String, head: String, text: String, c: Color, rare: int) ->
 	toast_tween.finished.connect(func() -> void: toast_tween = null)
 
 func refresh_finds() -> void:
-	if find_box.get_child_count() == sim.finds.size():
+	var karten := _besitz()
+	if find_box.get_child_count() == sim.finds.size() + (1 if not karten.is_empty() else 0) and find_box.get_meta("karten", 0) == karten.size():
 		return
+	find_box.set_meta("karten", karten.size())
 	for c in find_box.get_children():
 		find_box.remove_child(c)
 		c.queue_free()
-	find_sign.visible = not sim.finds.is_empty()
+	find_sign.visible = not sim.finds.is_empty() or not karten.is_empty()
+	if not karten.is_empty(): # was an Gewürzen, Tauschgeschäften und Meisterkarten gilt, als kleine Bilder
+		var g := GridContainer.new()
+		g.columns = 5
+		g.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		g.add_theme_constant_override("h_separation", 2)
+		find_box.add_child(g)
+		for id in karten:
+			var ic := Icon.make(id, 30)
+			var w := Karten.texte(sim, id)
+			ic.tooltip_text = "%s: %s" % [tr(w[0]), w[1]] + (". " + w[2] if w[2] != "" else "")
+			ic.mouse_filter = Control.MOUSE_FILTER_PASS
+			g.add_child(ic)
 	for f in sim.finds:
 		var l := label(find_box, Sim.FINDS[f][0], 14, INK)
 		l.tooltip_text = Sim.FINDS[f][1]
 		l.mouse_filter = Control.MOUSE_FILTER_PASS
+
+func _besitz() -> Array[String]:
+	return Karten.alle().filter(sim.hat_karte)
 
 func _icons(p: Node, sep := 3) -> HBoxContainer:
 	var h := HBoxContainer.new()
@@ -356,7 +374,7 @@ func _needs(p: Node, i: int, size: float, paper := false) -> void:
 ## Leiste unten: je Einheit ein Bild auf dem Filmstreifen mit Anzahl, Stufe als Sternen und was ihr zum Aufstieg fehlt.
 func refresh_units() -> void:
 	var signs := einstieg.zeigt("zeichen")
-	var state := str(sim.count, sim.level, sim.stat, signs)
+	var state := str(sim.count, sim.level, sim.stat, signs, sim.max_kinds())
 	if state == unit_state:
 		return
 	unit_state = state
@@ -432,8 +450,7 @@ func _build_shop() -> void:
 	keep_icon = Icon.make("@topf-alt", 62)
 	h.add_child(keep_icon)
 	keep_label = label(h, "", 24, INK)
-	redeal_btn = Requisite.Karte.new() # nur mit dem Relikt "Klappe, die zweite!"
-	redeal_btn.text = "Andere Karten\n(einmal pro Run)"
+	redeal_btn = Requisite.Karte.new()
 	redeal_btn.custom_minimum_size = Vector2(210, 76)
 	redeal_btn.kerben = true
 	redeal_btn.pressed.connect(func() -> void: redeal_pressed.emit())
@@ -450,6 +467,8 @@ func _build_shop() -> void:
 static func card_words(s: Sim, id: String) -> Array[String]:
 	var ts := TranslationServer
 	var i := Sim.num(id)
+	if Karten.eigen(id): # der Haken steht in card_catch
+		return Karten.texte(s, id).slice(0, 2)
 	match id[0]:
 		"f":
 			return [Sim.T_NAMES[Sim.KNOCHEN + i], MIX_TEXT[i]]
@@ -466,6 +485,28 @@ static func card_words(s: Sim, id: String) -> Array[String]:
 	if s.level[i] + s.card_gain(id) == Sim.MAX_LEVEL:
 		return [Sim.T_NAMES[i], ts.translate("Rastet aus! %s") % ts.translate(RAGE_TEXT[i])]
 	return [Sim.T_NAMES[i], ts.translate("Stufe %d ► %d") % [s.level[i], s.level[i] + s.card_gain(id)]]
+
+## Was die Karte kostet, leer bei allen ohne Haken
+static func card_catch(s: Sim, id: String) -> String:
+	return Karten.texte(s, id)[2] if Karten.eigen(id) else ""
+
+## Sorte einer Karte für den Aufkleber: [Text, Farbe] oder leer
+static func card_sort(id: String) -> Array:
+	match id[0]:
+		"g":
+			return ["GEWÜRZ", Icon.farbe(id).lightened(0.35)]
+		"p":
+			return ["TAUSCH", Color("ff9c86")]
+		"m":
+			return ["MEISTERKARTE", Color("cbb8ff")]
+	return []
+
+static func card_paper(id: String) -> Color:
+	return {"f": GOLD, "l": Color("ffdf8a"), "p": Color("f7d3c4"), "m": Color("d9ccff")}.get(id[0], PAPER)
+
+## Welches Bild und welche Farbe eine Karte hat
+static func card_own(id: String) -> String:
+	return id if not id[0] in ["t", "l"] else "t%d" % Sim.num(id)
 
 ## Was der Kessel gerade treibt, leer beim alten Kessel. Auch für das kleine Fenster.
 static func pot_words(s: Sim) -> String:
@@ -500,11 +541,11 @@ static func card_mark(s: Sim, id: String) -> Array:
 
 func _add_card(id: String) -> void:
 	var i := Sim.num(id)
-	var own := id if id[0] in ["s", "f", "w", "h"] else "t%d" % i
-	var c: Color = Icon.COLOR[own]
+	var own := card_own(id)
+	var c := Icon.farbe(own)
 	var b := Requisite.Karte.new()
 	b.custom_minimum_size = Vector2(218 if sim.offer.size() < 5 else 200, 288)
-	b.farbe = GOLD if id[0] == "f" else Color("ffdf8a") if id[0] == "l" else PAPER
+	b.farbe = card_paper(id)
 	b.bildfarbe = c
 	b.abriss = 46.0
 	b.disabled = not sim.can_take(id)
@@ -542,6 +583,16 @@ func _add_card(id: String) -> void:
 		face.custom_minimum_size = Vector2.ONE * 98.0
 	x.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	x.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if card_catch(sim, id) != "": # Tauschgeschäft oder Meisterkarte: rot darunter, was es kostet
+		x.add_theme_font_size_override("font_size", 15)
+		x.add_theme_constant_override("line_spacing", -2)
+		b.bildhoch = 92.0
+		hold.custom_minimum_size.y = 84
+		face.custom_minimum_size = Vector2.ONE * 82.0
+		var y := label(v, card_catch(sim, id), 15, Color("b3261a"))
+		y.add_theme_constant_override("line_spacing", -2)
+		y.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		y.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var stub := _icons(b, 5) # Abschnitt unten
 	stub.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	stub.offset_top = -b.abriss + 3.0
@@ -557,6 +608,12 @@ func _add_card(id: String) -> void:
 		_needs(stub, i, 24, true)
 	elif id[0] == "l":
 		stub.add_child(Requisite.Sterne.new(mini(sim.level[i] + sim.card_gain(id), Sim.MAX_LEVEL), Sim.MAX_LEVEL, 24.0))
+	elif Karten.eigen(id): # wem hilft das?
+		var wer := Karten.wer(sim, id)
+		for k in wer:
+			stub.add_child(Icon.make(Icon.of(k), 34))
+		if wer.is_empty() and id[0] == "g":
+			label(stub, "hilft gerade niemandem", 14, PAPER_DIM)
 	if stub.get_child_count() == 0: # Aufdruck, damit der Abschnitt nicht leer ist
 		stub.add_child(Requisite.Schnoerkel.new())
 	if id[0] == "t" and sim.count[i] == 0:
@@ -566,6 +623,30 @@ func _add_card(id: String) -> void:
 		_sticker(b, mark[0], mark[1], 21, 1.0)
 	if id[0] == "f":
 		_sticker(b, "GEHEIME MISCHUNG", PAPER, 16, 0.5)
+	var sort := card_sort(id)
+	if not sort.is_empty():
+		_sticker(b, sort[0], sort[1], 15, 0.5 if mark.is_empty() else 0.0)
+	var nadel := Requisite.Knopf.new("nadel", 38.0) # vormerken
+	nadel.name = "Nadel"
+	nadel.text = "Vormerken"
+	b.add_child(nadel)
+	nadel.position = Vector2(b.custom_minimum_size.x * 0.5 - 19.0, b.custom_minimum_size.y - 13.0)
+	nadel.pressed.connect(func() -> void: pin_pressed.emit(id))
+
+## Zeigt, welche Karte vorgemerkt ist
+func show_pins() -> void:
+	for i in card_row.get_child_count():
+		var b := card_row.get_child(i)
+		var n := b.get_node("Nadel") as Requisite.Knopf
+		var an := sim.offer[i] == sim.pinned
+		n.visible = einstieg.zeigt("merken") and not (b as Button).disabled
+		n.an = an
+		n.text = "Vorgemerkt: liegt wieder dabei" if an else "Vormerken"
+		n.queue_redraw()
+
+## Aufschrift für "neue Karten ziehen"
+static func redeal_words(s: Sim) -> String:
+	return TranslationServer.translate("noch %d-mal") % s.redeals
 
 ## Aufkleber am oberen Rand einer Karte. wo: 0 links, 0.5 Mitte, 1 rechts
 func _sticker(b: Requisite.Karte, text: String, c: Color, size: int, wo: float) -> void:
@@ -679,7 +760,9 @@ func open_shop() -> void:
 		c.queue_free()
 	for id in sim.offer:
 		_add_card(id)
-	redeal_btn.visible = sim.can_redeal()
+	show_pins()
+	redeal_btn.visible = sim.can_redeal() and einstieg.zeigt("neuziehen")
+	redeal_btn.text = tr("Andere Karten") + "\n" + redeal_words(sim)
 	keep_btn.visible = einstieg.zeigt("auslassen")
 	shop_wave.visible = einstieg.zeigt("wellen")
 	small_btn.visible = einstieg.zeigt("klein")
