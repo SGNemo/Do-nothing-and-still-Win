@@ -19,7 +19,11 @@ const WIEGT := {"baum-1": 0.7, "baum-2": 0.7, "weide": 1.0, "tanne": 1.0, "busch
 	"tonne": 0.3, "hydrant": 0.4, "briefkasten": 0.4,
 	"schilf-1": 2.2, "schilf-2": 2.2, "stumpf": 0.4, "kuerbis-1": 0.45, "kuerbis-2": 0.6, "scheuche": 0.8, "fass": 0.3, "lore": 0.25, "feuer": 0.9, "zelle": 0.2}
 ## Liegt flach oder leuchtet, wirft also keinen Schatten
-const FLACH: Array[String] = ["schein", "seerose", "gully", "zeitung", "feuer", "steg"]
+const FLACH: Array[String] = ["neon-1", "neon-2", "teppich", "schein", "seerose", "gully", "zeitung", "feuer", "steg"]
+## Liegt unter allem anderen
+const UNTEN: Array[String] = ["schein", "neon-1", "neon-2", "teppich"]
+## Leuchtet nachts im Krimi: 1 gelbe Fenster, 1.5 dazu Reklame mit laufenden Birnen, 2 Spiegelung davon auf der Straße
+const LEUCHTET := {"haus-4": 1.5, "haus-5": 1.5, "neon-1": 2.0, "neon-2": 2.0, "kran": 1.0, "fern-1": 1.0, "fern-2": 1.0, "leuchtturm": 1.0, "strahler": 1.0}
 ## Hohes wird durchsichtig, wenn der Kessel dahinter steht
 const HOCH: Array[String] = ["kapelle", "schloss", "scheuche", "saloon", "kirche", "sheriff", "stollen", "dino", "foerderturm", "baum-1", "baum-2", "weide", "tanne", "gruft", "tor", "engel", "saguaro", "bogen", "windrad", "wasserturm", "planwagen", "fels-1"]
 
@@ -60,9 +64,13 @@ var zelle := Vector2i(99999, 0)
 var vorn_zelle := 99999
 var weht: Array[Weht] = []
 var stellen: Array = [] # [z, laufende Nummer, Lage, Ausschnitt, Farbe], fertig für dinge
+var raeder: Array = [] # Windräder, deren Flügel sich drehen: [Ort, Größe]
 var gemerkt := {} # Feld -> seine Stellen, damit beim Weiterlaufen nur der neue Rand gerechnet wird
 var nummer := 0
 var r := RandomNumberGenerator.new()
+var getier: Getier # Vögel, Frösche, Echsen, Katzen, siehe getier.gd
+var stoesse := PackedVector4Array() # laufende Erschütterungen: x, z, Reichweite, Alter
+var stoss_i := 0
 
 func _init(welt: String, kamera: Basis) -> void:
 	art = welt
@@ -96,9 +104,11 @@ func _init(welt: String, kamera: Basis) -> void:
 	wetter_mat.render_priority = World.P_DROP + 1
 	schatten = _vielfach(schatten_mat, PLATZ)
 	dinge = _vielfach(mat, PLATZ)
-	wind = _vielfach(mat, 40)
+	wind = _vielfach(mat, 40 + Getier.VIELE)
+	getier = Getier.new(self)
 	wetter = _vielfach(wetter_mat, WETTER)
 	vorn = _vielfach(vorn_mat, 40)
+	stoesse.resize(6)
 	beginne(0, Vector3.ZERO)
 
 func _vielfach(m: Material, n: int) -> MultiMesh:
@@ -143,6 +153,8 @@ func beginne(n: int, kessel: Vector3) -> void:
 		_nebel_saeen()
 		for w in weht:
 			w.da = 1.0
+	getier.start(kessel)
+	_grenze()
 	_neu_streuen()
 
 ## Derselbe Wechsel im Weiterlaufen: die neue Gegend beginnt rechts außerhalb des Bilds, Licht und Wetter ziehen langsam nach.
@@ -150,10 +162,31 @@ func weiter(n: int, mitte: Vector3) -> void:
 	akt = n
 	var g := Stimmung.gegend(n)
 	if grenzen[-1][1] != g:
-		grenzen.append([mitte.x + 30.0, g])
+		var x := mitte.x + 30.0
+		if art == "krimi": # zwischen zwei Häusern, im Hafen nie mitten durch ein Schiff
+			x = ceilf((x + 4.5) / 9.0) * 9.0 - 4.5
+			while g == 2 and posmod(roundi((x + 4.5) / 9.0), 4) == 2:
+				x += 9.0
+		grenzen.append([x, g])
+		_grenze()
 	if g == 2:
 		_nebel_saeen()
 	_neu_streuen()
+
+## Sagt dem Straßenboden, wo die Gegend wechselt.
+func _grenze() -> void:
+	var g: Array = grenzen[-1]
+	var l: Array = grenzen[-2] if grenzen.size() > 1 else g
+	boden.set_shader_parameter("gebiet", Vector3(maxf(g[0], -1e6), l[1], g[1]))
+
+## Ein Knall oder Aufprall: Dinge in der Nähe hüpfen und wackeln, Tiere fliehen. Nur Bild, die Regeln wissen nichts davon.
+func stoss(p: Vector3, weit: float) -> void:
+	getier.scheuche(p, weit * 0.8)
+	for s in stoesse:
+		if s.w < 0.3 and Vector2(s.x - p.x, s.y - p.z).length() < 3.0 and s.z >= weit * 0.8:
+			return # dort wackelt es schon
+	stoesse[stoss_i] = Vector4(p.x, p.z, weit, 0.0)
+	stoss_i = (stoss_i + 1) % stoesse.size()
 
 func _neu_streuen() -> void:
 	zelle = Vector2i(99999, 0)
@@ -214,6 +247,12 @@ func lauf(delta: float, kessel: Vector3, mitte: Vector3, takt: float) -> void:
 	setze("kessel", kessel)
 	setze("mitte", mitte)
 	setze("zeit", t)
+	for i in stoesse.size():
+		stoesse[i].w += delta
+		if stoesse[i].w > 3.0:
+			stoesse[i].z = 0.0
+	mat.set_shader_parameter("stoesse", stoesse)
+	vorn_mat.set_shader_parameter("stoesse", stoesse)
 	_stimmen(delta)
 	for m: ShaderMaterial in [mat, schatten_mat]:
 		m.set_shader_parameter("takt", takt if takt >= 0.0 else t * 1.8)
@@ -237,6 +276,7 @@ func _streuen(m: Vector3) -> void:
 	if c != zelle:
 		zelle = c
 		stellen.clear()
+		raeder.clear()
 		match art:
 			"friedhof": _friedhof(c, F)
 			"western": _western(c.x * F)
@@ -267,12 +307,14 @@ func _hin(teil: String, x: float, z: float, gross := 1.0) -> void:
 	_stell(teil, x, z, gross, r.randf() < 0.5 and not teil.begins_with("haus"))
 
 func _stell(teil: String, x: float, z: float, gross: float, kippt: bool) -> void:
+	if teil == "windrad":
+		raeder.append([Vector3(x, 0, z), gross])
 	var d := _ding(teil, Vector3(x, 0, z), gross, kippt, 0.0)
 	nummer += 1
 	var p: Array = KulissenTeile.TEILE[art][teil]
 	var u := UNITS * gross
 	var wurf := [Vector3(x, 0.01, z), p[2] * u, 0.0 if FLACH.has(teil) or p[3] < 45 else p[3] * u, Color((p[2] - p[4] if kippt else p[4]) / float(p[2]), p[5] / float(p[3]), WIEGT.get(teil, 0.0), fposmod(x * 0.137 + z * 0.071, 1.0))]
-	stellen.append([z - (50.0 if teil == "schein" else 0.0), nummer, d[0], d[1], Color(WIEGT.get(teil, 0.0), fposmod(x * 0.137 + z * 0.071, 1.0), 1.0 if teil.begins_with("haus") or teil == "kran" else 0.0, 1.0 if HOCH.has(teil) else 0.0), wurf])
+	stellen.append([z - (50.0 if UNTEN.has(teil) else 0.0), nummer, d[0], d[1], Color(WIEGT.get(teil, 0.0), fposmod(x * 0.137 + z * 0.071, 1.0), LEUCHTET.get(teil, 1.0 if teil.begins_with("haus") else 0.0), 1.0 if HOCH.has(teil) else 0.0), wurf])
 
 ## Lage im Raum und Ausschnitt im Sammelbild
 func _ding(teil: String, at: Vector3, gross: float, kippt: bool, dreh: float) -> Array:
@@ -553,7 +595,24 @@ func _krimi(mx: float) -> void:
 				h = ["haus-6", "haus-7", "haus-7", "haus-6"][posmod(x / 3, 4)]
 				if posmod(x / 3, 4) == 2:
 					_hin("kran", (x + 1.6) * F, -11.8, 1.2)
-			_hin(h, x * F, -13.4, 9.0 / (KulissenTeile.TEILE.krimi[h][2] * UNITS) * 1.03)
+			var breit: float = 9.0 / (KulissenTeile.TEILE.krimi[h][2] * UNITS) * 1.03
+			if g == 2 and posmod(x / 3, 4) == 1: # ein großes Schiff statt zweier Häuser, es liegt im Wasser
+				_hin("haus-7", x * F + 4.5, -12.4, breit * 1.5)
+			elif g != 2 or posmod(x / 3, 4) != 2:
+				_hin(h, x * F, -13.4, breit)
+			if h == "haus-4": # Premiere: roter Teppich, Kordeln, Scheinwerfer
+				_stell("neon-1", x * F, -9.3, 1.5, false)
+				_stell("teppich", x * F, -9.75, 1.5, false)
+				for s: float in [-1.0, 1.0]:
+					_hin("kordel", x * F + s * 2.5, -10.5, 1.0)
+				_stell("strahler", x * F + 4.1, -10.3, 1.25, r.randf() < 0.5)
+			elif h == "haus-5":
+				_stell("neon-2", x * F, -9.3, 1.5, false)
+		if x % 5 == 0: # Fernsicht über den Dächern, im Hafen das offene Meer
+			if _gegend(x * F) != 2:
+				_stell("fern-%d" % (1 + posmod(x / 5, 2)), x * F, -19.0, 1.95, false)
+			elif posmod(x / 5, 4) == 0:
+				_stell("leuchtturm", x * F, -20.5, 1.5, false)
 		if _gegend(x * F) == 2:
 			_kai(x * F, F)
 			continue
@@ -591,10 +650,11 @@ func _vordergrund(m: Vector3) -> void:
 		if absf((x + 0.5) * F - m.x) < 7.0:
 			continue
 		r.seed = hash(Vector2i(x, 555))
-		if r.randf() < 0.35:
+		if r.randf() < 0.25:
 			continue
 		var wahl: Array = NAH[art][_gegend((x + 0.5) * F)]
-		_setze_ding(vorn, n, wahl[r.randi() % wahl.size()], Vector3((x + r.randf()) * F, Y, m.z + 20.3 + r.randf_range(0.0, 0.7)), r.randf_range(1.0, 1.3), r.randf() < 0.5)
+		var teil: String = wahl[r.randi() % wahl.size()] # Kleines wird größer, sonst schaut es kaum über den Bildrand
+		_setze_ding(vorn, n, teil, Vector3((x + r.randf()) * F, Y, m.z + 20.3 + r.randf_range(0.0, 0.7)), clampf(r.randf_range(3.3, 4.4) / (KulissenTeile.TEILE[art][teil][3] * UNITS), 1.0, 2.7), r.randf() < 0.5)
 		n += 1
 	vorn.visible_instance_count = n
 
@@ -688,4 +748,12 @@ func _wehen(delta: float, m: Vector3) -> void:
 			f.basis.x *= 0.62 + 0.38 * sin(w.t * 15.0)
 			wind.set_instance_transform(i, f)
 		i += 1
-	wind.visible_instance_count = i
+	wind.visible_instance_count = getier.lauf(delta, _raeder(i, m), m)
+
+## Windräder drehen sich, mal schneller, mal langsamer
+func _raeder(i: int, m: Vector3) -> int:
+	for w: Array in raeder:
+		if i < 40 and absf(w[0].x - m.x) < 40.0:
+			_setze_ding(wind, i, "windrad-rad", w[0] + basis_.y * 114.0 * UNITS * w[1], w[1], false, -t * 1.5 - 0.8 * sin(t * 0.4 + w[0].x))
+			i += 1
+	return i
