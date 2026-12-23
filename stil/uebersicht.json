@@ -474,124 +474,135 @@
  },
  "effekte/explosion-gruen": {
   "bild": [
-   192,
-   168
+   468,
+   420
   ],
   "fuss": [
-   96,
-   84
+   234,
+   210
   ],
-  "speicher_kb": 682
+  "faktor": 0.6667,
+  "speicher_kb": 1703
  },
  "effekte/explosion-gold": {
   "bild": [
-   192,
-   168
+   468,
+   420
   ],
   "fuss": [
-   96,
-   84
+   234,
+   210
   ],
-  "speicher_kb": 682
+  "faktor": 0.6667,
+  "speicher_kb": 1703
  },
  "effekte/explosion-gegner": {
   "bild": [
-   192,
-   168
+   468,
+   420
   ],
   "fuss": [
-   96,
-   84
+   234,
+   210
   ],
-  "speicher_kb": 682
+  "faktor": 0.6667,
+  "speicher_kb": 1703
  },
  "effekte/auftritt-gruen": {
   "bild": [
-   128,
-   208
+   264,
+   384
   ],
   "fuss": [
-   64,
-   104
+   132,
+   192
   ],
-  "speicher_kb": 357
+  "faktor": 0.6667,
+  "speicher_kb": 424
  },
  "effekte/auftritt-gegner": {
   "bild": [
-   128,
-   208
+   264,
+   384
   ],
   "fuss": [
-   64,
-   104
+   132,
+   192
   ],
-  "speicher_kb": 357
+  "faktor": 0.6667,
+  "speicher_kb": 424
  },
  "effekte/bodenring-gruen": {
   "bild": [
-   272,
-   112
+   432,
+   216
   ],
   "fuss": [
-   136,
-   56
+   216,
+   108
   ],
-  "speicher_kb": 623
+  "faktor": 0.6667,
+  "speicher_kb": 843
  },
  "effekte/bodenring-gegner": {
   "bild": [
-   272,
-   112
+   432,
+   216
   ],
   "fuss": [
-   136,
-   56
+   216,
+   108
   ],
-  "speicher_kb": 623
+  "faktor": 0.6667,
+  "speicher_kb": 843
  },
  "effekte/welle-gruen": {
   "bild": [
-   272,
-   172
+   432,
+   312
   ],
   "fuss": [
-   136,
-   86
+   216,
+   156
   ],
-  "speicher_kb": 894
+  "faktor": 0.6667,
+  "speicher_kb": 1499
  },
  "effekte/welle-gegner": {
   "bild": [
-   272,
-   172
+   432,
+   312
   ],
   "fuss": [
-   136,
-   86
+   216,
+   156
   ],
-  "speicher_kb": 894
+  "faktor": 0.6667,
+  "speicher_kb": 1499
  },
  "effekte/treffer-gruen": {
   "bild": [
-   112,
-   112
+   276,
+   276
   ],
   "fuss": [
-   56,
-   56
+   138,
+   138
   ],
-  "speicher_kb": 248
+  "faktor": 0.6667,
+  "speicher_kb": 385
  },
  "effekte/treffer-gegner": {
   "bild": [
-   112,
-   112
+   276,
+   276
   ],
   "fuss": [
-   56,
-   56
+   138,
+   138
   ],
-  "speicher_kb": 248
+  "faktor": 0.6667,
+  "speicher_kb": 385
  },
  "effekte/schwung-gross-gruen": {
   "bild": [
@@ -661,25 +672,27 @@
  },
  "effekte/kraft-gold": {
   "bild": [
-   144,
-   144
+   336,
+   336
   ],
   "fuss": [
-   72,
-   72
+   168,
+   168
   ],
-  "speicher_kb": 575
+  "faktor": 0.6667,
+  "speicher_kb": 922
  },
  "effekte/blitztreffer-tuerkis": {
   "bild": [
-   112,
-   112
+   192,
+   192
   ],
   "fuss": [
-   56,
-   56
+   96,
+   96
   ],
-  "speicher_kb": 248
+  "faktor": 0.6667,
+  "speicher_kb": 313
  },
  "landschaft/baum-1": {
   "bild": [
