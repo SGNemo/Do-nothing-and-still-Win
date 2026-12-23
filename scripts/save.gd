@@ -1,0 +1,307 @@
+class_name Save
+extends RefCounted
+## Der Spielstand. Geschrieben wird immer erst eine neue Datei, dann getauscht, die alte bleibt als Sicherung.
+## Neue Versionen: VERSION hochzählen und in _upgrade einen Schritt ergänzen, nie alte Schritte ändern.
+
+const VERSION := 1
+const FILE := "spielstand.json"
+const RUN_FILE := "lauf.json"
+
+var dir := "user://"
+var note := "" # Meldung beim Laden, die das Kino zeigt
+var data := {}
+
+static func fresh() -> Dictionary:
+	return {"version": VERSION, "ruhm": 0, "aufgaben": [], "relikte": [], "kessel": "alt",
+		"buch": {"truppen": [], "mischungen": [], "fundstuecke": [], "bosse": []},
+		"zahlen": {"runs": 0, "siege": 0, "gegner": 0, "welle": 0},
+		"sprache": "", "ton": true, "letzter_lauf": ""}
+
+func _init(where := "user://") -> void:
+	dir = where if where.ends_with("/") else where + "/"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
+	_load()
+
+# ---------------------------------------------------------------- Lesen
+
+static func read_json(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return {}
+	var j := JSON.new() # meldet kaputte Dateien nicht als Fehler
+	if j.parse(FileAccess.get_file_as_string(path)) != OK or not j.data is Dictionary:
+		return {}
+	return j.data
+
+func _load() -> void:
+	var found := {}
+	var any := false
+	for ending: String in ["", ".neu", ".alt"]: # die beste lesbare Fassung zählt
+		var path := dir + FILE + ending
+		any = any or FileAccess.file_exists(path)
+		var d := read_json(path)
+		if d.has("version"):
+			found = d
+			if ending != "" and FileAccess.file_exists(dir + FILE):
+				note = "Der Spielstand war beschädigt. Die Sicherung ist geladen."
+			break
+	if found.is_empty():
+		if any: # nichts lesbar: aufheben statt überschreiben
+			DirAccess.rename_absolute(_abs(FILE), _abs(FILE + ".kaputt"))
+			note = "Der Spielstand war nicht mehr lesbar. Es geht von vorn los."
+		found = _from_prototype()
+	var v := int(found.get("version", 0))
+	if v > VERSION: # von einer neueren Fassung des Spiels: Kopie aufheben
+		write(dir + "spielstand-v%d.json" % v, found)
+		note = "Dieser Spielstand kommt aus einer neueren Version. Eine Kopie ist aufgehoben."
+	elif v < VERSION:
+		_upgrade(found, v)
+	data = _clean(found)
+
+func _upgrade(d: Dictionary, _from: int) -> void:
+	# Hier kommen spätere Schritte hinein: if _from < 2: …
+	d.version = VERSION
+
+## Füllt fehlende Felder auf und wirft weg, was es nicht mehr gibt. Unbekannte Felder bleiben erhalten.
+func _clean(d: Dictionary) -> Dictionary:
+	var base := fresh()
+	for k: String in base:
+		if not d.has(k) or not _same_kind(d[k], base[k]):
+			d[k] = base[k]
+		elif base[k] is Dictionary:
+			for k2: String in base[k]:
+				if not d[k].has(k2) or not _same_kind(d[k][k2], base[k][k2]):
+					d[k][k2] = base[k][k2]
+	d.version = VERSION
+	d.ruhm = maxi(0, int(d.ruhm))
+	d.aufgaben = _known(d.aufgaben, Meta.TASKS.map(func(t: Dictionary) -> String: return t.id))
+	d.relikte = _known(d.relikte, Meta.RELICS.map(func(r: Dictionary) -> String: return r.id))
+	for i in Meta.BOOK_KEYS.size():
+		d.buch[Meta.BOOK_KEYS[i]] = _known(d.buch[Meta.BOOK_KEYS[i]], Meta.BOOK_IDS[i])
+	data = d
+	set_relics(Meta.supported(relics()))
+	if glory_free() < 0: # Preise haben sich geändert: alles zurückgeben, neu verteilen kostet nichts
+		d.relikte = []
+	if not pot_open(pot()):
+		d.kessel = "alt"
+	return d
+
+static func _same_kind(a: Variant, b: Variant) -> bool:
+	return typeof(a) == typeof(b) or (a is float and b is int)
+
+static func _known(list: Array, all: Array) -> Array:
+	var out: Array = []
+	for id: Variant in list:
+		if id is String and all.has(id) and not out.has(id):
+			out.append(id)
+	return out
+
+## Die Prototypen bis Version 8 haben nur mitgezählt. Das wird übernommen.
+static var old_file := OS.get_data_dir().path_join("Godot" if OS.has_feature("windows") else "godot").path_join("app_userdata/Nicht umrühren!/statistik.json")
+
+func _from_prototype() -> Dictionary:
+	var d := fresh()
+	var o := read_json(old_file)
+	if o.is_empty():
+		return d
+	var part := func(k: String) -> Dictionary: return o[k] if o.get(k) is Dictionary else {}
+	d.ruhm = int(o.get("ruhm", 0))
+	var runs: Dictionary = part.call("runs")
+	d.zahlen.siege = int(runs.get("gewonnen", 0))
+	d.zahlen.runs = d.zahlen.siege + int(runs.get("verloren", 0))
+	var names: Array = [Sim.T_NAMES.slice(0, Sim.KINDS), Sim.T_NAMES.slice(Sim.KNOCHEN), Sim.FINDS.map(func(f: Array) -> String: return f[0]),
+		Meta.BOSS_KINDS.map(func(k: int) -> String: return Sim.E_NAMES[k])]
+	for i in 4:
+		var seen: Dictionary = part.call(Meta.BOOK_KEYS[i])
+		for n in names[i].size():
+			if seen.has(names[i][n]):
+				d.buch[Meta.BOOK_KEYS[i]].append(Meta.BOOK_IDS[i][n])
+	if d.zahlen.runs > 0:
+		d.aufgaben.append("premiere")
+		note = "Dein Fortschritt aus dem Prototyp ist übernommen."
+	for b: String in d.buch.bosse:
+		d.aufgaben.append(b)
+	if not d.buch.mischungen.is_empty():
+		d.aufgaben.append("geheimrezept")
+	if d.zahlen.siege >= 3:
+		d.aufgaben.append("happyend")
+	return d
+
+# ---------------------------------------------------------------- Schreiben
+
+func _abs(f: String) -> String:
+	return ProjectSettings.globalize_path(dir + f)
+
+static func write(path: String, d: Dictionary) -> bool:
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f == null:
+		return false
+	f.store_string(JSON.stringify(d, "\t"))
+	f.flush()
+	var ok := f.get_error() == OK
+	f.close()
+	return ok
+
+func store() -> bool:
+	if not write(dir + FILE + ".neu", data) or read_json(dir + FILE + ".neu").is_empty():
+		push_warning("Spielstand konnte nicht geschrieben werden")
+		return false
+	if not read_json(dir + FILE).is_empty(): # nur eine lesbare Fassung wird zur Sicherung
+		DirAccess.rename_absolute(_abs(FILE), _abs(FILE + ".alt"))
+	return DirAccess.rename_absolute(_abs(FILE + ".neu"), _abs(FILE)) == OK
+
+# ---------------------------------------------------------------- Fortschritt
+
+func done(id: String) -> bool:
+	return data.aufgaben.has(id)
+
+func pot_open(i: int) -> bool:
+	return i == 0 or done(Meta.unlocked_by("kessel", i).id)
+
+func pot() -> int:
+	return Meta.pot_index(data.kessel)
+
+func set_pot(i: int) -> void:
+	if pot_open(i):
+		data.kessel = Meta.POTS[i].id
+		store()
+
+func troops() -> Array[int]:
+	var out := Meta.START_TROOPS.duplicate()
+	for t in Meta.TASKS:
+		if t.lohn[0] == "truppe" and done(t.id):
+			out.append(int(t.lohn[1]))
+	return out
+
+func finds() -> Array[int]:
+	var out := Meta.START_FINDS.duplicate()
+	for t in Meta.TASKS:
+		if t.lohn[0] == "fund" and done(t.id):
+			out.append(int(t.lohn[1]))
+	return out
+
+## Verdienter Ruhm: aus Runs und aus Aufgaben. Ausgegeben ist, was die Relikte kosten.
+func glory_total() -> int:
+	var n := int(data.ruhm)
+	for id: String in data.aufgaben:
+		var t := Meta.task(id)
+		if t.lohn[0] == "ruhm":
+			n += int(t.lohn[1])
+	return n
+
+func glory_free() -> int:
+	var n := glory_total()
+	for i in relics():
+		n -= Meta.cost(i)
+	return n
+
+func relics() -> Array[int]:
+	var out: Array[int] = []
+	for id: String in data.relikte:
+		out.append(Meta.relic_index(id))
+	return out
+
+func set_relics(list: Array[int]) -> void:
+	data.relikte = list.map(func(i: int) -> String: return Meta.RELICS[i].id)
+
+## Kaufen, oder bei einem Relikt, das man schon hat, zurückgeben (samt allem, was daran hängt).
+func toggle_relic(i: int) -> bool:
+	var have := relics()
+	if have.has(i):
+		have.erase(i)
+		have = Meta.supported(have)
+	elif Meta.reachable(i, have) and glory_free() >= Meta.cost(i):
+		have.append(i)
+	else:
+		return false
+	set_relics(have)
+	store()
+	return true
+
+## Was der nächste Run davon mitbekommt.
+func load_out() -> Dictionary:
+	return {"troops": troops(), "finds": finds(), "relics": relics(), "pot": pot()}
+
+func in_book(chapter: int, i: int) -> bool:
+	return data.buch[Meta.BOOK_KEYS[chapter]].has(Meta.BOOK_IDS[chapter][i])
+
+func book_count() -> int:
+	return data.buch.values().reduce(func(n: int, l: Variant) -> int: return n + (l.size() if l is Array else 0), 0)
+
+## Aufgaben, die dieser Run schon erfüllt hat und die noch offen waren.
+func fulfilled(sim: Sim) -> Array[String]:
+	var out: Array[String] = []
+	for t in Meta.TASKS:
+		if not done(t.id):
+			var p := Meta.progress(t.id, sim, data.zahlen)
+			if p[0] >= p[1]:
+				out.append(t.id)
+	return out
+
+## Drei offene Aufgaben als Vorschlag, möglichst aus jeder Art eine.
+func suggested() -> Array[String]:
+	var out: Array[String] = []
+	for round_ in 3:
+		for art in 3:
+			var open := Meta.TASKS.filter(func(t: Dictionary) -> bool: return t.art == art and not done(t.id) and not out.has(t.id))
+			if not open.is_empty() and out.size() < 3:
+				out.append(open[0].id)
+	return out
+
+## Anteil an allem, was es zu holen gibt, 0 bis 1. So bunt ist das Kino.
+func share() -> float:
+	return float(data.aufgaben.size() + data.relikte.size() + book_count()) / (Meta.TASKS.size() + Meta.RELICS.size() + 29)
+
+## Run zu Ende: alles auf einmal verbuchen und sichern. Gibt zurück, was neu ist.
+func finish(sim: Sim, run_id := "") -> Dictionary:
+	var news := {"parts": sim.glory_parts(sim.stopped), "ruhm": sim.glory(sim.stopped), "tasks": [], "book": []}
+	if run_id != "" and data.letzter_lauf == run_id: # schon verbucht
+		return news
+	news.tasks = fulfilled(sim)
+	for m: Array in Meta.met(sim):
+		if not in_book(m[0], m[1]):
+			data.buch[Meta.BOOK_KEYS[m[0]]].append(Meta.BOOK_IDS[m[0]][m[1]])
+			news.book.append(m)
+	data.ruhm = int(data.ruhm) + int(news.ruhm)
+	data.aufgaben.append_array(news.tasks)
+	var z: Dictionary = data.zahlen
+	z.runs = int(z.runs) + 1
+	z.siege = int(z.siege) + (1 if sim.bosses >= 3 else 0)
+	z.gegner = int(z.gegner) + sim.kills
+	z.welle = maxi(int(z.welle), sim.wave + 1)
+	data.letzter_lauf = run_id
+	store()
+	drop_run()
+	return news
+
+# ---------------------------------------------------------------- Laufender Run
+## Gespeichert werden nur Startwert und Entscheidungen, daraus lässt sich der Run genau nachspielen.
+
+static func game_version() -> String:
+	return str(ProjectSettings.get_setting("application/config/version"))
+
+func store_run(run: Dictionary) -> void:
+	if write(dir + RUN_FILE + ".neu", run):
+		DirAccess.rename_absolute(_abs(RUN_FILE + ".neu"), _abs(RUN_FILE))
+
+func drop_run() -> void:
+	for f: String in [RUN_FILE, RUN_FILE + ".neu"]:
+		if FileAccess.file_exists(dir + f):
+			DirAccess.remove_absolute(_abs(f))
+
+## Der unterbrochene Run, falls er noch passt. Einer aus einer älteren Version bringt wenigstens seinen Ruhm.
+func open_run() -> Dictionary:
+	var r := read_json(dir + RUN_FILE)
+	if not (r.get("wahl") is Array and r.get("load") is Dictionary and r.has("seed") and r.has("id")) or r.id == data.letzter_lauf:
+		drop_run()
+		return {}
+	if r.get("spiel") != game_version():
+		give_glory(r)
+		return {}
+	return r
+
+func give_glory(r: Dictionary) -> void:
+	data.ruhm = int(data.ruhm) + maxi(0, int(r.get("ruhm", 0)))
+	data.letzter_lauf = r.id
+	store()
+	drop_run()
+	note = "Der letzte Run passt nicht mehr zu dieser Version. Sein Ruhm ist gutgeschrieben."
