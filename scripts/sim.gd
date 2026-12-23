@@ -64,9 +64,9 @@ const T_NAMES: Array[String] = ["Skelett", "Bombenschleim", "Irrlicht", "Golem",
 const MIX: Array = [[SKELETT, GOLEM], [SCHLEIM, FEUER], [IRRLICHT, KRAEHEN], [GEIST, SKELETT], [PILZ, SCHLEIM], [FEUER, IRRLICHT],
 	[MOPS, GOLEM], [HASE, GEIST], [KRAKE, PILZ], [HUHN, FEUER], [MOPS, HASE], [KRAKE, GEIST]]
 const MIX_WEIGHT := 4.0
-static var T_HP: Array[float] = [125.0, 40.0, 40.0, 405.0, 40.0, 40.0, 190.0, 90.0, 140.0, 110.0, 230.0, 70.0,
+static var T_HP: Array[float] = [125.0, 40.0, 40.0, 430.0, 40.0, 40.0, 190.0, 90.0, 140.0, 110.0, 290.0, 70.0,
 	500.0, 60.0, 60.0, 60.0, 60.0, 60.0, 500.0, 60.0, 400.0, 60.0, 400.0, 60.0]
-static var T_DMG: Array[float] = [17.5, 31.0, 23.5, 68.0, 37.0, 27.0, 71.0, 19.5, 33.0, 20.0, 38.0, 41.0,
+static var T_DMG: Array[float] = [17.5, 31.0, 24.5, 73.0, 42.0, 27.0, 80.0, 19.5, 32.0, 20.0, 44.0, 41.0,
 	32.0, 46.0, 15.0, 23.0, 30.0, 13.0, 30.0, 26.0, 18.0, 34.0, 20.0, 44.0]
 const T_SPEED: Array[float] = [3.8, 3.2, 1.0, 1.9, 7.5, 4.2, 0.0, 4.6, 9.0, 3.0, 2.0, 4.4,
 	2.2, 3.2, 7.0, 6.0, 3.2, 5.0, 6.0, 3.0, 2.0, 5.5, 6.5, 4.5, 2.6, 3.4]
@@ -143,12 +143,12 @@ static var DRUCK_HURT := 0.2 # so viel seines Lebens kostet ihn der Knall, umbri
 static var DRUCK_BLAST := 14.0
 # Suppentopf: nach dem Auslassen zählt die nächste Karte mehrfach.
 const SUD: Array[int] = [1, 2, 4]
-static var SUD_XP := 0.5
+static var SUD_XP := 0.1
 # Fonduetopf: viele Arten, wenige von jeder. Jede Art über FONDUE_AB macht alle stärker.
 const FONDUE_KINDS := 7
 const FONDUE_COUNT := 2
 const FONDUE_AB := 3
-static var FONDUE_UP := 0.09
+static var FONDUE_UP := 0.04
 # --- Schwierigkeitsstufen ("Vorstellungen"), jede behält die Regeln der vorigen. Namen und Texte: meta.gd ---
 enum { V_NORMAL, V_TRUPPS, V_WACHEN, V_ZUGABE, V_ZENSUR, V_FINALE }
 static var STUFE_HP := 0.09 # mehr Leben je Stufe

@@ -363,6 +363,7 @@ func draw(delta: float, alpha: float, moving: bool) -> void:
 	_scenery(Vector2(rig.position.x, rig.position.z))
 	_draw_sites()
 	_draw_kettle(delta, moving)
+	trick.takt()
 	var alive := {}
 	for u in sim.troops:
 		alive[u.id] = true
@@ -494,6 +495,7 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 		s.wide = maxf(1.1, float(s.f.masse.bild[0]) * s.f.pixel_size * 0.55)
 		s.mitte = float(s.f.masse.fuss[1]) * s.f.pixel_size * 0.42
 		s.freund = not enemy
+		s.z.eigen = (fposmod(u.id * 0.618, 1.0) - 0.5) * 0.12
 		held[n.get_file()] = s.f.sprite_frames
 		unit_root.add_child(s.f)
 		s.f.frame = u.id % maxi(1, s.f.sprite_frames.get_frame_count(s.f.animation))
@@ -570,15 +572,21 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 		_shadow(p, 1.1)
 	else:
 		_shadow(p, s.wide * minf(s.size, 1.2))
-	trick.stelle(s, p, y, squash)
+	trick.stelle(s, p, y, squash, walking)
 	# Bewegung
 	s.act = maxf(0.0, s.act - delta)
 	s.ouch = maxf(0.0, s.ouch - delta)
 	if not enemy and u.kind == Sim.BLUBB and u.air <= 0.0 and u.cd > 0.55 and s.act <= 0.0:
 		_act(s, "angriff", 0.35)
-	if s.act <= 0.0:
+	if s.act > 0.0:
+		f.speed_scale = (sqrt(pace) if moving else 0.6) * 1.4
+	elif (s.z.holt or s.z.schlag_in > 0.0) and f.sprite_frames.has_animation("angriff"): # ausgeholt, wartet auf den Schlag
+		_play(f, "angriff")
+		f.speed_scale = 0.0
+		f.frame = 3
+	else:
 		_play(f, "laufen" if walking else "warten")
-	f.speed_scale = (sqrt(pace) if moving else 0.6) * (1.0 if s.act <= 0.0 else 1.4)
+		trick.bild(f, s.name, u.id, walking, s.z.eigen)
 	# Treffer und Zustände
 	s.flash = maxf(0.0, s.flash - delta)
 	var c := Color.WHITE
@@ -634,7 +642,45 @@ func _act(s: Show, anim: String, dur: float) -> void:
 		return
 	s.act = dur
 	s.f.play(anim)
-	s.f.frame = 4 if anim == "angriff" else 0
+	s.f.frame = 6 if anim == "angriff" else 0
+
+## Ein Treffer wird sichtbar, siehe trick.gd
+func _getroffen(s: Show) -> void:
+	s.flash = 0.07
+	trick.treffer(s, s.z.src, s.ouch <= 0.0)
+	if s.act <= 0.0 and s.ouch <= 0.0:
+		s.ouch = 1.6
+		_act(s, "getroffen", 0.28)
+
+## Manche Ereignisse zeigt das Spiel erst zum nächsten Schlag der Musik. So viele Sekunden sind es noch.
+func wartet(ev: Dictionary) -> float:
+	match ev.e:
+		"kettle", "beat":
+			ev.warten = trick.rest()
+		"die":
+			var s: Show = shows.get(ev.id)
+			ev.warten = trick.rest_treffer(s.z.src, 0.2) if s != null and not Sim.is_boss(ev.kind) else 0.0
+	return ev.get("warten", 0.0)
+
+func _spaeter(ev: Dictionary) -> bool:
+	var d: float = ev.get("warten", 0.0)
+	if d > 0.0:
+		ev.warten = 0.0
+		trick.spaeter(d, play.bind(ev))
+	return d > 0.0
+
+## Wer stirbt, lässt die Farbe zurück
+func _platzt(ev: Dictionary, s: Show) -> void:
+	var big: bool = ev.kind >= Sim.KOLOSS
+	if s != null and s.z.tod != "geklaut" and (big or randf() < 0.5):
+		trick.klecks(s.feet, 2.6 if not big else 5.0, INK)
+	for i in (5 if not big else 10): # die Farbe kommt zurück
+		_splat(v3(ev.pos, 0.8), DROPS[i % 5], 1.0 if not big else 2.2, 0.4 if not big else 0.6)
+	if not Sim.is_boss(ev.kind):
+		_drop(v3(ev.pos, 0.8), Vector3.INF, DROPS[randi() % 5], 0.45 + 0.05 * ev.gain, 1.5, 3.0)
+	if big:
+		_fx("explosion-gegner", v3(ev.pos, 1.0), 1.4 if not Sim.is_boss(ev.kind) else 4.0)
+		shake = maxf(shake, 0.4)
 
 func _draw_sites() -> void:
 	for g in sim.graves:
@@ -685,7 +731,7 @@ func _draw_kettle(delta: float, moving: bool) -> void:
 	if moving:
 		walk += delta * pace * (2.4 * sim.pace_now + 0.25)
 	summoner.position = kpos + v3(Vector2.from_angle(sim.heading + PI - 0.5)) * (2.2 + 1.2 * shown_scale)
-	summoner.speed_scale = sqrt(pace) if moving else 0.4
+	trick.bild(summoner, "beschwoerer", 0, moving)
 	_shadow(summoner.position, 1.6)
 	ground.set_shader_parameter("kessel", kpos)
 	ground.set_shader_parameter("radius", color_r)
@@ -755,33 +801,23 @@ func play(ev: Dictionary) -> void:
 		"swing":
 			var s: Show = shows.get(ev.id)
 			if s != null:
-				_act(s, "angriff", 0.42)
-				trick.schlag(s)
+				trick.will_schlagen(s)
 		"hurt":
 			var s: Show = shows.get(ev.id)
 			if s != null:
-				s.flash = 0.07
-				trick.treffer(s, ev.src, s.ouch <= 0.0)
-				if s.act <= 0.0 and s.ouch <= 0.0:
-					s.ouch = 1.6
-					_act(s, "getroffen", 0.28)
+				trick.will_treffen(s, ev.src)
 		"die":
-			var big: bool = ev.kind >= Sim.KOLOSS
 			var s: Show = shows.get(ev.id)
 			if s != null:
 				trick.todesart(s, ev.kind)
 				if Sim.is_boss(ev.kind): # der Rest kommt, wenn er ausgetaumelt hat
 					trick.spaeter(Trick.BOSS_ENDE, trick.boss_weg.bind(s.feet))
 					return
-				if s.z.tod != "geklaut" and (big or randf() < 0.5):
-					trick.klecks(s.feet, 2.6 if not big else 5.0, INK)
-			for i in (5 if not big else 10): # die Farbe kommt zurück
-				_splat(v3(ev.pos, 0.8), DROPS[i % 5], 1.0 if not big else 2.2, 0.4 if not big else 0.6)
-			if not Sim.is_boss(ev.kind):
-				_drop(v3(ev.pos, 0.8), Vector3.INF, DROPS[randi() % 5], 0.45 + 0.05 * ev.gain, 1.5, 3.0)
-			if big:
-				_fx("explosion-gegner", v3(ev.pos, 1.0), 1.4 if not Sim.is_boss(ev.kind) else 4.0)
-				shake = maxf(shake, 0.4)
+				s.z.wart = ev.get("warten", 0.0)
+				if s.z.wart > 0.0: # die Farbe spritzt mit dem Schlag
+					trick.spaeter(s.z.wart, _platzt.bind(ev, s))
+					return
+			_platzt(ev, s)
 		"blast":
 			var big := maxf(0.7, ev.r * 0.5)
 			trick.knall = ev.pos
@@ -873,6 +909,8 @@ func play(ev: Dictionary) -> void:
 			_fx("kraft-gold", kpos + Vector3(0, 3.0, 0), 3.5)
 			shake = 0.8
 		"kettle":
+			if _spaeter(ev):
+				return
 			trick.kessel_getroffen(ev.dmg)
 			if ev.dmg > 20.0:
 				shake = maxf(shake, 0.25 if not Sim.is_boss(ev.kind) else 0.9)
@@ -881,6 +919,8 @@ func play(ev: Dictionary) -> void:
 			for i in 4:
 				_splat(v3(ev.pos, 0.3), Color("cdbfa8"), 1.4, 0.45)
 		"beat": # Trommelschlag
+			if _spaeter(ev):
+				return
 			_fx("bodenring-gruen", v3(ev.pos, 0.1), ev.r * (0.5 if ev.roll else 0.36))
 			for i in (8 if ev.roll else 3):
 				_splat(v3(ev.pos, 2.0), DROPS[i % 5], ev.r * 0.6, 0.4)
