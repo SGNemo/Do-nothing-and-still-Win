@@ -82,7 +82,7 @@ static var SUMMON_EVERY := 0.6
 static var GEIST_HEAL := 3.5 # Leben für den Kessel je Gegner, den ein Geist holt
 static var POWER := 1.4 # Schaden aller beschworenen Truppen
 const MAX_LEVEL := 4
-const LEVEL_BONUS := 0.75
+static var LEVEL_BONUS := 0.75
 enum { KRAFT, TEMPO, ZAEH, GLUTHITZE }
 const S_NAMES: Array[String] = ["Kraft", "Tempo", "Zähigkeit", "Hitze"]
 const MAX_STAT := 5
