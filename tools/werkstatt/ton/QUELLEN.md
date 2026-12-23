@@ -1,0 +1,8 @@
+# Musik und Geräusche: Herkunft
+
+- Noten: selbst geschrieben (`stuecke.py`, `geraeusche.py`), keine fremden Melodien.
+- Instrumente: SoundFont MuseScore_General (Ubuntu-Paket `musescore-general-soundfont`), MIT-Lizenz, Teile gemeinfrei oder CC0. Gespielt mit FluidSynth. Die SoundFont selbst liegt nicht im Repo.
+- Übrige Geräusche: aus Formeln berechnet (`geraeusche.py`).
+- Prüfen ohne Ohren: `pruefen.py` (Reibungen, Lautstärke je Instrument und Abschnitt, Schleifennaht).
+
+Erzeugen: `python3 stuecke.py <Ordner>` und `python3 geraeusche.py <Ordner>`, danach `python3 pruefen.py <Ordner>`.
