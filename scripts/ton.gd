@@ -6,7 +6,7 @@ extends CanvasLayer
 signal changed # Lautstärke oder Ton an/aus, bitte sichern
 
 const STUECKE: Array[String] = ["schleich", "loeffel", "mitternacht", "tour"] # das erste eröffnet, danach gemischt
-## Fertige Tracks aus ton/ki/, falls vorhanden, sonst spielt die eigene Musik. Sie liegen nicht im Repo (siehe QUELLEN.md dort im Tonordner).
+## Fertige Tracks aus ton/ki/, falls vorhanden, gemischt mit der eigenen Musik. Sie liegen nicht im Repo (siehe QUELLEN.md dort im Tonordner).
 ## Name: Stufen, 0 ist Grau. Sie haben einen echten Schluss und laufen einmal durch, das Tempo steht als Schlagliste daneben.
 const KI := {"grau": [0], "party": [1, 2, 3, 4], "mambo": [1, 2, 3, 4], "finale": [4]}
 const FINALE := "finale" # beginnt sofort, wenn die letzte Stufe erreicht ist
@@ -39,7 +39,7 @@ var _alt := AudioStreamPlayer.new() # was beim Wechsel zwischen Grau und Farbe v
 var _stuecke: Array = [] # je Stück fünf Fassungen, grau und vier Stufen bunt, null fehlt
 var _namen: Array[String] = []
 var _listen: Array = [] # je Fassung die Zeiten der Schläge, leer bei festem Tempo
-var _ki := false
+var _ki := false # die fertigen Tracks sind da
 var _folge: Array[int] = [] # was als Nächstes drankommt
 var _stueck := -1
 var _art := 0 # 0 Grammofon, 1 bis 4 die Band in ihren Stufen
@@ -63,7 +63,8 @@ func _ready() -> void:
 			AudioServer.add_bus()
 			AudioServer.set_bus_name(AudioServer.bus_count - 1, n)
 	for n in NAMEN:
-		_klang[n] = load("res://ton/%s.ogg" % n)
+		var ki := "res://ton/ki/%s.ogg" % n # ausgesuchte Fassung ohne geklärte Rechte, nicht im Repo
+		_klang[n] = load(ki if ResourceLoader.exists(ki) else "res://ton/%s.ogg" % n)
 	_laden()
 	_folge.append(0)
 	for p: AudioStreamPlayer in [_band, _alt]:
@@ -100,19 +101,24 @@ func _laden() -> void:
 	for n: String in KI:
 		for i: int in KI[n]:
 			_ki = _ki and ResourceLoader.exists("res://ton/ki/%s%d.ogg" % [n, i]) and FileAccess.file_exists("res://ton/ki/%s%d.json" % [n, i])
-	_namen.assign(KI.keys() if _ki else STUECKE)
+	if _ki:
+		_namen.assign(KI.keys())
+	for n in STUECKE:
+		if not _ki or n != "mitternacht": # neben den Tracks gibt es schon einen Mambo
+			_namen.append(n)
 	for n in _namen:
+		var fertig := _ki and KI.has(n)
 		var satz: Array = []
 		var listen: Array = []
 		for i in 5:
-			if _ki and not KI[n].has(i):
+			if fertig and not KI[n].has(i):
 				satz.append(null)
 				listen.append(PackedFloat32Array())
 				continue
-			var s: AudioStreamOggVorbis = load("res://ton/ki/%s%d.ogg" % [n, i] if _ki else "res://ton/musik-%s-%s.ogg" % [n, ["alt", "voll1", "voll2", "voll3", "voll4"][i]])
-			s.loop = not _ki
+			var s: AudioStreamOggVorbis = load("res://ton/ki/%s%d.ogg" % [n, i] if fertig else "res://ton/musik-%s-%s.ogg" % [n, ["alt", "voll1", "voll2", "voll3", "voll4"][i]])
+			s.loop = not fertig
 			satz.append(s)
-			listen.append(PackedFloat32Array(JSON.parse_string(FileAccess.get_file_as_string("res://ton/ki/%s%d.json" % [n, i]))) if _ki else PackedFloat32Array())
+			listen.append(PackedFloat32Array(JSON.parse_string(FileAccess.get_file_as_string("res://ton/ki/%s%d.json" % [n, i]))) if fertig else PackedFloat32Array())
 		_stuecke.append(satz)
 		_listen.append(listen)
 
@@ -141,7 +147,7 @@ func schlagdauer() -> float:
 	return (l[i + 4] - l[i]) / 4.0
 
 func _tempo(art: int) -> float:
-	var t: Array = TEMPO[STUECKE[0 if _ki else maxi(_stueck, 0)]]
+	var t: Array = TEMPO.get(_namen[maxi(_stueck, 0)], TEMPO.schleich)
 	return t[0] if art == 0 else t[1] * Schwung.FAKTOR[art - 1]
 
 ## Macht der Musik für ein paar Sekunden Platz
@@ -246,7 +252,7 @@ func _process(delta: float) -> void:
 		if farbe and _art == 0: # die Party wartet nicht auf die Pause
 			_ruhe = 0.0
 			_zur_farbe()
-	elif not _band.playing and _ki and _spielt > 1.0 and ziel > 0.0: # der Track ist zu Ende
+	elif not _band.playing and not _liste().is_empty() and _spielt > 1.0 and ziel > 0.0: # der Track ist zu Ende
 		_spielt = 0.0
 		_ruhe = randf_range(RUHE.x, RUHE.y)
 	elif not _band.playing:
@@ -259,7 +265,7 @@ func _process(delta: float) -> void:
 		elif farbe:
 			_steigern()
 		_spielt += delta
-		if not _ki and _spielt > _dauer * RUNDEN[mini(_art, 1)] - 3.0: # ausklingen lassen
+		if _liste().is_empty() and _spielt > _dauer * RUNDEN[mini(_art, 1)] - 3.0: # ausklingen lassen
 			ziel = 0.0
 			if _pegel <= 0.0:
 				_band.stop()
