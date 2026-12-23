@@ -180,14 +180,18 @@ func play(ev: Dictionary) -> void:
 			_fx("explosion-gold", v3(ev.pos, 2.4), 3.6)
 			trick.staub(v3(ev.pos), 3.4, 6)
 			shake = 1.0
+			kettle.freu(1.4)
 		"duellost":
 			_fx("treffer-gegner", v3(ev.pos + Vector2(-2.4, 0), 2.6), 2.4)
 			shake = 1.0
+			bosse.alle("spott")
+			kettle.weh(1.0)
 		"hook":
 			var p := v3(west.wagon_pos(ev.i) + Vector2(3.4, 0), 1.0)
 			_fx("treffer-gegner", p, 2.4)
 			_fx("welle-gegner", p, 2.4)
 			shake = 0.9
+			kettle.schreck(1.4)
 		"unhook":
 			_fx("explosion-gold", v3(ev.pos, 1.6), 3.2)
 			trick.staub(v3(ev.pos), 3.4, 6)
@@ -201,5 +205,7 @@ func play(ev: Dictionary) -> void:
 			_fx("explosion-gegner", kpos + Vector3(4.0, 2.0, 0), 4.5)
 			_fx("treffer-gegner", kpos + Vector3(3.0, 3.0, 0), 3.0)
 			shake = 1.6
+			bosse.alle("spott")
+			kettle.weh(1.2)
 		_:
 			super(ev)

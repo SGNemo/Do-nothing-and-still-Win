@@ -66,6 +66,13 @@ var next_trick := 1.4
 var skip := 0.0 # Hüpfer beim Laufen
 var next_skip := 5.0
 var blink := 2.0
+var laune := "" # "freu", "schreck", "weh" oder leer
+var laune_t := 0.0
+var last := false # etwas Schweres sitzt auf ihm drauf
+var aus := false # verloren
+var leben := 1.0 # 0 bis 1, setzt world.gd. Davon hängen Blessuren und Müdigkeit ab
+var tiefst := 1.0 # so schlecht ging es ihm in diesem Run schon, geheilte Stellen tragen ein Pflaster
+var saft := Color.WHITE # Farbe des Suds, tropft aus den Rissen
 var stage := 0
 var size := 1.0
 var tint := Color.WHITE
@@ -105,6 +112,38 @@ func reset(bild: String, heading: float) -> void:
 	yaw.v = 0.0
 	trick = -1
 	stand = 0.0
+	laune = ""
+	laune_t = 0.0
+	last = false
+	aus = false
+	leben = 1.0
+	tiefst = 1.0
+
+## Kurze Gefühle, nur im Gesicht. Der Gang bleibt, wie er ist. Schmerz und Schreck unterbrechen die Freude nicht.
+func freu(sek: float) -> void:
+	_fuehl("freu", sek)
+
+func schreck(sek: float) -> void:
+	if laune != "freu":
+		_fuehl("schreck", sek)
+
+func weh(sek: float) -> void:
+	if laune != "freu":
+		_fuehl("weh", sek)
+
+func _fuehl(was: String, sek: float) -> void:
+	laune_t = maxf(laune_t, sek) if laune == was else sek
+	laune = was
+
+## Welche Miene gerade gilt: Gefühl, dann Last auf dem Kopf, dann Erschöpfung.
+func _miene() -> String:
+	if aus:
+		return "aus"
+	if laune != "":
+		return laune
+	if last:
+		return "last"
+	return "matt" if leben < 0.3 else ""
 
 ## Stoß von innen, wenn der Kessel etwas ausspuckt.
 func jolt(k: float) -> void:
@@ -130,6 +169,10 @@ func update(delta: float, at: Vector3, heading: float, now_stage: int, now_size:
 			f.swing = -1.0
 		hip_y.x = 56.0
 	delta = clampf(delta, 0.001, 0.12)
+	laune_t -= delta
+	if laune_t <= 0.0:
+		laune = ""
+	tiefst = minf(tiefst, leben)
 	var v := (p - pos) / delta
 	pos = p
 	beat_time = lerpf(beat_time, beat_goal, 1.0 - exp(-delta * 5.0))
@@ -437,6 +480,7 @@ func _build(cam: Basis, k: float) -> void:
 	_part("bauch")
 	if stage > 1:
 		_part("tropf%d" % stage)
+	_blessuren()
 	for s: float in [-1.0, 1.0]:
 		_part("griff", Vector2(s * 32.5, 24.5))
 	_face()
@@ -507,14 +551,38 @@ func _arm(i: int, body: Transform2D, d: Vector2, side: Vector2) -> void:
 	var open := trick in [2, 3, 6] or stage > 1 or skip > 0.0
 	_part("offen" if open else "faust", tip, to, Vector2(1.15, 1.15 if cos(to) >= 0.0 else -1.15))
 
+# Winkel neben dem Gesicht, Höhe, Teil, Drehung, ab diesem Leben zu sehen
+const BLESSUREN := [[1.05, 25.0, "beule", 0.2, 0.85], [2.2, 20.0, "beule", -0.3, 0.6], [-1.15, 5.0, "beule", 0.4, 0.35], [-0.75, 34.5, "kerbe", 0.0, 0.55],
+	[-1.02, 21.0, "riss1", 0.1, 0.7], [1.12, 9.0, "riss2", -0.25, 0.45], [-2.1, 17.0, "riss2", 0.2, 0.5], [-1.5, 15.0, "riss3", 0.0, 0.25]]
+
+## Risse, Beulen und Lecks sitzen fest auf dem Bauch und wandern beim Drehen mit. Geheilte Risse bekommen ein Pflaster.
+func _blessuren() -> void:
+	for i in BLESSUREN.size():
+		var q: Array = BLESSUREN[i]
+		var offen: bool = leben < q[4]
+		var riss: bool = (q[2] as String).begins_with("riss")
+		if not offen and not (riss and tiefst < q[4]):
+			continue
+		var c := cos(face.x + q[0])
+		if c < 0.15:
+			continue
+		var at := Vector2(ROUND * 0.97 * sin(face.x + q[0]), q[1])
+		_part(q[2] if offen else "pflaster", at, q[3], Vector2(lerpf(c, 1.0, 0.2), 1.0))
+		if riss and offen: # es tropft heraus
+			var u := fmod(t * 0.9 + i * 0.37, 1.0)
+			var gross := smoothstep(0.0, 0.35, u) * (1.0 - smoothstep(0.85, 1.0, u)) * 1.15
+			_part("leck", at + Vector2(0, -8.0 - 34.0 * u * u), 0.0, Vector2(gross, gross * (1.0 + 0.4 * u)), saft * tint)
+
 func _face() -> void:
 	var f := face.x
 	var big: float = [0.92, 1.0, 1.06, 1.16][stage]
+	var m := _miene()
 	for s: float in [-1.0, 1.0]:
 		var a := f + s * 0.62
 		if cos(a) > 0.1:
-			_part("backe", Vector2(ROUND * sin(a), 8.0), 0.0, Vector2(cos(a), 1.0))
-	var shut := blink < 0.0 or (trick == 4 and trick_t < 1.6)
+			_part("backe", Vector2(ROUND * sin(a), 8.0), 0.0, Vector2(cos(a), 1.0) * (1.5 if m in ["freu", "last"] else 1.0))
+	var shut := blink < 0.0 or (trick == 4 and trick_t < 1.6 and m == "")
+	var zitter := sin(t * 47.0) * 0.5 if m in ["schreck", "last"] else 0.0
 	for o: float in [-1.0, 1.0]:
 		var s := o if f >= 0.0 else -o # das hintere Auge zuerst
 		var a := f + s * 0.31
@@ -522,32 +590,60 @@ func _face() -> void:
 		if w < 0.12:
 			continue
 		w = lerpf(w, 1.0, 0.35)
-		var at := Vector2(ROUND * 0.98 * sin(a), 17.5)
-		if shut:
-			_part("zu", at, 0.0, Vector2(w, 1.0) * big)
-		else:
-			_part("auge", at, 0.0, Vector2(w, 1.0) * big)
-			_part("pupille", at + Vector2(eyes.x * 7.0 * w, eyes.y * 8.0) * big, 0.0, Vector2(w * (1.0 if f >= 0.0 else -1.0), 1.0) * big)
-			if stage == 0 or trick in [1, 5]:
-				_part("lid", at + Vector2(0, 2.0 if trick in [1, 5] else 5.5), 0.0, Vector2(w, 0.95) * big)
+		var at := Vector2(ROUND * 0.98 * sin(a) + zitter, 17.5)
+		var sc := Vector2(w, 1.0) * big
+		var brau := 14.5 * big
 		var tilt: float = [-0.3, -0.25, 0.4, -0.45][stage] * s
-		var c := at + Vector2(0, 14.5 * big + 1.5 * sin(t * 3.0) + (3.0 if trick in [0, 6] else 0.0))
+		match m:
+			"weh", "last", "aus":
+				_part("augeweh", at, 0.0, Vector2(sc.x * -s, sc.y) * 1.05)
+				tilt = -0.5 * s
+				brau = 11.0 * big
+			"freu":
+				_part("augefreu", at + Vector2(0, absf(sin(t * 9.0)) * 1.5), 0.0, sc * 1.1)
+				tilt = -0.2 * s
+				brau += 3.0
+			_:
+				if shut and m != "schreck":
+					_part("zu", at, 0.0, sc)
+				else:
+					var auf := 1.28 if m == "schreck" else 1.0
+					var punkt := 0.55 if m == "schreck" else 1.0
+					_part("auge", at, 0.0, sc * auf)
+					_part("pupille", at + Vector2(eyes.x * 7.0 * w, eyes.y * 8.0) * big * (0.4 if m == "schreck" else 1.0), 0.0, Vector2(w * (1.0 if f >= 0.0 else -1.0), 1.0) * big * punkt)
+					if m == "matt":
+						_part("lid", at + Vector2(0, 1.5 + sin(t * 2.0) * 1.5), 0.0, Vector2(w, 0.95) * big)
+					elif m == "" and (stage == 0 or trick in [1, 5]):
+						_part("lid", at + Vector2(0, 2.0 if trick in [1, 5] else 5.5), 0.0, Vector2(w, 0.95) * big)
+				if m != "": # besorgte Brauen, innen hoch
+					tilt = -0.45 * s
+				if m == "schreck":
+					brau += 6.0
+		var c := at + Vector2(0, brau + 1.5 * sin(t * 3.0) + (3.0 if trick in [0, 6] else 0.0))
 		var e := Vector2(cos(tilt), sin(tilt)) * 4.6 * w
 		_hose(PackedVector2Array([c - e, c + e]), 1.6, 0.0)
+	if m in ["last", "schreck", "matt"] or leben < 0.45: # Schweiß spritzt von der Stirn
+		for i in 3:
+			var u := fmod(t * 1.3 + i * 0.333, 1.0)
+			var s := 1.0 if i % 2 == 0 else -1.0
+			var g := smoothstep(0.0, 0.2, u) * (1.0 - smoothstep(0.75, 1.0, u)) * 1.1
+			_part("perle", Vector2(s * (24.0 + 20.0 * u), 33.0 + 26.0 * u - 34.0 * u * u), s * (0.9 - 1.3 * u), Vector2(g, g))
 	var c0 := cos(f)
 	if c0 > 0.1:
-		var m := "mundo" if trick in [4, 6] and trick_t < 1.6 else "mund%d" % stage
-		_part(m, Vector2(ROUND * sin(f + 0.02), 3.5), 0.0, Vector2(lerpf(c0, 1.0, 0.15) * (1.0 if f >= 0.0 else -1.0), 1.0))
+		var n: String = {"weh": "mundweh", "last": "mundweh", "freu": "mundfreu", "schreck": "mundangst", "matt": "mundnot", "aus": "mundnot"}.get(m, "")
+		if n == "":
+			n = "mundo" if trick in [4, 6] and trick_t < 1.6 else "mund%d" % stage
+		_part(n, Vector2(ROUND * sin(f + 0.02) + zitter, 3.5), 0.0, Vector2(lerpf(c0, 1.0, 0.15) * (1.0 if f >= 0.0 else -1.0), 1.0))
 		_part("nase", Vector2(ROUND * 1.06 * sin(f + 0.03), 9.0), 0.0, Vector2(lerpf(c0, 1.0, 0.6), 1.0))
 
-func _part(n: String, at := Vector2.ZERO, rot := 0.0, sc := Vector2.ONE) -> void:
+func _part(n: String, at := Vector2.ZERO, rot := 0.0, sc := Vector2.ONE, farbe := tint) -> void:
 	var r: Array = parts[n]
 	var m := tf * Transform2D(rot, sc, 0.0, at)
 	_quad(m * r[0], m * r[1], m * r[2], m * r[3])
 	uv.append_array(r[4])
 	uw.append_array(FLAT)
 	for i in 4:
-		cs.append(tint)
+		cs.append(farbe)
 
 func _quad(a: Vector2, b: Vector2, c: Vector2, d: Vector2) -> void:
 	var n := vs.size()
