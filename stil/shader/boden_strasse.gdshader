@@ -18,12 +18,16 @@ void fragment(){
 	c=mix(c,vec3(.52,.55,.66),s.g*.55);
 	vec3 g=mix(vec3(.37,.37,.45),vec3(.45,.43,.47),smoothstep(.35,.65,q.b))*(1.+(s.b-.66)*1.3);
 	c=mix(c,g,weg);
-	float pf=(texture(papier,x*vec2(.8,1.5)/58.+.13).b-.74)*9.+.5*(p.b-.5)+rau(p)*.5; // Pfuetzen
+	float pf=(texture(papier,x*vec2(.8,1.5)/58.+.13).b-mix(.74,.63,nass))*9.+.5*(p.b-.5)+rau(p)*.5; // Pfuetzen
 	float pa=smoothstep(-.10,.12,pf)*(1.-weg);
 	vec3 wasser=mix(vec3(.300,.400,.530),vec3(.500,.600,.690),smoothstep(.45,.6,texture(papier,x*vec2(1.,3.2)/17.+vec2(.004,.012)*zeit).b));
 	c=mix(c,wasser,pa*.45);
 	c*=1.-.32*smoothstep(.16,.0,abs(pf))*(1.-weg);
-	c=lasur(c,p,q);
+	if(regen>.02){ // Regenringe
+		vec2 e=x*vec2(.75,.95),f=floor(e);vec3 z=fract(sin(vec3(dot(f,vec2(127.1,311.7)),dot(f,vec2(269.5,183.3)),dot(f,vec2(41.3,289.1))))*43758.5);
+		float k=fract(zeit*1.1+z.z);c+=.26*smoothstep(.035,0.,abs(length(fract(e)-.3-.4*z.xy)-k*.28))*(1.-k)*step(z.x,regen);
+	}
+	c=lasur(c,p,q)*ton;
 	c*=1.-.6*max(smoothstep(.24,.1,abs(x.y+9.5+.12*(p.b-.5))),smoothstep(.24,.1,abs(x.y-13.3+.12*(p.b-.5)))); // Bordstein
 	c*=1.+.35*max(smoothstep(.13,.05,abs(x.y+9.85)),smoothstep(.13,.05,abs(x.y-13.65)));
 	c=schein(c,q.b);

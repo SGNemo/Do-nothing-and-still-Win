@@ -9,6 +9,9 @@ uniform float zeit = 0.0;
 uniform float takt = 0.0; // Schlaege der Musik
 uniform vec3 dunst = vec3(0.50, 0.565, 0.60);
 uniform float dunst_viel = 0.42;
+uniform vec3 ton = vec3(1.0); // Licht der Tageszeit, siehe scripts/stimmung.gd
+uniform float lampen = 0.0; // so stark leuchtet, was gelb gemalt ist
+uniform float hell_blitz = 0.0;
 uniform float vorn = 0.0; // 1: unscharfe dunkle Umrisse ganz vorn am Bildrand
 uniform float nacht = 0.0; // 1: hell nur im Licht
 uniform vec4 licht[12];
@@ -54,11 +57,12 @@ void fragment() {
 	vec3 o;
 	if (nacht > 0.5) {
 		float gelb = fenster * smoothstep(0.70, 0.86, s.r) * smoothstep(0.22, 0.40, s.r - s.b);
-		vec3 an = mix(vec3(l), s, 1.15);
-		vec3 aus = l * vec3(0.78, 0.86, 1.3) * dunkel;
+		vec3 an = mix(vec3(l), s, 1.15) * ton;
+		vec3 aus = l * ton * vec3(0.78, 0.86, 1.3) * dunkel;
 		o = mix(aus, an, max(hell, gelb * 0.62));
 	} else {
-		o = mix(s, dunst, weit);
+		float gelb = lampen * smoothstep(0.86, 0.95, s.r) * smoothstep(0.30, 0.45, s.r - s.b) * smoothstep(0.60, 0.66, s.g);
+		o = mix(mix(s, dunst, weit) * ton * (1.0 + 0.55 * hell_blitz), s, gelb);
 	}
 	if (vorn > 0.5) {
 		o = mix(vec3(0.085, 0.075, 0.115), o * 0.30, 0.45);

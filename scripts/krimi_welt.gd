@@ -59,6 +59,18 @@ func _nacht(f: Figur) -> ShaderMaterial:
 func _feindkleid(_s: Show, _u: Sim.Unit) -> Material: # eigenes Material je Figur, siehe _place
 	return null
 
+## Ein Boss am Ende, deshalb wechselt die Gegend hier im Weiterlaufen: Altstadt, ab Welle 4 Kinoviertel im Regen, ab Welle 7 Hafen.
+func _akt() -> int:
+	return mini(sim.wave % Krimi.LAENGE / 3, 2)
+
+func _akt_verlauf() -> float:
+	return (sim.wave % Krimi.LAENGE + 1.0 - clampf(sim.wave_left / sim.wave_len(), 0.0, 1.0) - kulisse.akt * 3) / (3.0 if kulisse.akt < 2 else 4.0)
+
+func _akt_folgen(delta: float, moving: bool) -> void:
+	super(delta, false)
+	if moving and ansicht.y < 0.0 and kulisse.akt != _akt():
+		kulisse.weiter(_akt(), rig.position)
+
 func _farb_tempo() -> float: # nur zehn Wellen
 	return 2.0
 
