@@ -430,8 +430,8 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 	if u.emerge > 0.0: # steigt aus dem Boden
 		squash = clampf(1.0 - u.emerge / 0.9, 0.05, 1.0)
 	if enemy and u.kind == Sim.DECKEL and u.look == 1 and u.air <= 0.0: # sitzt oben auf dem Kessel und wackelt
-		p = kpos + Vector3(0, 0, 0.05)
-		y = 4.25 * shown_scale + 0.12 * absf(sin(t * 7.0))
+		p = kettle.top()
+		y = 0.12 * absf(sin(t * 7.0))
 		f.sorting_offset = 3.0
 	elif s.wide < 1.3:
 		_shadow(p, 1.1)
