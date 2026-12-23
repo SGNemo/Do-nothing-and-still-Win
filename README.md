@@ -46,6 +46,12 @@ Der Kessel wandert von Ort zu Ort und spuckt Diener aus. Weg und Orte: `_walk`, 
 - Neue Spieler: im ersten Run nur Gewürze, im zweiten auch Tauschgeschäfte, ab dem dritten Meisterkarten (`Einstieg.kartensorten`).
 - Neue Karte: Zeile und Nummer in `karten.gd`, `_hilft` und `passt` ergänzen, Wirkung in `sim.gd`, Bild in `tools/werkstatt/karten.py`, englischer Text. Prüfen: `godot --headless --path . --script tools/karten.gd` (wirkt jede Karte?). Ansehen: Startoptionen `karten=g0,p1,m2` (liegen zuerst aus) und `hat=g3,p0` (schon genommen).
 
+## Zusammenspiele und Merkzettel
+- `scripts/duo.gd`: zwölf Paare, jede Truppe hat genau zwei Partner. Sind beide im Topf, wirkt das Zusammenspiel sofort. Wirkung und Stärken in `sim.gd` unter „Zusammenspiele“, der Schaden daraus zählt in `duo_dmg`. `set=DUOS:false` misst ohne.
+- Das Spiel verrät ein Zusammenspiel erst, wenn man es erlebt hat: Meldung im Kampf, Seite im Rezeptbuch, danach steht der Partner auf der Karte. Nie dieselben Paare wie die geheimen Mischungen nehmen.
+- Merkzettel: `Save.merken` hebt Truppen und besondere Karten eines Runs auf, höchstens drei. Der gültige Zettel geht als `rezept` in den nächsten Run, seine Karten liegen dann öfter aus (`REZEPT_ART`, `REZEPT_KARTE`), Partner von Truppen im Topf ohnehin (`DUO_ZUG`).
+- Neues Zusammenspiel: Zeile in `duo.gd` (Kürzel nie ändern), Wirkung in `sim.gd`, englischer Text. Messen mit `tools/bau.sh`.
+
 ## Zwischen den Runs
 - `scripts/meta.gd`: Aufgaben, Relikte mit Preisen, Kesselarten, Rezeptbuch. Reine Daten und Regeln.
 - `scripts/save.gd`: Spielstand mit Sicherung, Übernahme älterer Stände. Ein offener Run wird als Seed und Entscheidungen gespeichert und beim Weiterspielen nachgespielt.
@@ -129,6 +135,8 @@ Welche Welt läuft, steht im Spielstand unter `welt` und in der Ausrüstung des 
 ## Werkzeuge (Godot 4.7.2 als `godot` im Pfad)
 - Simulation auf allen Kernen: `tools/schnell.sh 24 "styles=zufällig,Golem" "keep=nie auslassen,jedes 4."` (Runs je Feld). Dazu `ausr=start` oder `ausr=voll`, `endlos=1` und `set=POWER:1.3,T_DMG.3:60` zum Ausprobieren von Werten. Etwa 35 Runs je Minute, unter 200 Runs ist die Streuung groß.
 - Spielweisen zum Vergleichen: `blind` (irgendeine Karte), `erste Karte`, `ein Favorit` (einfacher Plan) und `schlau`, dazu `schlau Scharf` und je ein Plan für jeden Geschmack. Die schlauen stehen in `scripts/schlau.gd`, nutzen nur, was auf dem Bildschirm steht, und lassen selbst aus. Neue Kartenart: ein Fall in `Schlau.wert`.
+- Wie stark ist ein fester Build: Datei mit Zeilen wie `Name|t1:3:2 t10:2 s0:2 g4 p2 m3` (Art:Karten:Stufe), dann `tools/bau.sh datei seeds=4 kraft=1`. Ausgabe: Schaden je Seed, je Quelle, durch Zusammenspiele.
+- Wie oft klappt ein angesteuerter Build: `tools/schnell.sh 24 plaene=datei zettel=1`, je Zeile `Name|t1 t10 g4 m3`, das Wichtigste zuerst. Ohne `zettel=1` steht nichts auf dem Merkzettel.
 - Ein Run als Protokoll: `godot --headless --path . --script tools/trace.gd -- 5 "jedes 4." zufällig`
 - Gleicher Seed, gleiches Ergebnis: `godot --headless --path . --script tools/simulate.gd -- check=1`
 - Screenshots vom laufenden Spiel: `tools/shots.sh /tmp/bilder 3 "ein Favorit" "jedes 4." 70,450,560`

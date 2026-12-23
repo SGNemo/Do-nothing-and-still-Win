@@ -3,6 +3,7 @@ extends PanelContainer
 ## Nach dem Run: Ruhm, erledigte Aufgaben, Neues im Rezeptbuch und was den Kessel zerstört hat.
 
 signal kino_pressed
+signal merken_pressed
 signal again_pressed(same: bool)
 
 var body: VBoxContainer
@@ -119,6 +120,7 @@ func open(sim: Sim, news: Dictionary) -> void:
 			at += 0.07
 	if not news.has("stufe") and news.tasks.is_empty() and news.book.is_empty():
 		Ui.block(right, news.get("text", "Diesmal nichts Neues. Im Kino hängen Vorschläge, was du ausprobieren kannst."), 17, Ui.INK, 560, false)
+	_gewirkt(sim)
 	if news.get("erster", false): # beim ersten Mal keine Zahlenwand
 		Ui.block(body, "Ruhm gibst du im Kino aus. Komm mit!", 19, Ui.PALE, 940)
 	else:
@@ -130,6 +132,11 @@ func open(sim: Sim, news: Dictionary) -> void:
 	Ui.look(k, ticket, Color("ffe27a"))
 	k.add_theme_font_override("font", Ui.LOBSTER)
 	(k.get_child(0, true) as Feder).atmen()
+	if not news.get("erster", false) and sim.wave >= 5: # was gut war, will man wiederholen
+		var m := Ui.button(foot, "Build merken", 20, func() -> void: merken_pressed.emit())
+		m.pressed.connect(func() -> void:
+			m.disabled = true
+			m.text = "Gemerkt!")
 	Ui.button(foot, "Gleich nochmal", 20, func() -> void: again_pressed.emit(false))
 	if not news.get("erster", false):
 		Ui.button(foot, "Dieselben Wellen nochmal", 20, func() -> void: again_pressed.emit(true))
@@ -145,6 +152,37 @@ func open(sim: Sim, news: Dictionary) -> void:
 	tween.tween_callback(func() -> void:
 		spin.stoss(-4.0, 2.0)
 		Kulisse.Knall.bei(star, star.size * 0.5, 34.0))
+
+## Was diesen Run getragen hat: die stärksten Truppen und Zusammenspiele mit ihrem Anteil am Schaden.
+func _gewirkt(sim: Sim) -> void:
+	var sum := 0.001
+	for d in sim.dealt:
+		sum += d
+	var arten: Array = range(Sim.KINDS).filter(func(k: int) -> bool: return sim.dealt[k + 1] / sum > 0.05)
+	arten.sort_custom(func(a: int, b: int) -> bool: return sim.dealt[a + 1] > sim.dealt[b + 1])
+	var duos: Array = range(Duo.ANZAHL).filter(func(i: int) -> bool: return sim.duo_dmg[i] / sum > 0.015)
+	duos.sort_custom(func(a: int, b: int) -> bool: return sim.duo_dmg[a] > sim.duo_dmg[b])
+	if arten.is_empty():
+		return
+	var pc := PanelContainer.new()
+	pc.add_theme_stylebox_override("panel", Ui.box(Color("fff3cf"), Ui.INK, 6, 8))
+	body.add_child(pc)
+	var h := Ui.line(pc, 8)
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	Ui.title(h, "Das hat gewirkt", 22, Color("9a5a10")).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	for k: int in arten.slice(0, 3 if not duos.is_empty() else 5):
+		_teil(h, "t%d" % k, 46, "%d %%" % roundi(100.0 * sim.dealt[k + 1] / sum), tr(Sim.T_NAMES[k]))
+	for i: int in duos.slice(0, 2):
+		_teil(h, "d%d" % i, 54, "%s\n+%d %%" % [tr(Duo.NAMES[i]), maxi(1, roundi(100.0 * sim.duo_dmg[i] / sum))], tr(Duo.TEXT[i]))
+
+func _teil(h: Node, bild: String, gross: float, text: String, hinweis: String) -> void:
+	var ic := Icon.make(bild, gross)
+	ic.tooltip_text = hinweis
+	ic.mouse_filter = Control.MOUSE_FILTER_PASS
+	h.add_child(ic)
+	var l := Ui.label(h, text, 16, Ui.INK)
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	l.add_theme_constant_override("line_spacing", -3)
 
 ## Eine Neuigkeit springt mit einem kleinen Knall ins Bild. Gibt zurück, wann die nächste dran ist.
 func _entry(g: Node, bild: String, was: String, lohn: String, many: bool, at: float) -> float:

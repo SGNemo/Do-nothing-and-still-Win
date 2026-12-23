@@ -7,7 +7,9 @@ extends RefCounted
 ## Gedanke: Wie viel stärker macht mich diese Karte, jetzt und als Schritt zur nächsten Stufe?
 
 ## "schlau" nimmt, was am meisten bringt. "schlau Scharf" und so weiter sammelt zuerst Arten dieses Geschmacks.
-const NAMEN: Array[String] = ["schlau", "schlau Scharf", "schlau Knallig", "schlau Spukig", "schlau Schleimig", "schlau Herzhaft", "schlau Spritzig", "schlau ohne Vorschau"]
+const NAMEN: Array[String] = ["schlau", "schlau Scharf", "schlau Knallig", "schlau Spukig", "schlau Schleimig", "schlau Herzhaft", "schlau Spritzig", "schlau ohne Vorschau", "plan"]
+## "plan" spielt auf einen festen Build hin, den tools/lauf.gd vorgibt: Karten in der Reihenfolge, in der sie wichtig sind.
+static var ziel: Array[String] = []
 ## So viel hält ein Spieler von Stufe 1 bis 3 einer Combo, als Anteil der ganzen Stärke.
 static var COMBO: Array[float] = [0.0, 0.12, 0.3, 0.55]
 static var VORLIEBE := 1.5 # so viel mehr zählt eine Art aus dem Plan
@@ -28,7 +30,7 @@ static func _geschmack(plan: Array) -> int:
 static func _plan(sim: Sim, style: String) -> Array:
 	var g := NAMEN.find(style) - 1
 	_vorschau(sim, style != "schlau ohne Vorschau")
-	return [] if g < 0 or g >= Geschmack.ANZAHL else [g]
+	return ZIEL if style == "plan" else [] if g < 0 or g >= Geschmack.ANZAHL else [g]
 
 ## Truppen, die auf die Leitfrage und die nächste Welle antworten, zählen mehr. Beides steht in der Vorschau.
 static func _vorschau(sim: Sim, an: bool) -> void:
@@ -221,12 +223,34 @@ static func choose(sim: Sim, style: String) -> void:
 			sim.pin(best[2])
 	Bots.nimm(sim, "" if hold else best[0])
 
+const ZIEL := [-7]
+
+## Was zum Build gehört, geht vor. Fremde Arten nur, wenn nach ihm noch Platz ist oder er ohne sie den Anfang nicht übersteht.
+static func _fuers_ziel(sim: Sim, id: String, v: float, ueb: float) -> float:
+	var i := Sim.num(id)
+	var w := ziel.find(id)
+	if w >= 0:
+		if id[0] != "t" or sim.count[i] == 0:
+			return maxf(v, ueb) * (3.0 - 0.08 * w)
+		return v * 1.5
+	if id[0] == "t" and sim.count[i] == 0:
+		var offen := ziel.filter(func(z: String) -> bool: return z[0] == "t" and not sim.dabei(Sim.num(z))).size()
+		return v * 0.5 if sim.kinds() + offen < sim.max_kinds() else 0.0
+	if id[0] == "l":
+		return v * (1.5 if ziel.has("t%d" % i) else 0.6)
+	if id[0] == "s":
+		return v * (1.6 if ziel.has("s%d" % i) else 0.8)
+	if id[0] == "m" and ziel.any(func(z: String) -> bool: return z[0] == "m"):
+		return 0.0 # der Platz ist vergeben
+	return v
+
 ## Beste Karte mit Wert, dann die zweitbeste.
 static func _beste(sim: Sim, plan: Array) -> Array:
 	var out := ["", -1.0, "", -1.0]
 	_aussicht_jetzt = aussicht(sim, plan, sim.count, sim.level, sim.stat)
+	var ueb := ueblich(sim)
 	for id in sim.offer:
-		var v := wert(sim, id, plan)
+		var v := wert(sim, id, plan) if plan != ZIEL else _fuers_ziel(sim, id, wert(sim, id, []), ueb)
 		if v > out[1]:
 			out = [id, v, out[0], out[1]]
 		elif v > out[3]:

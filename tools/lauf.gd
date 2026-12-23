@@ -22,8 +22,14 @@ static func run(args: PackedStringArray) -> void:
 		if not name.contains(".") and sc.get(name) != v:
 			print("ERROR: unbekannter Wert ", name)
 			return
+	if o.has("bau"):
+		load("res://tools/bau.gd").run(o)
+		return
 	if o.has("teil"): # Prüfstand für die Fragen
 		load("res://tools/fragen.gd").run(o)
+		return
+	if o.has("plaene"): # feste Builds, je Zeile "Name|t1 t10 g2 m3". zettel=1: der Build steht auf dem Merkzettel
+		_plaene(o)
 		return
 	for style: String in o.styles.split(","):
 		for keep: String in o.keep.split(","):
@@ -67,3 +73,23 @@ static func karten(m: Sim) -> String:
 		if m.combo(g) > 0:
 			out.append("%s %d" % [Geschmack.NAMES[g], m.combo(g)])
 	return ",".join(out)
+
+## Kommt der Build zustande, und gewinnt er dann? Ausgabe "Z;Name;Seed;Sieg;Wellen;Truppen da;Truppen soll;Karten da;Karten soll;fertig bei Level;Folge"
+static func _plaene(o: Dictionary) -> void:
+	for l in FileAccess.get_file_as_string(o.plaene).split("\n", false):
+		var ziel: Array[String] = []
+		ziel.assign(l.get_slice("|", 1).split(" ", false))
+		for s in range(int(o.from), int(o.from) + int(o.runs)):
+			var g := gear(o.ausr, int(o.topf), int(o.stufe))
+			if o.get("zettel", "0") == "1":
+				g.rezept = ziel.filter(func(id: String) -> bool: return id[0] != "s")
+			var stil: String = "plan" if not ziel.is_empty() else l.get_slice("|", 0)
+			Schlau.ziel = ziel
+			var m := Bots.play(s, "nie auslassen", stil, false, [], g, o.welt)
+			var da := [0, 0, 0, 0]
+			for id in ziel:
+				if id[0] != "s":
+					var x := 0 if id[0] == "t" else 2
+					da[x + 1] += 1
+					da[x] += int(m.dabei(Sim.num(id)) if x == 0 else m.hat_karte(id))
+			print("Z;%s;%d;%d;%d;%d;%d;%d;%d;%s;%s" % [l.get_slice("|", 0), s, int(m.won), m.wave, da[0], da[1], da[2], da[3], " ".join(Bots.folge), join(m.duo_dmg.map(func(x: float) -> float: return x / 1000.0))])

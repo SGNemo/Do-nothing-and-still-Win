@@ -361,10 +361,10 @@ static func world_index(id: String) -> int:
 			return i
 	return 0
 
-const BOOK: Array[String] = ["Truppen", "Mischungen", "Fundstücke", "Bosse"]
-const BOOK_SIZE: Array[int] = [12, 12, 16, 7]
-const BOOK_KEYS: Array[String] = ["truppen", "mischungen", "fundstuecke", "bosse"]
-const BOOK_IDS: Array = [T_IDS, M_IDS, F_IDS, B_IDS]
+const BOOK: Array[String] = ["Truppen", "Mischungen", "Fundstücke", "Bosse", "Zusammenspiel"]
+const BOOK_SIZE: Array[int] = [12, 12, 16, 7, Duo.ANZAHL]
+const BOOK_KEYS: Array[String] = ["truppen", "mischungen", "fundstuecke", "bosse", "zusammenspiele"]
+const BOOK_IDS: Array = [T_IDS, M_IDS, F_IDS, B_IDS, Duo.IDS]
 
 static func book_total() -> int:
 	return BOOK_SIZE.reduce(func(a: int, b: int) -> int: return a + b)
@@ -386,6 +386,9 @@ static func met(sim: Sim) -> Array:
 		out.append([1, m])
 	for f in sim.finds:
 		out.append([2, f])
+	for i in Duo.ANZAHL: # erst, wenn es wirklich etwas bewirkt hat
+		if sim.duo_dmg[i] > 0.0:
+			out.append([4, i])
 	for b in mini(3, sim.bosses):
 		out.append([3, b + (3 if sim is Western else 6 if sim is Krimi else 0)])
 	return out

@@ -1,5 +1,5 @@
 extends SceneTree
-## Bilder von Kino, Tafeln und Schlusstafel ohne das ganze Spiel: tools/kinobilder.sh <Ordner> [was=kino,relikte,…] [stand=mitte|voll|neu] [lang=en]
+## Bilder von Kino, Tafeln und Schlusstafel ohne das ganze Spiel: tools/kinobilder.sh <Ordner> [was=kino,relikte,zettel,…] [stand=mitte|voll|neu] [lang=en]
 ## Eine Bildfolge statt eines Standbilds: folge=<Anzahl> takt=<Sekunden zwischen zwei Bildern>
 
 const ALLES := "kino,aufgaben,buch,relikte,kessel,filme,ende,sieg"
@@ -36,6 +36,10 @@ func _stand() -> Save:
 		s.data.aufgaben.append(Meta.TASKS[i].id)
 	s.data.buch.truppen = Meta.T_IDS.slice(0, 12 if voll else 7)
 	s.data.buch.fundstuecke = Meta.F_IDS.slice(0, 16 if voll else 9)
+	s.data.buch.zusammenspiele = Duo.IDS.slice(0, 12 if voll else 4)
+	s.data.zettel = [{"karten": ["t10", "t1", "t2", "g1", "g9", "p2", "m3"], "werte": [2, 5, 1, 0], "welle": 21, "sieg": true},
+		{"karten": ["t0", "t8", "t9", "t3", "g3"], "werte": [0, 3, 4, 1], "welle": 14, "sieg": false}]
+	s.data.zettel_an = 0
 	s.data.buch.bosse = Meta.B_IDS.slice(0, 7 if voll else 3)
 	var rel: Array[int] = []
 	for i: int in (range(15) if voll else [0, 1, 5, 6, 10]):
@@ -72,9 +76,15 @@ func _run() -> void:
 
 func _ende(was: String) -> void:
 	var sim := Sim.new(3)
-	while sim.wave < 2 and not sim.over:
+	while sim.wave < 5 and not sim.over: # keine geheime Mischung nehmen
 		if sim.paused:
-			sim.keep()
+			var frei: Array = sim.offer.filter(func(id: String) -> bool: return id[0] != "f")
+			frei.sort_custom(func(x: String, y: String) -> bool: return x[0] == "t" and y[0] != "t")
+			if frei.is_empty():
+				sim.keep()
+			else:
+				sim.take(frei[0])
+		sim.hp = sim.max_hp
 		sim.step()
 	sim.over = true
 	sim.won = was == "sieg"

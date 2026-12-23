@@ -75,6 +75,10 @@ func _draw() -> void:
 			if not held.has(kind):
 				held[kind] = load("res://stil/karten/%s.png" % kind)
 			draw_texture_rect(held[kind], Rect2(size * 0.04, size * 0.92), false)
+		"d": # Zusammenspiel: seine zwei Truppen nebeneinander
+			var paar: Array = Duo.PAARE[Sim.num(kind)]
+			_figure("figuren/" + World.TROOP[paar[0]], "warten", 0.64, Vector2(-0.18, -0.12))
+			_figure("figuren/" + World.TROOP[paar[1]], "warten", 0.64, Vector2(0.18, 0.12))
 		"t":
 			_figure("figuren/" + World.TROOP[Sim.num(kind)], "warten", 0.92 if disc.a > 0.0 else 1.0)
 		"a": # Geschmack
@@ -92,13 +96,13 @@ func _draw() -> void:
 			_paint(kind)
 
 ## Ein Standbild der Figur, so groß wie der Platz es zulässt.
-func _figure(n: String, anim: String, part: float) -> void:
+func _figure(n: String, anim: String, part: float, wo := Vector2.ZERO) -> void:
 	var frames := load("res://stil/%s.tres" % n) as SpriteFrames
 	_keep = frames
 	var tx := frames.get_frame_texture(anim, 0) as AtlasTexture
 	var sz := tx.region.size
 	var k := minf(size.x / sz.x, size.y / sz.y) * part
-	draw_texture_rect_region(tx.atlas, Rect2((size - sz * k) * 0.5, sz * k), tx.region)
+	draw_texture_rect_region(tx.atlas, Rect2((size - sz * k) * 0.5 + wo * size, sz * k), tx.region)
 
 ## Symbol einer Truppe, normal oder Mischung
 static func of(k: int) -> String:

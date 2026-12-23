@@ -559,6 +559,8 @@ static func card_mark(s: Sim, id: String) -> Array:
 		return ["KNALL!", RED]
 	if s.card_times() > 1 and id[0] != "f":
 		return ["x%d" % s.card_gain(id), Color("cdee9a")]
+	if s.rezept.has(id) and (id[0] != "t" or s.count[Sim.num(id)] == 0):
+		return ["GEMERKT", Color("ffe27a")]
 	return []
 
 func _add_card(id: String) -> void:
@@ -671,6 +673,14 @@ func _add_card(id: String) -> void:
 				hilfe.add_child(Icon.make("q%d" % q, 42))
 		b.add_child(hilfe)
 		hilfe.position = Vector2(12.0, 99.0)
+	var duos := bekannte_duos(id)
+	for n in duos.size(): # ein Zusammenspiel, das man schon entdeckt hat, erkennt man wieder: der Partner steht oben links
+		var paar: Array = Duo.PAARE[duos[n]]
+		var ic := Icon.make("t%d" % (paar[0] if paar[1] == i else paar[1]), 44)
+		ic.disc = GOLD
+		ic.tooltip_text = tr(Duo.TEXT[duos[n]])
+		b.add_child(ic)
+		ic.position = Vector2(12.0, 30.0 + 40.0 * n)
 	var mark := card_mark(sim, id)
 	if mark.is_empty() and not combo_hits(sim, taste).is_empty():
 		mark = ["COMBO", Geschmack.COLOR[combo_hits(sim, taste)[0]].lightened(0.25)]
@@ -715,6 +725,17 @@ func show_combos(news_: Array) -> void:
 	for ev: Dictionary in news_:
 		parts.append(tr(Geschmack.REGEL[ev.g][ev.stufe - 1]))
 	show_toast("a%d" % top.g, tr("Combo!"), "\n".join(parts), Geschmack.COLOR[top.g], top.stufe)
+
+## Zwei Truppen im Topf spielen ab jetzt zusammen.
+func show_duo(i: int) -> void:
+	var neu: bool = einstieg.save != null and not einstieg.save.in_book(4, i)
+	show_toast("d%d" % i, tr("Entdeckt: %s") % tr(Duo.NAMES[i]) if neu else tr(Duo.NAMES[i]), tr(Duo.TEXT[i]), GOLD, 2 if neu else 1)
+
+## Kennt der Spieler schon ein Zusammenspiel, das diese Karte ergäbe?
+func bekannte_duos(id: String) -> Array[int]:
+	if id[0] != "t" or einstieg.save == null:
+		return []
+	return Duo.neu(sim, Sim.num(id)).filter(func(d: int) -> bool: return einstieg.save.in_book(4, d))
 
 ## Aufkleber am oberen Rand einer Karte. wo: 0 links, 0.5 Mitte, 1 rechts
 func _sticker(b: Requisite.Karte, text: String, c: Color, size: int, wo: float) -> void:

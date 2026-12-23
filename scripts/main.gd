@@ -63,6 +63,7 @@ func _ready() -> void:
 	hud.redeal_pressed.connect(decide.bind("neu"))
 	hud.pin_pressed.connect(func(id: String) -> void: decide("merk:" + id))
 	hud.kino_pressed.connect(_szene.bind(to_kino))
+	hud.result.merken_pressed.connect(func() -> void: save.merken(Save.zettel_von(sim)))
 	hud.result.kino_pressed.connect(_szene.bind(to_kino))
 	hud.result.again_pressed.connect(func(same: bool) -> void: _vorhang(sim.seed_value if same else randi() % 1000000))
 	hud.speed_pressed.connect(func() -> void:
@@ -505,6 +506,9 @@ func _advance(delta: float) -> void:
 		var combos := sim.events.filter(func(ev: Dictionary) -> bool: return ev.e == "combo")
 		if not combos.is_empty():
 			hud.show_combos(combos)
+		if combos.is_empty(): # beides zugleich wäre zu viel, das Zusammenspiel kommt dann in der Auswertung
+			for ev: Dictionary in sim.events.filter(func(x: Dictionary) -> bool: return x.e == "duo"):
+				hud.show_duo(ev.i)
 		for ev: Dictionary in sim.events:
 			if mess.active():
 				mess.events.append(ev.e)

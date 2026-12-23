@@ -121,11 +121,38 @@ static var SPRITZ_MAL := 2.0
 static var SPRITZ_RAUSCH := 0.045 # Stufe 2: so viel schneller macht jeder Besiegte alle, klingt ab
 static var SPRITZ_SPRUNG := 1.0 # Stufe 3: so stark trifft jeder Treffer noch einen zweiten
 
+# --- Zusammenspiele zweier Truppen, siehe duo.gd ---
+static var DUOS := 1.0 # 0 schaltet sie ab, zum Messen
+static var KEGEL_WURF := 1.6 # Knochenwurf je Skelett, an dem ein Mops vorbeirollt
+static var TANZ_HIEB := 1.1
+static var HAUFEN_MAL := 2.5 # Knall gegen Gepackte
+static var GRIFF := 6.0 # so lange gilt einer als gepackt
+static var KETTE_MAL := 2.6 # Knall eines Schleims, den ein Ei gerufen hat
+static var ABLEITER_TEIL := 0.8
+static var STROM_LADUNG := 4 # so viele Blitze, bis der Golem sich entlädt
+static var STROM_TEIL := 0.7
+static var MOOS_GIFT := 0.6
+static var MOOS_MAL := 1.8 # Golemschläge gegen Vergiftete
+static var MOOS_HEILT := 0.04
+static var FLUG_TEMPO := 0.7
+static var FLUG_ZEIT := 1.3
+static var FLUG_HACKT := 0.6 # so viel von einem Krähenhieb legen Auferstandene drauf
+static var POST_MAL := 2.2 # statt 1.5 für Krähen gegen Vergiftete
+static var GEISTER_CHANCE := 0.5
+static var GEISTER_ZEIT := 4.0 # so lange läuft ein brennender Geist herum
+static var GEISTER_KNALL := 16.0 # und so laut geht er, in Hieben des Feuerteufels
+static var GEISTER_BRAND := 0.8
+static var BALL_MAL := 1.7
+static var EIER_MAL := 0.45 # Wurf eines Huhns auf jeden Trommelschlag
+
 # --- Level-ups ---
 const CARDS := 4
 static var GAP_START := 36.0 # XP bis zum nächsten Level-up
 static var GAP_STEP := 8.0
 static var GAP_CURVE := 0.1
+static var DUO_ZUG := 1.6 # so viel öfter liegt eine Truppe aus, die mit einer im Topf zusammenspielt
+static var REZEPT_ART := 5.0 # so viel öfter liegt aus, was auf dem Merkzettel steht: Truppen
+static var REZEPT_KARTE := 6.0 # und Gewürze, Tauschgeschäfte, Meisterkarten
 const REDEALS := 2 # so oft darf man je Run neu ziehen, je besiegtem Boss einmal mehr
 static var SKIP_XP := 0.06 # Auslassen: so viel mehr XP bis zum Ende des Runs
 static var SKIP_UP := 0.0065 # und so viel zusätzlich je Level, sonst lohnt es sich nur ganz am Anfang
@@ -248,6 +275,7 @@ class Egg: # vom Suppenhuhn, platzt unter dem ersten Gegner
 	var pos: Vector2
 	var ttl: float
 	var hot := false # vom Phönix
+	var reif := false # platzt sofort
 
 class Flame:
 	var id: int
@@ -293,6 +321,7 @@ class Unit:
 	var slipped := false
 	var frage := -1 # welche Frage er stellt, siehe fragen.gd
 	var wert := 1.0 # Anteil an den üblichen XP
+	var griff := 0.0 # bis dahin hat ihn eine Krake gepackt
 	var awake := 0.0 # vorher wirft ihn kein Knall mehr um
 	var encore := false # steht schon zum zweiten Mal hier, bringt keine XP mehr
 	var boost := 0.0 # nur eigene: so lange feuert die Trommel noch an
@@ -308,6 +337,7 @@ class Hit:
 	var radius: float
 	var src: int
 	var echo := false
+	var duo := -1 # aus welchem Zusammenspiel er kommt
 
 # Quellen für die Statistik
 ## 0 Kessel, dann die Truppen (Art + 1), Fundstücke, Mischungen
@@ -347,6 +377,9 @@ var summon_turn := 0
 var hp := K_HP
 var kettle_cd := 0.0
 var count: Array[int] = [] # je Art, siehe _init
+var duos: Array[bool] = [] # welche Zusammenspiele gerade gelten, siehe duo.gd. Nur _taste() schreibt hier.
+var duo_dmg: Array[float] = [] # was sie an Schaden gebracht haben
+var duo_jetzt := -1 # der Schaden gerade kommt von diesem Zusammenspiel
 var aroma: Array[int] = [0, 0, 0, 0, 0, 0] # Arten je Geschmack, siehe geschmack.gd. Nur _taste() schreibt hier.
 var zunge: Array[int] = [] # je Schadensquelle, siehe _tongue()
 var treffer := 0 # Stufe 1 von Spritzig zählt mit
@@ -359,6 +392,8 @@ var mixes: Array[int] = []
 var power: Array[float] = [] # Mischungen sind so stark wie alles, was in ihnen steckt
 var clouds: Array[Cloud] = []
 var eggs: Array[Egg] = []
+var eggs_neu: Array[Egg] = [] # gelegt, während andere platzen
+var in_eggs := false
 var frozen := 0.0 # Fundstück "Stoppuhr"
 var finds: Array[int] = []
 var chests := 0
@@ -417,6 +452,7 @@ var max_hp := K_HP
 var skipped_last := false
 var redeals := REDEALS # so oft geht "neue Karten" noch
 var pinned := "" # vorgemerkte Karte, liegt bei jedem Level-up wieder dabei
+var rezept: Array[String] = [] # Merkzettel aus dem Kino: Karten eines früheren Runs, die jetzt öfter ausliegen
 var neues := 3 # was schon im Angebot ist: 1 Gewürze, 2 dazu Tauschgeschäfte, 3 dazu Meisterkarten
 var gewuerze: Array[bool] = [] # siehe karten.gd
 var handel_: Array[bool] = []
@@ -455,6 +491,8 @@ func _init(s: int, with_events := false, load_out := {}) -> void:
 	for k in ALL_KINDS:
 		level.append(1 if k < KINDS else MAX_LEVEL)
 	power.resize(MIX.size())
+	duos.resize(Duo.ANZAHL)
+	duo_dmg.resize(Duo.ANZAHL)
 	dealt.resize(SRC_MIX + 1)
 	zunge.resize(SRC_MIX + 1)
 	gewuerze.resize(Karten.GEWUERZE.size())
@@ -467,6 +505,7 @@ func _init(s: int, with_events := false, load_out := {}) -> void:
 		pot = int(load_out.get("pot", K_ALT))
 		stufe = int(load_out.get("stufe", V_NORMAL))
 		neues = int(load_out.get("karten", 3))
+		rezept.assign(load_out.get("rezept", []))
 		redeals += 2 if relic(R_NEU) else 0
 		max_hp = K_HP * (1.1 if relic(R_BODEN) else 1.0)
 		hp = max_hp
@@ -511,6 +550,13 @@ func beste_art() -> int:
 			bw = w
 			best = k
 	return best
+
+## Was diese Art im Run geleistet hat, dazu ihr Anteil an Zusammenspielen. Für Auswertung und Merkzettel.
+func gewicht(k: int) -> float:
+	var w: float = dealt[k + 1] + count[k] * level[k]
+	for i in Duo.ANZAHL:
+		w += duo_dmg[i] * 0.5 if Duo.PAARE[i].has(k) else 0.0
+	return w
 
 ## Fonduetopf: so viel stärker sind alle durch die Vielfalt. Eine Mischung zählt als ihre beiden Zutaten.
 func variety() -> float:
@@ -693,6 +739,15 @@ func kinds() -> int:
 	return n
 
 func _weight(id: String) -> float:
+	return _basis(id) * _zug(id)
+
+## Was auf dem Merkzettel steht oder mit der Truppe zusammenspielt, liegt öfter aus.
+func _zug(id: String) -> float:
+	if rezept.has(id):
+		return REZEPT_KARTE if Karten.eigen(id) else (REZEPT_ART if count[num(id)] == 0 else 1.0)
+	return DUO_ZUG if id[0] == "t" and count[num(id)] == 0 and not Duo.neu(self, num(id)).is_empty() else 1.0
+
+func _basis(id: String) -> float:
 	if id[0] == "l":
 		return LEVEL_WEIGHT
 	if id[0] == "f":
@@ -993,10 +1048,19 @@ func _taste() -> void:
 		for g in Geschmack.ANZAHL:
 			aroma[g] += 1 if aroma[g] >= 2 else 0
 	_tongue()
+	for i in Duo.ANZAHL:
+		var an := DUOS > 0.0 and dabei(Duo.PAARE[i][0]) and dabei(Duo.PAARE[i][1])
+		if an and not duos[i] and record_events:
+			events.append({"e": "duo", "i": i})
+		duos[i] = an
 	if record_events:
 		for g in Geschmack.ANZAHL:
 			if Geschmack.stufe(aroma[g]) > Geschmack.stufe(before[g]):
 				events.append({"e": "combo", "g": g, "stufe": Geschmack.stufe(aroma[g])})
+
+## Gehört diese Art zur Truppe, auch als Teil einer Mischung?
+func dabei(k: int) -> bool:
+	return count[k] > 0 or merged.has(k)
 
 ## Erreichte Stufe eines Geschmacks: 0, oder 1 bis 3 ab zwei, drei und vier Arten.
 func combo(g: int) -> int:
@@ -1767,7 +1831,7 @@ func _raise(at: Vector2, look: int, src: int, wait := 0.0) -> void:
 	u.pos = at
 	u.prev = at
 	u.goal = at
-	u.ttl = 19.5 if relic(R_ZOMBIE) else 13.0
+	u.ttl = (19.5 if relic(R_ZOMBIE) else 13.0) * (FLUG_ZEIT if duos[Duo.SEELENFLUG] else 1.0)
 	u.emerge = 0.9 + wait
 	if record_events:
 		events.append({"e": "raise", "pos": at})
@@ -1776,11 +1840,15 @@ func _minion(u: Unit) -> void:
 	if u.air > 0.0:
 		_glide(u)
 		return
-	if u.kind != DIENER or combo(Geschmack.SPUKIG) < 3: # auf Stufe 3 bleiben Auferstandene
+	if u.kind != DIENER or combo(Geschmack.SPUKIG) < 3 or u.burn > 0.0: # auf Stufe 3 bleiben Auferstandene
 		u.ttl -= TICK
 	if u.ttl <= 0.0:
 		if u.kind == BLUBB and relic(R_KNALL):
 			_blast(u.pos, 1.8, M_DMG * _dps_grow() * 1.0, SRC_KESSEL)
+		if u.kind == DIENER and u.burn > 0.0:
+			duo_jetzt = Duo.GEISTERFEUER
+			_blast(u.pos, 2.6, u.burn / GEISTER_BRAND * GEISTER_KNALL, SRC_FEUER)
+			duo_jetzt = -1
 		_pop(u)
 		return
 	if u.emerge > 0.0:
@@ -1791,6 +1859,9 @@ func _minion(u: Unit) -> void:
 		u.boost -= TICK
 		u.cd -= TICK * _rhythm()
 	var form := u.look if u.kind == BLUBB else -1
+	var fliegt := u.kind == DIENER and duos[Duo.SEELENFLUG]
+	if fliegt:
+		u.cd -= TICK * FLUG_TEMPO
 	var sp := (T_SPEED[u.kind] if form < 0 else F_SPEED[form]) * (1.0 + 0.5 * (_haste() - 1.0))
 	var leading := u.lead != null and u.lead.dead <= 0.0
 	if (tick + u.id) % 6 == 0 or u.target == null or u.target.gone:
@@ -1819,6 +1890,12 @@ func _minion(u: Unit) -> void:
 				events.append({"e": "swing", "id": u.id})
 			if has(GLUT):
 				_ignite(tg, d * 0.4)
+			if fliegt:
+				var mehr := (_troop_dmg(KRAEHEN) if count[KRAEHEN] > 0 else _troop_dmg(GEIST)) * FLUG_HACKT
+				d += mehr
+				_gut(Duo.SEELENFLUG, tg, d, mehr / d)
+			if u.burn > 0.0 and form < 0:
+				_ignite(tg, u.burn)
 			match form:
 				SPUCKER:
 					_shoot(u.pos, tg, d, u.src, 0.35)
@@ -1884,12 +1961,14 @@ func _hits() -> void:
 		if h.t > 0.0001:
 			hits.append(h)
 			continue
+		duo_jetzt = h.duo
 		if h.radius > 0.0:
 			_blast(h.target.pos, h.radius, h.dmg, h.src, h.echo)
 		elif not h.target.gone:
 			if h.src == SRC_IRRLICHT and h.target.burn_t > 0.0:
 				_spread_fire(h.target) # Blitz trägt Feuer weiter
 			_hurt(h.target, h.dmg, h.src)
+		duo_jetzt = -1
 
 func _hurt(e: Unit, dmg: float, src: int) -> void:
 	if e.gone:
@@ -1905,11 +1984,20 @@ func _hurt(e: Unit, dmg: float, src: int) -> void:
 				dmg *= 1.6
 	if src == SRC_KRAEHEN and e.poison_t > 0.0: # Krähen picken Vergiftete härter
 		dmg *= 1.5
+		if duos[Duo.GIFTPOST]:
+			dmg *= POST_MAL / 1.5
+			_gut(Duo.GIFTPOST, e, dmg, 1.0 - 1.0 / POST_MAL)
+			_spread_poison(e)
+	if in_blast and duos[Duo.HAUFEN] and e.griff > time:
+		dmg *= HAUFEN_MAL
+		_gut(Duo.HAUFEN, e, dmg, 1.0 - 1.0 / HAUFEN_MAL)
 	dmg = _season(e, dmg, src)
 	if e.gone: # ein Folgetreffer war schneller
 		return
 	dmg *= _wuerzen(e, src)
 	dealt[src] += minf(dmg, e.hp)
+	if duo_jetzt >= 0:
+		duo_dmg[duo_jetzt] += minf(dmg, e.hp)
 	e.hp -= dmg
 	if record_events:
 		events.append({"e": "hurt", "id": e.id, "src": src})
@@ -1993,6 +2081,11 @@ func _on_death(e: Unit, src: int) -> void:
 		var chance := RAISE_CHANCE
 		if src == SRC_GEIST or src == SRC_MIX and count[RITTER] + count[POLTER] + count[SCHIFF] > 0:
 			chance = 1.0 if raging(GEIST) else 0.5
+		var feurig := duos[Duo.GEISTERFEUER] and e.burn_t > 0.0
+		if feurig:
+			chance += GEISTER_CHANCE
+		if duos[Duo.SEELENFLUG] and src == SRC_KRAEHEN:
+			chance += 0.25
 		if zunge[src] & 1 << Geschmack.SPUKIG:
 			chance += SPUK_CHANCE
 		if gewuerze[Karten.KNOCHENMEHL] and schmeckt_src[src] & 1 << Geschmack.SPUKIG:
@@ -2001,6 +2094,9 @@ func _on_death(e: Unit, src: int) -> void:
 			chance = maxf(chance, 0.33)
 		if rng.randf() < chance:
 			_raise(e.pos, e.kind, SRC_GEIST if src == SRC_GEIST else SRC_KESSEL)
+			if feurig and minions[-1].kind == DIENER and minions[-1].pos == e.pos:
+				minions[-1].burn = _troop_dmg(FEUER) * GEISTER_BRAND
+				minions[-1].ttl = GEISTER_ZEIT
 
 func _ignite(e: Unit, dps: float) -> void:
 	e.burn = maxf(e.burn, dps) if e.burn_t > 0.0 else dps
@@ -2279,6 +2375,10 @@ func _wisp(u: Unit) -> void:
 			n += 1
 			if n >= (5 if raging(IRRLICHT) else 1 + (level[IRRLICHT] - 1) / 2):
 				break
+	if duos[Duo.ABLEITER]:
+		_ableiten(t, d * ABLEITER_TEIL)
+	if duos[Duo.STROM]:
+		_laden()
 
 ## Golem, die Mauer: stellt sich zwischen Kessel und Andrang, pflanzt sich auf und bleibt stehen.
 func _wall(u: Unit) -> void:
@@ -2304,7 +2404,15 @@ func _wall(u: Unit) -> void:
 					events.append({"e": "slam", "pos": u.pos, "r": 3.7 if big else 2.6})
 				if big: # jeder Schlag schüttelt Skelette aus ihm heraus
 					_raise(u.pos + Vector2.from_angle(rng.randf() * TAU) * 1.8, SCHLAEGER, SRC_MIX)
-			_hurt(e, _troop_dmg(u.kind), src)
+			var d := _troop_dmg(u.kind)
+			if duos[Duo.MOOS]:
+				if e.poison_t > 0.0:
+					d *= MOOS_MAL
+					_gut(Duo.MOOS, e, d, 1.0 - 1.0 / MOOS_MAL)
+				_poison(e, _troop_dmg(PILZ) * MOOS_GIFT)
+			_hurt(e, d, src)
+	if any and duos[Duo.MOOS]:
+		u.hp = minf(u.max_hp, u.hp + u.max_hp * MOOS_HEILT)
 
 ## Fliegende lenken wie Vögel: Sie schießen über ihr Ziel hinaus und kommen im Bogen zurück.
 func _steer(u: Unit, to: Vector2, speed: float, turn_rate: float) -> void:
@@ -2484,6 +2592,14 @@ func _roller(u: Unit) -> void:
 	u.hold -= TICK
 	u.pos += u.vel * TICK
 	_around(u, KETTLE_R + 0.5)
+	var ball := duos[Duo.FEUERBALL]
+	if ball:
+		u.burn = _troop_dmg(FEUER) if count[FEUER] > 0 else _troop_dmg(MOPS) * 0.3
+		u.burn_t = 1.0
+		if (tick + u.id) % 5 == 0:
+			_flame(u.pos)
+	if duos[Duo.KEGELN]:
+		_kegeln(u)
 	if u.burn_t <= 0.0:
 		for f in flames: # rollt er durchs Feuer, brennt er mit
 			if f.pos.distance_squared_to(u.pos) < 1.4:
@@ -2501,7 +2617,11 @@ func _roller(u: Unit) -> void:
 			if u.burn_t > 0.0:
 				_ignite(e, u.burn)
 			_shove(e, u.vel.rotated(0.8 if u.vel.cross(e.pos - u.pos) > 0.0 else -0.8), 2.2)
-			_hurt(e, _troop_dmg(MOPS) * (1.0 + 0.12 * mini(n.size() - 1, 10)) * (2.0 if is_boss(e.kind) or e.kind == NEST else 1.0), SRC_MOPS)
+			var d := _troop_dmg(MOPS) * (1.0 + 0.12 * mini(n.size() - 1, 10)) * (2.0 if is_boss(e.kind) or e.kind == NEST else 1.0)
+			if ball:
+				d *= BALL_MAL
+				_gut(Duo.FEUERBALL, e, d, 1.0 - 1.0 / BALL_MAL)
+			_hurt(e, d, SRC_MOPS)
 	if u.hold > 0.0:
 		return
 	var next := _densest(kp, 16.0) if u.look > 0 else null
@@ -2567,6 +2687,8 @@ func _drummer(u: Unit) -> void:
 		if not e.gone and e.emerge <= 0.0 and e.pos.distance_squared_to(u.pos) < near * near:
 			_shove(e, e.pos - u.pos, 2.6 if roll else 1.2)
 			_hurt(e, _troop_dmg(u.kind) * (1.6 if roll else 1.0), SRC_MIX if big else SRC_HASE)
+	if duos[Duo.KNOCHENTANZ] or duos[Duo.EIERTANZ]:
+		_mittanzen(u, r)
 
 ## Krake, der Sammler: greift weit hinaus und zieht Gegner auf einen Haufen, auch Werfer. Dort treffen alle anderen besser.
 func _puller(u: Unit) -> void:
@@ -2587,6 +2709,7 @@ func _puller(u: Unit) -> void:
 		var d := e.pos.distance_to(spot)
 		from.append(e.pos)
 		_shove(e, spot - e.pos, maxf(0.0, d - 0.9), 0.8)
+		e.griff = time + GRIFF
 		if rage: # ausgerastet drückt er so fest zu, dass ihnen schwindlig wird
 			e.stun = 1.6
 		_hurt(e, _troop_dmg(KRAKE) * (1.5 if is_boss(e.kind) else 1.0), SRC_KRAKE)
@@ -2621,7 +2744,7 @@ func _lay(at: Vector2, hot: bool) -> void:
 	g.pos = at
 	g.ttl = 16.0
 	g.hot = hot
-	eggs.append(g)
+	(eggs_neu if in_eggs else eggs).append(g)
 	if record_events:
 		events.append({"e": "egg", "pos": at, "hot": hot})
 
@@ -2629,6 +2752,7 @@ func _eggs() -> void:
 	if eggs.is_empty():
 		return
 	var left: Array[Egg] = []
+	in_eggs = true
 	for g in eggs:
 		g.ttl -= TICK
 		if g.ttl <= 0.0:
@@ -2640,7 +2764,7 @@ func _eggs() -> void:
 		if (tick + g.id) % 3 == 0:
 			if g.pos.distance_squared_to(kp) > 900.0:
 				continue
-			var hit := lid_on() and g.pos.distance_squared_to(kp) < 9.0
+			var hit := g.reif or lid_on() and g.pos.distance_squared_to(kp) < 9.0
 			if not hit:
 				for i in spots.size():
 					var reach := 0.75 + E_SIZE[enemies[i].kind]
@@ -2651,6 +2775,9 @@ func _eggs() -> void:
 				_crack(g)
 				continue
 		left.append(g)
+	left.append_array(eggs_neu)
+	eggs_neu.clear()
+	in_eggs = false
 	eggs = left
 
 func _crack(g: Egg) -> void:
@@ -2670,6 +2797,8 @@ func _crack(g: Egg) -> void:
 	_blast(g.pos, 3.2 if fried else 2.4, _troop_dmg(HUHN) * (1.5 if fried else 1.0), SRC_HUHN)
 	if raging(HUHN):
 		_hatch(g.pos)
+	if duos[Duo.KETTE]:
+		_nachruecken(g.pos)
 
 func _hatch(at: Vector2) -> void:
 	if minions.size() >= MAX_MINIONS:
@@ -2796,7 +2925,17 @@ func _burst(u: Unit) -> void:
 		clouds.append(c)
 		return
 	var d := _troop_dmg(SCHLEIM)
-	_blast(u.pos, 2.8, d, SRC_SCHLEIM)
+	if u.look == 9: # von einem Ei gerufen
+		u.look = 0
+		d *= KETTE_MAL
+		duo_jetzt = Duo.KETTE
+		_blast(u.pos, 3.2, d, SRC_SCHLEIM)
+		duo_jetzt = -1
+		for g in eggs: # und schon ist das nächste Ei dran
+			if g.pos.distance_squared_to(u.pos) < 16.0:
+				g.reif = true
+	else:
+		_blast(u.pos, 2.8, d, SRC_SCHLEIM)
 	if raging(SCHLEIM): # drei Mini-Schleime fliegen zu weiteren Gegnern
 		var n := 0
 		for e in enemies:
@@ -2807,7 +2946,7 @@ func _burst(u: Unit) -> void:
 					break
 
 func _hurt_friend(u: Unit, dmg: float) -> void:
-	if u.dead > 0.0 or u.gone or FLYING[u.kind]:
+	if u.dead > 0.0 or u.gone or FLYING[u.kind] or u.kind == DIENER and duos[Duo.SEELENFLUG]:
 		return
 	if u.hold > 0.0 and u.kind in [MOPS, ABRISS, DISCO]: # im Rollen unverwundbar
 		return
@@ -3263,6 +3402,105 @@ func _brave(from: Vector2) -> Unit:
 			return u
 	return null
 
+# ---------------------------------------------------------------- Zusammenspiele, siehe duo.gd
+
+## Schreibt einem Zusammenspiel seinen Anteil an einem Treffer gut, nur für die Auswertung.
+func _gut(i: int, e: Unit, dmg: float, anteil: float) -> void:
+	duo_dmg[i] += minf(dmg, e.hp) * anteil
+
+## Ein Treffer, den es ohne das Zusammenspiel gar nicht gäbe
+func _duo_hurt(i: int, e: Unit, dmg: float, src: int) -> void:
+	duo_jetzt = i
+	_hurt(e, dmg, src)
+	duo_jetzt = -1
+
+func _kegeln(u: Unit) -> void:
+	for o in troops:
+		if o.kind != SKELETT or o.dead > 0.0 or o.air > 0.0 or u.done.has(o.id) or o.pos.distance_squared_to(u.pos) > 6.0:
+			continue
+		u.done[o.id] = true
+		var n := 0
+		for e in enemies:
+			if not e.gone and e.emerge <= 0.0 and e.pos.distance_squared_to(o.pos) < 49.0:
+				if record_events:
+					events.append({"e": "shot", "from": o.pos, "id": e.id, "to": e.pos, "src": SRC_SKELETT, "t": 0.2, "r": 0.0})
+				_duo_hurt(Duo.KEGELN, e, _troop_dmg(SKELETT) * KEGEL_WURF, SRC_SKELETT)
+				n += 1
+				if n >= 4:
+					break
+
+func _mittanzen(u: Unit, r: float) -> void:
+	for o in troops:
+		if o.dead > 0.0 or o.air > 0.0 or o.pos.distance_squared_to(u.pos) > r * r * 1.7:
+			continue
+		if o.kind == HUHN and duos[Duo.EIERTANZ]:
+			var ziel := _densest(o.pos, 13.0)
+			if ziel != null:
+				_shoot(o.pos, ziel, _troop_dmg(HUHN) * EIER_MAL, SRC_HUHN, 0.5, 2.4)
+				hits[-1].duo = Duo.EIERTANZ
+		elif o.kind == SKELETT and duos[Duo.KNOCHENTANZ]:
+			_swinging(o)
+			var n := 0
+			for e in enemies:
+				if not e.gone and e.emerge <= 0.0 and e.pos.distance_squared_to(o.pos) < 9.0:
+					_duo_hurt(Duo.KNOCHENTANZ, e, _troop_dmg(SKELETT) * TANZ_HIEB, SRC_SKELETT)
+					n += 1
+					if n >= 5:
+						break
+
+func _ableiten(t: Unit, dmg: float) -> void:
+	if t.griff <= time:
+		return
+	var n := 0
+	for e in enemies:
+		if e != t and not e.gone and e.griff > time and e.pos.distance_squared_to(t.pos) < 20.0:
+			if record_events:
+				events.append({"e": "shot", "from": t.pos, "id": e.id, "to": e.pos, "src": SRC_IRRLICHT, "t": 0.2, "r": 0.0})
+			_duo_hurt(Duo.ABLEITER, e, dmg, SRC_IRRLICHT)
+			n += 1
+			if n >= 7:
+				return
+
+func _laden() -> void:
+	for g in troops:
+		if g.kind != GOLEM or g.dead > 0.0 or g.air > 0.0:
+			continue
+		g.look += 1
+		if g.look < STROM_LADUNG:
+			continue
+		g.look = 0
+		var n := 0
+		for e in enemies:
+			if not e.gone and e.emerge <= 0.0 and e.pos.distance_squared_to(g.pos) < 42.0:
+				if record_events:
+					events.append({"e": "shot", "from": g.pos, "id": e.id, "to": e.pos, "src": SRC_IRRLICHT, "t": 0.2, "r": 0.0})
+				_duo_hurt(Duo.STROM, e, _troop_dmg(GOLEM) * STROM_TEIL, SRC_GOLEM)
+				n += 1
+				if n >= 6:
+					break
+
+func _spread_poison(e: Unit) -> void:
+	var n := 0
+	for o in enemies:
+		if o != e and not o.gone and o.poison_t <= 1.0 and o.pos.distance_squared_to(e.pos) < 7.0:
+			_poison(o, e.poison)
+			n += 1
+			if n >= 2:
+				return
+
+func _nachruecken(at: Vector2) -> void:
+	for o in troops:
+		if o.kind == SCHLEIM and o.dead > 0.0:
+			o.dead = 0.0
+			o.hp = o.max_hp
+			o.cd = 1.0
+			o.look = 9
+			o.hold = 1.0
+			_fling(o, kp, at, 0.6)
+			if record_events:
+				events.append({"e": "rise", "id": o.id, "pos": at, "kind": SCHLEIM, "from": kp})
+			return
+
 # ---------------------------------------------------------------- Auswertung
 
 ## Wer hat den Kessel in der letzten Minute zerstört, und was hat gefehlt?
@@ -3303,7 +3541,7 @@ func defeat_reason() -> Dictionary:
 	return {"kind": top, "share": share, "tip": tip, "frage": q, "helfer": helfer}
 
 func fingerprint() -> String:
-	var a: Array = [tick, xp_bonus, mixes, bosses, hp, kills, earned, dealt, hurt_by, won, finds, level, gewuerze, handel_, meister]
+	var a: Array = [tick, xp_bonus, mixes, bosses, hp, kills, earned, dealt, hurt_by, won, finds, level, gewuerze, handel_, meister, duo_dmg]
 	for e in enemies:
 		a.append(e.pos)
 	return str(a).md5_text()
