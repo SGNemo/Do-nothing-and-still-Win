@@ -68,6 +68,16 @@ static func choose(sim: Sim, keep: String, style: String, r: RandomNumberGenerat
 	if Schlau.NAMEN.has(style): # entscheidet auch selbst, wann er auslässt
 		Schlau.choose(sim, style)
 		return
+	if style in ["passend", "unpassend"]: # wie "schlau", achtet aber auf die Fragen der Wellen oder nimmt gerade das Falsche
+		var top := ""
+		var most := -1.0
+		for id in sim.offer:
+			var v := Schlau.wert(sim, id, []) * (1.0 + (1.2 if style == "passend" else -0.9) * Fragen.gesucht(sim, id))
+			if v > most:
+				most = v
+				top = id
+		sim.take(top)
+		return
 	if style == "blind": # klickt irgendwo hin, "erste Karte" immer ganz links
 		sim.take(sim.offer[r.randi_range(0, sim.offer.size() - 1)])
 		return

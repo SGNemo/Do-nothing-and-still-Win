@@ -23,6 +23,21 @@ static func headline(sim: Sim) -> String:
 		return sim.win_text()
 	return "Vorhang zu." if sim.hp > 0.0 else "Der Kessel ist zerbrochen."
 
+## Was gefehlt hat: der Hut der Gegner, ein Satz und wer geholfen hätte.
+func _gefehlt(words: Node, r: Dictionary) -> void:
+	if r.frage < 0:
+		Ui.block(words, r.tip, 16, Ui.DIM, 780, false)
+		return
+	var h := Ui.line(words, 8)
+	h.add_child(Icon.make("q%d" % r.frage, 44))
+	var l := Ui.label(h, r.tip, 19, Ui.GOLD)
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	for k: int in r.helfer:
+		var ic := Icon.make("t%d" % k, 44)
+		ic.tooltip_text = tr(Sim.T_NAMES[k])
+		ic.mouse_filter = Control.MOUSE_FILTER_PASS
+		h.add_child(ic)
+
 func open(sim: Sim, news: Dictionary) -> void:
 	Ui.clear(body)
 	var card := Ui.box(Color("3b2731"), Ui.INK, 20, 34, "karte")
@@ -53,7 +68,7 @@ func open(sim: Sim, news: Dictionary) -> void:
 		var why := tr("Zerstört von: %s (%d %% des Schadens am Ende).") % [tr(sim.enemy_name(r.kind)), r.share]
 		Ui.block(words, why, 18, Ui.PALE, 780, false)
 		if not sim.won:
-			Ui.block(words, r.tip, 16, Ui.DIM, 780, false)
+			_gefehlt(words, r)
 	var h := Ui.line(body, 18)
 	var at := 0.35 # ab hier kommt alles nacheinander
 	# Links der Ruhm, wie ein Kassenzettel

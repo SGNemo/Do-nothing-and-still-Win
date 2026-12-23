@@ -18,6 +18,7 @@ const TEXT := {
 	"zeichen": "Die kleinen Zeichen verraten, welche Werte eine Art noch braucht, um aufzusteigen.",
 	"combo": "Jede Art hat zwei Geschmäcker. Ab zwei Arten mit demselben gibt es eine Combo, mit drei und vier wird sie besser.",
 	"gold": "Eine gelbe Karte! Damit steigt eine Art auf. Auf Stufe 4 rastet sie aus.",
+	"fragen": "Oben siehst du, was kommt. Trägt eine Karte denselben Hut, trifft sie genau diese Gegner doppelt.",
 	"gewuerz": "Ein Gewürz! Es hilft nur bestimmten Truppen. Wem, siehst du unten auf der Karte.",
 	"handel": "Ein Tauschgeschäft. Oben steht, was du bekommst, rot darunter, was es kostet.",
 	"meister": "Eine Meisterkarte! Davon gibt es nur eine pro Run, und sie ändert den ganzen Plan.",
@@ -205,6 +206,8 @@ func karten() -> void:
 		_zeig("gold", _karte(func(id: String) -> bool: return id[0] == "l"), Vector2.UP)
 	elif _neu("zeichen") and l >= AB.zeichen and _karte(_hat_zeichen) != null:
 		_zeig("zeichen", _karte(_hat_zeichen), Vector2.UP)
+	elif _neu("fragen") and l >= AB.wellen + 1 and _karte(_hat_hut) != null:
+		_zeig("fragen", hud.programm, Vector2.LEFT)
 	elif _neu("meister") and _sorte("m") != null:
 		_zeig("meister", _sorte("m"), Vector2.UP)
 	elif _neu("handel") and _sorte("p") != null:
@@ -223,6 +226,9 @@ func _macht_combo(id: String) -> bool:
 
 func _hat_zeichen(id: String) -> bool:
 	return id[0] == "t" and hud.sim.missing(Sim.num(id)).max() > 0
+
+func _hat_hut(id: String) -> bool:
+	return Fragen.gesucht(hud.sim, id) > 0.0
 
 func _sorte(s: String) -> Control:
 	return _karte(func(id: String) -> bool: return id[0] == s)

@@ -3,7 +3,7 @@ extends RefCounted
 ## Werte ausprobieren, ohne die Datei zu ändern: set="POWER:1.3,T_DMG.3:60"
 
 static func run(args: PackedStringArray) -> void:
-	var o := {"runs": "50", "from": "1", "styles": ",".join(Bots.STYLES), "keep": ",".join(Bots.KEEP), "endlos": "0", "set": "", "ausr": "", "welt": "", "topf": "0", "stufe": "0"}
+	var o := {"runs": "50", "from": "1", "styles": ",".join(Bots.STYLES), "keep": ",".join(Bots.KEEP), "endlos": "0", "set": "", "ausr": "", "welt": "", "topf": "0", "stufe": "0", "seeds": "6", "welle": "10"}
 	for a in args:
 		var kv := a.split("=")
 		o[kv[0]] = kv[1]
@@ -22,6 +22,9 @@ static func run(args: PackedStringArray) -> void:
 		if not name.contains(".") and sc.get(name) != v:
 			print("ERROR: unbekannter Wert ", name)
 			return
+	if o.has("teil"): # Prüfstand für die Fragen
+		load("res://tools/fragen.gd").run(o)
+		return
 	for style: String in o.styles.split(","):
 		for keep: String in o.keep.split(","):
 			if keep == "immer auslassen" and style != "gleichmäßig":
@@ -30,6 +33,10 @@ static func run(args: PackedStringArray) -> void:
 				var lows: Array = []
 				var m := Bots.play(s, keep, style, o.endlos == "1", lows, gear(o.ausr, int(o.topf), int(o.stufe)), o.welt)
 				print(line(m, s, keep, style) + ";" + join(lows))
+				for i in m.fragen_log.size():
+					var q: Array = m.fragen_log[i]
+					if q[0] >= 0:
+						print("Q;%d;%d;%d;%.1f;%.3f;%d;%s;%s" % [q[4], i, q[0], q[1], q[2], int(m.over and not m.won and i == m.wave), join(q[3]), style])
 				if m is Krimi:
 					print("K;%d;%d;%d;%d;%d;%d;%d" % [int(m.won), m.helle, m.ausgefressen, m.gerettet, m.verpasst, m.erwischt, int(100.0 * m.dunkel_zeit / maxf(1.0, m.gegner_zeit))])
 				if m is Western:

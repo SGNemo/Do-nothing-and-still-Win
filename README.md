@@ -22,8 +22,16 @@ Der Kessel wandert von Ort zu Ort und spuckt Diener aus. Weg und Orte: `_walk`, 
 - Neue Arten laufen im Western von allein mit. Wer sich lange einen Platz merkt (`hold`), gehört dort in die Liste in `_troop`, sonst fährt ihm der Zug davon.
 - Bosse: Umrührer, `_lid`, `_gourmet`. Danach `go_on()` oder `stop()`, ab dem dritten endlos.
 
+## Fragen der Wellen
+`scripts/fragen.gd`: Schwarm, Gepanzerte, Fernkämpfer, Schnelle. `sim.fragen[welle]` nennt die Frage je Welle (-1 = keine), `sim.leitfrage()` die des Abschnitts. Die Leitfrage prägt Welle 4, den Höhepunkt und den Boss samt Gefolge und steht ab Beginn des Abschnitts im Programmstreifen (`scripts/programm.gd`).
+- Wer passt (`HILFT`), trifft diese Gegner doppelt, alle anderen etwa halb, siehe `wirkung`. Passende Geschmäcker (`WUERZE`) helfen allen. Bosse trifft die Frage etwas schwächer (`BOSS`). Jede Truppe beantwortet genau zwei Fragen, jede Frage hat sechs Antworten, zwei davon in der Startausrüstung. Neue Art: in zwei Zeilen von `HILFT` eintragen.
+- Gegner dazu entstehen in `_trupp` und `_praegen`. Sie tragen Hüte (`stil/hut`, gezeichnet von `tools/werkstatt/huete.py`), dieselben Bilder stehen auf den Karten und in der Vorschau.
+- `defeat_reason()` nennt die Frage, die dem Kessel zuletzt am meisten zugesetzt hat, und Truppen, die geholfen hätten.
+- Prüfstand: `tools/fragen.sh [welt=western] [welle=10]` zeigt in einer Minute, welche Truppe welche Frage beantwortet. In vollen Runs vergleichen: `tools/schnell.sh 48 "styles=blind,schlau,passend,unpassend" "keep=nie auslassen"`.
+- Mehr Gegner im Schwarm bringen zusammen nicht mehr XP (`wert`).
+
 ## Ablauf und Balance
-- Ein Run hat drei Abschnitte zu je sieben Wellen (`SECTION`, `_plan_waves`): zwei gewöhnliche, eine leichte (Goldrausch oder Nacht der Toten), eine gewöhnliche, ein Höhepunkt (Brutzeit, Eingekesselt, zuletzt Alle auf einmal), kurze Ruhe, Boss. Längen, Menge und Orte je Wellenart: `W_LEN`, `W_RATE`, `W_PLACE`, `W_SIDES`.
+- Ein Run hat drei Abschnitte zu je sieben Wellen (`SECTION`, `_plan_waves`): zwei mit wechselnden Fragen, eine leichte (Goldrausch oder Nacht der Toten), eine mit der Leitfrage, ein Höhepunkt (Brutzeit, Eingekesselt, zuletzt Alle auf einmal), kurze Ruhe, Boss. Längen, Menge und Orte je Wellenart: `W_LEN`, `W_RATE`, `W_PLACE`, `W_SIDES`.
 - Bosse kommen bei x1 nach etwa 4,5, 9,6 und 15 Minuten. Danach wird es mit `ENDLESS_HP` und `ENDLESS_DMG` schnell härter.
 - Schwierigkeit: `HP_A`, `HP_B`, `HP_C` (Leben der Gegner über den Run). `LEAK` und `SOFT` bestimmen, wie der Kessel Schaden nimmt: einzelne Treffer zählen, im Gedränge bricht er langsam.
 - Schwung: ab Level 8, 15 und 22 werden Gang, Beschwören und alle Truppen je 5 Punkte schneller, im Takt der Musik (`scripts/schwung.gd`, im Kampf `drive`). Gegner nicht, dafür wächst ihr Leben steiler (`HP_B`). Die Stufen sind fest in die Musik eingespielt, also nie allein ändern.
