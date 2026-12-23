@@ -70,13 +70,8 @@ def bummel():
 SA = "Dm6 | Dm6 | Gm6 | Gm6 | Dm6 | Bb7 A7 | Dm6 | Eh A7 |"
 SB = "Gm6 | Gm6 | Dm6 | Dm6 | E7 | E7 | A7 | A7 |"
 
-def schleich(bpm=120):
-    """Auf Zehenspitzen: d-Moll, langsamer, Zupfbass und Fagott. Mit Absicht ohne die bekannte Agenten-Halbtonlinie"""
-    s = Song(bpm, 0.66, 8); players(s); s.ch["tuba"] = (s.ch["tuba"][0], 32, 90, 60, 0, 24)
-    s.player("zupf", 45, 118, 40)
-    ca, cb = bars(SA), bars(SB)
-    def head(at, who="fagott", vel=92, up=0):
-        s.line(who, at, "d3:1' f3:1' a3:1' r:1 | r:1 b3:.5 a3:.5 f3:1' d3:1' | g3:1' bb3:1' ~e4:1.5 d4:.5 | r:4 | d4:.5 a3:.5 f3:1' r:.5 e3:.5 f3:1' | ab3:1' f3:1' g3:1' e3:1' | d3:2 r:2 | r:4", vel, up=up)
+def groove(s, start, cs):
+    """Laufender Bass, Zupfer, Banjo und Besen für alle Stücke im Stil von schleich"""
     def zup(at, cs):
         for i, bar in enumerate(cs):
             for (b, d, (r, pcs, _)) in bar:
@@ -97,7 +92,19 @@ def schleich(bpm=120):
     def bass(at, cs):
         n = len(s.ev); rhythm(s, at, cs, "vier", False)
         s.ev = s.ev[:n] + [e for e in s.ev[n:] if e[2] == "tuba"]
-    for at, cs in ((0, ca), (32, ca), (64, cb), (96, ca)): bass(at, cs); zup(at, cs)
+    bass(start, cs); zup(start, cs)
+
+def leise_band(s):
+    players(s); s.ch["tuba"] = (s.ch["tuba"][0], 32, 90, 60, 0, 24); s.ch["drums"] = (9, 32, 82, 64, 0, 30); s.player("zupf", 45, 118, 40)
+
+def schleich(bpm=120):
+    """Auf Zehenspitzen: d-Moll, langsamer, Zupfbass und Fagott. Mit Absicht ohne die bekannte Agenten-Halbtonlinie"""
+    s = Song(bpm, 0.66, 8); players(s); s.ch["tuba"] = (s.ch["tuba"][0], 32, 90, 60, 0, 24); s.ch["drums"] = (9, 32, 82, 64, 0, 30)
+    s.player("zupf", 45, 118, 40)
+    ca, cb = bars(SA), bars(SB)
+    def head(at, who="fagott", vel=92, up=0):
+        s.line(who, at, "d3:1' f3:1' a3:1' r:1 | r:1 b3:.5 a3:.5 f3:1' d3:1' | g3:1' bb3:1' ~e4:1.5 d4:.5 | r:4 | d4:.5 a3:.5 f3:1' r:.5 e3:.5 f3:1' | ab3:1' f3:1' g3:1' e3:1' | d3:2 r:2 | r:4", vel, up=up)
+    for at, cs in ((0, ca), (32, ca), (64, cb), (96, ca)): groove(s, at, cs)
     head(0)
     s.line("vibra", 12, "r:1 e5:.5 g5:.5 bb5:1 r:1", 62); s.line("vibra", 28, "r:1 bb4:.5 d5:.5 g5:1 c#5:1", 62)
     head(32); s.line("trompete", 32, "r:4 | r:4 | r:4 | r:1 ~d5:.5 e5:.5 g5:1' e5:1' | r:4 | r:4 | r:1 ~a5:.5! g5:.5 f5:1' d5:1' | r:1 g4:.5 bb4:.5 c#5:1' e5:1'", 78)
@@ -107,7 +114,48 @@ def schleich(bpm=120):
     s.line("glocke", 108, "r:1 e6:.5 g6:.5 bb6:2", 44)
     return s, 128
 
-PIECES = {"bummel": bummel, "schleich": schleich}
+def form(s, a, b):
+    ca, cb = bars(a), bars(b)
+    for at, cs in ((0, ca), (32, ca), (64, cb), (96, ca)): groove(s, at, cs)
+
+def loeffel():
+    """Löffeldieb: g-Moll. Klarinette schleicht, die Posaune ertappt sie"""
+    s = Song(120, 0.66, 21); leise_band(s)
+    form(s, "Gm6 | D7 | Gm6 | G7 | Cm6 | Gm6 | Ah D7 | Gm6 D7 |", "Cm6 | Cm6 | Gm6 | Gm6 | Eb7 | Eb7 | Ah | D7 |")
+    A = "g4:.5 bb4:.5 d5:1' r:.5 c#5:.5 d5:1' | c5:1' a4:1' f#4:1.5 r:.5 | g4:.5 bb4:.5 d5:1' r:.5 e5:.5 d5:1' | ~f5:1.5 d5:.5 b4:1' r:1 | eb5:1' c5:1' a4:1' c5:1' | bb4:1.5 g4:.5 d4:2 | eb5:.5 c5:.5 a4:1' f#4:1' a4:1' | g4:1'! r:3"
+    s.line("klarinette", 0, A, 84); s.line("klarinette", 32, A, 86); s.line("klarinette", 96, A, 88)
+    s.line("posaune", 32, "r:4 | r:2 ~f#3:1' a3:1' | r:4 | r:2 ~b3:1' g3:1' | ~c4:2 a3:2 | g3:1' d3:1' r:2 | r:4 | r:1 d3:1' g3:1'! r:1", 74)
+    s.line("posaune", 64, "~c4:2 a3:1' eb3:1' | r:4 | ~bb3:2 g3:1' d3:1' | r:4 | ~g3:1.5 bb3:.5 db4:2 | r:4 | ~c4:2 a3:2 | f#3:1' a3:1' c4:1' r:1", 90)
+    s.line("klarinette", 68, "r:1 c5:.5 eb5:.5 g5:1' eb5:1' | r:4 | r:1 bb4:.5 d5:.5 g5:1' e5:1' | r:4 | r:1 bb4:.5 db5:.5 eb5:1' g5:1' | r:4 | r:3 d5:.5 c#5:.5", 74)
+    s.line("vibra", 96, "r:4 | r:2 a5:.5 c6:.5 f#5:1' | r:4 | r:2 f5:.5 g5:.5 b5:1' | r:4 | r:2 d5:.5 g5:.5 bb5:1' | r:4 | r:1 d5:.5 e5:.5 g5:1' r:1", 66)
+    return s, 128
+
+def mitternacht():
+    """Mitternachtstopf: a-Moll, luftig. Vibrafon oben, Fagott unten"""
+    s = Song(120, 0.66, 33); leise_band(s)
+    form(s, "Am6 | Am6 | F7 | E7 | Am6 | D7 | Bh E7 | Am6 E7 |", "Dm6 | Dm6 | Am6 | Am6 | B7 | B7 | E7 | E7 |")
+    A = "r:1 e5:.5 a5:.5 c6:1.5 b5:.5 | a5:1' f#5:1' e5:2 | r:1 eb5:.5 f5:.5 a5:1' c6:1' | b5:1.5 g#5:.5 e5:2 | r:1 c5:.5 e5:.5 a5:1.5 g5:.5 | f#5:1' d5:1' a4:2 | r:.5 d5:.5 f5:.5 a5:.5 g#5:1' e5:1' | a5:2 r:2"
+    s.line("vibra", 0, A, 84); s.line("vibra", 32, A, 84)
+    s.line("fagott", 32, "r:4 | r:2 c3:1' e3:1' | r:4 | r:2 g#3:1' e3:1' | r:4 | r:2 f#3:1' d3:1' | r:4 | a2:.5 c3:.5 e3:1' a2:1'! r:1", 84)
+    s.line("fagott", 64, "d3:1' f3:1' b3:1.5 a3:.5 | f3:1' d3:1' r:2 | c3:1' e3:1' a3:1.5 f#3:.5 | e3:1' c3:1' r:2 | b2:1' d#3:1' f#3:1' a3:1' | b3:2 r:2 | g#3:1' b3:1' d4:1.5 b3:.5 | e3:1'! r:3", 94)
+    s.line("vibra", 68, "r:2 a5:.5 f5:.5 d5:1' | r:4 | r:2 e5:.5 c5:.5 a4:1' | r:4 | r:1 f#5:.5 a5:.5 b5:1' d#5:1' | r:4 | r:1 b5:.5 g#5:.5 e5:2", 76)
+    s.line("klarinette", 96, A, 76, up=-12); s.line("vibra", 96, "r:4 | r:2 c6:.5 a5:.5 f#5:1' | r:4 | r:2 d6:.5 b5:.5 g#5:1' | r:4 | r:2 a5:.5 f#5:.5 d5:1' | r:4 | r:1 e5:.5 a5:.5 b5:1' e5:1'", 74)
+    return s, 128
+
+def tour():
+    """Krumme Tour: c-Moll. Gestopfte Trompete fragt, Fagott murrt zurück"""
+    s = Song(120, 0.66, 45); leise_band(s)
+    form(s, "Cm6 | Cm6 | Ab7 | G7 | Cm6 | F7 | Dh G7 | Cm6 |", "Fm6 | Fm6 | Cm6 | Cm6 | D7 | D7 | G7 | G7 |")
+    A = "~eb5:1.5 d5:.5 c5:1' a4:1' | r:4 | ~gb5:1.5 eb5:.5 c5:1' ab4:1' | r:4 | g4:.5 c5:.5 eb5:1' r:.5 d5:.5 c5:1' | ~a4:2 f4:1' a4:1' | ab4:1' f4:1' g4:1' b4:1' | c5:2! r:2"
+    R = "r:4 | r:1 g3:.5 eb3:.5 c3:1' a2:1' | r:4 | r:1 b2:.5 d3:.5 f3:1' g3:1' | r:4 | r:4 | r:4 | r:2 g2:1' c3:1'!"
+    for at, v in ((0, 88), (32, 88), (96, 92)): s.line("trompete", at, A, v); s.line("fagott", at, R, 92)
+    s.line("posaune", 32, "~c4:2 a3:2 | r:4 | ~c4:2 ab3:2 | r:4 | r:4 | ~f3:2 a3:2 | ~d3:2 ~f3:2 | eb3:2 r:2", 64)
+    s.line("klarinette", 64, "~ab4:1.5 c5:.5 f5:1' d5:1' | c5:1' ab4:1' r:2 | ~g4:1.5 c5:.5 eb5:1' a5:1' | g5:1' eb5:1' r:2 | f#5:1' d5:1' c5:1' a4:1' | ~c5:3 r:1 | b4:.5 d5:.5 f5:1' ab5:1' f5:1' | d5:1' b4:1' g4:1' r:1", 86)
+    s.line("posaune", 68, "r:2 ~d3:1' f3:1' | r:4 | r:2 ~eb3:1' c3:1'", 72)
+    s.line("klarinette", 96, "c5:1.5 bb4:.5 a4:1' eb4:1' | r:4 | eb5:1.5 c5:.5 ab4:1' eb4:1' | r:4 | r:4 | ~c5:2 a4:1' c5:1' | f4:1' ab4:1' b4:1' d5:1' | eb5:2! r:2", 66)
+    return s, 128
+
+PIECES = {"loeffel": loeffel, "mitternacht": mitternacht, "tour": tour, "bummel": bummel, "schleich": schleich}
 if __name__ == "__main__":
     out = sys.argv[1]
     for name, f in PIECES.items():

@@ -38,7 +38,7 @@ Der Kessel wandert von Ort zu Ort und spuckt Diener aus. Weg und Orte: `_walk`, 
 
 ## Musik und Geräusche
 - `scripts/ton.gd`: spielt alles ab, hört auf die Ereignisse der Sim (`ereignis`) und zeigt die Regler. Musik und Geräusche haben eigene Busse, gespeichert unter `ton`, `musik`, `geraeusche`. Mindestabstände häufiger Geräusche: `REGELN`.
-- Musik: `ton/musik-alt.ogg` (Grammofon, graues Spiel) und `ton/musik-voll.ogg` (Band, ab der ersten Farbe) laufen gleichzeitig und werden überblendet. 120 Schläge pro Minute. Nach zwei Durchgängen ist eine Weile Ruhe.
+- Musik: je Stück `ton/musik-<name>-alt.ogg` (Grammofon, graues Spiel) und `-voll.ogg` (Band, ab der ersten Farbe) laufen gleichzeitig und werden überblendet. Alle 120 Schläge pro Minute, darauf ist der Kesselgang abgestimmt. Neue Stücke in `STUECKE` eintragen. Nach zwei Durchgängen ist eine Weile Ruhe.
 - Dateien in `ton/`, erzeugt mit `tools/werkstatt/ton/`, Herkunft in `QUELLEN.md` dort.
 
 ## Werkzeuge (Godot 4.7.2 als `godot` im Pfad)
