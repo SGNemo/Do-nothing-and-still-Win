@@ -50,6 +50,9 @@ var detail_2: Label
 var radius := 90.0
 var t := 0.0
 var talk := 0.0
+var hand := Einstieg.Hand.new()
+var tipp := "" # darauf zeigt der Kessel gerade, siehe einstieg.gd
+var spots := {} # Tafel -> Stelle im Kino, für den Handschuh
 
 ## Lampen rund um das Schild. So viele brennen, wie Fortschritt da ist.
 class Marquee extends Control:
@@ -124,6 +127,7 @@ func _ready() -> void:
 	stage.add_child(kettle)
 	stage.add_child(crowd)
 	_picture("sitze", seats, Rect2(-1280.0 / 6.0, 606, 5120.0 / 3.0, 160))
+	stage.add_child(hand)
 	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	corner = Ui.line(root, 6)
@@ -187,8 +191,10 @@ func say() -> void:
 	elif lost:
 		text = AFTER_LOSS[randi() % AFTER_LOSS.size()]
 		lost = false
-	elif save.data.zahlen.runs == 0:
+	elif Einstieg.erster_run(save):
 		text = "Leer hier. Koch was, dann kommt schon jemand."
+	elif tipp != "":
+		text = Einstieg.TEXT[tipp]
 	elif save.fresh_film() > 0:
 		text = "Wir haben einen neuen Film! Frag am Kartenschalter."
 	bubble.text = text
@@ -198,13 +204,23 @@ func say() -> void:
 func refresh() -> void:
 	Ui.clear(props)
 	Ui.clear(corner)
+	spots.clear()
 	_corner()
 	_kettle_and_crowd()
-	_posters()
-	_screen()
-	_counter()
+	if Einstieg.im_kino(save, "aufgaben"):
+		_posters()
+	if Einstieg.im_kino(save, "relikte"):
+		_screen()
+	else:
+		_first_screen()
+	if Einstieg.im_kino(save, "buch"):
+		_book()
+	if Einstieg.im_kino(save, "kessel"):
+		_shelf()
 	_ticket()
-	_now_showing()
+	if Einstieg.im_kino(save, "filme"):
+		_now_showing()
+	_point()
 	sign_.share = maxf(0.08, save.share())
 	sign_.queue_redraw()
 	if open_panel != "":
@@ -266,6 +282,8 @@ func _spot(r: Rect2, panel: String, at_tab := 0, back := Color.TRANSPARENT) -> B
 		b.add_theme_stylebox_override("hover", h)
 	b.pressed.connect(func() -> void: show_panel(panel, at_tab))
 	props.add_child(b)
+	if not spots.has(panel):
+		spots[panel] = b
 	return b
 
 func _fill(b: Control, pad := 8, sep := 4) -> VBoxContainer:
@@ -299,6 +317,7 @@ func _posters() -> void:
 		Ui.block(v, Ui.task_text(task), 12, Ui.INK, 100)
 		Ui.push(v)
 	var all := _spot(Rect2(168, 282, 132, 174), "aufgaben", 0, Color("c8413e"))
+	spots.alle = all
 	var av := _fill(all)
 	Ui.push(av)
 	Ui.shadow(Ui.block(av, "Alle Aufgaben", 25, Ui.PALE, 100), 6).add_theme_font_override("font", Ui.LOBSTER)
@@ -349,7 +368,39 @@ func _screen() -> void:
 	if can > 0:
 		Ui.label(row, tr("(etwas zu holen!)"), 16, Color("b0301c"))
 
-func _counter() -> void:
+## Vor dem ersten Run: Zwischentitel wie im Stummfilm statt Relikten
+func _first_screen() -> void:
+	var v := Ui.rows(props, 14)
+	v.position = Vector2(424, 172)
+	v.custom_minimum_size = Vector2(432, 226)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	Ui.block(v, "Ein Kessel zieht los.", 36, Ui.INK, 420).add_theme_font_override("font", Ui.LOBSTER)
+	Ui.block(v, "Er kocht sich seine eigene Truppe, und die kämpft ganz von allein.", 20, Ui.INK, 420)
+	Ui.block(v, "Du suchst nur die Zutaten aus.", 20, Color("b0301c"), 420)
+
+## Der Handschuh zeigt auf das Nächste, was ein neuer Spieler noch nicht kennt.
+func _point() -> void:
+	tipp = Einstieg.kino_tipp(save) if not running else ""
+	match tipp:
+		"k-relikte":
+			hand.zeig(spots.relikte, Vector2.LEFT, 0.3)
+		"k-aufgaben":
+			hand.zeig(spots.alle, Vector2.DOWN)
+		"k-buch":
+			hand.zeig(spots.buch, Vector2.LEFT)
+		"k-kessel":
+			hand.zeig(spots.kessel, Vector2.LEFT)
+		"k-stufe":
+			hand.zeig(spots.stufe, Vector2.UP)
+		_:
+			hand.zeig(spots.start if Einstieg.erster_run(save) else null, Vector2.RIGHT)
+
+func _tipp_done() -> void:
+	if tipp != "":
+		Einstieg.merken(save, tipp)
+		tipp = ""
+
+func _book() -> void:
 	var b := _spot(Rect2(984, 278, 168, 106), "buch")
 	var pic := TextureRect.new()
 	pic.texture = load("res://stil/kino/buch.png")
@@ -359,6 +410,8 @@ func _counter() -> void:
 	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(pic)
 	_tag(Rect2(986, 404, 270, 34), "%s  %d/%d" % [tr("Rezeptbuch"), save.book_count(), Meta.book_total()], "buch")
+
+func _shelf() -> void:
 	for i in Meta.POTS.size():
 		var open_ := save.pot_open(i)
 		var s := _spot(Rect2(986 + i * 69, 148, 67, 66), "kessel")
@@ -385,7 +438,10 @@ func _tag(r: Rect2, text: String, panel: String) -> void:
 		(b.get_theme_stylebox(st) as StyleBoxFlat).set_content_margin_all(2)
 
 func _ticket() -> void:
-	var b := Ui.button(props, "", 30, func() -> void: (resume_pressed if running else start_pressed).emit())
+	var b := Ui.button(props, "", 30, func() -> void:
+		_tipp_done()
+		(resume_pressed if running else start_pressed).emit())
+	spots.start = b
 	b.position = Vector2(676, 538)
 	b.size = Vector2(264, 74)
 	Ui.paint(b, Ui.GOLD, Color("fff0b0"), 14)
@@ -399,6 +455,7 @@ func _ticket() -> void:
 		e.size = Vector2(262, 40)
 	elif int(save.data.stufe_frei) > 0 and Meta.WORLDS[save.world()].id != "krimi": # die Probe gibt es nur in einer Schwierigkeit
 		var e := _spot(Rect2(956, 540, 262, 70), "kessel", 0, Ui.PAPER)
+		spots.stufe = e
 		var w := _fill(e, 6, -2)
 		w.alignment = BoxContainer.ALIGNMENT_CENTER
 		Ui.block(w, Meta.STUFEN[save.data.stufe].name, 22, Ui.INK, 240).add_theme_font_override("font", Ui.LOBSTER)
@@ -415,8 +472,13 @@ func _ticket() -> void:
 # ---------------------------------------------------------------- Tafeln
 
 func close() -> void:
+	var was := open_panel
 	open_panel = ""
 	Ui.clear(overlay)
+	if was != "" and tipp == "": # der nächste Tipp, falls einer wartet
+		_point()
+		if tipp != "":
+			say()
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if visible and open_panel != "" and event.is_pressed() and event.keycode == KEY_ESCAPE:
@@ -426,6 +488,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func show_panel(which: String, at_tab := 0) -> void:
 	open_panel = which
 	tab = at_tab
+	if tipp == "k-" + which or tipp == "k-stufe" and which == "kessel":
+		_tipp_done()
+		hand.zeig(null)
 	Ui.clear(overlay)
 	var veil := Button.new() # Klick daneben schließt
 	veil.set_anchors_preset(Control.PRESET_FULL_RECT)

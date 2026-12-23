@@ -317,6 +317,7 @@ func _begin() -> void:
 	if run.wahl.any(func(w: String) -> bool: return not w in ["nichts", "neu", "weiter", "aufhören"]):
 		world.bring_colour(true)
 	hud.draw_grey(world.colour_hole())
+	hud.einstieg.start(save if not opt.has("auto") or opt.has("save") else null)
 	hud.start(sim)
 
 func chosen(id: String, took := id != "") -> void:
@@ -325,6 +326,7 @@ func chosen(id: String, took := id != "") -> void:
 			ton.spiel("farbe")
 		world.bring_colour()
 	waited = 0.0
+	hud.einstieg.genommen(took)
 	_announce()
 	hud.close_shop(tr("%s rastet aus!") % tr(Sim.T_NAMES[Sim.num(id)]) if id != "" and id[0] == "l" and sim.raging(Sim.num(id)) else "")
 

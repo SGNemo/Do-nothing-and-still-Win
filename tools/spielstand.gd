@@ -27,6 +27,19 @@ func _initialize() -> void:
 	# Neustart
 	var s := Save.new(D)
 	ok("Neuer Stand ist leer", s.glory_total() == 0 and s.troops().size() == 4 and s.finds().size() == 6)
+	ok("Erster Start: im Kino nur Kessel und Startknopf", ["aufgaben", "relikte", "buch", "kessel", "filme"].all(func(w: String) -> bool: return not Einstieg.im_kino(s, w)))
+	s.data.zahlen.runs = 1
+	s.data.ruhm = 60
+	ok("Nach dem ersten Run: Relikte und Aufgaben, erster Tipp zu Relikten", Einstieg.im_kino(s, "relikte") and not Einstieg.im_kino(s, "buch") and Einstieg.kino_tipp(s) == "k-relikte")
+	Einstieg.merken(s, "k-relikte")
+	s = Save.new(D)
+	ok("Gesehene Tipps kommen nicht wieder", Einstieg.kino_tipp(s) == "k-aufgaben")
+	wipe()
+	put("spielstand.json", '{"version": 1, "zahlen": {"runs": 9}}')
+	s = Save.new(D)
+	ok("Wer das Spiel kennt, sieht alles und keine Tipps", Einstieg.im_kino(s, "kessel") and Einstieg.kino_tipp(s) == "" and s.data.gesehen.size() == Einstieg.TEXT.size())
+	wipe()
+	s = Save.new(D)
 	s.data.ruhm = 500
 	s.data.aufgaben = ["premiere", "abgang"]
 	ok("Zählt Ruhm aus Runs und Aufgaben", s.glory_total() == 600)

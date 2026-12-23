@@ -36,6 +36,11 @@ Der Kessel wandert von Ort zu Ort und spuckt Diener aus. Weg und Orte: `_walk`, 
 - `Sim.new(seed, events, load_out)`: Ohne `load_out` ist alles frei und kein Relikt aktiv, so misst die Simulation. Ruhm: `glory_parts`.
 - Texte: Deutsch steht im Code, Englisch in `texte/en.tsv`. Neue Texte dort eintragen, `python3 tools/texte.py` findet Lücken.
 
+## Einstieg für neue Spieler
+- `scripts/einstieg.gd`: was der erste Run und das Kino erst später zeigen (`AB`, `im_kino`), dazu kurze Tipps des Kessels mit Zeigehandschuh (`TEXT`). Jeder Tipp kommt einmal, gemerkt unter `gesehen`. Die Sim weiß davon nichts.
+- Neuer Tipp: Text in `TEXT`, Bedingung in `karten`, `draw` oder `kino_tipp`, Englisch in `texte/en.tsv`. Geheime Mischungen nie erwähnen.
+- Hatte ein Spielstand schon drei Runs, bevor es Tipps gab, gelten alle als gesehen. Ansehen mit leerem Stand: Startoption `save=user://neu`.
+
 ## Kessel und Vorstellungen
 - Vier Kessel, jeder belohnt andere Entscheidungen. Regeln in `sim.gd` bei `K_DRUCK` und den Konstanten darunter, Texte in `Meta.POTS`, Anzeige über `Hud.pot_words`, `keep_words`, `card_mark`.
   - Alter Kessel: ohne Zusatz, daran wird alles andere gemessen.

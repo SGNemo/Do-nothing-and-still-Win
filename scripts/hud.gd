@@ -29,8 +29,8 @@ const NEW_TEXT: Array[String] = ["Geht als Vorhut", "Springt in Gruppen", "Besch
 	"Kegelt Gruppen um", "Trommelt alle schneller", "Zieht Gegner auf einen Haufen", "Legt Eier, die platzen"]
 const MIX_TEXT: Array[String] = ["Mauer, die Skelette abwirft", "Springt und hinterlässt Feuer", "Wolke voller Blitze", "Reitet durch, Tote folgen ihm", "Lässt Giftwolken stehen", "Speit Feuer von oben",
 	"Hört nie auf zu rollen", "Lärm schubst alle weg", "Saugt alle an und vergiftet sie", "Wirft brennende Eier ab", "Wer sie sieht, muss tanzen", "Feuert nach beiden Seiten"]
-const S_TEXT: Array[String] = ["+20 % Schaden", "+15 % Tempo", "+25 % Leben", "Beschwört 35 % schneller"]
-const W_TEXT: Array[String] = ["", "Gruppenschaden hilft", "Jäger helfen", "hohe Stufen helfen", "rührt XP aus dem Kessel", "blockiert den Kessel", "frisst Truppen, Nachschub hilft",
+const S_TEXT: Array[String] = ["Alle: +20 % Schaden", "Alle: +15 % Tempo", "Alle: +25 % Leben", "Nachschub kommt 35 % schneller"]
+const W_TEXT: Array[String] = ["", "viele auf einmal", "sie werfen von weitem", "wenige, aber dicke", "rührt XP aus dem Kessel", "blockiert den Kessel", "frisst Truppen, Nachschub hilft",
 	"leicht, viele Kisten", "die Toten helfen dir", "Nester am Weg", "Gegner von allen Seiten", "alles gleichzeitig", "der Kessel erholt sich"]
 const NAGS: Array[String] = [
 	"Blubb. Ich koche hier nicht zum Spaß.",
@@ -90,6 +90,8 @@ var corner: HBoxContainer
 var wave_room := 0.0
 var klein := Klein.new() # Anzeige für das kleine Fenster
 var kino_btn: Button
+var small_btn: Button
+var einstieg := Einstieg.new(self) # Tipps und was der erste Run noch versteckt
 var news := {} # Auswertung des letzten Runs
 var szene := false # ein Boss fällt um oder das Schlussbild läuft: noch keine Tafel und kein Schleier, siehe main.gd
 var grau := ColorRect.new() # nimmt am Anfang eines Runs die Farbe weg
@@ -128,6 +130,7 @@ func _ready() -> void:
 	root.add_child(result)
 	_build_decision()
 	_build_corner()
+	root.add_child(einstieg)
 	klein.hud = self
 	add_child(klein)
 
@@ -363,7 +366,8 @@ func _needs(p: Node, i: int, size: float, paper := false) -> void:
 
 ## Leiste unten: je Einheit Anzahl, Stufe und was ihr zum Aufstieg fehlt.
 func refresh_units() -> void:
-	var state := str(sim.count, sim.level, sim.stat)
+	var signs := einstieg.zeigt("zeichen")
+	var state := str(sim.count, sim.level, sim.stat, signs)
 	if state == unit_state:
 		return
 	unit_state = state
@@ -392,11 +396,13 @@ func refresh_units() -> void:
 			var up := _icons(two, 5)
 			label(up, "x%d" % sim.bodies(i, sim.count[i]), 17)
 			label(up, tr("St.%d") % sim.level[i], 13, DIM)
-			_needs(_icons(two, 1), i, 13)
+			if signs:
+				_needs(_icons(two, 1), i, 13)
 		else:
 			label(h, "x%d" % sim.bodies(i, sim.count[i]), 20)
 			label(h, tr("St.%d") % sim.level[i], 14, DIM)
-			_needs(h, i, 17)
+			if signs:
+				_needs(h, i, 17)
 		if _brewing(i): # kleiner Hinweis: Da lässt sich etwas mischen
 			label(h, "?", 22, GOLD)
 	for i in sim.max_kinds() - sim.kinds(): # freie Plätze
@@ -405,6 +411,8 @@ func refresh_units() -> void:
 		pc.custom_minimum_size = Vector2(56, 56)
 		pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		unit_row.add_child(pc)
+	if not signs:
+		return
 	var st := _icons(unit_row, 4)
 	for k in 4:
 		st.add_child(Icon.make("s%d" % k, 24))
@@ -544,14 +552,15 @@ func _add_card(id: String) -> void:
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(gap)
-	if id[0] == "s" and i < 3: # Wem fehlt dieser Wert für den Aufstieg?
+	var signs := einstieg.zeigt("zeichen")
+	if signs and id[0] == "s" and i < 3: # Wem fehlt dieser Wert für den Aufstieg?
 		var h := _icons(v, 5)
 		for k in Sim.KINDS:
 			if sim.count[k] > 0 and sim.missing(k)[i] > 0:
 				if h.get_child_count() == 0:
-					label(h, "für", 15, PAPER_DIM)
+					label(h, "Aufstieg:", 15, PAPER_DIM)
 				h.add_child(Icon.make("t%d" % k, 36))
-	elif id[0] == "t":
+	elif signs and id[0] == "t":
 		_needs(v, i, 22, true)
 	if id[0] == "t" and sim.count[i] == 0:
 		var neu := label(b, "NEU", 15, INK)
@@ -612,6 +621,7 @@ func show_decision() -> void:
 		ask_go.text = "Endlos weiter"
 	ask_stop.text = tr("Aufhören\n%d Ruhm") % sim.glory(true)
 	ask.show()
+	einstieg.boss_frage()
 
 func _build_corner() -> void:
 	var h := HBoxContainer.new()
@@ -626,7 +636,8 @@ func _build_corner() -> void:
 	sound_btn = _small(h, "Ton an", func() -> void: sound_pressed.emit())
 	film_btn = _small(h, "Film an", func() -> void: film_pressed.emit())
 	_small(h, "Vollbild", func() -> void: fullscreen_pressed.emit()).tooltip_text = "F11"
-	_small(h, "Klein", func() -> void: small_pressed.emit()).tooltip_text = "Kleines Fenster in der Bildschirmecke (F9)"
+	small_btn = _small(h, "Klein", func() -> void: small_pressed.emit())
+	small_btn.tooltip_text = "Kleines Fenster in der Bildschirmecke (F9)"
 	kino_btn = _small(h, "Ins Kino", func() -> void: kino_pressed.emit())
 
 func _small(p: Node, text: String, f: Callable) -> Button:
@@ -658,6 +669,11 @@ func open_shop() -> void:
 	for id in sim.offer:
 		_add_card(id)
 	redeal_btn.visible = sim.can_redeal()
+	keep_btn.visible = einstieg.zeigt("auslassen")
+	shop_wave.visible = einstieg.zeigt("wellen")
+	small_btn.visible = einstieg.zeigt("klein")
+	speed_btn.visible = not Einstieg.erster_run(einstieg.save)
+	film_btn.visible = speed_btn.visible
 	keep_btn.add_theme_stylebox_override("normal", box(Color("b9b5ae") if grau.visible else Color("cdee9a"), INK, 14, 8)) # am Anfang sind nur die Karten bunt
 	shop_title.text = tr("Level %d") % sim.player_level
 	shop_wave.text = _wave_hint() + ("\n" + pot_words(sim) if pot_words(sim) != "" else "")
@@ -670,6 +686,7 @@ func open_shop() -> void:
 	# Karten kurz aufploppen lassen
 	card_row.modulate.a = 0.0
 	create_tween().tween_property(card_row, "modulate:a", 1.0, 0.25)
+	einstieg.karten()
 
 func close_shop(extra := "") -> void:
 	shop.hide()
@@ -697,6 +714,7 @@ func show_banner(text: String) -> void:
 func show_nag(i: int) -> void:
 	nag_label.text = NAGS[i % NAGS.size()]
 	nag.show()
+	einstieg.weg()
 
 func show_end(what: Dictionary) -> void:
 	news = what
@@ -758,12 +776,13 @@ func draw(delta: float) -> void:
 		wave_label.add_theme_font_size_override("font_size", mini(29, int(29 * room / LOBSTER.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 29).x)))
 	wave_bar.value = 1.0 - sim.wave_left / sim.wave_len()
 	wave_bar.visible = not sim.is_boss_wave()
-	next_wave.visible = not sim.is_boss_wave() and not sim.paused
+	next_wave.visible = not sim.is_boss_wave() and not sim.paused and einstieg.zeigt("wellen")
 	next_wave.text = "" if sim.is_boss_wave() else tr("danach: %s") % tr(sim.wave_name(sim.wave_kinds[sim.wave + 1]))
 	xp_bar.value = clampf((sim.earned - sim.last_at) / maxf(1.0, sim.next_at - sim.last_at), 0.0, 1.0) if not sim.paused else 1.0
 	xp_label.text = tr("Level %d") % sim.player_level
 	refresh_units()
 	refresh_finds()
+	einstieg.draw(delta)
 	toast_glow.visible = not sim.over
 	toast.visible = not sim.paused and not sim.over # im Level-up warten und danach weiterzeigen
 	if toast_tween != null and toast_tween.is_valid():

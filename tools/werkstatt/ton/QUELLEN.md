@@ -13,7 +13,7 @@ Erzeugen: `python3 party.py <Ordner>` und `python3 geraeusche.py <Ordner>`, dana
 
 Vier Musikstücke, die die Projektleitung am 23.12.2026 mit der Gemini-App erzeugt hat: "Tiptoe Across the Floor" (Grau), "The Trombone Tussle" (Party), "Collision on Maple Avenue" (Mambo), "The Great Tuba Tumble" (Finale). Bearbeitet mit `schlag.py` (Schläge finden) und `fremd.py` (kürzen, Stufen).
 
-Dazu sieben Tracks, die die Projektleitung am 23.12.2026 mit einem zweiten Songmodell (Name noch offen) nach unseren eigenen Vorlagen erzeugt hat: "Giant Stomp" (Boss), "Cartoon Cinema" (Kino), "Bandits On Board" (Western), "Runaway Locomotives" (Western-Boss), "Rubber Leg Boogie" (`schleich`), "The Spoon Thief" (`loeffel`), "Cartoon Parade March" (`tour`). Sie folgen den Vorlagen Takt für Takt (`vergleich.py`), deshalb festes Tempo in `RASTER` (`fremd.py`).
+Dazu sieben Tracks, die die Projektleitung am 23.12.2026 mit Google Flow Music (flowmusic.app, Gratis-Guthaben) nach unseren eigenen Vorlagen erzeugt hat: "Giant Stomp" (Boss), "Cartoon Cinema" (Kino), "Bandits On Board" (Western), "Runaway Locomotives" (Western-Boss), "Rubber Leg Boogie" (`schleich`), "The Spoon Thief" (`loeffel`), "Cartoon Parade March" (`tour`). Sie folgen den Vorlagen Takt für Takt (`vergleich.py`), deshalb festes Tempo in `RASTER` (`fremd.py`).
 
 `level-up.ogg` dort ist der Schluss von "Collision on Maple Avenue".
 `kessel-getroffen.ogg` dort ist der erste Schlag aus einem KI-erzeugten Video (Gemini).

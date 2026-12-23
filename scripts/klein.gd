@@ -356,7 +356,7 @@ func _card(g: Node, id: String) -> void:
 		for k in Sim.KINDS:
 			if sim.count[k] > 0 and sim.missing(k)[i] > 0:
 				if h.get_child_count() == 0:
-					hud.label(h, "für", 12, Hud.PAPER_DIM)
+					hud.label(h, "Aufstieg:", 12, Hud.PAPER_DIM)
 				h.add_child(Icon.make("t%d" % k, 20))
 	elif id[0] == "t":
 		if sim.count[i] == 0:
