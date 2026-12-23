@@ -197,7 +197,7 @@ const COST: Array[int] = [60, 250, 400, 900, 1600]
 const NEED: Array = [[], [0], [0], [1, 2], [3]]
 const RELICS: Array[Dictionary] = [ # Reihenfolge wie Sim.R_...
 	{"id": "karten", "name": "Große Speisekarte", "text": "Die ersten drei Level-ups zeigen eine Karte mehr."},
-	{"id": "neu", "name": "Klappe, die zweite!", "text": "Einmal pro Run darfst du neue Karten ziehen."},
+	{"id": "neu", "name": "Klappe, die zweite!", "text": "Du darfst pro Run zweimal öfter neue Karten ziehen."},
 	{"id": "hunger", "name": "Appetit holen", "text": "Nach dem Auslassen zeigt das nächste Level-up eine Karte mehr."},
 	{"id": "bereit", "name": "Souffleuse", "text": "Ist eine Art bereit für die nächste Stufe, liegt so eine Karte immer dabei."},
 	{"id": "gold", "name": "Goldener Riecher", "text": "Kann etwas verschmelzen, liegt die goldene Karte immer dabei."},

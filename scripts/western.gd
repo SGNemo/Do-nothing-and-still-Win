@@ -135,16 +135,14 @@ func _weight(id: String) -> float:
 		return WAGON_WEIGHT * (2.0 if seats_taken() >= seats() else 1.0)
 	return super(id)
 
-func take(id: String) -> bool:
-	var wagen := card_gain(id) if id[0] == "w" else 0 # vorher, danach ist der Suppentopf wieder kalt
-	if not super(id):
-		return false
-	for n in wagen:
-		_couple()
-		_couple_hp()
-		if record_events:
-			events.append({"e": "wagon", "i": wagons.size() - 1})
-	return true
+func _learn(sort: String, i: int) -> void:
+	if sort != "w":
+		super(sort, i)
+		return
+	_couple()
+	_couple_hp()
+	if record_events:
+		events.append({"e": "wagon", "i": wagons.size() - 1})
 
 func card_gain(id: String) -> int:
 	match id[0]:

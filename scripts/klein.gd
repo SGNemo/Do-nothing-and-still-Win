@@ -152,7 +152,7 @@ func draw(delta: float) -> void:
 	if sim.over:
 		want = "ende" if not hud.news.is_empty() and not hud.szene else ""
 	elif sim.paused and not hud.szene:
-		want = "boss" if sim.decision else "karten %d %s" % [sim.player_level, sim.offer]
+		want = "boss" if sim.decision else "karten %d %s %s %d" % [sim.player_level, sim.offer, sim.pinned, sim.redeals]
 	if want != state:
 		state = want
 		_open(want)
@@ -268,6 +268,7 @@ func _cards() -> void:
 	panel.add_child(g)
 	for id in sim.offer:
 		_card(g, id)
+	var neu := sim.can_redeal() and hud.einstieg.zeigt("neuziehen")
 	var last := HBoxContainer.new()
 	last.add_theme_constant_override("separation", 6)
 	last.mouse_filter = MOUSE_FILTER_IGNORE
@@ -279,13 +280,13 @@ func _cards() -> void:
 	last.size_flags_vertical = SIZE_EXPAND_FILL
 	last.size_flags_stretch_ratio = 0.5 # neben zwei Reihen Karten eine halbe
 	var skip := _choice(last, hud.keep_pressed.emit, Color("b9b5ae") if hud.farblos else Color("cdee9a"))
-	var tight := sim.can_redeal() and last.get_parent() == g # fünf Karten und Neuziehen: wenig Platz
+	var tight := neu and last.get_parent() == g # fünf Karten und Neuziehen: wenig Platz
 	_centered(_words(skip, "Nichts nehmen", tr("+%d %% XP") % roundi(sim.skip_gain() * 100.0) if tight and sim.pot != Sim.K_SUPPE else Hud.keep_words(sim, true)))
-	if sim.can_redeal():
+	if neu:
 		var again := _choice(last, hud.redeal_pressed.emit, Hud.PAPER)
 		again.size_flags_stretch_ratio = 0.6
-		again.tooltip_text = "einmal pro Run"
-		var w := _words(again, "Neue Karten", "" if tight else "einmal pro Run")
+		again.tooltip_text = Hud.redeal_words(sim)
+		var w := _words(again, "Neue Karten", "" if tight else Hud.redeal_words(sim))
 		_centered(w)
 		if tight:
 			var l: Label = w.get_child(0)
@@ -330,22 +331,38 @@ func _words(b: Button, head: String, text: String, left := 0) -> VBoxContainer:
 	hud.label(v, text, 13, Hud.INK).add_theme_constant_override("line_spacing", -3)
 	return v
 
+## So viele Zeilen braucht ein Text auf einer Karte.
+func _zeilen(text: String, s: int) -> int:
+	return roundi(Ui.TEXT.get_multiline_string_size(tr(text), HORIZONTAL_ALIGNMENT_LEFT, 149.0, s).y / Ui.TEXT.get_height(s))
+
 func _card(g: Node, id: String) -> void:
 	var sim := hud.sim
 	var i := Sim.num(id)
-	var own := id if id[0] in ["s", "f", "w", "h"] else "t%d" % i
-	var special := id[0] == "l" or id[0] == "f"
-	var b := _choice(g, hud.take_pressed.emit.bind(id), Hud.GOLD if id[0] == "f" else (Color("ffe9a8") if special else Hud.PAPER))
+	var own := Hud.card_own(id)
+	var b := _choice(g, hud.take_pressed.emit.bind(id), Hud.card_paper(id))
 	b.disabled = not sim.can_take(id)
 	var words := Hud.card_words(sim, id)
 	var face := Icon.make(own, 50)
-	face.disc = Icon.COLOR[own]
+	face.disc = Icon.farbe(own)
 	b.add_child(face)
 	face.set_anchors_and_offsets_preset(PRESET_CENTER_LEFT)
 	face.position = Vector2(8, -25)
 	var v := _words(b, words[0], words[1], 56)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	(v.get_child(1) as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var eng := _zeilen(words[1], 13) > 2
+	if eng:
+		(v.get_child(1) as Label).add_theme_font_size_override("font_size", 11)
+	var haken := Hud.card_catch(sim, id)
+	if haken != "": # wenig Platz: beide Sätze kleiner
+		(v.get_child(1) as Label).add_theme_font_size_override("font_size", 11)
+		eng = _zeilen(words[1], 11) + _zeilen(haken, 11) > 2
+		var y := hud.label(v, haken, 11, Color("b3261a"))
+		y.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		y.add_theme_constant_override("line_spacing", -3)
+		if eng:
+			y.add_theme_font_size_override("font_size", 10)
+			(v.get_child(1) as Label).add_theme_font_size_override("font_size", 10)
 	var mark := Hud.card_mark(sim, id)
 	if not mark.is_empty():
 		var m := Requisite.Marke.new(tr(mark[0]), mark[1], 13)
@@ -373,8 +390,25 @@ func _card(g: Node, id: String) -> void:
 				h.add_child(Icon.make("a%d" % f, 19, full.has(f)))
 			if not full.is_empty(): # wenig Platz: nur die Regel, die gleich gilt
 				(v.get_child(1) as Label).text = Geschmack.REGEL[full[0]][Geschmack.stufe(sim.aroma[full[0]] + 1) - 1]
-	var corner := b.get_child(-1) as HBoxContainer
-	Requisite.passend(v.get_child(0), 18, 150.0 - (corner.get_combined_minimum_size().x if corner != null else 0.0))
+	elif id[0] == "g": # wem hilft das?
+		var h := _corner(b)
+		for k in Karten.wer(sim, id).slice(0, 4):
+			h.add_child(Icon.make(Icon.of(k), 20))
+		if h.get_child_count() == 0:
+			hud.label(h, "✕", 13, Hud.PAPER_DIM)
+	var corner: HBoxContainer = null
+	for c in b.get_children():
+		corner = c as HBoxContainer if c is HBoxContainer else corner
+	if hud.einstieg.zeigt("merken") and not b.disabled: # vormerken
+		var nadel := Requisite.Knopf.new("nadel", 24.0)
+		nadel.an = sim.pinned == id
+		nadel.greif = 4.0
+		nadel.text = "Vorgemerkt: liegt wieder dabei" if nadel.an else "Vormerken"
+		b.add_child(nadel)
+		nadel.set_anchors_and_offsets_preset(PRESET_BOTTOM_LEFT)
+		nadel.position = Vector2(3, b.size.y - 26)
+		nadel.pressed.connect(_pick.bind(hud.pin_pressed.emit.bind(id)))
+	Requisite.passend(v.get_child(0), 14 if eng else 18, 150.0 - (corner.get_combined_minimum_size().x if corner != null else 0.0))
 
 ## Zeichen oben rechts auf einer Karte, neben dem Namen
 func _corner(b: Control) -> HBoxContainer:

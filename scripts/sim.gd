@@ -44,6 +44,7 @@ static var M_HP := 26.0
 static var M_DMG := 7.0
 const MAX_MINIONS := 60
 const MAX_RAISED := 14
+const MAX_RAISED_CARD := 24 # mit Knochenmehl oder Geisterstunde
 static var RAISE_CHANCE := 0.1 # so oft steht ein Besiegter für dich auf
 static var K_ARMOR: Array[float] = [0.0, 0.3, 0.5, 0.6]
 static var K_REGEN: Array[float] = [0.5, 1.5, 2.5, 3.5]
@@ -125,6 +126,7 @@ const CARDS := 4
 static var GAP_START := 36.0 # XP bis zum nächsten Level-up
 static var GAP_STEP := 8.0
 static var GAP_CURVE := 0.1
+const REDEALS := 2 # so oft darf man je Run neu ziehen, je besiegtem Boss einmal mehr
 static var SKIP_XP := 0.06 # Auslassen: so viel mehr XP bis zum Ende des Runs
 static var SKIP_UP := 0.0065 # und so viel zusätzlich je Level, sonst lohnt es sich nur ganz am Anfang
 const LEVEL_WEIGHT := 2.0 # Stufenkarten kommen öfter, sobald die Werte passen
@@ -344,7 +346,6 @@ var zunge: Array[int] = [] # je Schadensquelle, siehe _tongue()
 var treffer := 0 # Stufe 1 von Spritzig zählt mit
 var rausch := 0.0 # Stufe 2 von Spritzig: so viel schneller sind gerade alle
 var nachher := false # Brand, Gift und Folgetreffer lösen keine weiteren Combos aus
-var im_knall := false
 var prise: Array[int] = [0, 0, 0, 0, 0, 0] # zählt wie zusätzliche Arten, für Karten und Fundstücke. Danach _taste() aufrufen.
 var level: Array[int] = []
 var merged: Array[int] = [] # in einer Mischung aufgegangen
@@ -408,7 +409,20 @@ var comeback: Array = [] # [Art, Ort] der Gegner, die gleich noch einmal aufsteh
 var boss_mad := false
 var max_hp := K_HP
 var skipped_last := false
-var redealt := false
+var redeals := REDEALS # so oft geht "neue Karten" noch
+var pinned := "" # vorgemerkte Karte, liegt bei jedem Level-up wieder dabei
+var neues := 3 # was schon im Angebot ist: 1 Gewürze, 2 dazu Tauschgeschäfte, 3 dazu Meisterkarten
+var gewuerze: Array[bool] = [] # siehe karten.gd
+var handel_: Array[bool] = []
+var meister := -1
+var meister_gezeigt := false # die sichere nach dem ersten Boss lag schon da
+var star := -1 # Meisterkarte "Hauptrolle": diese Art
+var extra_picks := 0 # so viele Karten gibt es bei diesem Level-up noch
+var schmeckt_src: Array[int] = [] # je Schadensquelle, welche Geschmäcker darin stecken (Bits)
+var strikes := 0
+var in_blast := false # Schaden kommt gerade von einem Knall
+var in_dot := false # oder von Feuer und Gift
+var sorten := {} # so viele Karten jeder Sorte gehen gerade, gilt nur beim Austeilen
 var vented := false
 # Zähler für die Aufgaben, beeinflussen nichts
 var skip_row := 0
@@ -437,12 +451,17 @@ func _init(s: int, with_events := false, load_out := {}) -> void:
 	power.resize(MIX.size())
 	dealt.resize(SRC_MIX + 1)
 	zunge.resize(SRC_MIX + 1)
+	gewuerze.resize(Karten.GEWUERZE.size())
+	handel_.resize(Karten.HANDEL.size())
+	schmeckt_src.resize(SRC_MIX + 1)
 	if load_out.has("troops"):
 		open_troops.assign(load_out.troops)
 		open_finds.assign(load_out.finds)
 		relics.assign(load_out.relics)
 		pot = int(load_out.get("pot", K_ALT))
 		stufe = int(load_out.get("stufe", V_NORMAL))
+		neues = int(load_out.get("karten", 3))
+		redeals += 2 if relic(R_NEU) else 0
 		max_hp = K_HP * (1.1 if relic(R_BODEN) else 1.0)
 		hp = max_hp
 	_plan_waves()
@@ -460,10 +479,31 @@ func relic(r: int) -> bool:
 	return relics.has(r)
 
 func max_kinds() -> int:
-	return FONDUE_KINDS if pot == K_FONDUE else MAX_KINDS
+	return (FONDUE_KINDS if pot == K_FONDUE else MAX_KINDS) + (1 if meister == Karten.BUFFET else 0) - (1 if handel(Karten.BESETZUNG) else 0)
 
 func max_count() -> int:
-	return FONDUE_COUNT if pot == K_FONDUE else MAX_COUNT
+	return FONDUE_COUNT if pot == K_FONDUE or meister == Karten.BUFFET else MAX_COUNT
+
+func gewuerz(i: int) -> bool:
+	return gewuerze[i]
+
+func handel(i: int) -> bool:
+	return handel_[i]
+
+func hat_karte(id: String) -> bool:
+	var i := num(id)
+	return gewuerze[i] if id[0] == "g" else handel_[i] if id[0] == "p" else meister == i
+
+## Die Art, in der am meisten steckt. Mischungen zählen als alles, was in ihnen ist.
+func beste_art() -> int:
+	var best := SKELETT
+	var bw := -1.0
+	for k in ALL_KINDS:
+		var w := 0.0 if count[k] == 0 else (count[k] + 2.0 * level[k] if k < KINDS else 20.0 + power[k - KNOCHEN])
+		if w > bw:
+			bw = w
+			best = k
+	return best
 
 ## Fonduetopf: so viel stärker sind alle durch die Vielfalt. Eine Mischung zählt als ihre beiden Zutaten.
 func variety() -> float:
@@ -598,7 +638,29 @@ func available(id: String) -> bool:
 			return count[a] > 0 and count[b] > 0 and raging(a) and raging(b) and (i != 5 or stage() == 3)
 		"l":
 			return count[i] > 0 and level[i] < MAX_LEVEL and ready(i)
-	return stat[i] < MAX_STAT
+		"g": # nur, wenn es überhaupt Truppen mit diesem Geschmack gibt
+			return neues >= 1 and player_level >= Karten.G_AB and not gewuerze[i] and open_troops.any(Karten.schmeckt.bind(i / 2))
+		"p":
+			return neues >= 2 and player_level >= Karten.P_AB and not handel_[i] and _handel_geht(i)
+		"m":
+			return neues >= 3 and player_level >= Karten.M_AB and meister < 0 and not (i == Karten.GEISTERSTUNDE and handel(Karten.KUECHE)) \
+				and not (i == Karten.BUFFET and pot == K_FONDUE)
+	return stat[i] < MAX_STAT and not (i == TEMPO and meister == Karten.DICKSCHAEDEL)
+
+## Manches schließt sich aus.
+func _handel_geht(i: int) -> bool:
+	match i:
+		Karten.PERSONAL:
+			return not handel(Karten.KUECHE) and meister != Karten.GEISTERSTUNDE
+		Karten.KUECHE:
+			return not handel(Karten.PERSONAL) and meister != Karten.GEISTERSTUNDE
+		Karten.KOST:
+			return not handel(Karten.GEPAECK)
+		Karten.GEPAECK:
+			return not handel(Karten.KOST)
+		Karten.BESETZUNG: # der letzte freie Platz geht weg, eine Art aber nie
+			return kinds() < max_kinds()
+	return true
 
 func has(find: int) -> bool:
 	return finds.has(find)
@@ -616,7 +678,21 @@ func _weight(id: String) -> float:
 		return MIX_WEIGHT
 	if id[0] == "t" and count[num(id)] == 0:
 		return NEW_WEIGHT / maxi(1, count.slice(0, KINDS).count(0) - merged.size() - (KINDS - open_troops.size()))
+	match id[0]:
+		"s":
+			return Karten.S_GEWICHT if neues > 0 else 1.0
+		"g":
+			return Karten.G_GEWICHT / _so_viele("g", Karten.GEWUERZE.size())
+		"p":
+			return Karten.P_GEWICHT / _so_viele("p", Karten.HANDEL.size())
+		"m":
+			return Karten.M_GEWICHT / _so_viele("m", Karten.MEISTER.size())
 	return 1.0
+
+func _so_viele(sort: String, n: int) -> int:
+	if not sorten.has(sort):
+		sorten[sort] = maxi(1, range(n).filter(func(i: int) -> bool: return available("%s%d" % [sort, i])).size())
+	return sorten[sort]
 
 ## Fehlende Werte für die nächste Stufe, [0, 0, 0] = bereit.
 func missing(i: int) -> Array[int]:
@@ -641,6 +717,7 @@ static func all_cards() -> Array[String]:
 		out.append("s%d" % i)
 	for i in MIX.size():
 		out.append("f%d" % i)
+	out.append_array(Karten.alle())
 	return out
 
 ## Was eine andere Welt anders macht, siehe western.gd.
@@ -697,29 +774,46 @@ func _offer() -> void:
 	next_at += _gap(player_level - 1)
 	_deal()
 
-## Relikt "Klappe, die zweite!": einmal pro Run andere Karten.
+## Andere Karten ziehen, begrenzt je Run. Die vorgemerkte bleibt liegen.
 func can_redeal() -> bool:
-	return relic(R_NEU) and not redealt and paused and not over and not decision
+	return redeals > 0 and paused and not over and not decision
 
 func redeal() -> bool:
 	if not can_redeal():
 		return false
-	redealt = true
+	redeals -= 1
 	_deal()
+	return true
+
+## Eine Karte vormerken oder wieder loslassen. Sie nimmt beim nächsten Mal einer neuen den Platz weg.
+func pin(id: String) -> bool:
+	if not can_take(id):
+		return false
+	pinned = "" if pinned == id else id
 	return true
 
 func _hand_size() -> int:
 	var n := CARDS + (1 if has(KARTE5) else 0) - (1 if pot == K_SUPPE else 0) - (1 if stufe >= V_ZENSUR else 0)
 	if relic(R_KARTEN) and player_level <= 3 or relic(R_HUNGER) and skipped_last:
 		n += 1
+	if meister == Karten.FASTENKUR:
+		n -= 1
 	return clampi(n, 2, CARDS + 1)
 
 func _deal() -> void:
 	offer = []
+	sorten.clear()
 	var pool: Array[String] = []
 	for id in deck():
 		if available(id):
 			pool.append(id)
+	if pool.has(pinned):
+		offer.append(pinned)
+		pool.erase(pinned)
+	else:
+		pinned = ""
+	if bosses > 0 and not meister_gezeigt: # nach dem ersten Boss liegt sicher eine Meisterkarte dabei
+		_sure("m", pool)
 	if relic(R_GOLD):
 		_sure("f", pool)
 	if relic(R_BEREIT):
@@ -742,7 +836,7 @@ func _deal() -> void:
 ## Legt eine Karte dieser Sorte fest ins Angebot, wenn es eine gibt.
 func _sure(sort: String, pool: Array[String]) -> void:
 	var c := pool.filter(func(id: String) -> bool: return id[0] == sort)
-	if not c.is_empty():
+	if not c.is_empty() and offer.size() < _hand_size():
 		var id: String = c[card_rng.randi_range(0, c.size() - 1)]
 		offer.append(id)
 		pool.erase(id)
@@ -755,6 +849,9 @@ func take(id: String) -> bool:
 		return false
 	taken += 1
 	skip_row = 0
+	meister_gezeigt = bosses > 0
+	if pinned == id:
+		pinned = ""
 	skipped_last = false
 	var i := num(id)
 	var times := card_times()
@@ -773,7 +870,14 @@ func take(id: String) -> bool:
 		_bang()
 	elif pot == K_DRUCK:
 		druck += 1
+	_noch_eine()
 	return true
+
+## Tauschgeschäft "Anschreiben lassen": gleich noch einmal wählen
+func _noch_eine() -> void:
+	if extra_picks > 0:
+		extra_picks -= 1
+		_deal()
 
 ## Schnellkochtopf: Es fliegt alles weg, auch ein Stück von ihm.
 func _bang() -> void:
@@ -798,6 +902,37 @@ func _learn(sort: String, i: int) -> void:
 			stat[i] += 1
 		"f":
 			_fuse(i)
+		"g":
+			gewuerze[i] = true
+		"p":
+			handel_[i] = true
+			match i:
+				Karten.LIMIT:
+					max_hp *= 0.7
+					hp = minf(hp, max_hp)
+				Karten.PUMP:
+					xp_bonus -= 0.2
+					extra_picks += 2
+				Karten.LOCKSTOFF:
+					xp_bonus += 0.15
+		"m":
+			meister = i
+			if i == Karten.HAUPTROLLE:
+				star = beste_art()
+			_taste()
+	_schmecken()
+
+## Merkt sich, welche Geschmäcker in welchem Schaden stecken. Alle Mischungen teilen sich eine Quelle.
+func _schmecken() -> void:
+	schmeckt_src[SRC_MIX] = 0
+	for k in ALL_KINDS:
+		var bits := 0
+		for g in 6:
+			bits |= 1 << g if Karten.schmeckt(k, g) else 0
+		if k < KINDS:
+			schmeckt_src[k + 1] = bits
+		elif count[k] > 0:
+			schmeckt_src[SRC_MIX] |= bits
 
 ## Relikt "Applaus": Wer ausrastet, bringt gleich noch mehr von seiner Art mit.
 func _encore(i: int) -> void:
@@ -811,6 +946,7 @@ func _fuse(i: int) -> void:
 	var k := KNOCHEN + i
 	for part: int in MIX[i]:
 		might += count[part]
+		star = k if star == part else star
 		count[part] = 0
 		merged.append(part)
 		for u in troops:
@@ -832,6 +968,9 @@ func _taste() -> void:
 		if count[k] > 0 or merged.has(k):
 			for g: int in Geschmack.VON[k]:
 				aroma[g] += 1
+	if meister == Karten.VERSTAERKER:
+		for g in Geschmack.ANZAHL:
+			aroma[g] += 1 if aroma[g] >= 2 else 0
 	_tongue()
 	if record_events:
 		for g in Geschmack.ANZAHL:
@@ -878,30 +1017,56 @@ func keep() -> void:
 		xp_bonus += skip_gain()
 		sud = mini(sud + 1, SUD.size() - 1)
 		druck = maxi(0, druck - 2)
+		meister_gezeigt = bosses > 0
+		if meister == Karten.FASTENKUR:
+			_refresh_hp()
 		paused = false
 		_boil()
+		_noch_eine()
 
 func _might(k: int) -> float:
 	return 1.0 if k < KINDS else (0.9 if k == KNOCHEN else 0.6) + 0.4 * power[k - KNOCHEN]
 
 func _troop_hp(k: int) -> float:
-	return T_HP[k] * (1.0 + LEVEL_BONUS * (level[k] - 1)) * _might(k) * (1.0 + 0.25 * stat[ZAEH]) * (1.0 + variety()) * (HERZ_LEBEN if combo(Geschmack.HERZHAFT) >= 2 and schmeckt(k, Geschmack.HERZHAFT) else 1.0)
+	return T_HP[k] * (1.0 + LEVEL_BONUS * (level[k] - 1)) * _might(k) * (1.0 + 0.25 * stat[ZAEH]) * (1.0 + variety()) * _all_up() * (2.0 if handel_[Karten.KOST] else 1.0) * (0.5 if handel_[Karten.GEPAECK] else 1.0) * (HERZ_LEBEN if combo(Geschmack.HERZHAFT) >= 2 and schmeckt(k, Geschmack.HERZHAFT) else 1.0)
 
 func _troop_dmg(k: int) -> float:
-	return T_DMG[k] * (1.0 + LEVEL_BONUS * (level[k] - 1)) * _might(k) * POWER * (1.0 + 0.2 * stat[KRAFT]) * (1.0 + variety())
+	return T_DMG[k] * (1.0 + LEVEL_BONUS * (level[k] - 1)) * _might(k) * POWER * (1.0 + 0.2 * _kraft()) * (1.0 + variety()) * _all_up() * _dmg_up(k)
+
+func _kraft() -> int:
+	return stat[KRAFT] + (stat[ZAEH] if meister == Karten.DICKSCHAEDEL else 0)
+
+## Was Karten an Schaden und Leben aller Truppen ändern
+func _all_up() -> float:
+	var f := 1.0
+	if handel_[Karten.PERSONAL]:
+		f *= 1.3
+	if handel_[Karten.BESETZUNG]:
+		f *= 1.3
+	if meister == Karten.BUFFET:
+		f *= 1.0 + 0.06 * (kinds() + mixes.size())
+	elif meister == Karten.FASTENKUR:
+		f *= 1.0 + 0.05 * kept
+	return f
+
+func _dmg_up(k: int) -> float:
+	var f := (1.4 if handel_[Karten.LIMIT] else 1.0) * (0.8 if handel_[Karten.KUECHE] else 1.0) * (0.8 if meister == Karten.VERSTAERKER else 1.0)
+	if meister == Karten.HAUPTROLLE:
+		f *= 2.0 if k == star else 0.5
+	return f
 
 ## Der Gegenwert zur schnelleren Musik: Kessel, Beschwören und Truppen ziehen mit an. Gegner nicht.
 func _drive() -> float:
 	return Schwung.faktor(player_level)
 
 func _haste() -> float:
-	return drive * (1.0 + 0.15 * stat[TEMPO]) * (1.0 + rausch)
+	return drive * (1.0 + 0.15 * stat[TEMPO]) * (0.8 if handel_[Karten.KOST] else 1.0) * (1.0 + rausch)
 
 func _respawn(base: float) -> float:
-	return base * (0.4 if has(UNRUHE) else 1.0)
+	return base * (0.4 if has(UNRUHE) else 1.0) * (0.33 if handel_[Karten.GEPAECK] else 1.0)
 
 func _dps_grow() -> float:
-	return (1.0 + K_GROW * (player_level - 1)) * (1.0 + 0.2 * stat[KRAFT])
+	return (1.0 + K_GROW * (player_level - 1)) * (1.0 + 0.2 * _kraft())
 
 ## Der Kessel lernt eine Art oder bekommt mehr davon: Die Neuen springen sofort heraus.
 func _add_troop(k: int) -> void:
@@ -1114,6 +1279,7 @@ func _boss_down() -> void:
 	if relic(R_SNACK):
 		hp = minf(max_hp, hp + max_hp * 0.25)
 	bosses += 1
+	redeals += 1
 	boss_times.append(time)
 	earned += stolen * 0.6 # das meiste kommt zurück
 	_open_chest(boss.pos, 2)
@@ -1256,6 +1422,8 @@ func _spawning() -> void:
 	var progress := 1.0 - maxf(wave_left, 0.0) / wave_len()
 	var rate := (STUFE_RATE if stufe >= V_TRUPPS else 1.0) * (0.8 + 0.16 * _tier()) * W_RATE[k] * (0.7 + 0.6 * progress) * SPAWN_MUL
 	rate *= clampf(0.62 + 0.38 * time / EASE_IN, 0.0, 1.0) # sanfter Einstieg
+	if handel_[Karten.LOCKSTOFF]:
+		rate *= 1.25
 	if W_SIDES.has(k):
 		sides_cd -= TICK
 		if sides_cd <= 0.0:
@@ -1441,20 +1609,22 @@ func _kettle() -> void:
 			var j := (summon_turn + i) % troops.size()
 			if troops[j].dead > 0.0 and troops[j].dead <= 0.011:
 				summon_turn = j + 1
-				summon_cd = SUMMON_EVERY / (1.0 + 0.35 * stat[GLUTHITZE]) * _hurry() / drive
+				summon_cd = SUMMON_EVERY / (1.0 + 0.35 * stat[GLUTHITZE]) * _hurry() / drive * (0.5 if handel_[Karten.GEPAECK] else 1.0)
 				_arrive(troops[j])
 				break
 	if kettle_cd > 0.0:
 		return
 	kettle_cd = M_EVERY / (1.0 + 0.15 * stat[GLUTHITZE]) * _hurry() / drive
 	squad += 1
-	_spit([M_BURST[0] + (2 if has(LOEFFEL) else 0), 0, 1 if relic(R_BROCKEN) and squad % 6 == 0 else 0, 0])
+	_spit([(M_BURST[0] + (2 if has(LOEFFEL) else 0)) * (2 if handel_[Karten.KUECHE] else 1), 0, 1 if relic(R_BROCKEN) and squad % 6 == 0 else 0, 0])
 
 ## Der Schnellkochtopf spuckt unter Druck alles schneller aus.
 func _hurry() -> float:
 	return DRUCK_WAIT[druck] if pot == K_DRUCK else 1.0
 
 func _spit(mix: Array) -> void:
+	if handel_[Karten.PERSONAL] or meister == Karten.GEISTERSTUNDE: # keine Winzlinge mehr
+		return
 	# Abwechselnd: ein Schwall stürmt los, der nächste schließt sich einem Anführer an.
 	var lead: Unit = null
 	if squad % 2 == 0:
@@ -1517,7 +1687,7 @@ func _raise(at: Vector2, look: int, src: int, wait := 0.0) -> void:
 	var have := 0
 	for u in minions:
 		have += 1 if u.kind == DIENER else 0
-	if have >= MAX_RAISED:
+	if have >= (MAX_RAISED_CARD if gewuerze[Karten.KNOCHENMEHL] or meister == Karten.GEISTERSTUNDE else MAX_RAISED):
 		return
 	raised_max = maxi(raised_max, have + 1)
 	var u := _new_minion(DIENER, src)
@@ -1571,6 +1741,8 @@ func _minion(u: Unit) -> void:
 			var d := M_DMG * _dps_grow() * (1.8 if form < 0 else F_DMG[form])
 			if form < 0 and combo(Geschmack.SPUKIG) >= 2:
 				d += difficulty * E_HP[mini(u.look, KOLOSS)] * _hp_grow() * SPUK_KRAFT
+			if form < 0 and gewuerze[Karten.MUSKAT]:
+				d *= 2.0
 			if record_events:
 				events.append({"e": "swing", "id": u.id})
 			if has(GLUT):
@@ -1661,6 +1833,7 @@ func _hurt(e: Unit, dmg: float, src: int) -> void:
 	dmg = _season(e, dmg, src)
 	if e.gone: # ein Folgetreffer war schneller
 		return
+	dmg *= _wuerzen(e, src)
 	dealt[src] += minf(dmg, e.hp)
 	e.hp -= dmg
 	if record_events:
@@ -1688,6 +1861,28 @@ func _hurt(e: Unit, dmg: float, src: int) -> void:
 			comeback.append([e.kind, e.pos])
 		if has(POPCORN) and kills % 8 == 0:
 			_blast(e.pos, 2.2, M_DMG * _dps_grow() * 3.0, SRC_FUND)
+
+## Gewürze und Meisterkarten: Faktor für diesen Treffer, dazu was er am Gegner auslöst
+func _wuerzen(e: Unit, src: int) -> float:
+	var f := 1.0
+	if gewuerze[Karten.STAERKE] and (e.slow_t > 0.0 or e.poison_t > 0.0):
+		f *= Karten.STAERKE_MEHR
+	if meister == Karten.PULVERFASS:
+		f *= 1.8 if in_blast else 0.7
+	elif meister == Karten.GAREN:
+		f *= 3.0 if in_dot else 0.65
+	var bits := schmeckt_src[src]
+	if in_dot or bits == 0:
+		return f
+	if gewuerze[Karten.KANDIS] and bits & 1 << Geschmack.SPRITZIG:
+		strikes += 1
+		if strikes % 4 == 0:
+			f *= 3.0
+	if gewuerze[Karten.HONIG] and bits & 1 << Geschmack.SCHLEIMIG:
+		e.slow_t = maxf(e.slow_t, 2.0)
+	if gewuerze[Karten.CHILI] and bits & 1 << Geschmack.SCHARF:
+		_ignite(e, _troop_dmg(src - 1 if src != SRC_MIX else KNOCHEN + mixes[-1]) * Karten.CHILI_FEUER)
+	return f
 
 ## Was ein Tod auslöst: Kiste, Feuer, Gift, neue Diener.
 func _on_death(e: Unit, src: int) -> void:
@@ -1729,6 +1924,10 @@ func _on_death(e: Unit, src: int) -> void:
 			chance = 1.0 if raging(GEIST) else 0.5
 		if zunge[src] & 1 << Geschmack.SPUKIG:
 			chance += SPUK_CHANCE
+		if gewuerze[Karten.KNOCHENMEHL] and schmeckt_src[src] & 1 << Geschmack.SPUKIG:
+			chance = maxf(chance, Karten.AUFSTEHEN)
+		if meister == Karten.GEISTERSTUNDE:
+			chance = maxf(chance, 0.33)
 		if rng.randf() < chance:
 			_raise(e.pos, e.kind, SRC_GEIST if src == SRC_GEIST else SRC_KESSEL)
 
@@ -1787,8 +1986,9 @@ func _status() -> void:
 					break
 		if has(DAMPF) and e.pos.distance_squared_to(kp) < 14.0:
 			_poison(e, 9.0 * _dps_grow())
+		in_dot = true
 		if e.burn_t > 0.0:
-			_hurt(e, e.burn * heat * dt, fire_src)
+			_hurt(e, e.burn * heat * dt * (2.0 if gewuerze[Karten.PFEFFER] else 1.0), fire_src)
 			if heat == 1.0:
 				e.burn_t -= dt
 		if e.poison_t > 0.0 and not e.gone:
@@ -1796,6 +1996,7 @@ func _status() -> void:
 			e.poison_t -= dt
 		if acid > 0.0 and e.slow_t > 0.0 and not e.gone:
 			_hurt(e, e.max_hp * acid * (0.1 if is_boss(e.kind) else 1.0), poison_src)
+		in_dot = false
 	nachher = false
 
 ## Fundstücke, die bei jedem Level-up wirken: "Stoppuhr" und "Überkochen"
@@ -1847,12 +2048,14 @@ func _open_chest(p: Vector2, at_least := 0) -> void:
 		events.append({"e": "chest", "pos": p, "rare": rare, "lines": lines})
 
 func _blast(p: Vector2, r: float, dmg: float, src: int, echo := false) -> void:
+	if gewuerze[Karten.BRAUSE]:
+		r *= 1.33
 	if has(NACHBEBEN) and not echo:
 		var h := Hit.new()
 		h.t = 0.8
 		h.target = Unit.new()
 		h.target.pos = p
-		h.radius = r
+		h.radius = r / (1.33 if gewuerze[Karten.BRAUSE] else 1.0) # kommt beim Echo noch einmal dazu
 		h.dmg = dmg * 0.5
 		h.src = src
 		h.echo = true
@@ -1863,15 +2066,17 @@ func _blast(p: Vector2, r: float, dmg: float, src: int, echo := false) -> void:
 		r *= KNALL_WEIT
 	if record_events:
 		events.append({"e": "blast", "pos": p, "r": r, "src": src})
-	var outer := im_knall
-	im_knall = true
+	var was := [in_blast, in_dot] # ein Knall kann mitten im Brennen kommen
+	in_dot = false
 	for e in enemies:
 		if not e.gone and p.distance_squared_to(e.pos) <= r * r:
 			if big and time > e.awake and not is_boss(e.kind): # danach eine Weile standfest, sonst käme niemand mehr an
 				e.awake = time + 4.0
 				e.stun = maxf(e.stun, KNALL_TAUMEL)
+			in_blast = true # jedes Mal neu, ein Tod kann selbst einen Knall auslösen
 			_hurt(e, dmg, src)
-	im_knall = outer
+	in_blast = was[0]
+	in_dot = was[1]
 	blast_best = maxi(blast_best, kills - before)
 
 
@@ -1892,6 +2097,8 @@ func _troop(u: Unit) -> void:
 	if u.boost > 0.0:
 		u.boost -= TICK
 		u.cd -= TICK * _rhythm()
+	if gewuerze[Karten.ESPRESSO] and Karten.schmeckt(u.kind, Geschmack.SPRITZIG):
+		u.cd -= TICK * Karten.ESPRESSO_MEHR
 	match u.kind:
 		MOPS:
 			_roller(u)
@@ -2533,9 +2740,13 @@ func _hurt_friend(u: Unit, dmg: float) -> void:
 		return
 	if u.hold > 0.0 and u.kind in [MOPS, ABRISS, DISCO]: # im Rollen unverwundbar
 		return
+	if gewuerze[Karten.PANIERMEHL] and Karten.schmeckt(u.kind, Geschmack.HERZHAFT):
+		dmg *= 0.5
 	u.hp -= dmg
 	if u.hp > 0.0:
 		return
+	if gewuerze[Karten.BACKPULVER] and Karten.schmeckt(u.kind, Geschmack.KNALLIG):
+		_blast(u.pos, 2.6, _troop_dmg(u.kind) * 1.5, u.kind + 1 if u.kind < KINDS else SRC_MIX)
 	if u.kind == BLUBB or u.kind == DIENER:
 		_pop(u)
 		return
@@ -2819,6 +3030,8 @@ func _strike(e: Unit) -> void:
 	var d := _enemy_dmg(e)
 	var tg := e.target
 	_hurt_friend(tg, d)
+	if gewuerze[Karten.MEERRETTICH] and Karten.schmeckt(tg.kind, Geschmack.HERZHAFT):
+		_hurt(e, _troop_dmg(tg.kind) * Karten.DORNEN, tg.kind + 1 if tg.kind < KINDS else SRC_MIX)
 	if e.kind == KOLOSS or e.kind == BOSS:
 		var r := 1.6 if e.kind == KOLOSS else 3.2
 		var n := 0
@@ -2946,7 +3159,7 @@ func _last_bite(e: Unit) -> void:
 	if e.burn_t > 0.0 and combo(Geschmack.SCHARF) >= 2:
 		_spread_fire(e)
 	var k := combo(Geschmack.KNALLIG)
-	if k > 0 and not is_boss(e.kind) and (kills % KNALL_JEDER == 0 or k == 3 and im_knall):
+	if k > 0 and not is_boss(e.kind) and (kills % KNALL_JEDER == 0 or k == 3 and in_blast):
 		var before := nachher
 		nachher = true
 		_blast(e.pos, 2.2, e.max_hp * KNALL_TEIL, SRC_FUND)
@@ -2992,7 +3205,7 @@ func defeat_reason() -> Dictionary:
 	return {"kind": top, "share": share, "tip": tip}
 
 func fingerprint() -> String:
-	var a: Array = [tick, xp_bonus, mixes, bosses, hp, kills, earned, dealt, hurt_by, won, finds, level]
+	var a: Array = [tick, xp_bonus, mixes, bosses, hp, kills, earned, dealt, hurt_by, won, finds, level, gewuerze, handel_, meister]
 	for e in enemies:
 		a.append(e.pos)
 	return str(a).md5_text()

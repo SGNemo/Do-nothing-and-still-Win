@@ -110,7 +110,6 @@ Ich warte. Aber nicht umrühren!	I'll wait. But no stirring!
 %s: Gratis-Stufe %d	%s: free rank %d
 ausgerastet!	berserk!
 bereit	ready
-Andere Karten\n(einmal pro Run)	Other cards\n(once per run)
 Rastet aus! %s	Goes berserk! %s
 Stufe %d ► %d	Rank %d ► %d
 Aufstieg:	Rank-up:
@@ -206,7 +205,6 @@ Requisite	Props
 Große Speisekarte	Big Menu
 Die ersten drei Level-ups zeigen eine Karte mehr.	The first three level-ups show one more card.
 Klappe, die zweite!	Take Two!
-Einmal pro Run darfst du neue Karten ziehen.	Once per run you may draw new cards.
 Appetit holen	Work Up an Appetite
 Nach dem Auslassen zeigt das nächste Level-up eine Karte mehr.	After skipping, the next level-up shows one more card.
 Souffleuse	The Prompter
@@ -371,7 +369,6 @@ Groß	Expand
 Nichts nehmen	Take nothing
 +%d %% XP bis zum Ende	+%d%% XP until the end
 Neue Karten	New cards
-einmal pro Run	once per run
 +%d Ruhm	+%d Fame
 Erledigte Aufgaben: %d	Tasks completed: %d
 Auswertung ansehen	Show results
@@ -665,3 +662,86 @@ Spritzige treffen gleich zwei	Zesty hits strike two foes
 COMBO	COMBO
 Combo!	Combo!
 Jede Art hat zwei Geschmäcker. Ab zwei Arten mit demselben gibt es eine Combo, mit drei und vier wird sie besser.	Every kind has two flavours. Two kinds sharing one make a combo, three and four make it better.
+GEWÜRZ	SPICE
+TAUSCH	TRADE
+MEISTERKARTE	MASTER CARD
+hilft gerade niemandem	helps nobody right now
+Vormerken	Save for later
+Vorgemerkt: liegt wieder dabei	Saved: it will be here next time
+noch %d-mal	%d left
+Andere Karten	Other cards
+Du darfst pro Run zweimal öfter neue Karten ziehen.	You may draw new cards two more times per run.
+Ein Gewürz! Es hilft nur bestimmten Truppen. Wem, siehst du unten auf der Karte.	A spice! It only helps certain troops. The bottom of the card shows which ones.
+Ein Tauschgeschäft. Oben steht, was du bekommst, rot darunter, was es kostet.	A trade. The top says what you get, the red line below says what it costs.
+Eine Meisterkarte! Davon gibt es nur eine pro Run, und sie ändert den ganzen Plan.	A master card! You only get one per run, and it changes the whole plan.
+Nur Murks dabei? Hier gibt es andere Karten. Aber nur ein paar Mal pro Run.	Nothing but junk? Get other cards here. But only a few times per run.
+Mit der Nadel merkst du dir eine Karte. Sie liegt dann beim nächsten Mal wieder da.	The pin saves a card for later. It will be there again next time.
+Chili	Chili
+Scharfe Truppen setzen in Brand, wen sie treffen	Spicy troops set whoever they hit on fire
+Pfeffer	Pepper
+Feuer brennt doppelt so stark	Fire burns twice as hot
+Brausepulver	Sherbet Powder
+Jeder Knall reicht ein Drittel weiter	Every bang reaches a third further
+Backpulver	Baking Powder
+Knallige Truppen platzen, wenn sie fallen	Popping troops burst when they fall
+Knochenmehl	Bone Meal
+Wen spukige Truppen erledigen, der steht oft für dich auf	Whoever spooky troops defeat often rises for you
+Muskat	Nutmeg
+Auferstandene schlagen doppelt so hart zu	The risen hit twice as hard
+Speisestärke	Corn Starch
+Wer gebremst oder vergiftet ist, steckt 40 % mehr ein	Slowed or poisoned enemies take 40% more
+Honig	Honey
+Treffer schleimiger Truppen bremsen	Hits from slimy troops slow enemies
+Paniermehl	Breadcrumbs
+Herzhafte Truppen stecken nur die Hälfte ein	Hearty troops only take half the damage
+Meerrettich	Horseradish
+Wer herzhafte Truppen schlägt, tut sich selbst weh	Whoever hits hearty troops hurts themselves
+Espresso	Espresso
+Spritzige Truppen handeln 40 % schneller	Zesty troops act 40% faster
+Kandis	Rock Candy
+Jeder vierte Treffer spritziger Truppen zählt dreifach	Every fourth hit from zesty troops counts triple
+Dünner Boden	Thin Bottom
+Alle: +40 % Schaden	Everyone: +40% damage
+Der Kessel hält 30 % weniger aus	The cauldron can take 30% less
+Schwere Kost	Heavy Meal
+Alle: doppelt so viel Leben	Everyone: twice the health
+Alle: 20 % langsamer	Everyone: 20% slower
+Leichtgepäck	Travel Light
+Gefallene kommen dreimal so schnell zurück	The fallen return three times as fast
+Alle: halb so viel Leben	Everyone: half the health
+Personal entlassen	Staff Cuts
+Alle: +30 % Schaden und Leben	Everyone: +30% damage and health
+Keine Winzlinge mehr aus dem Kessel	No more Tinies from the cauldron
+Großküche	Canteen Kitchen
+Doppelt so viele Winzlinge	Twice as many Tinies
+Alle: 20 % weniger Schaden	Everyone: 20% less damage
+Anschreiben lassen	Put It on the Tab
+Nimm sofort noch zwei Karten	Take two more cards right away
+20 % weniger XP bis zum Ende	20% less XP until the end
+Kleine Besetzung	Small Cast
+Ein Platz weniger für neue Arten	One slot less for new kinds
+Duftnote	Tempting Smell
+15 % mehr XP bis zum Ende	15% more XP until the end
+Ein Viertel mehr Gegner	A quarter more enemies
+Hauptrolle	Leading Role
+%s: doppelter Schaden	%s: double damage
+Alle anderen: halber Schaden	All others: half damage
+Großes Buffet	Grand Buffet
+Ein Platz mehr, und jede Art macht alle 6 % stärker	One more slot, and every kind makes all 6% stronger
+Höchstens zwei Karten je Art	Two cards per kind at most
+Geisterstunde	Witching Hour
+Jeder dritte Besiegte steht für dich auf	Every third defeated enemy rises for you
+Pulverfass	Powder Keg
+Jeder Knall: +80 % Schaden	Every bang: +80% damage
+Alles andere: 30 % weniger	Everything else: 30% less
+Langsam garen	Slow Cooking
+Feuer und Gift wirken dreifach	Fire and poison work threefold
+Alles andere: 35 % weniger	Everything else: 35% less
+Dickschädel	Thick Skull
+Zähigkeit zählt auch als Kraft	Toughness also counts as Power
+Tempo-Karten gibt es nicht mehr	No more Speed cards
+Fastenkur	Fasting Cure
+Jedes Auslassen macht alle Truppen 5 % stärker	Every skip makes all troops 5% stronger
+Eine Karte weniger zur Wahl	One card less to choose from
+Geschmacksverstärker	Flavour Enhancer
+Ab zwei Arten zählt jeder Geschmack eine mehr	From two kinds on, every taste counts one more

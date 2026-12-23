@@ -32,6 +32,8 @@ static func score(sim: Variant, id: String, style: String, r: RandomNumberGenera
 		return r.randf() * 10.0 if style == "zufällig" and sim.helle < Krimi.bot_licht else (7.0 if sim.helle < mini(Krimi.bot_licht, 1 + sim.player_level / 4) else -0.5)
 	if id[0] == "f": # Goldkarten nimmt fast jeder
 		return 11.0 if style != "zufällig" else 5.0 + r.randf() * 5.0
+	if Karten.eigen(id) and style != "zufällig": # Gewürze, Tauschgeschäfte, Meisterkarten
+		return Karten.passt(sim, id) * 9.0
 	match style:
 		"zufällig":
 			return r.randf() * 10.0

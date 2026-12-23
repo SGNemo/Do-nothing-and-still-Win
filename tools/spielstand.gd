@@ -195,7 +195,10 @@ func _pick(sim: Sim) -> String:
 	if sim.decision:
 		sim.go_on()
 		return "weiter"
-	if sim.can_redeal() and sim.player_level == 5:
+	if sim.player_level % 3 == 0 and sim.pinned == "": # vormerken
+		sim.pin(sim.offer[-1])
+		return "merk:" + sim.pinned
+	if sim.can_redeal() and sim.player_level % 5 == 0 and sim.redeals > sim.bosses:
 		sim.redeal()
 		return "neu"
 	if sim.player_level % 4 == 0:
@@ -229,6 +232,7 @@ func _continue(run: Dictionary) -> Sim:
 					"weiter": sim.go_on()
 					"neu": sim.redeal()
 					"nichts": sim.keep()
+					_ when c.begins_with("merk:"): sim.pin(c.substr(5))
 					_: sim.take(c)
 		sim.step()
 		sim.events.clear()

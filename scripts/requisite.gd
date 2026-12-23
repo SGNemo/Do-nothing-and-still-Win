@@ -720,6 +720,8 @@ class Schnoerkel extends Control:
 ## Runder Knopf mit gezeichnetem Zeichen. Der Text bleibt gesetzt (Übersetzung, Hinweis unter der Maus), wird aber nicht gezeigt.
 class Knopf extends Button:
 	var zeichen := ""
+	var an := false # eingerastet, für Schalter
+	var greif := 0.0 # so weit daneben zählt noch als getroffen
 	var drauf := false
 	func _init(z: String, g := 38.0) -> void:
 		zeichen = z
@@ -739,11 +741,13 @@ class Knopf extends Button:
 		if an:
 			Requisite.plopp(self, Vector2(0.88, 1.14), 0.4)
 		queue_redraw()
+	func _has_point(p: Vector2) -> bool:
+		return Rect2(Vector2.ZERO, size).grow(greif).has_point(p)
 	func _get_tooltip(_p: Vector2) -> String:
 		return atr(text) + (" (%s)" % tooltip_text if tooltip_text != "" else "")
 	func _draw() -> void:
 		var g := size.x
-		Requisite.form(Requisite.oval(size * 0.5, size * 0.46, 26), GOLD if drauf else PAPER, 2.8, zeichen.length(), 0.14, 2.5)
+		Requisite.form(Requisite.oval(size * 0.5, size * 0.46, 26), GOLD if drauf or an else PAPER, 2.8, zeichen.length(), 0.14, 2.5)
 		var z := func(a: Array) -> PackedVector2Array:
 			var p := PackedVector2Array()
 			for i in range(0, a.size(), 2):
@@ -784,6 +788,15 @@ class Knopf extends Button:
 				Requisite.flaeche(karte, RED)
 				Requisite.linie(karte, INK, w * 0.7, true)
 				Requisite.flaeche(Requisite.stern(Vector2.ZERO, g * 0.12, g * 0.055, 5), PAPER)
+				Requisite.lage = Transform2D.IDENTITY
+			"nadel": # Reißzwecke, eingerastet steckt sie gerade
+				Requisite.lage = Transform2D(0.0 if an else 0.6, size * 0.5)
+				Requisite.strecke(Vector2(0, 0.08) * g, Vector2(0, 0.31) * g, INK, w * 0.9)
+				var kopf := Requisite.eckig(Rect2(-g * 0.1, -g * 0.24, g * 0.2, g * 0.24), g * 0.03, true)
+				var rand := Requisite.eckig(Rect2(-g * 0.2, -g * 0.02, g * 0.4, g * 0.11), g * 0.05, true)
+				for f: PackedVector2Array in [kopf, rand]:
+					Requisite.flaeche(f, RED if an else Color("b9b0a2"))
+					Requisite.linie(f, INK, w * 0.7, true)
 				Requisite.lage = Transform2D.IDENTITY
 			"ende": # Kreuz
 				Requisite.strecke(Vector2(0.33, 0.33) * g, Vector2(0.67, 0.67) * g, RED, w * 1.4)

@@ -9,6 +9,7 @@ const COLOR := {
 	"t8": Color("1b8296"), "t9": Color("a9d8ff"), "t10": Color("ff4fa8"), "t11": Color("b8703a"),
 	"f0": Color("ffc93a"), "f1": Color("ffc93a"), "f2": Color("ffc93a"), "f3": Color("ffc93a"), "f4": Color("ffc93a"), "f5": Color("ffc93a"),
 	"f6": Color("ffc93a"), "f7": Color("ffc93a"), "f8": Color("ffc93a"), "f9": Color("ffc93a"), "f10": Color("ffc93a"), "f11": Color("ffc93a"),
+	"g": Color("8fd0c0"), "p": Color("e0705a"), "m": Color("8a6be0"), # je Sorte, siehe farbe()
 	"w0": Color("d8703c"), "h0": Color("ffd46a"), "kiste": Color("c07a38"), "kessel": Color("3a3f58")}
 const INK := Color("1a1218")
 
@@ -29,6 +30,10 @@ static func make(k: String, size: float, full := true) -> Icon:
 	i.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	i.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return i
+
+## Hintergrund einer Karte. Gewürze haben die Farbe ihres Geschmacks.
+static func farbe(k: String) -> Color:
+	return COLOR[k] if COLOR.has(k) else Geschmack.COLOR[Sim.num(k) / 2] if k[0] == "g" else COLOR[k[0]]
 
 func _p(a: Array) -> PackedVector2Array:
 	var out := PackedVector2Array()
@@ -61,6 +66,10 @@ func _draw() -> void:
 			draw_texture_rect(tx, Rect2((size - sz) * 0.5, sz), false)
 		"#": # irgendeine Figur
 			_figure(kind.substr(1), "warten", 1.0)
+		"g", "p", "m": # Gewürze, Tauschgeschäfte, Meisterkarten
+			if not held.has(kind):
+				held[kind] = load("res://stil/karten/%s.png" % kind)
+			draw_texture_rect(held[kind], Rect2(size * 0.04, size * 0.92), false)
 		"t":
 			_figure("figuren/" + World.TROOP[Sim.num(kind)], "warten", 0.92 if disc.a > 0.0 else 1.0)
 		"a": # Geschmack
