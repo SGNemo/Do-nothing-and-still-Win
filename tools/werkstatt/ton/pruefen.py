@@ -1,8 +1,8 @@
 """Prüft, was ohne Ohren prüfbar ist: Reibungen in den Noten, Lautstärke je Instrument und je Abschnitt."""
 import sys, os
 from concurrent.futures import ThreadPoolExecutor
-from stuecke import *
-MEL = {"klarinette", "trompete", "posaune", "vibra", "fagott", "glocke"}
+from party import *
+MEL = {"tr2", "alt", "sax", "geige", "gedaempft", "klarinette", "trompete", "posaune", "vibra", "fagott", "glocke"}
 
 def notes(s):
     on, out = {}, []
@@ -29,9 +29,8 @@ def job(name):
     def stem(w):
         x = s.render(f"{tmp}-{w}", only=[w], beats=n); return f"  {w:11}" + " ".join(f"{db(x[i:i + sec]):7}" for i in range(0, len(x) - 9, sec))
     with ThreadPoolExecutor(3) as ex: res += ex.map(stem, sorted({e[2] for e in s.ev}))
-    for w in ("voll", "alt"):
-        x = wavfile.read(f"{sys.argv[1]}/{name}-{w}.wav")[1] / 32768
-        res.append(f"  {w:11}" + " ".join(f"{db(x[i:i + sec]):7}" for i in range(0, len(x) - 9, sec)) + f"  Naht {abs(x[0] - x[-1]).max():.3f}")
+    x = wavfile.read(f"{sys.argv[1]}/{name}.wav")[1] / 32768
+    res.append("  gesamt     " + " ".join(f"{db(x[i:i + sec]):7}" for i in range(0, len(x) - 9, sec)) + f"  Naht {abs(x[0] - x[-1]).max():.3f}")
     return "\n".join(res)
 if __name__ == "__main__":
     for n in sys.argv[2:] or PIECES: print(job(n))

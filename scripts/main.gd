@@ -309,6 +309,7 @@ func _process(delta: float) -> void:
 		Texte.hunt(self)
 	ton.nebenbei = fenster.on
 	ton.farbe = not in_kino and world.farbe_t >= 0.7 # die Band setzt mit dem Platschen ein
+	ton.stufe = Schwung.stufe(sim.player_level) if sim != null else 0
 	ton.wartet = not in_kino and sim != null and sim.paused
 	if in_kino:
 		if not opt.has("auto"):

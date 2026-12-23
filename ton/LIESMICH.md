@@ -1,2 +1,2 @@
 Fertige Musik und Geräusche. Erzeugt mit `tools/werkstatt/ton/`, Herkunft und Lizenzen in `tools/werkstatt/ton/QUELLEN.md`.
-Zum Austauschen eine Datei gleichen Namens hineinlegen. `musik-<name>-alt.ogg` (graues Spiel) und `musik-<name>-voll.ogg` (mit Farbe) müssen auf das Sample genau gleich lang sein, sie laufen zusammen und werden nur überblendet.
+Zum Austauschen eine Datei gleichen Namens hineinlegen. Bei der Musik müssen der erste Schlag ganz am Anfang liegen, die Länge ein Vielfaches von vier Schlägen sein und das Tempo zu `TEMPO` in `scripts/ton.gd` und den Faktoren in `scripts/schwung.gd` passen.

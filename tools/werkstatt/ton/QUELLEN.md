@@ -1,10 +1,16 @@
 # Musik und Geräusche: Herkunft
 
-- Noten: selbst geschrieben (`stuecke.py`, `geraeusche.py`), keine fremden Melodien.
+- Noten: selbst geschrieben (`party.py`, `geraeusche.py`, ältere Fassungen in `stuecke.py`), keine fremden Melodien.
 - Instrumente: SoundFont MuseScore_General (Ubuntu-Paket `musescore-general-soundfont`), MIT-Lizenz, Teile gemeinfrei oder CC0. Gespielt mit FluidSynth. Die SoundFont selbst liegt nicht im Repo.
 - Topf, Klopfen, Kiste, Platzen: Aufnahmen aus "Impact Sounds" und "RPG Audio" von Kenney (kenney.nl), CC0, siehe `quellen/`.
 - Rülpser: `misc_burp` aus Sonic Pi, Aufnahme von anas76 (freesound.org/people/anas76/sounds/222022), CC0.
 - Übrige Geräusche: aus Formeln berechnet (`geraeusche.py`).
 - Prüfen ohne Ohren: `pruefen.py` (Reibungen, Lautstärke je Instrument und Abschnitt, Schleifennaht).
 
-Erzeugen: `python3 stuecke.py <Ordner>` und `python3 geraeusche.py <Ordner>`, danach `python3 pruefen.py <Ordner>`.
+Erzeugen: `python3 party.py <Ordner>` und `python3 geraeusche.py <Ordner>`, danach `python3 pruefen.py <Ordner>`.
+
+## Tracks in `ton/ki/` (nicht im Repo)
+
+Vier Musikstücke, die die Projektleitung am 23.12.2026 mit der Gemini-App erzeugt hat: "Tiptoe Across the Floor" (Grau), "The Trombone Tussle" (Party), "Collision on Maple Avenue" (Mambo), "The Great Tuba Tumble" (Finale). Bearbeitet mit `schlag.py` (Schläge finden) und `fremd.py` (kürzen, Stufen).
+
+**KI-erzeugt, Rechte ungeklärt.** Vor einer Veröffentlichung auf Steam klären oder ersetzen, und KI-Musik dort angeben. Deshalb liegen sie nicht im Repo. Ohne sie spielt das Spiel die eigenen Stücke.

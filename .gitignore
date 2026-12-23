@@ -2,3 +2,6 @@
 build/
 *.import
 !stil/**/*.import
+
+__pycache__/
+ton/ki/
