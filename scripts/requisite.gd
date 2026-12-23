@@ -710,6 +710,9 @@ class Knopf extends Button:
 				Requisite.linie(karte, INK, w * 0.7, true)
 				Requisite.flaeche(Requisite.stern(Vector2.ZERO, g * 0.12, g * 0.055, 5), PAPER)
 				Requisite.lage = Transform2D.IDENTITY
+			"ende": # Kreuz
+				Requisite.strecke(Vector2(0.33, 0.33) * g, Vector2(0.67, 0.67) * g, RED, w * 1.4)
+				Requisite.strecke(Vector2(0.67, 0.33) * g, Vector2(0.33, 0.67) * g, RED, w * 1.4)
 		if aus:
 			Requisite.strecke(Vector2(0.24, 0.76) * g, Vector2(0.76, 0.24) * g, INK, w * 2.2)
 			Requisite.strecke(Vector2(0.24, 0.76) * g, Vector2(0.76, 0.24) * g, RED, w * 1.2)
