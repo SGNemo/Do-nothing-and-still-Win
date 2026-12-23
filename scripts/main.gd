@@ -100,7 +100,10 @@ func _ready() -> void:
 		save.store()
 		kino.refresh())
 	_near()
-	randomize()
+	if opt.has("zufall"): # zum Vergleichen zweier Fassungen: jedes Bild kommt genau gleich wieder
+		seed(int(opt.zufall))
+	else:
+		randomize()
 	if opt.has("shotat"):
 		for s: String in opt.shotat.split(","):
 			shots.append(float(s))

@@ -164,7 +164,7 @@ func _fassung(s: World.Show, akt: String, stufe: int) -> String:
 			return "%s-%d" % [akt, i + 1]
 	return akt if sf.has_animation(akt) else "warten"
 
-func _zeig(f: Figur, anim: String, k: int) -> void:
+func _zeig(f: Statist, anim: String, k: int) -> void:
 	if f.animation != anim:
 		f.animation = anim
 	f.speed_scale = 0.0
@@ -192,10 +192,9 @@ func ko(s: World.Show) -> void:
 	rollen.erase(s.z)
 	if not s.f.sprite_frames.has_animation("ko"):
 		if s.name.begins_with("figuren/boss-deckel"):
-			var f := w._figure("figuren/boss-deckel")
+			var f := w.schar.neu("figuren/boss-deckel")
 			f.schau(s.left)
 			f.position = s.f.position
-			w.unit_root.add_child(f)
 			s.f.queue_free()
 			s.f = f
 		else:

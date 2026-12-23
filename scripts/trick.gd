@@ -231,7 +231,7 @@ func will_treffen(s: World.Show, src: int) -> void:
 		s.z.treff_in = rest_treffer(src)
 
 ## Welches Bild zeigt diese Figur gerade? Ihr tiefster Punkt liegt auf dem Schlag, jede zweite beginnt mit dem anderen Bein.
-func bild(f: Figur, name_: String, id: int, geht: bool, eigen := 0.0) -> void:
+func bild(f: Statist, name_: String, id: int, geht: bool, eigen := 0.0) -> void:
 	var je: Dictionary = tief.get_or_add(name_, {})
 	var anim := f.animation
 	if not je.has(anim):
@@ -716,12 +716,15 @@ func stelle(s: World.Show, p: Vector3, hoch: float, stauch: float, geht := false
 		var a := z.tilt + neig
 		var c := cos(a)
 		var n := sin(a)
-		s.f.transform = Transform3D((bx * c + by * n) * (s.size * breit), (by * c - bx * n) * (s.size * stauch * q), bz, Vector3(p.x + z.off.x, p.y + hoch + z.hop, p.z + z.off.y))
+		var f := s.f
+		f.x = (bx * c + by * n) * (s.size * breit)
+		f.y = (by * c - bx * n) * (s.size * stauch * q)
+		f.position = Vector3(p.x + z.off.x, p.y + hoch + z.hop, p.z + z.off.y)
 		return
 	_setz(s.f, p + Vector3(z.off.x, hoch + z.hop, z.off.y), s.size * breit, s.size * stauch * q, z.tilt + neig, z.spin, s.mitte)
 
 ## Bild gerade zur Kamera, geneigt um den Fuß und gedreht um die Mitte
-func _setz(f: Figur, p: Vector3, sx: float, sy: float, tilt := 0.0, spin := 0.0, mitte := 1.0) -> void:
+func _setz(f: Statist, p: Vector3, sx: float, sy: float, tilt := 0.0, spin := 0.0, mitte := 1.0) -> void:
 	var a := tilt + spin
 	var x := bx
 	var y := by
@@ -730,7 +733,9 @@ func _setz(f: Figur, p: Vector3, sx: float, sy: float, tilt := 0.0, spin := 0.0,
 		y = by * cos(a) - bx * sin(a)
 	if spin != 0.0:
 		p += (by - y) * mitte * sy
-	f.transform = Transform3D(x * sx, y * sy, bz, p)
+	f.x = x * sx
+	f.y = y * sy
+	f.position = p
 
 # ---------------------------------------------------------------- Abgänge
 

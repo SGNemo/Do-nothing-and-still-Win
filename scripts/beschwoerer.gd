@@ -9,7 +9,7 @@ const NAH := {"wedelt": 0.75, "kostet": 0.6, "wirft": 0.3, "duckt": -0.7} # so v
 const MUSSE: Array = [["liest", "faxen", "kostet"], ["liest", "liest", "wedelt"], ["kostet", "liest", "kostet", "faxen"], ["kostet", "faxen", "liest"]]
 
 var w: World
-var f: Figur
+var f: Statist
 var nah := 0.0
 var duck := 0.0
 var jubel := 0.0
@@ -21,7 +21,7 @@ var letzte := -1
 var stolpern := 15.0
 var karten := -1
 
-func _init(welt: World, figur: Figur) -> void:
+func _init(welt: World, figur: Statist) -> void:
 	w = welt
 	f = figur
 
