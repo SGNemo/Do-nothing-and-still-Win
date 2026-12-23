@@ -16,7 +16,7 @@ Der Kessel wandert von Ort zu Ort und spuckt Diener aus. Weg und Orte: `_walk`, 
 - Seit Version 8 kommt alles aus dem Kessel: Karten sind neue Arten, mehr davon (`BODIES`), Stufen oder Werte. Gefallene spuckt er der Reihe nach wieder aus (`_kettle`, `SUMMON_EVERY`).
 - Nichts nehmen (`keep`) gibt bis zum Ende des Runs mehr XP (`SKIP_XP`, `SKIP_UP`).
 - Geheime Mischungen: `MIX`, `_fuse`. Zwei ausgerastete Truppen werden zu einer neuen Figur.
-- Neue Art: Eintrag in jeder `T_…`-Liste, `BODIES`, `NEEDS`, `FLYING`, eigene Quelle `SRC_…`, eine Funktion in `_troop`. Dazu `World.TROOP`, `Icon.COLOR`, Texte in `hud.gd`, Kürzel und Spruch in `meta.gd`, Aufgabe zum Freischalten. Figuren zeichnet `tools/werkstatt/truppen2.py`.
+- Neue Art: Eintrag in jeder `T_…`-Liste, `BODIES`, `NEEDS`, `FLYING`, eigene Quelle `SRC_…`, eine Funktion in `_troop`. Dazu `World.TROOP`, `Icon.COLOR`, Texte in `hud.gd`, Kürzel und Spruch in `meta.gd`, Aufgabe zum Freischalten. Figuren zeichnet `tools/werkstatt/figuren/truppen.py`.
 - Gegner schieben und ziehen: `_shove`, benommen machen: `stun`. Bosse und Nester rührt beides nicht. Wer eine Trommel hört (`boost`), schlägt schneller zu (`_rhythm`).
 - Neue Arten laufen im Western von allein mit. Wer sich lange einen Platz merkt (`hold`), gehört dort in die Liste in `_troop`, sonst fährt ihm der Zug davon.
 - Bosse: Umrührer, `_lid`, `_gourmet`. Danach `go_on()` oder `stop()`, ab dem dritten endlos.
@@ -91,6 +91,8 @@ Welche Welt läuft, steht im Spielstand unter `welt` und in der Ausrüstung des 
 - Benutzt wird sie über `Ui.box(…)`, `Ui.paint(…)` und `Ui.look(…)`. Glatte `StyleBoxFlat` nur noch dort, wo keine Linie zu sehen sein soll.
 - `Feder.an(knopf)` lässt einen Knopf federn, `Ui.button` macht das von allein.
 - Überschriften in Lobster (`Ui.title`), alles andere in Fraunces (`Ui.TEXT`, beide OFL).
+- `scripts/kulisse.gd`: Bühnenteile. Tafeln fallen an Seilen herab (`Tafel`, Hintergrund je Inhalt in `GRUND`), Plakate pendeln am Nagel, dazu Lichtkegel, `Knall` und `plopp`.
+- `scripts/blende.gd`: Irisblende mit Titelkarte. In `main.gd` läuft jeder Szenenwechsel über `_szene(danach, titel, unter)`, ein neuer Run über `_vorhang(seed)`. Solange `blende.haelt` gilt, steht die Spielzeit. Mit `auto=` gibt es keine Blenden.
 - Kino und Menüs ansehen, ohne das Spiel zu bedienen: `tools/kinobilder.sh /tmp/bilder was=kino,relikte stand=mitte` (auch `neu`, `voll`, `lang=en`), Bildfolge mit `folge=12 takt=0.05`.
 
 ## Werkzeuge (Godot 4.7.2 als `godot` im Pfad)
@@ -113,6 +115,7 @@ Nach einem frischen Klon einmal `godot --headless --path . --import` ausführen.
 
 ## Inszenierung im Trickfilm-Stil
 `scripts/trick.gd` spielt alles, was albern federt: Ausholen, Schläge, Zucken, Todes-Gags, Mischungen, Auftritt und Ende der Bosse, Schlussbild. Reine Darstellung, `sim.gd` weiß nichts davon.
+- Freiwillige Bewegungen je Figur: `ausholen`, `flug`, `faxen`, siehe `tools/werkstatt/figuren/LIESMICH.md`.
 - Neue Figuren machen von allein mit, sobald `swing`, `hurt` und `die` für sie kommen.
 - Eigener Angriffsstil: eine Zeile in `STIL` (Bilddatei → hieb, stampf, spuck, sturz, biss, knall).
 - Eigenes Zucken und eigene Todes-Gags je Schadensquelle: `ZUCKEN` und `TOD`. Für Bosse: `BOSS_KOMMT` und `BOSS_GEHT`.

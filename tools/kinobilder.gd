@@ -41,10 +41,12 @@ func _stand() -> Save:
 	for i: int in (range(15) if voll else [0, 1, 5, 6, 10]):
 		rel.append(i)
 	s.set_relics(rel)
+	s.store()
 	return s
 
 func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(opt.ordner)
+	Texte.setup()
 	Texte.use(opt.lang)
 	var s := _stand()
 	var kino := Kino.new()
@@ -56,7 +58,14 @@ func _run() -> void:
 			await _ende(was)
 			continue
 		kino.open(s, was == "laeuft")
-		if not was in ["kino", "laeuft"]:
+		if was == "kauf": # ein Relikt kaufen, am besten als Bildfolge
+			kino.show_panel("relikte")
+			await create_timer(1.0).timeout
+			s.toggle_relic(7)
+			kino.bought = 7
+			kino.refresh()
+			kino.bought = -1
+		elif not was in ["kino", "laeuft"]:
 			kino.show_panel(was)
 		await _bilder(was, func(d: float) -> void: kino.draw(d))
 	quit()

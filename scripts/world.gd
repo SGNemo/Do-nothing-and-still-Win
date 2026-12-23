@@ -37,6 +37,7 @@ class Show: # was zu einer Figur auf dem Bildschirm gehört
 	var act := 0.0 # so lange läuft noch ein Schlag oder Zucken
 	var flash := 0.0
 	var ouch := 0.0
+	var ruhe := randf_range(1.5, 9.0) # so lange noch bis zu den nächsten Faxen
 	var feet := Vector3.ZERO
 	var wide := 1.0
 	var mitte := 1.0 # halbe Höhe der Zeichnung in Metern
@@ -66,6 +67,7 @@ const CAM := Vector3(0, 38, 28)
 var cam := Camera3D.new()
 var kettle := Kessel.new()
 var summoner: Figur
+var stab_ruhe := 8.0 # so lange noch, bis er beim Warten einnickt
 var ground := ShaderMaterial.new()
 var film := Film.new()
 var farbe_t := -1.0 # Sekunden seit der ersten Karte, -1: noch alles grau
@@ -501,7 +503,7 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 		s.name = n
 		s.f = _figure(n)
 		s.feet = p
-		s.wide = maxf(1.1, float(s.f.masse.get("breit", s.f.masse.bild[0])) * s.f.pixel_size * 0.55)
+		s.wide = maxf(1.1, float(s.f.masse.get("breit", s.f.masse.bild[0])) * s.f.pixel_size * 0.55) # Bilder mit Platz für Wischer sind breiter als die Figur
 		s.mitte = float(s.f.masse.get("hoch", s.f.masse.fuss[1])) * s.f.pixel_size * 0.42
 		s.freund = not enemy
 		s.z.eigen = (fposmod(u.id * 0.618, 1.0) - 0.5) * 0.12
@@ -590,18 +592,22 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 	s.ouch = maxf(0.0, s.ouch - delta)
 	if not enemy and u.kind == Sim.BLUBB and u.air <= 0.0 and u.cd > 0.55 and s.act <= 0.0:
 		_act(s, "angriff", 0.35)
+	var fr := f.sprite_frames
 	if enemy and Bosse.ist(s):
 		bosse.spiel(s, u, delta, moving, walking)
 	elif s.act > 0.0:
 		f.speed_scale = (sqrt(pace) if moving else 0.6) * 1.4
-	elif (s.z.holt or s.z.schlag_in > 0.0) and f.sprite_frames.has_animation("ausholen"): # eigene Schleife, solange er ausholt
-		_play(f, "ausholen")
+	elif u.air > 0.0 and fr.has_animation("flug"):
+		_play(f, "flug")
 		f.speed_scale = 1.0
+	elif (s.z.holt or s.z.schlag_in > 0.0) and fr.has_animation("ausholen"): # zittert vor Spannung, bis der Schlag kommt
+		_play(f, "ausholen")
+		f.speed_scale = sqrt(pace) if moving else 0.6
 	elif (s.z.holt or s.z.schlag_in > 0.0) and f.sprite_frames.has_animation("angriff"): # ausgeholt, wartet auf den Schlag
 		_play(f, "angriff")
 		f.speed_scale = 0.0
 		f.frame = 3
-	else:
+	elif walking or not _faxen(s, delta):
 		_play(f, "laufen" if walking else "warten")
 		trick.bild(f, s.name, u.id, walking, s.z.eigen)
 	# Treffer und Zustände
@@ -665,9 +671,26 @@ func _act(s: Show, anim: String, dur: float) -> void:
 		return
 	if not s.f.sprite_frames.has_animation(anim):
 		return
-	s.act = dur
+	var fr := s.f.sprite_frames
+	var neu := anim == "angriff" and fr.has_animation("ausholen") # beginnt mit dem Wischbild, das Ausholen lief schon
+	s.act = maxf(dur, fr.get_frame_count(anim) / fr.get_animation_speed(anim) / 1.4 / sqrt(maxf(pace, 1.0))) if neu else dur
 	s.f.play(anim)
-	s.f.frame = 6 if anim == "angriff" and not s.f.sprite_frames.has_animation("ausholen") else 0
+	s.f.frame = 6 if anim == "angriff" and not neu else 0
+
+## Wer eine Weile herumsteht, macht ab und zu Faxen. Reine Darstellung, deshalb eigener Zufall. true: spielt gerade
+func _faxen(s: Show, delta: float) -> bool:
+	var f := s.f
+	if not f.sprite_frames.has_animation("faxen"):
+		return false
+	if f.animation == "faxen":
+		return f.is_playing()
+	s.ruhe -= delta
+	if s.ruhe > 0.0:
+		return false
+	s.ruhe = randf_range(5.0, 12.0)
+	f.play("faxen")
+	f.speed_scale = 1.0
+	return true
 
 ## Ein Treffer wird sichtbar, siehe trick.gd
 func _getroffen(s: Show) -> void:
@@ -738,6 +761,21 @@ func _site_mat(f: Figur) -> ShaderMaterial:
 	m.render_priority = P_SCENE
 	return m
 
+## Der Beschwörer schwingt den Stab, wenn ein neuer Anführer kommt, und nickt beim Herumstehen auch mal ein.
+func _summoner(delta: float, moving: bool) -> void:
+	var f := summoner
+	if f.animation in ["angriff", "faxen"] and f.is_playing():
+		return
+	var geht := moving and sim.pace_now > 0.15
+	stab_ruhe = randf_range(6.0, 14.0) if geht else stab_ruhe - delta
+	if not geht and stab_ruhe <= 0.0:
+		stab_ruhe = randf_range(9.0, 18.0)
+		f.speed_scale = 0.8
+		f.play("faxen")
+		return
+	_play(f, "laufen" if geht else "warten")
+	trick.bild(f, "beschwoerer", 0, geht)
+
 func _draw_kettle(delta: float, moving: bool) -> void:
 	var s := sim.stage()
 	shown_scale = lerpf(shown_scale, STAGE_SCALE[s], minf(1.0, delta * 4.0))
@@ -761,7 +799,7 @@ func _draw_kettle(delta: float, moving: bool) -> void:
 	if moving:
 		walk += delta * pace * (2.4 * sim.pace_now + 0.25)
 	summoner.position = kpos + v3(Vector2.from_angle(sim.heading + PI - 0.5)) * (2.2 + 1.2 * shown_scale)
-	trick.bild(summoner, "beschwoerer", 0, moving)
+	_summoner(delta, moving)
 	_shadow(summoner.position, 1.6)
 	ground.set_shader_parameter("kessel", kpos)
 	ground.set_shader_parameter("radius", color_r)
@@ -906,6 +944,8 @@ func play(ev: Dictionary) -> void:
 		"hero": # neuer Anführer, die Landung spielt trick.gd
 			if ev.kind < Sim.KINDS:
 				heroes[ev.id] = true
+				summoner.speed_scale = 1.0
+				summoner.play("angriff")
 				kick = 2.0
 		"rise": # wieder aus dem Kessel
 			kick = maxf(kick, 0.6)

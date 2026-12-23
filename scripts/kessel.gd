@@ -552,7 +552,8 @@ func _arm(i: int, body: Transform2D, d: Vector2, side: Vector2) -> void:
 	_part("offen" if open else "faust", tip, to, Vector2(1.15, 1.15 if cos(to) >= 0.0 else -1.15))
 
 # Winkel neben dem Gesicht, Höhe, Teil, Drehung, ab diesem Leben zu sehen
-const BLESSUREN := [[1.05, 25.0, "beule", 0.2, 0.85], [-1.02, 21.0, "riss1", 0.1, 0.7], [-0.72, 31.0, "kerbe", 0.0, 0.55], [1.12, 9.0, "riss2", -0.25, 0.45], [2.2, 20.0, "beule", -0.3, 0.6], [-2.1, 17.0, "riss2", 0.2, 0.5], [-1.25, 4.0, "beule", 0.4, 0.35], [0.15, 27.0, "riss3", 0.0, 0.22]]
+const BLESSUREN := [[1.05, 25.0, "beule", 0.2, 0.85], [2.2, 20.0, "beule", -0.3, 0.6], [-1.15, 5.0, "beule", 0.4, 0.35], [-0.75, 34.5, "kerbe", 0.0, 0.55],
+	[-1.02, 21.0, "riss1", 0.1, 0.7], [1.12, 9.0, "riss2", -0.25, 0.45], [-2.1, 17.0, "riss2", 0.2, 0.5], [-1.5, 15.0, "riss3", 0.0, 0.25]]
 
 ## Risse, Beulen und Lecks sitzen fest auf dem Bauch und wandern beim Drehen mit. Geheilte Risse bekommen ein Pflaster.
 func _blessuren() -> void:

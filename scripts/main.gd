@@ -19,6 +19,7 @@ var ton := Ton.new()
 # Automatik für Tests
 var opt := {}
 var kino := Kino.new()
+var blende := Blende.new()
 var save: Save
 var run := {} # läuft gerade: Startwert und alle Entscheidungen, siehe save.gd
 var in_kino := false
@@ -46,6 +47,7 @@ func _ready() -> void:
 	add_child(world)
 	add_child(hud)
 	add_child(kino)
+	add_child(blende)
 	fenster = Fenster.new(get_window(), save.data.klein)
 	mess.main = self
 	add_child(mess)
@@ -59,9 +61,9 @@ func _ready() -> void:
 	hud.go_on_pressed.connect(decide.bind("weiter"))
 	hud.stop_pressed.connect(decide.bind("aufhören"))
 	hud.redeal_pressed.connect(decide.bind("neu"))
-	hud.kino_pressed.connect(to_kino)
-	hud.result.kino_pressed.connect(to_kino)
-	hud.result.again_pressed.connect(func(same: bool) -> void: new_run(sim.seed_value if same else randi() % 1000000))
+	hud.kino_pressed.connect(_szene.bind(to_kino))
+	hud.result.kino_pressed.connect(_szene.bind(to_kino))
+	hud.result.again_pressed.connect(func(same: bool) -> void: _vorhang(sim.seed_value if same else randi() % 1000000))
 	hud.speed_pressed.connect(func() -> void:
 		speed = SPEEDS[(SPEEDS.find(speed) + 1) % SPEEDS.size()]
 		hud.speed_btn.text = tr("Tempo x%d") % int(speed))
@@ -78,8 +80,12 @@ func _ready() -> void:
 		fenster.next_size()
 		save.store())
 	hud.klein.fenster = fenster
-	kino.start_pressed.connect(func() -> void: new_run(randi() % 1000000))
-	kino.resume_pressed.connect(resume)
+	kino.start_pressed.connect(func() -> void: _vorhang(randi() % 1000000))
+	kino.resume_pressed.connect(func() -> void: # steht der Run noch da, geht es mit der Blende hinüber, sonst erst nach dem Vorspulen
+		if sim != null and not sim.over and not run.is_empty():
+			_szene(resume)
+		else:
+			resume())
 	kino.finish_pressed.connect(func() -> void:
 		quit_after = true
 		resume())
@@ -159,6 +165,19 @@ func toggle_film() -> void:
 	if in_kino:
 		kino.film_btn.text = hud.film_btn.text
 
+## Szenenwechsel mit der Irisblende. Das Spiel steht, bis sie wieder aufgeht.
+func _szene(danach: Callable, titel := "", unter := "") -> void:
+	if opt.has("auto"): # Tests und Bilderreihen brauchen keine Übergänge
+		danach.call()
+		return
+	blende.wechsel(kino.focus() if in_kino else get_viewport().get_visible_rect().size * 0.5, danach, titel, unter)
+
+## Neuer Run: erst der Filmtitel auf einer Karte
+func _vorhang(s: int) -> void:
+	var film: Dictionary = Meta.WORLDS[save.world()]
+	var stufe := int(save.load_out().get("stufe", 0))
+	_szene(new_run.bind(s), film.name, tr(film.genre) + (", " + tr(Meta.STUFEN[stufe].name) if stufe > 0 else ""))
+
 ## Ins Kino. Ein laufender Run bleibt stehen und wartet dort.
 func to_kino() -> void:
 	if fenster.on:
@@ -204,6 +223,8 @@ func _replay() -> void:
 				sim.record_events = true
 				leave_kino()
 				_begin()
+				if not opt.has("auto"):
+					blende.oeffnen()
 				if sim.decision:
 					hud.shop.hide()
 					hud.show_decision()
@@ -350,7 +371,7 @@ func _process(delta: float) -> void:
 		if replaying:
 			_replay()
 		return
-	if not busy:
+	if not busy and not blende.haelt:
 		_advance(delta)
 	var moving := not sim.paused and not sim.over
 	world.pace = speed * Sim.PACE
