@@ -363,7 +363,16 @@ func _card(g: Node, id: String) -> void:
 			var neu := Requisite.Marke.new(tr("NEU"), Icon.COLOR[own].lightened(0.2), 12)
 			b.add_child(neu)
 			neu.position = Vector2(-5, -5)
-		hud._needs(_corner(b), i, 16, true)
+		var taste := sim.new_taste(id) if hud.einstieg.zeigt("combo") else []
+		if taste.is_empty():
+			hud._needs(_corner(b), i, 16, true)
+		else:
+			var h := _corner(b)
+			var full := Hud.combo_hits(sim, taste)
+			for f: int in taste:
+				h.add_child(Icon.make("a%d" % f, 19, full.has(f)))
+			if not full.is_empty(): # wenig Platz: nur die Regel, die gleich gilt
+				(v.get_child(1) as Label).text = Geschmack.REGEL[full[0]][Geschmack.stufe(sim.aroma[full[0]] + 1) - 1]
 	var corner := b.get_child(-1) as HBoxContainer
 	Requisite.passend(v.get_child(0), 18, 150.0 - (corner.get_combined_minimum_size().x if corner != null else 0.0))
 

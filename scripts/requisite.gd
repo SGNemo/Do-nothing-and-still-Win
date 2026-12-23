@@ -624,6 +624,81 @@ class Sterne extends Control:
 			Requisite.linie(p, INK if i < voll else Color(INK, 0.35), 1.3, true)
 		Requisite.raus(self)
 
+## Rundes Siegel eines Geschmacks. Muss mit raus() enden, damit mehrere in einen Zeichenaufruf passen.
+static func siegel(m: Vector2, r: float, g: int, an := true) -> void:
+	var c := Geschmack.COLOR[g] if an else Color("b9ab92")
+	punkt(m, r, INK)
+	punkt(m, r - maxf(1.5, r * 0.11), c)
+	var hell := PAPER
+	var alt := lage
+	lage = alt * Transform2D(0.0, m)
+	var z := func(a: Array, f: Color) -> void:
+		var p := weich(a, Vector2.ONE * r, 5)
+		flaeche(p, f)
+	match g:
+		Geschmack.SCHARF: # Schote
+			z.call([-0.3, -0.42, 0.12, -0.34, 0.3, 0.06, 0.16, 0.44, -0.24, 0.66, -0.06, 0.3, -0.2, -0.04], hell)
+			strecke(Vector2(-0.12, -0.36) * r, Vector2(0.1, -0.68) * r, INK, 0.17 * r)
+		Geschmack.KNALLIG: # Zacken wie im Trickfilm
+			flaeche(stern(Vector2.ZERO, 0.74 * r, 0.36 * r, 8), hell)
+			punkt(Vector2.ZERO, 0.2 * r, INK)
+		Geschmack.SPUKIG: # Gespenst
+			z.call([0.0, -0.64, 0.4, -0.36, 0.44, 0.2, 0.46, 0.56, 0.22, 0.4, 0.0, 0.6, -0.22, 0.4, -0.46, 0.56, -0.44, 0.2, -0.4, -0.36], hell)
+			punkt(Vector2(-0.16, -0.18) * r, 0.11 * r, INK)
+			punkt(Vector2(0.18, -0.18) * r, 0.11 * r, INK)
+		Geschmack.SCHLEIMIG: # Tropfen
+			z.call([0.0, -0.7, 0.2, -0.22, 0.44, 0.18, 0.3, 0.52, 0.0, 0.64, -0.3, 0.52, -0.44, 0.18, -0.2, -0.22], hell)
+			punkt(Vector2(-0.14, 0.24) * r, 0.12 * r, c)
+		Geschmack.HERZHAFT: # Keule
+			z.call([0.1, -0.56, 0.46, -0.4, 0.5, -0.04, 0.22, 0.2, -0.12, 0.24, -0.26, 0.04, -0.2, -0.34], hell)
+			strecke(Vector2(-0.12, 0.14) * r, Vector2(-0.42, 0.44) * r, hell, 0.2 * r)
+			punkt(Vector2(-0.52, 0.4) * r, 0.13 * r, hell)
+			punkt(Vector2(-0.38, 0.54) * r, 0.13 * r, hell)
+		Geschmack.SPRITZIG: # Zitronenscheibe
+			punkt(Vector2.ZERO, 0.66 * r, hell)
+			for i in 6:
+				var a := TAU * i / 6.0
+				flaeche(PackedVector2Array([Vector2.from_angle(a + 0.52) * 0.12 * r, Vector2.from_angle(a + 0.14) * 0.54 * r, Vector2.from_angle(a + 0.52) * 0.58 * r, Vector2.from_angle(a + 0.9) * 0.54 * r]), c.darkened(0.12))
+	lage = alt
+
+## Wie weit ein Geschmack ist: Siegel und vier Punkte, ein Punkt je Art. neu: so viele kämen mit dieser Karte dazu.
+class Combo extends Control:
+	var g := 0
+	var hat := 0
+	var neu := 0
+	var rand := 0.0 # mit Täfelchen dahinter
+	func _init(geschmack: int, arten: int, dazu := 0, gross := 28.0, tafel := false) -> void:
+		g = geschmack
+		hat = arten
+		neu = dazu
+		rand = 4.0 if tafel else 0.0
+		custom_minimum_size = Vector2(gross * 1.12 + gross * 0.4 * 4.0 + rand * 2.5, gross + rand * 2.0)
+		size_flags_vertical = SIZE_SHRINK_CENTER
+		mouse_filter = MOUSE_FILTER_STOP if tafel else MOUSE_FILTER_IGNORE
+	func _get_tooltip(_p: Vector2) -> String:
+		return Geschmack.erklaert(g, hat)
+	func _draw() -> void:
+		var h := size.y - rand * 2.0
+		if rand > 0.0:
+			var feld := Requisite.eckig(Rect2(Vector2.ONE, size - Vector2.ONE * 2.0), size.y * 0.45)
+			Requisite.flaeche(feld, GOLD if hat >= 2 else Color("cdbfa8"))
+			Requisite.linie(feld, INK, 2.4, true)
+		Requisite.lage = Transform2D(0.0, Vector2(rand, rand))
+		Requisite.siegel(Vector2(h, h) * 0.5, h * 0.5, g, hat + neu >= 2)
+		for i in 4:
+			var m := Vector2(h * 1.12 + h * 0.4 * (i + 0.5), h * 0.5)
+			var r := h * (0.13 if i == 0 else 0.18) # der erste zählt noch nicht
+			Requisite.punkt(m, r, INK)
+			if i < hat:
+				Requisite.punkt(m, r - 1.6, Geschmack.COLOR[g])
+			elif i < hat + neu:
+				Requisite.flaeche(Requisite.stern(m, r * 1.7, r * 0.85, 5), INK)
+				Requisite.flaeche(Requisite.stern(m, r * 1.7 - 2.0, r * 0.85 - 1.0, 5), GOLD)
+			else:
+				Requisite.punkt(m, r - 1.6, PAPER)
+		Requisite.lage = Transform2D.IDENTITY
+		Requisite.raus(self)
+
 ## Gedruckter Schnörkel für leere Stellen
 class Schnoerkel extends Control:
 	func _init() -> void:

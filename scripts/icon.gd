@@ -63,6 +63,9 @@ func _draw() -> void:
 			_figure(kind.substr(1), "warten", 1.0)
 		"t":
 			_figure("figuren/" + World.TROOP[Sim.num(kind)], "warten", 0.92 if disc.a > 0.0 else 1.0)
+		"a": # Geschmack
+			Requisite.siegel(size * 0.5, size.x * 0.5, Sim.num(kind), filled)
+			Requisite.raus(self)
 		"w":
 			_figure("figuren/western-wagen", "warten", 0.95)
 		"h":

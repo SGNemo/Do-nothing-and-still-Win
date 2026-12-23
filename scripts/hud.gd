@@ -72,6 +72,7 @@ var xp_label: Label
 var unit_row: HBoxContainer
 var stat_sign: Requisite.Tafel
 var stat_row: HBoxContainer
+var combo_row: HBoxContainer
 var unit_state := ""
 var find_sign: Requisite.Tafel
 var find_box: VBoxContainer
@@ -230,6 +231,7 @@ func _build_units() -> void:
 	v.add_theme_constant_override("separation", 6)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(v)
+	combo_row = _icons(v, 7)
 	var h := _icons(v, 10)
 	var film := Requisite.Streifen.new()
 	h.add_child(film)
@@ -356,12 +358,19 @@ func _needs(p: Node, i: int, size: float, paper := false) -> void:
 ## Leiste unten: je Einheit ein Bild auf dem Filmstreifen mit Anzahl, Stufe als Sternen und was ihr zum Aufstieg fehlt.
 func refresh_units() -> void:
 	var signs := einstieg.zeigt("zeichen")
-	var state := str(sim.count, sim.level, sim.stat, signs)
+	var state := str(sim.count, sim.level, sim.stat, sim.aroma, signs)
 	if state == unit_state:
 		return
 	unit_state = state
 	Ui.clear(unit_row)
 	Ui.clear(stat_row)
+	Ui.clear(combo_row)
+	combo_row.visible = einstieg.zeigt("combo")
+	var order := range(Geschmack.ANZAHL)
+	order.sort_custom(func(a: int, b: int) -> bool: return sim.aroma[a] > sim.aroma[b] or sim.aroma[a] == sim.aroma[b] and a < b)
+	for g: int in order:
+		if sim.aroma[g] > 0:
+			combo_row.add_child(Requisite.Combo.new(g, sim.aroma[g], 0, 24.0, true))
 	for i in Sim.ALL_KINDS:
 		if sim.count[i] == 0:
 			continue
@@ -374,6 +383,11 @@ func refresh_units() -> void:
 		if i >= Sim.KINDS:
 			title(h, Sim.T_NAMES[i], 19, INK)
 			continue
+		if combo_row.visible:
+			var taste := Ui.rows(h, 1)
+			taste.alignment = BoxContainer.ALIGNMENT_CENTER
+			for g: int in Geschmack.VON[i]:
+				taste.add_child(Icon.make("a%d" % g, 21, sim.aroma[g] >= 2))
 		var two := Ui.rows(h, -3)
 		two.alignment = BoxContainer.ALIGNMENT_CENTER
 		var up := _icons(two, 5)
@@ -407,8 +421,8 @@ func _brewing(i: int) -> bool:
 func _build_shop() -> void:
 	shop = VBoxContainer.new()
 	_center(shop)
-	shop.offset_top = -40
-	shop.offset_bottom = -40
+	shop.offset_top = -58 # darunter bleiben die Combos zu sehen
+	shop.offset_bottom = -58
 	shop.add_theme_constant_override("separation", 12)
 	shop_title = title(shop, "", 46, PALE)
 	_shadow(shop_title)
@@ -422,19 +436,19 @@ func _build_shop() -> void:
 	keep_btn.kerben = true
 	keep_btn.stolz = 1.02
 	keep_btn.neigung = 0.0
-	keep_btn.custom_minimum_size = Vector2(0, 76)
+	keep_btn.custom_minimum_size = Vector2(0, 60)
 	keep_btn.pressed.connect(func() -> void: keep_pressed.emit())
 	keep_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var low := Ui.line(shop, 14)
 	low.add_child(keep_btn)
 	var h := _icons(keep_btn, 14)
 	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	keep_icon = Icon.make("@topf-alt", 62)
+	keep_icon = Icon.make("@topf-alt", 52)
 	h.add_child(keep_icon)
 	keep_label = label(h, "", 24, INK)
 	redeal_btn = Requisite.Karte.new() # nur mit dem Relikt "Klappe, die zweite!"
 	redeal_btn.text = "Andere Karten\n(einmal pro Run)"
-	redeal_btn.custom_minimum_size = Vector2(210, 76)
+	redeal_btn.custom_minimum_size = Vector2(210, 60)
 	redeal_btn.kerben = true
 	redeal_btn.pressed.connect(func() -> void: redeal_pressed.emit())
 	low.add_child(redeal_btn)
@@ -542,6 +556,22 @@ func _add_card(id: String) -> void:
 		face.custom_minimum_size = Vector2.ONE * 98.0
 	x.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	x.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var taste := sim.new_taste(id) if einstieg.zeigt("combo") else []
+	var hits := combo_hits(sim, taste)
+	var rules := hits.map(func(g: int) -> String: return tr(Geschmack.REGEL[g][Geschmack.stufe(sim.aroma[g] + 1) - 1]))
+	var tall := 0.0
+	for s: String in rules:
+		tall += Ui.TEXT.get_multiline_string_size(s, HORIZONTAL_ALIGNMENT_CENTER, b.custom_minimum_size.x - 28.0, 15).y
+	if tall > 48.0: # viel zu sagen: kleineres Bild
+		b.bildhoch = 104.0
+		hold.custom_minimum_size.y = 96
+		face.custom_minimum_size = Vector2.ONE * 92.0
+	for n in rules.size(): # diese Karte macht eine Combo voll: sagen, was dann gilt
+		x.hide()
+		var r := label(v, rules[n], 13 if tall > 85.0 else 15, Geschmack.COLOR[hits[n]].darkened(0.5))
+		r.add_theme_constant_override("line_spacing", -3)
+		r.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		r.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var stub := _icons(b, 5) # Abschnitt unten
 	stub.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	stub.offset_top = -b.abriss + 3.0
@@ -553,6 +583,10 @@ func _add_card(id: String) -> void:
 				if stub.get_child_count() == 0:
 					label(stub, "Aufstieg:", 15, PAPER_DIM)
 				stub.add_child(Icon.make("t%d" % k, 34))
+	elif not taste.is_empty():
+		stub.add_theme_constant_override("separation", 12)
+		for g: int in taste:
+			stub.add_child(Requisite.Combo.new(g, sim.aroma[g], 1, 30.0))
 	elif signs and id[0] == "t":
 		_needs(stub, i, 24, true)
 	elif id[0] == "l":
@@ -562,10 +596,24 @@ func _add_card(id: String) -> void:
 	if id[0] == "t" and sim.count[i] == 0:
 		_sticker(b, "NEU", c.lightened(0.2), 17, 0.0)
 	var mark := card_mark(sim, id)
+	if mark.is_empty() and not combo_hits(sim, taste).is_empty():
+		mark = ["COMBO", Geschmack.COLOR[combo_hits(sim, taste)[0]].lightened(0.25)]
 	if not mark.is_empty():
 		_sticker(b, mark[0], mark[1], 21, 1.0)
 	if id[0] == "f":
 		_sticker(b, "GEHEIME MISCHUNG", PAPER, 16, 0.5)
+
+## Geschmäcker, bei denen diese Karte eine Stufe erreicht
+static func combo_hits(s: Sim, taste: Array) -> Array:
+	return taste.filter(func(g: int) -> bool: return s.aroma[g] >= 1 and s.aroma[g] <= Geschmack.MAX_STUFE)
+
+## Neue Combo-Stufen aus diesem Schritt, zusammen auf einer Tafel
+func show_combos(news_: Array) -> void:
+	var top: Dictionary = news_.reduce(func(a: Dictionary, b: Dictionary) -> Dictionary: return b if b.stufe > a.stufe else a)
+	var parts: Array[String] = []
+	for ev: Dictionary in news_:
+		parts.append("%s: %s" % [tr(Geschmack.NAMES[ev.g]), tr(Geschmack.REGEL[ev.g][ev.stufe - 1])])
+	show_toast("a%d" % top.g, tr("Combo!"), "\n".join(parts), Geschmack.COLOR[top.g], top.stufe)
 
 ## Aufkleber am oberen Rand einer Karte. wo: 0 links, 0.5 Mitte, 1 rechts
 func _sticker(b: Requisite.Karte, text: String, c: Color, size: int, wo: float) -> void:
