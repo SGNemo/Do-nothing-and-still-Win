@@ -12,6 +12,8 @@ const LEISER := -9.0 # Musik, solange auf eine Entscheidung gewartet wird
 const REGELN := {"gegner-platzt": [1.8, 0.12], "kessel-getroffen": [10.0, 0.06], "neue-truppe": [0.5, 0.08], "kiste": [2.0, 0.0]}
 const NAMEN: Array[String] = ["level-up", "farbe", "neue-truppe", "gegner-platzt", "kiste", "kessel-getroffen", "ruelpser", "boss-kommt", "kessel-wartet", "gewonnen", "verloren"]
 
+const SCHLAG := 0.5 # Sekunden je Schlag. Alle Stücke haben 120 Schläge pro Minute, der Kessel läuft danach
+
 var an := true
 var musik := 60
 var geraeusche := 80
@@ -34,6 +36,7 @@ var _spielt := 0.0 # Sekunden im laufenden Durchgang
 var _ruhe := 0.0
 var _tafel := PanelContainer.new()
 var _an_btn: Button
+var _verzug := 0.0 # so spät kommt der Ton aus dem Lautsprecher
 
 func _init() -> void:
 	layer = 20
@@ -59,6 +62,7 @@ func _ready() -> void:
 		p.bus = "Geraeusche"
 		add_child(p)
 		_stimmen.append(p)
+	_verzug = AudioServer.get_output_latency()
 	_bauen()
 	_stellen()
 
@@ -78,6 +82,12 @@ func spiel(n: String, db := 0.0) -> void:
 			p.pitch_scale = 1.0 + randf_range(-regel[1], regel[1])
 			p.play()
 			return
+
+## Wie viele Schläge das laufende Stück schon hinter sich hat, passend zu dem, was man gerade hört. Unter 0: Es läuft keins.
+func schlag() -> float:
+	if not _band.playing or _ruhe > 0.0:
+		return -1.0
+	return maxf(0.0, _band.get_playback_position() + AudioServer.get_time_since_last_mix() - _verzug) / SCHLAG
 
 ## Macht der Musik für ein paar Sekunden Platz
 func platz(sekunden: float) -> void:
