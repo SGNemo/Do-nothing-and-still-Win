@@ -34,4 +34,4 @@ def job(name):
         res.append(f"  {w:11}" + " ".join(f"{db(x[i:i + sec]):7}" for i in range(0, len(x) - 9, sec)) + f"  Naht {abs(x[0] - x[-1]).max():.3f}")
     return "\n".join(res)
 if __name__ == "__main__":
-    for n in PIECES: print(job(n))
+    for n in sys.argv[2:] or PIECES: print(job(n))
