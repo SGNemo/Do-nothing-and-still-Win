@@ -8,6 +8,8 @@ const U := 2.0 * 2.4 / 112.0 # Meter je Zeicheneinheit
 const LEG := 90.0
 const APART := 13.0 # so weit bleiben die Füße seitlich von der Mitte weg, damit sich die Beine nie kreuzen
 const ARM := 53.0
+const DUTY := 0.66 # Anteil des Schrittzyklus am Boden, darüber stehen kurz beide Füße
+const FRONT := 0.5 # so weit vor dem Körper setzt der Fuß auf, in Schrittlängen
 const ROUND := 29.0 # Radius des Bauchs, auf dem das Gesicht sitzt
 const VIGOR: Array[float] = [0.85, 1.0, 1.12, 1.25] # Schwung je Kesselstand
 
@@ -19,6 +21,7 @@ class Foot:
 	var up := 0.0
 	var toe := 0.0
 	var landed := 9.0
+	var stiff := 0.0 # 1: Bein durchgestreckt
 
 class Spring:
 	var x := 0.0
@@ -149,7 +152,7 @@ func _step(dt: float, p: Vector2, v: Vector2, heading: float, k: float) -> void:
 	walking = speed > (0.3 if walking else 0.55)
 	if walking != was:
 		if walking: # der hintere Fuß geht zuerst
-			phase = 0.5 if (feet[0].pos - feet[1].pos).dot(d) < 0.0 else 0.0
+			phase = DUTY if (feet[0].pos - feet[1].pos).dot(d) < 0.0 else DUTY - 0.5
 			_end_trick()
 		else:
 			stand = 0.0
@@ -265,12 +268,14 @@ func _step(dt: float, p: Vector2, v: Vector2, heading: float, k: float) -> void:
 		blink = randf_range(1.2, 4.0)
 
 # Kurven über einen Schritt, abgelesen aus dem Video: Zeitpunkt, Wert
-const HIP: Array[float] = [0.0, 50.0, 0.1, 43.0, 0.32, 63.0, 0.5, 72.0, 0.76, 71.0, 0.9, 60.0, 1.0, 50.0]
+const HIP: Array[float] = [0.0, 54.0, 0.12, 48.0, 0.3, 60.0, 0.54, 73.0, 0.8, 72.0, 0.92, 63.0, 1.0, 54.0]
 const LEAN: Array[float] = [0.0, 0.16, 0.12, 0.2, 0.36, 0.0, 0.6, -0.17, 0.8, -0.1, 1.0, 0.16]
-const REACH: Array[float] = [0.0, 0.1, 0.2, 0.25, 0.46, 1.0, 0.8, 1.0, 1.0, 0.45]
-const AHEAD: Array[float] = [0.0, 0.0, 0.24, 0.48, 0.4, 0.68, 0.56, 1.32, 0.78, 1.38, 1.0, 1.0] # 0: hinten, 1: Landepunkt
+const REACH: Array[float] = [0.0, 0.1, 0.25, 0.25, 0.55, 1.0, 0.86, 1.0, 1.0, 0.45]
+const AHEAD: Array[float] = [0.0, 0.0, 0.24, 0.48, 0.4, 0.74, 0.58, 1.42, 0.78, 1.5, 1.0, 1.0] # 0: hinten, 1: Landepunkt
 const RISE: Array[float] = [0.0, 0.0, 0.12, 17.0, 0.34, 44.0, 0.56, 51.0, 0.78, 47.0, 1.0, 0.0]
-const TOE: Array[float] = [0.0, -0.8, 0.2, -1.0, 0.4, -0.45, 0.56, 0.75, 0.8, 0.85, 1.0, 0.25]
+const TOE: Array[float] = [0.0, -0.8, 0.2, -1.0, 0.4, -0.45, 0.56, 0.75, 0.8, 0.85, 1.0, 0.6]
+const STIFF: Array[float] = [0.0, 0.9, 0.14, 0.2, 0.34, 0.0, 0.56, 1.0, 1.0, 1.0] # Bein in der Luft: 0 angewinkelt, 1 durchgestreckt
+const STAND: Array[float] = [0.0, 1.0, 0.1, 0.35, 0.3, 0.95, 1.0, 1.0] # Bein am Boden: federt kurz ein, drückt dann durch
 
 static func _key(x: float, k: Array[float]) -> float:
 	for i in range(2, k.size(), 2):
@@ -297,7 +302,7 @@ func _face_goal(d: Vector2) -> float:
 	return s * (b * 0.52 if b < PI * 0.5 else lerpf(0.82, 1.12, b / (PI * 0.5) - 1.0))
 
 func _step_feet(dt: float, p: Vector2, speed: float, d: Vector2, side: Vector2, k: float) -> void:
-	var stride := clampf(0.8 + speed * 0.78, 0.8, 4.0) * size
+	var stride := clampf(0.85 + speed * 0.88, 0.8, 4.4) * size
 	var rate := speed / (2.0 * stride) # volle Schritte je Sekunde
 	if walking:
 		phase = fmod(phase + rate * dt, 1.0)
@@ -307,21 +312,23 @@ func _step_feet(dt: float, p: Vector2, speed: float, d: Vector2, side: Vector2, 
 		var goal: Vector2
 		if walking:
 			var q := fmod(phase + i * 0.5, 1.0)
-			if q < 0.5:
+			if q < DUTY:
 				if f.swing >= 0.0:
 					_land(f)
 				_keep_apart(f, p, side, k)
 				_rest_toe(f, dt)
-				var push := smoothstep(0.3, 0.5, q) # hinten auf die Zehen, bevor er abhebt
-				f.toe = lerpf(f.toe, -0.8, push * 0.6)
-				f.up = 5.0 * push
+				var push := smoothstep(0.4, DUTY, q) # hinten auf die Zehen, bevor er abhebt
+				f.toe = lerpf(f.toe, -0.95, push * 0.6)
+				f.up = 9.0 * push
+				f.stiff = _key(q / DUTY, STAND)
 				continue
 			if f.swing < 0.0:
 				f.swing = 0.0
 				f.from = f.pos
-			f.swing = maxf(f.swing, (q - 0.5) * 2.0)
-			goal = p + vel * (1.0 - q) / maxf(rate, 0.05) + d * stride * 0.5 + side * f.side * APART * k
+			f.swing = maxf(f.swing, (q - DUTY) / (1.0 - DUTY))
+			goal = p + vel * (1.0 - q) / maxf(rate, 0.05) + d * stride * FRONT + side * f.side * APART * k
 		else:
+			f.stiff = move_toward(f.stiff, 0.0, dt * 4.0)
 			goal = p + side * f.side * 17.0 * k + d * f.side * 5.0 * k
 			if f.swing < 0.0:
 				var other := feet[1 - i]
@@ -343,13 +350,14 @@ func _step_feet(dt: float, p: Vector2, speed: float, d: Vector2, side: Vector2, 
 		if walking:
 			var big := clampf(speed / 2.2, 0.35, 1.0)
 			var back := (f.from - p).dot(d)
-			var front := (goal - p).dot(d) if s > 0.95 else stride * 0.5
+			var front := (goal - p).dot(d) if s > 0.95 else stride * FRONT
 			var e := _key(s, AHEAD)
-			f.pos = p + d * lerpf(back, front, lerpf(minf(e, 1.0), e, big)) + side * f.side * (APART + 5.0 * sin(PI * s)) * k
+			f.pos = p + d * lerpf(back, front, lerpf(minf(e, 1.0), e, big * lerpf(0.1, 1.0, absf(d.x)))) + side * f.side * (APART + 5.0 * sin(PI * s)) * k
 			var rise := _key(s, RISE) * big
 			# Zur Kamera hin liegt der Boden im Bild tiefer. Etwas mehr heben, sonst sieht der Tritt nach vorn flach aus.
-			f.up = rise * (1.15 if skip > 0.0 else 1.0) + clampf((f.pos.y - p.y) * 0.8 / k, 0.0, 60.0) * 0.55 * absf(d.x) * rise / 50.0
+			f.up = rise * (1.15 if skip > 0.0 else 1.0) + clampf((f.pos.y - p.y) * 0.8 / k, 0.0, 60.0) * lerpf(0.75, 0.55, absf(d.x)) * rise / 50.0
 			f.toe = _key(s, TOE)
+			f.stiff = _key(s, STIFF)
 			continue
 		# erst die Ferse hoch, dann das Bein weit nach vorn werfen, dann aufklatschen
 		var e := smoothstep(0.02, 0.78, s) * 1.1 - 0.1 * smoothstep(0.78, 1.0, s)
@@ -425,7 +433,7 @@ func _leg(f: Foot, hang: float, body: Transform2D, d: Vector2, side: Vector2, fs
 	var gap := ankle - a
 	var bend := sqrt(maxf(LEG * LEG - gap.length_squared(), 0.0)) * (0.5 if walking else 0.36)
 	var most := lerpf(23.0, 40.0, absf(d.x))
-	bend = most * tanh(bend / most) # Gummibein, faltet sich nie eng zusammen
+	bend = most * tanh(bend / most) * (1.0 - 0.92 * f.stiff) # Gummibein, faltet sich nie eng zusammen
 	var out := clampf(d.x * 1.7 + hang * 0.75, -1.0, 1.0)
 	var knee := (a + ankle) * 0.5 + Vector2(-gap.y, gap.x).normalized() * bend * out
 	tf = Transform2D()
