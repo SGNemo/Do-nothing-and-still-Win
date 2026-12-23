@@ -1298,7 +1298,7 @@ func _praegen(e: Unit, q: int) -> void:
 				return
 			e.max_hp *= Fragen.SCHNELL_HP
 	e.frage = q
-	e.max_hp *= Fragen.ZAEH
+	e.max_hp *= lerpf(1.0, Fragen.ZAEH, clampf(time / 700.0, 0.2, 1.0)) # am Anfang fragen sie noch freundlich
 	e.hp = e.max_hp
 
 func _encounter(w: int) -> void:
