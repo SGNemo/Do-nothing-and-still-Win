@@ -7,7 +7,7 @@ const COLOR := {
 	"t0": Color("fff0b4"), "t1": Color("cdee2e"), "t2": Color("24e0f0"), "t3": Color("f09a44"),
 	"t4": Color("3f6bff"), "t5": Color("ffbfe0"), "t6": Color("f0402c"), "t7": Color("ffd21e"),
 	"f0": Color("ffc93a"), "f1": Color("ffc93a"), "f2": Color("ffc93a"), "f3": Color("ffc93a"), "f4": Color("ffc93a"), "f5": Color("ffc93a"),
-	"kiste": Color("c07a38"), "kessel": Color("3a3f58")}
+	"w0": Color("d8703c"), "kiste": Color("c07a38"), "kessel": Color("3a3f58")}
 const INK := Color("1a1218")
 
 static var held := {} # Bilder festhalten, sonst sind sie beim nächsten Bild wieder weg
@@ -61,6 +61,8 @@ func _draw() -> void:
 			_figure(kind.substr(1), "warten", 1.0)
 		"t":
 			_figure("figuren/" + World.TROOP[int(kind[1])], "warten", 0.92 if disc.a > 0.0 else 1.0)
+		"w":
+			_figure("figuren/western-wagen", "warten", 0.95)
 		"f":
 			_figure("figuren/" + World.TROOP[Sim.KNOCHEN + int(kind[1])], "warten", 1.0)
 		_:

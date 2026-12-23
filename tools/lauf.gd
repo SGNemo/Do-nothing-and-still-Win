@@ -3,13 +3,15 @@ extends RefCounted
 ## Werte ausprobieren, ohne die Datei zu ändern: set="POWER:1.3,T_DMG.3:60"
 
 static func run(args: PackedStringArray) -> void:
-	var o := {"runs": "50", "from": "1", "styles": ",".join(Bots.STYLES), "keep": ",".join(Bots.KEEP), "endlos": "0", "set": "", "ausr": ""}
+	var o := {"runs": "50", "from": "1", "styles": ",".join(Bots.STYLES), "keep": ",".join(Bots.KEEP), "endlos": "0", "set": "", "ausr": "", "welt": ""}
 	for a in args:
 		var kv := a.split("=")
 		o[kv[0]] = kv[1]
 	var sc: GDScript = load("res://scripts/sim.gd")
 	for part: String in o.set.split(",", false):
 		var name := part.get_slice(":", 0)
+		sc = load("res://scripts/western.gd") if name.begins_with("Western/") else load("res://scripts/sim.gd")
+		name = name.trim_prefix("Western/")
 		var v := float(part.get_slice(":", 1))
 		if name.contains("."):
 			var arr: Array = sc.get(name.get_slice(".", 0))
@@ -26,7 +28,10 @@ static func run(args: PackedStringArray) -> void:
 				continue # kauft nie, der Stil ist egal
 			for s in range(int(o.from), int(o.from) + int(o.runs)):
 				var lows: Array = []
-				print(line(Bots.play(s, keep, style, o.endlos == "1", lows, gear(o.ausr)), s, keep, style) + ";" + join(lows))
+				var m := Bots.play(s, keep, style, o.endlos == "1", lows, gear(o.ausr), o.welt == "western")
+				print(line(m, s, keep, style) + ";" + join(lows))
+				if m is Western:
+					print("W;%d;%d;%d;%d;%d" % [int(m.won), m.wagons.size(), m.seats_taken(), m.wrecks, m.crashes])
 
 ## Ausrüstung: ausr=start wie im allerersten Run, ausr=voll mit allen Relikten, sonst alles frei ohne Relikte.
 static func gear(n: String) -> Dictionary:

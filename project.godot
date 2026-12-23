@@ -6,6 +6,7 @@ config/version="0.10"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="Kesselspiel"
 run/main_scene="res://main.tscn"
+run/main_scene.western="res://western.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 boot_splash/bg_color=Color(0.07, 0.05, 0.11, 1)
 boot_splash/show_image=false

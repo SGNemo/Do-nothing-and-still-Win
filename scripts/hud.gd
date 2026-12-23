@@ -86,6 +86,7 @@ var film_btn: Button
 var corner: HBoxContainer
 var wave_room := 0.0
 var klein := Klein.new() # Anzeige für das kleine Fenster
+var kino_btn: Button
 var news := {} # Auswertung des letzten Runs
 var grau := ColorRect.new() # nimmt am Anfang eines Runs die Farbe weg
 var t := 0.0
@@ -450,6 +451,10 @@ static func card_words(s: Sim, id: String) -> Array[String]:
 			return [Sim.T_NAMES[Sim.KNOCHEN + i], MIX_TEXT[i]]
 		"s":
 			return [Sim.S_NAMES[i], S_TEXT[i]]
+		"w":
+			var own: Array[String] = []
+			own.assign(s.extra_card(id))
+			return own
 		"t":
 			if s.count[i] == 0:
 				return [Sim.T_NAMES[i], NEW_TEXT[i]]
@@ -460,7 +465,7 @@ static func card_words(s: Sim, id: String) -> Array[String]:
 
 func _add_card(id: String) -> void:
 	var i := int(id[1])
-	var own := id if id[0] == "s" or id[0] == "f" else "t%d" % i
+	var own := id if id[0] in ["s", "f", "w"] else "t%d" % i
 	var c: Color = Icon.COLOR[own]
 	var special := id[0] == "l" or id[0] == "f"
 	var b := Button.new()
@@ -569,7 +574,7 @@ func _build_corner() -> void:
 	film_btn = _small(h, "Film an", func() -> void: film_pressed.emit())
 	_small(h, "Vollbild", func() -> void: fullscreen_pressed.emit()).tooltip_text = "F11"
 	_small(h, "Klein", func() -> void: small_pressed.emit()).tooltip_text = "Kleines Fenster in der Bildschirmecke (F9)"
-	_small(h, "Ins Kino", func() -> void: kino_pressed.emit())
+	kino_btn = _small(h, "Ins Kino", func() -> void: kino_pressed.emit())
 
 func _small(p: Node, text: String, f: Callable) -> Button:
 	var b := Button.new()
@@ -621,10 +626,10 @@ func close_shop(extra := "") -> void:
 
 func _wave_hint() -> String:
 	if sim.boss != null:
-		return tr("%s ist da!") % tr(Sim.E_NAMES[sim.boss.kind])
+		return tr("%s ist da!") % tr(sim.enemy_name(sim.boss.kind))
 	var k := sim.wave_kinds[sim.wave + 1]
-	var tip := W_TEXT[k]
-	return tr("Als Nächstes: %s") % tr(Sim.W_NAMES[k]) + (" (%s)" % tr(tip) if tip != "" else "")
+	var tip := sim.wave_tip(k) if sim.wave_tip(k) != "" else W_TEXT[k]
+	return tr("Als Nächstes: %s") % tr(sim.wave_name(k)) + (" (%s)" % tr(tip) if tip != "" else "")
 
 func show_banner(text: String) -> void:
 	banner.text = text
@@ -688,8 +693,10 @@ func draw(delta: float) -> void:
 	if fill.bg_color != c:
 		fill.bg_color = c
 	hp_label.text = tr("Kessel hält zu %d %%") % ceili(life * 100.0)
+	if sim.extra_line() != "":
+		hp_label.text += "\n" + sim.extra_line()
 	var k := sim.wave_kinds[sim.wave]
-	var head: String = (tr("Welle %d von %d: %s") % [sim.wave + 1, Sim.WAVES, tr(Sim.W_NAMES[k])]) if sim.wave < Sim.WAVES else tr("Endlos, Welle %d: %s") % [sim.wave + 1, tr(Sim.W_NAMES[k])]
+	var head: String = (tr("Welle %d von %d: %s") % [sim.wave + 1, sim.last_wave(), tr(sim.wave_name(k))]) if sim.wave < sim.last_wave() else tr("Endlos, Welle %d: %s") % [sim.wave + 1, tr(sim.wave_name(k))]
 	var room := maxf(240.0, (corner.position.x - 14.0 - root.size.x * 0.5) * 2.0)
 	if wave_label.text != head or room != wave_room: # lange Namen kleiner, sonst stoßen sie an die Knöpfe
 		wave_label.text = head
@@ -698,7 +705,7 @@ func draw(delta: float) -> void:
 	wave_bar.value = 1.0 - sim.wave_left / sim.wave_len()
 	wave_bar.visible = not sim.is_boss_wave()
 	next_wave.visible = not sim.is_boss_wave() and not sim.paused
-	next_wave.text = "" if sim.is_boss_wave() else tr("danach: %s") % tr(Sim.W_NAMES[sim.wave_kinds[sim.wave + 1]])
+	next_wave.text = "" if sim.is_boss_wave() else tr("danach: %s") % tr(sim.wave_name(sim.wave_kinds[sim.wave + 1]))
 	xp_bar.value = clampf((sim.earned - sim.last_at) / maxf(1.0, sim.next_at - sim.last_at), 0.0, 1.0) if not sim.paused else 1.0
 	xp_label.text = tr("Level %d") % sim.player_level
 	refresh_units()

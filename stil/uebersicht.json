@@ -793,5 +793,88 @@
    332
   ],
   "speicher_kb": 14042
+ },
+ "figuren/gegner-western-kaktus": {
+  "bild": [
+   208,
+   200
+  ],
+  "fuss": [
+   104,
+   176
+  ],
+  "speicher_kb": 4207,
+  "faktor": 1.05
+ },
+ "figuren/gegner-western-reiter": {
+  "bild": [
+   360,
+   232
+  ],
+  "fuss": [
+   144,
+   192
+  ],
+  "speicher_kb": 6991,
+  "faktor": 1.05
+ },
+ "figuren/gegner-western-revolver": {
+  "bild": [
+   352,
+   224
+  ],
+  "fuss": [
+   112,
+   192
+  ],
+  "speicher_kb": 6378,
+  "faktor": 1.1
+ },
+ "figuren/boss-western-gegenzug": {
+  "bild": [
+   640,
+   472
+  ],
+  "fuss": [
+   300,
+   416
+  ],
+  "speicher_kb": 44288,
+  "faktor": 1.12
+ },
+ "figuren/auferstanden-western-kaktus": {
+  "bild": [
+   208,
+   200
+  ],
+  "fuss": [
+   104,
+   176
+  ],
+  "speicher_kb": 4207,
+  "faktor": 1.0
+ },
+ "figuren/auferstanden-western-revolver": {
+  "bild": [
+   352,
+   224
+  ],
+  "fuss": [
+   112,
+   192
+  ],
+  "speicher_kb": 6378,
+  "faktor": 1.0
+ },
+ "figuren/western-wagen": {
+  "bild": [
+   280,
+   164
+  ],
+  "fuss": [
+   140,
+   128
+  ],
+  "speicher_kb": 120
  }
 }
