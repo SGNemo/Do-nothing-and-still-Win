@@ -50,7 +50,8 @@ const MAX_GAGS := 9 # so viele auffällige Tode zugleich, der Rest verpufft einf
 const MAX_GAGS_KLEIN := 3 # im kleinen Fenster und bei Zeitraffer
 const SCHNELL := 0.3 # kürzere Schläge (über 200 je Minute): gewippt wird nur auf jeden zweiten
 const NAHKAMPF := [Sim.SRC_KESSEL, Sim.SRC_SKELETT, Sim.SRC_KRAEHEN, Sim.SRC_GEIST, Sim.SRC_MOPS, Sim.SRC_HASE, Sim.SRC_KRAKE]
-const BOSS_ENDE := 2.1 # so lange dauert ein Bosstod, erst danach kommt die Frage
+const BOSS_ENDE := 2.7 # so lange dauert ein Bosstod, erst danach kommt die Frage
+const TAUMEL := 1.6 # davon taumelt er, danach geht er auf seine Art
 const BRAU := 1.15 # so lange brodelt eine Mischung im Kessel
 const CREME := Color("fff6d8")
 const STAUB := Color("e6dcc4")
@@ -363,7 +364,7 @@ func fuehren(s: World.Show, u: Sim.Unit, enemy: bool, delta: float, moving: bool
 	if flug:
 		var k := clampf(1.0 - u.air / u.air_t, 0.0, 1.0)
 		var weg := u.goal.x - u.from.x
-		z.spin = -signf(weg) * TAU * k * (2.0 if z.held else 1.0) if absf(weg) > 0.4 else 0.0
+		z.spin = -signf(weg) * TAU * k * (2.0 if z.held else 1.0) if absf(weg) > 0.4 and (not Bosse.ist(s) or s.name.ends_with("benommen")) else 0.0
 		z.q = lerpf(z.q, 1.12, minf(1.0, dt * 12.0))
 		return
 	z.spin = 0.0
@@ -384,7 +385,7 @@ func fuehren(s: World.Show, u: Sim.Unit, enemy: bool, delta: float, moving: bool
 		z.holt = true
 		z.wach = true
 		var f := _seite(s)
-		match stil(s):
+		match stil(s) if not Bosse.ist(s) else "": # Bosse holen gezeichnet aus, siehe bosse.gd
 			"hieb":
 				gq = 0.78
 				gt = 0.3 * f
@@ -462,6 +463,13 @@ func schlag(s: World.Show) -> void:
 	var f := _seite(s)
 	z.seit = 0.0
 	z.wach = true
+	if Bosse.ist(s): # die Wucht steckt in den Zeichnungen
+		z.qv = -3.0
+		z.ov = Vector2(5.0 * f, 0)
+		if s.name.ends_with("umruehrer") or s.name.ends_with("sitz"):
+			w.shake = maxf(w.shake, 0.35)
+			staub(s.feet + bx * 4.0 * f, 1.6, 3)
+		return
 	match stil(s):
 		"hieb":
 			z.q = 1.12
@@ -538,9 +546,9 @@ func stelle(s: World.Show, p: Vector3, hoch: float, stauch: float, geht := false
 	z.geht = lerpf(z.geht, 1.0 if geht else 0.0, 0.15)
 	if hoch < 3.0 and stauch == 1.0:
 		var b := wipp + z.eigen
-		var stark := lerpf(0.16, 0.09, z.geht) * (0.6 if s.wide > 3.0 else 1.0) * (1.0 - hoch / 3.0)
+		var stark := lerpf(0.16, 0.09, z.geht) * (0.2 if Bosse.ist(s) else 0.6 if s.wide > 3.0 else 1.0) * (1.0 - hoch / 3.0)
 		hub = stark * (1.6 * absf(sin(b * PI)) - 1.0)
-		neig = 0.09 * (1.0 - z.geht) * cos(b * PI) * (1.0 if z.eigen > 0.0 else -1.0)
+		neig = (0.09 if not Bosse.ist(s) else 0.02) * (1.0 - z.geht) * cos(b * PI) * (1.0 if z.eigen > 0.0 else -1.0)
 	var q := z.q * (1.0 + hub)
 	var breit := minf(1.25, 1.0 / sqrt(stauch)) * minf(1.0, 0.25 + stauch * 2.5) * minf(1.6, 1.0 / sqrt(q)) * z.quer
 	_setz(s.f, p + Vector3(z.off.x, hoch + z.hop, z.off.y), s.size * breit, s.size * stauch * q, z.tilt + neig, z.spin, s.mitte)
@@ -603,6 +611,13 @@ func _beginnt(a: Akt) -> void:
 		s.z.q = 0.6
 	elif a.art in ["kreisel", "scheppert", "luftballon"]:
 		w.schau = BOSS_ENDE + 0.35
+		var m := a.von + by * s.mitte * s.size # der letzte Treffer sitzt
+		w._fx("explosion-gegner", m, 3.4)
+		marke(STRICHE, m, 14.0, World.INK, 0.35)
+		w.shake = maxf(w.shake, 1.0)
+		w.bosse.ko(s)
+		w.bosse.halt(a.von, 0.16)
+		w.kettle.freu(4.0)
 
 func _spiel(a: Akt, k: float, delta: float) -> void:
 	var s := a.s
@@ -722,6 +737,8 @@ func auftritt(s: World.Show, p: Vector3, delta: float) -> bool:
 	if z.at == 0.0 and not w.cam.is_position_in_frustum(p + Vector3(0, 1, 0)) and z.seit < 13.0 + 9.0 * Sim.PACE:
 		z.seit += delta * w.pace # wartet hinter den Kulissen
 		return false
+	if z.at == 0.0 and Bosse.ist(s):
+		w.kettle.schreck(2.2)
 	z.at += delta * _tempo()
 	var rechts := 1.0 if p.x >= w.kpos.x else -1.0
 	match z.art:
@@ -778,23 +795,18 @@ func _bosstod(a: Akt, k: float) -> float:
 	var f := s.f
 	var g := s.size
 	var p := a.von
-	var kopf := p + by * (2.0 * s.mitte * g + 0.4)
-	if int(a.t * 7.0) != a.stufe and k < 0.9:
+	w.bosse.ko_bild(s, a.t)
+	if int(a.t * 7.0) != a.stufe and a.t < TAUMEL:
 		a.stufe = int(a.t * 7.0)
-		if a.t < 1.0:
-			var wo := p + by * s.mitte * g + bx * randf_range(-1.5, 1.5) + by * randf_range(-1.0, 1.0)
-			marke(STERN, wo, randf_range(2.0, 3.2), CREME if a.stufe % 2 else World.GOLD, 0.3)
-			w.shake = maxf(w.shake, 0.18)
-	if a.t < 1.0:
-		var j := a.t
-		for i in 3:
-			var c := j * 6.0 + i * TAU / 3.0
-			var m := marke(STERN, kopf + bx * cos(c) * 1.7 + by * sin(c) * 0.45, 0.75, World.GOLD, 0.05, Vector3.ZERO, c)
-			if m != null:
-				m.t = 0.012
-		_setz(f, p, g * (1.0 + 0.06 * sin(j * 31.0)), g * (1.0 - 0.06 * sin(j * 31.0)), 0.28 * sin(j * 9.0) * (0.4 + j))
+		var wo := p + by * s.mitte * g + bx * randf_range(-1.8, 1.8) + by * randf_range(-1.2, 1.2)
+		marke(STERN, wo, randf_range(2.0, 3.2), CREME if a.stufe % 2 else World.GOLD, 0.3)
+		w.shake = maxf(w.shake, 0.18)
+	if a.t < TAUMEL: # erst steif vom Treffer, dann torkelt er immer weiter aus
+		var j := maxf(0.0, a.t - 0.16)
+		var stoss := maxf(0.0, 1.0 - a.t / 0.16)
+		_setz(f, p + bx * sin(j * 5.0) * 0.5 * j, g * (1.0 + 0.18 * stoss), g * (1.0 - 0.18 * stoss), 0.1 * sin(j * 5.0 - 0.6) * j)
 		return 1.0
-	var j := (a.t - 1.0) / (a.dur - 1.0)
+	var j := (a.t - TAUMEL) / (a.dur - TAUMEL)
 	match a.art:
 		"luftballon": # Luft raus, einmal im Kreis herum und zurück
 			var q := lerpf(1.45, 0.2, j)
@@ -865,6 +877,7 @@ func kessel_getroffen(dmg: float) -> void:
 	if topf_ruhe <= 0.0 and dmg > 4.0:
 		topf_ruhe = 0.4
 		w.kettle.jolt(clampf(dmg * 0.02, 0.15, 0.8))
+		w.kettle.weh(clampf(0.3 + dmg * 0.01, 0.35, 0.9))
 
 ## Schlussbild. Gewonnen: Alle hüpfen, Konfetti, die Blende schließt sich um den Kessel. Verloren: Er läuft aus und das Licht geht aus.
 func finale(gewonnen: bool) -> void:
@@ -872,6 +885,7 @@ func finale(gewonnen: bool) -> void:
 	var oben_ := func() -> Vector3: return w.kpos + Vector3(0, 4.0 * w.shown_scale, 0)
 	if gewonnen:
 		w.schau = 2.6
+		w.kettle.freu(9.0)
 		for i in 5:
 			spaeter(0.1 + i * 0.45, func() -> void:
 				jubel()
@@ -881,6 +895,7 @@ func finale(gewonnen: bool) -> void:
 		w.film.zu(w.cam.unproject_position(oben_.call() - Vector3(0, 1.6, 0)), 0.3, 1.0, 1.1)
 		return
 	w.schau = 1.9
+	w.kettle.aus = true
 	for i in 6:
 		spaeter(i * 0.16, func() -> void:
 			w.kettle.jolt(1.6 - i * 0.2)

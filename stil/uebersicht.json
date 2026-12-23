@@ -1,39 +1,45 @@
 {
  "figuren/boss-deckel": {
   "bild": [
-   500,
-   392
+   464,
+   448
   ],
   "fuss": [
-   250,
-   368
+   232.0,
+   384.0
   ],
-  "speicher_kb": 19200,
-  "faktor": 1
+  "speicher_kb": 41664,
+  "faktor": 1.25,
+  "breit": 240,
+  "hoch": 192
  },
  "figuren/boss-feinschmecker": {
   "bild": [
-   516,
-   392
+   608,
+   496
   ],
   "fuss": [
-   200,
-   352
+   272.0,
+   432.0
   ],
-  "speicher_kb": 28224,
-  "faktor": 1.02
+  "speicher_kb": 113664,
+  "faktor": 1.275,
+  "breit": 240,
+  "hoch": 264
  },
  "figuren/boss-umruehrer": {
   "bild": [
-   500,
-   344
+   640,
+   496
   ],
   "fuss": [
-   192,
-   320
+   288.0,
+   408.0
   ],
-  "speicher_kb": 20512,
-  "faktor": 1.2
+  "speicher_kb": 64448,
+  "faktor": 1.5,
+  "breit": 240,
+  "hoch": 256
  },
  "figuren/mix-drache": {
   "bild": [
@@ -240,27 +246,31 @@
  },
  "figuren/boss-deckel-sitz": {
   "bild": [
-   440,
-   272
+   496,
+   416
   ],
   "fuss": [
-   220,
-   192
+   248.0,
+   280.0
   ],
-  "speicher_kb": 16053,
-  "faktor": 1
+  "speicher_kb": 32448,
+  "faktor": 1.25,
+  "breit": 240,
+  "hoch": 120
  },
  "figuren/boss-deckel-benommen": {
   "bild": [
-   392,
-   300
+   416,
+   336
   ],
   "fuss": [
-   196,
-   256
+   208.0,
+   272.0
   ],
-  "speicher_kb": 20640,
-  "faktor": 1
+  "speicher_kb": 15840,
+  "faktor": 1.25,
+  "breit": 240,
+  "hoch": 136
  },
  "figuren/diener-1-winzling": {
   "bild": [
@@ -832,15 +842,17 @@
  },
  "figuren/boss-western-gegenzug": {
   "bild": [
-   640,
-   472
+   688,
+   496
   ],
   "fuss": [
-   300,
-   416
+   352.0,
+   416.0
   ],
-  "speicher_kb": 44288,
-  "faktor": 1.12
+  "speicher_kb": 121088,
+  "faktor": 1.4,
+  "breit": 336,
+  "hoch": 240
  },
  "figuren/auferstanden-western-kaktus": {
   "bild": [
@@ -999,27 +1011,31 @@
  },
  "figuren/boss-western-duellant": {
   "bild": [
-   544,
-   496
+   640,
+   528
   ],
   "fuss": [
-   228,
-   420
+   272.0,
+   448.0
   ],
-  "speicher_kb": 22528,
-  "faktor": 1.1
+  "speicher_kb": 87104,
+  "faktor": 1.375,
+  "breit": 168,
+  "hoch": 312
  },
  "figuren/boss-western-abkuppler": {
   "bild": [
-   504,
-   428
+   608,
+   496
   ],
   "fuss": [
-   248,
-   372
+   304.0,
+   416.0
   ],
-  "speicher_kb": 23936,
-  "faktor": 1.1
+  "speicher_kb": 97472,
+  "faktor": 1.375,
+  "breit": 256,
+  "hoch": 240
  },
  "figuren/gegner-western-pulverfass": {
   "bild": [
@@ -1095,15 +1111,17 @@
  },
  "figuren/boss-krimi-schattenmann": {
   "bild": [
-   620,
-   428
+   656,
+   512
   ],
   "fuss": [
-   300,
-   372
+   304.0,
+   432.0
   ],
-  "speicher_kb": 34336,
-  "faktor": 1.12
+  "speicher_kb": 121792,
+  "faktor": 1.4,
+  "breit": 264,
+  "hoch": 248
  },
  "figuren/auferstanden-krimi-ganove": {
   "bild": [

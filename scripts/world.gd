@@ -55,6 +55,7 @@ class Drop:
 var sim: Sim
 var shows := {} # id -> Show
 var trick := Trick.new(self) # Inszenierung: Haltung, Gags, Auftritte
+var bosse := Bosse.new(self) # Schauspiel der Bosse
 var schau := 0.0 # so lange läuft noch ein Bosstod oder Schlussbild, erst danach kommt eine Tafel
 var drops: Array[Drop] = []
 var unit_root := Node3D.new()
@@ -297,6 +298,7 @@ func start(s: Sim) -> void:
 		c.queue_free()
 	shows.clear()
 	trick.start()
+	bosse.start()
 	schau = 0.0
 	drops.clear()
 	heroes.clear()
@@ -364,6 +366,7 @@ func draw(delta: float, alpha: float, moving: bool) -> void:
 	_draw_sites()
 	_draw_kettle(delta, moving)
 	trick.takt()
+	bosse.vorladen()
 	var alive := {}
 	for u in sim.troops:
 		alive[u.id] = true
@@ -492,8 +495,8 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 		s.name = n
 		s.f = _figure(n)
 		s.feet = p
-		s.wide = maxf(1.1, float(s.f.masse.bild[0]) * s.f.pixel_size * 0.55)
-		s.mitte = float(s.f.masse.fuss[1]) * s.f.pixel_size * 0.42
+		s.wide = maxf(1.1, float(s.f.masse.get("breit", s.f.masse.bild[0])) * s.f.pixel_size * 0.55)
+		s.mitte = float(s.f.masse.get("hoch", s.f.masse.fuss[1])) * s.f.pixel_size * 0.42
 		s.freund = not enemy
 		s.z.eigen = (fposmod(u.id * 0.618, 1.0) - 0.5) * 0.12
 		held[n.get_file()] = s.f.sprite_frames
@@ -553,18 +556,15 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 		if not enemy and u.kind == Sim.BLUBB:
 			y = lerpf(2.9 * shown_scale, 0.0, k) + sin(k * PI) * 3.0
 		else:
-			y = sin(k * PI) * 5.0
+			y = sin(k * PI) * (5.0 if not s.name.ends_with("gegenzug") else 0.6) # der Gegenzug schlittert
 	elif not enemy and u.kind < Sim.DIENER and Sim.FLYING[u.kind]:
 		y = 0.5 + sin(t * 2.5 + u.id) * 0.2
-	if enemy and u.kind == Sim.SCHLEMMER and u.home > 0.0: # satt: liegt platt da und atmet tief
-		squash = 0.62 + 0.06 * sin(t * 3.0)
 	if u.emerge > 0.0: # steigt aus dem Boden
 		squash = clampf(1.0 - u.emerge / 0.9, 0.05, 1.0)
 		s.z.q = 1.25 # schießt dann über und federt zurück
 		s.z.wach = true
 	if enemy and u.kind == Sim.DECKEL and u.look == 1 and u.air <= 0.0: # sitzt oben auf dem Kessel und wackelt
 		p = kettle.top()
-		y = 0.12 * absf(sin(t * 7.0))
 		f.sorting_offset = 3.0
 	elif not f.visible: # wartet noch auf seinen Auftritt
 		pass
@@ -578,7 +578,9 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 	s.ouch = maxf(0.0, s.ouch - delta)
 	if not enemy and u.kind == Sim.BLUBB and u.air <= 0.0 and u.cd > 0.55 and s.act <= 0.0:
 		_act(s, "angriff", 0.35)
-	if s.act > 0.0:
+	if enemy and Bosse.ist(s):
+		bosse.spiel(s, u, delta, moving, walking)
+	elif s.act > 0.0:
 		f.speed_scale = (sqrt(pace) if moving else 0.6) * 1.4
 	elif (s.z.holt or s.z.schlag_in > 0.0) and f.sprite_frames.has_animation("angriff"): # ausgeholt, wartet auf den Schlag
 		_play(f, "angriff")
@@ -638,6 +640,9 @@ func _play(f: Figur, anim: String) -> void:
 
 ## Schlag oder Zucken. Beginnt kurz vor dem Treffer, weil die Regeln schon entschieden haben.
 func _act(s: Show, anim: String, dur: float) -> void:
+	if Bosse.ist(s):
+		bosse.tat(s, anim)
+		return
 	if not s.f.sprite_frames.has_animation(anim):
 		return
 	s.act = dur
@@ -720,6 +725,9 @@ func _draw_kettle(delta: float, moving: bool) -> void:
 	if kick > last_kick:
 		kettle.jolt(minf(1.6, kick - last_kick))
 	last_kick = kick
+	kettle.leben = sim.hp / sim.max_hp
+	kettle.saft = brew
+	kettle.last = sim.lid_on()
 	kettle.update(delta, kpos, sim.heading, s, shown_scale, cam.global_basis)
 	var face := cos(sim.heading)
 	if absf(face) > 0.25 and summoner.flip_h != (face < 0.0):
@@ -873,6 +881,7 @@ func play(ev: Dictionary) -> void:
 			trick.beben(kpos, 16.0, 7.0)
 			shake = 0.9
 		"lidoff":
+			kettle.freu(1.6)
 			_fx("explosion-gruen", kpos + Vector3(0, 4.0, 0), 3.0)
 			for i in 14:
 				_splat(kpos + Vector3(0, 4, 0), brew, 4.0, 0.6)
