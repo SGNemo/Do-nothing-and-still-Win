@@ -1,7 +1,10 @@
-"""Die Musik im Spiel: vier Stücke mit vier verschiedenen Rhythmen, je grau (alt) und bunt (voll). python3 party.py <Ordner> [schleich-voll ...]"""
+"""Die Musik im Spiel: vier Stücke mit vier verschiedenen Rhythmen, je grau (alt) und bunt in vier Stufen (voll1 bis voll4).
+Jede Stufe ist etwas schneller und bringt neue Stimmen, Stufe 3 und 4 rücken je einen Halbton hoch. Der Ablauf bleibt gleich, so kann das Spiel mitten im Stück wechseln.
+python3 party.py <Ordner> [schleich-voll1 ...]"""
 import sys
 from band import *
 from stuecke import solo
+FAKTOR = (0, 1.0, 1.05, 1.1, 1.15) # Stufe 0 ist Grau, der Rest wie in scripts/schwung.gd
 BLECH = ("tr2", "alt", "posaune")
 
 def band_auf(s, *mehr):
@@ -89,32 +92,43 @@ def dixie(s, at, cs, f):
 # ---------------------------------------------------------------- Stücke
 
 def bau(s, groove, a, b, A, B, lead, soli, einstieg):
-    """4 Takte Einstieg, Thema AABA, zwei Soli, Schluss mit allen"""
-    ca, cb = bars(a), bars(b)
+    """4 Takte Einstieg, Thema AABA, zwei Soli, Schluss mit allen. Je Stufe kommen Stimmen dazu"""
+    st = s.st; ca, cb = bars(a), bars(b)
     if s.grau: # nur das Thema, eine Stimme und der Rhythmus
         for i, (cs, tx) in enumerate(((ca, A), (ca, A), (cb, B), (ca, A))):
             groove(s, 32 * i, cs, 0); w = "gedaempft" if (i == 2) != (lead == "klarinette") else "geige" if lead == "geige" else "klarinette"; s.line(w, 32 * i, tx, 96)
         return s, 128
-    E = [ca[0]] * 3 + [ca[-1]]
+    E = [ca[0]] * 3 + [ca[-1]]; andere = "klarinette" if lead != "klarinette" else "trompete"
     einstieg(s, E); at = 16
-    for sect, cs, tx in (("a", ca, A), ("a", ca, A), ("b", cb, B), ("a", ca, A)):
-        groove(s, at, cs, 0); D(s, at, 49, 92); satz(s, lead, at, tx, cs, 100, BLECH if sect == "a" and lead == "trompete" else ("posaune",) if sect == "b" else ("alt",)); at += 32
-    solo(s, "klarinette" if lead != "klarinette" else "trompete", 80, cb, 76, 66, 7)
+    for k, (sect, cs, tx) in enumerate((("a", ca, A), ("a", ca, A), ("b", cb, B), ("a", ca, A))):
+        groove(s, at, cs, 0); D(s, at, 49, 92)
+        satz(s, lead, at, tx, cs, 100, ("posaune",) if st == 1 or sect == "b" else BLECH if lead == "trompete" else ("alt", "posaune"))
+        if k == 2 or st >= 3 and k: solo(s, andere, at, cs, 78, 66 if k == 2 else 74, 7 + k) # Gegenstimme
+        at += 32
     for w, m in soli:
-        groove(s, at, ca, 1); D(s, at, 49, 92); solo(s, w, at, ca, m, 108, 11)
-        for i in (1, 3, 5, 7): # Zwischenrufe
-            pcs = ca[i][0][2][1]
-            for q in (2.5, 3): [s.note(x, at + 4 * i + q, .25, near(pcs[j % 3], 70 - 6 * j), 90) for j, x in enumerate(("trompete", "tr2", "alt", "posaune")) if x != w]
+        groove(s, at, ca, st > 1); D(s, at, 49, 92); solo(s, w, at, ca, m, 108, 11)
+        if st >= 2:
+            for i in range(8) if st == 4 else (1, 3, 5, 7): # Zwischenrufe
+                pcs = ca[i][0][2][1]
+                for q in (2.5, 3): [s.note(x, at + 4 * i + q, .25, near(pcs[j % 3], 70 - 6 * j), 90) for j, x in enumerate(("trompete", "tr2", "alt", "posaune")) if x != w]
+        if st == 4: solo(s, andere, at + 16, ca[4:], 84, 100, 13) # zweites Solo fällt ein
         at += 32
     for cs, tx in ((cb, B), (ca, A)):
-        groove(s, at, cs, 1); D(s, at, 49, 104); satz(s, "trompete", at, tx, cs, 112); solo(s, "klarinette", at, cs, 81, 78, 8)
+        groove(s, at, cs, 1); D(s, at, 49, 104); satz(s, "trompete", at, tx, cs, 112, BLECH if st > 1 else ("posaune",))
+        if st >= 2: solo(s, "klarinette", at, cs, 81, 78, 8)
         if lead != "trompete": s.line(lead, at, tx, 104)
         at += 32
-    for x in ((at - 4 + 3.5),): D(s, x, 38, 90)
+    D(s, at - .5, 38, 90)
+    if st >= 3: # Schellenkranz in Achteln, in Stufe 4 dazu Becken und Wirbel alle vier Takte
+        for k in range(32, at * 2): D(s, k / 2, 54, (84 if k % 4 == 2 else 58) + 8 * (st - 3))
+    if st == 4:
+        for t in range(16, at, 16): D(s, t, 57, 92); D(s, t + 8, 55, 80); wirbel(s, t + 14, 2)
+        for k in range(16, at): D(s, k, 53, 70)
+    hoch = max(0, st - 2); s.ev = [(t, k, w, p + (hoch if w != "drums" else 0), v) for t, k, w, p, v in s.ev]
     return s, at
 
-def schleich(grau=False):
-    s = Song(132 if grau else 208, 0.64, 101); s.grau = grau; band_auf(s, ("bass", 32, 112, 60, 0))
+def schleich(st=0):
+    s = Song(208 * FAKTOR[st] if st else 132, 0.64, 101); s.st = st; s.grau = not st; band_auf(s, ("bass", 32, 112, 60, 0))
     def los(s, E): # nur Stampfen, Klatschen und Rufe
         for i in range(4):
             for k in range(4): D(s, 4 * i + k, 36, 104); D(s, 4 * i + k, 39, 104); D(s, 4 * i + k, 38, 74); D(s, 4 * i + k + .5, 42, 70)
@@ -125,8 +139,8 @@ def schleich(grau=False):
         "d5:1'! d5:1'! r:1 d5:.5 f5:.5 | d5:1'! b4:1'! r:2 | c5:1'! c5:1'! r:1 c5:.5 f5:.5 | f#5:1'! d5:1'! r:2 | b4:.5 d5:.5 f5:1' d5:.5 b4:.5 g4:1' | r:.5 g4:.5 b4:.5 d5:.5 f5:1' r:1 | e5:1'! e5:1'! g5:1'! e5:1'! | c5:.5 d5:.5 e5:.5 f5:.5 g5:1'! r:1",
         "trompete", (("alt", 67), ("klavier", 77)), los)
 
-def loeffel(grau=False):
-    s = Song(150 if grau else 232, 0.62, 102); s.grau = grau; band_auf(s, ("bass", 32, 90, 60, 0), ("gitarre", 25, 84, 30, 0), ("git2", 24, 76, 98, 6), ("geige", 40, 127, 52, -4), ("geige2", 40, 127, 78, 6))
+def loeffel(st=0):
+    s = Song(232 * FAKTOR[st] if st else 150, 0.62, 102); s.st = st; s.grau = not st; band_auf(s, ("bass", 32, 90, 60, 0), ("gitarre", 25, 84, 30, 0), ("git2", 24, 76, 98, 6), ("geige", 40, 127, 52, -4), ("geige2", 40, 127, 78, 6))
     def los(s, E): pompe(s, 0, E, 0); s.line("geige", 8, "d5:.5 eb5:.5 e5:.5 f5:.5 f#5:.5 g5:.5 g#5:.5 a5:.5 | bb5:.5 b5:.5 c6:.5 c#6:.5 ~d6:2", 104)
     s, n = bau(s, pompe, "Gm6 | Gm6 | D7 | D7 | D7 | D7 | Gm6 | Gm6 D7 |", "G7 | G7 | Cm6 | Cm6 | A7 | A7 | D7 | D7 |",
         "g5:.5 a5:.5 bb5:.5 a5:.5 g5:1' d5:1' | r:.5 bb5:.5 a5:.5 g5:.5 d5:1' r:1 | f#5:.5 g5:.5 a5:.5 g5:.5 f#5:1' d5:1' | r:.5 c6:.5 a5:.5 f#5:.5 d5:1' r:1 | eb5:.5 d5:.5 c#5:.5 d5:.5 f#5:1' a5:1' | c6:1.5 bb5:.5 a5:1' f#5:1' | g5:.5 bb5:.5 d6:1' bb5:.5 g5:.5 d5:1' | g5:1'! r:3",
@@ -135,16 +149,16 @@ def loeffel(grau=False):
     s.ev += [(t, k, "geige2", p, v) for t, k, w, p, v in s.ev if w == "geige"] # zu zweit setzen sie sich durch
     return s, n
 
-def mitternacht(grau=False):
-    s = Song(116 if grau else 184, 0.5, 103); s.grau = grau; band_auf(s, ("bass", 32, 116, 60, 0), ("sax", 66, 104, 60, 0))
+def mitternacht(st=0):
+    s = Song(184 * FAKTOR[st] if st else 116, 0.5, 103); s.st = st; s.grau = not st; band_auf(s, ("bass", 32, 116, 60, 0), ("sax", 66, 104, 60, 0))
     def los(s, E): mambo(s, 0, E, 0); satz(s, "trompete", 8, "c5:.5 c5:.5 r:.5 eb5:.5 r:.5 g5:.5 r:1 | b4:.5 d5:.5 f5:.5 ab5:.5 g5:1'! r:1", E, 112)
     return bau(s, mambo, "Cm6 | Cm6 | G7 | G7 | G7 | G7 | Cm6 | Cm6 |", "Ab7 | Ab7 | Eb | Eb | D7 | D7 | G7 | G7 |",
         "c5:1'! r:.5 c5:.5 eb5:.5 c5:.5 g4:1' | r:.5 c5:.5 d5:.5 eb5:.5 r:.5 c5:.5 r:1 | d5:1'! r:.5 d5:.5 f5:.5 d5:.5 b4:1' | r:.5 b4:.5 d5:.5 f5:.5 r:.5 d5:.5 r:1 | g5:1'! r:.5 g5:.5 ab5:.5 f5:.5 d5:1' | r:.5 b4:.5 d5:.5 f5:.5 r:.5 ab5:.5 r:1 | g5:.5 f5:.5 eb5:.5 d5:.5 c5:1' g4:1' | c5:1'! r:3",
         "~c5:3 eb5:1' | gb5:1' eb5:1' c5:1' r:1 | ~bb4:3 eb5:1' | g5:1' eb5:1' bb4:1' r:1 | ~a4:3 c5:1' | f#5:1' d5:1' c5:1' r:1 | b4:1'! r:.5 d5:.5 r:.5 f5:.5 r:1 | g5:.5 g5:.5 g5:1'! r:2",
         "trompete", (("trompete", 72), ("sax", 64)), los)
 
-def tour(grau=False):
-    s = Song(140 if grau else 240, 0.62, 104); s.grau = grau; band_auf(s, ("tuba", 58, 112, 60, 0), ("banjo", 105, 88, 30, 0))
+def tour(st=0):
+    s = Song(240 * FAKTOR[st] if st else 140, 0.62, 104); s.st = st; s.grau = not st; band_auf(s, ("tuba", 58, 112, 60, 0), ("banjo", 105, 88, 30, 0))
     def los(s, E):
         for k in range(24): D(s, k / 2, 38, 70 + (30 if k % 4 == 0 else 0))
         for k in range(0, 12, 2): D(s, k, 36, 100)
@@ -155,9 +169,9 @@ def tour(grau=False):
         "trompete", (("klarinette", 79), ("posaune", 57)), los)
 
 STUECKE = {"schleich": schleich, "loeffel": loeffel, "mitternacht": mitternacht, "tour": tour}
-PIECES = {f"{n}-{art}": (lambda f=f, g=art == "alt": f(g)) for n, f in STUECKE.items() for art in ("alt", "voll")}
+PIECES = {f"{n}-{art}": (lambda f=f, i=i: f(i)) for n, f in STUECKE.items() for i, art in enumerate(("alt", "voll1", "voll2", "voll3", "voll4"))}
 if __name__ == "__main__":
     for name in sys.argv[2:] or PIECES:
         s, n = PIECES[name](); x = s.render(f"{sys.argv[1]}/{name}", beats=n)
-        x = grammofon(x) if s.grau else norm(x, -19); save(f"{sys.argv[1]}/{name}.wav", x)
+        x = grammofon(x) if s.grau else norm(x, -19.5 + s.st * 0.25); save(f"{sys.argv[1]}/{name}.wav", x)
         print(name, s.bpm, n, round(len(x) / RATE, 3), "s")
