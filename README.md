@@ -123,6 +123,12 @@ Welche Welt läuft, steht im Spielstand unter `welt` und in der Ausrüstung des 
 - `scripts/blende.gd`: Irisblende mit Titelkarte. In `main.gd` läuft jeder Szenenwechsel über `_szene(danach, titel, unter)`, ein neuer Run über `_vorhang(seed)`. Solange `blende.haelt` gilt, steht die Spielzeit. Mit `auto=` gibt es keine Blenden.
 - Kino und Menüs ansehen, ohne das Spiel zu bedienen: `tools/kinobilder.sh /tmp/bilder was=kino,relikte stand=mitte` (auch `neu`, `voll`, `lang=en`), Bildfolge mit `folge=12 takt=0.05`.
 
+### Akte: Umgebung im Lauf eines Runs
+- `scripts/stimmung.gd` hält je Welt und Akt Licht, Schatten, Bodenfarben und Wetter, jeweils für Anfang und Ende des Akts. `scripts/umgebung.gd` stellt je Gegend andere Dinge auf (`_gegend()`: 0, 1, 2). Gefärbt wird nur die Umgebung, nie die Figuren.
+- Friedhof und Western wechseln nach jedem Boss: `World.neuer_akt(n)` schaltet hart um, gedacht für den Moment hinter der Blende. Ruft es niemand, holt es `_akt_folgen` eine Sekunde später nach. Der Krimi wechselt ab Welle 4 und 7 im Weiterlaufen (`Umgebung.weiter`). Endlos geht nach dem Morgenrot durch dieselben Gegenden.
+- Ansehen: Startoption `akt=1,0.8` (zweiter Akt, zu 80 Prozent vorbei, gleich bunt), zusammen mit `welt=western`.
+- Neue Dinge malt `tools/werkstatt/akte.py`, sie landen über `kulissen.py` im Sammelbild. Kräftiges Gelb darin leuchtet nachts von selbst.
+
 ### Anzeigen im Kampf
 - Bilder der Karten: `stil/szenen/<Kürzel>.png`, gezeichnet von `python3 tools/werkstatt/szenen.py stil/szenen [Kürzel oder Sorte ...]`. Sorten: `t` neue Art, `n` mehr davon, `l` Stufe, `x` rastet aus, `f` Mischung, `s` Werte, `w`, `h`, `g` Gewürz (Küchentisch), `p` Tausch (Riss in der Mitte, links Gewinn, rechts Preis), `m` Meisterkarte (Bühne mit Vorhang). `scripts/szenen.gd` wählt die Szene und den Ausschnitt fürs kleine Fenster. Fehlt ein Bild, zeigt die Karte ihr Symbol auf Strahlen. Keine Schrift und keine Zahlen in die Bilder.
 - Fundstücke (`u0` bis `u15`) und Relikte (`r0` bis `r14`): `tools/werkstatt/fundstuecke.py stil/karten`. Neue Bilder in beiden Ordnern mit `mipmaps/generate=true` importieren.
@@ -149,6 +155,13 @@ Welche Welt läuft, steht im Spielstand unter `welt` und in der Ausrüstung des 
 - Windows-Datei: `mkdir -p build && godot --headless --path . --export-release Windows build/Brew-Another-Day.exe`
 
 Nach einem frischen Klon einmal `godot --headless --path . --import` ausführen.
+
+## Getümmel lesbar halten
+Alles nur im Bild, die Orte in `sim.gd` bleiben gleich.
+- `scripts/platz.gd` rückt Figuren im Gedränge auseinander (`WEIT`), Freund und Feind etwas mehr (`FRONT`), und hält den Platz vor und hinter dem Kessel frei (`TOPF_WEIT`). Der Versatz steht in `Show.platz`, `Show.feet` enthält ihn schon. Wer nicht rücken darf (Bosse, Nester, Pilz, Strudel, Sitzplätze im Zug), steht in `sitzt_fest`.
+- Gewöhnliche Gegner sind matter als gezeichnet (`feind.gdshader`, im Krimi `matt` in `nacht_figur.gdshader`), die roten Augen leuchten weiter. In Grau hebt `truppen` in `grau.gdshader` kräftige Farben an, also deine Truppen.
+- Kessel und Bosse haben einen hellen Hof (`_schein`, Farbe `HOF`), im Krimi beim Boss nur im Licht.
+- Effekte (`_vorn` in `world.gd`): Der erste große Knall liegt vor den Figuren, weitere am selben Fleck dahinter, vor dem Bauch des Kessels keiner. Zeichen aus `marke()` werden dort durchsichtig. In großen Momenten (`Trick.fahrt`) gilt das nicht.
 
 ## Inszenierung im Trickfilm-Stil
 `scripts/trick.gd` spielt alles, was albern federt: Ausholen, Schläge, Zucken, Todes-Gags, Mischungen, Auftritt und Ende der Bosse, Schlussbild. Reine Darstellung, `sim.gd` weiß nichts davon.

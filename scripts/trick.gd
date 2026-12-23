@@ -122,6 +122,8 @@ var akte: Array[Akt] = []
 var marken: Array[Marke] = []
 var flecken: Array[Marke] = []
 var oben: MultiMesh
+var oben_mt: ShaderMaterial
+var topf_stark := 0.75
 var unten: MultiMesh
 var bx := Vector3.RIGHT # Achsen des Bildes, die Kamera dreht sich nie
 var by := Vector3.UP
@@ -166,6 +168,8 @@ func _mm(n: int, prio: int) -> MultiMesh:
 	var mt := ShaderMaterial.new()
 	mt.shader = load("res://scripts/trick.gdshader")
 	mt.render_priority = prio
+	if prio == World.P_DROP:
+		oben_mt = mt
 	mt.set_shader_parameter("tafel", preload("res://stil/effekte/zeichen.png"))
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -382,8 +386,19 @@ func laufen(delta: float) -> void:
 	gags = 0
 	for a in akte:
 		gags += 1 if a.art != "puff" else 0
+	_topf_frei()
 	_zeichne(marken, oben, delta)
 	_zeichne(flecken, unten, delta)
+
+## Vor dem Bauch des Kessels werden Sterne und Staub durchsichtig, außer in großen Momenten.
+func _topf_frei() -> void:
+	var g := w.shown_scale
+	var full := Vector2(w.get_viewport().get_visible_rect().size)
+	var a := w.cam.unproject_position(w.kpos + by * 3.6 * g)
+	var r := w.cam.unproject_position(w.kpos + by * 3.6 * g + bx * 1.9 * g).x - a.x
+	topf_stark = move_toward(topf_stark, 0.0 if fahrt_dur > 0.0 or w.schau > 0.0 else 0.75, 0.08)
+	oben_mt.set_shader_parameter("topf", Vector4(a.x / full.x, a.y / full.y, r / full.x, r / full.y))
+	oben_mt.set_shader_parameter("frei", topf_stark)
 
 func _tempo() -> float:
 	return clampf(sqrt(w.pace / Sim.PACE), 0.8, 2.0)

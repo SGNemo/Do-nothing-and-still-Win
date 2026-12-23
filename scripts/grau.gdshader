@@ -6,6 +6,7 @@ render_mode unshaded;
 uniform sampler2D schirm : hint_screen_texture, repeat_disable, filter_nearest;
 uniform sampler2D papier : repeat_enable, filter_linear;
 uniform float satt = 0.0; // so viel Farbe bleibt außerhalb des Flecks
+uniform float truppen = 0.0; // 1: hebt kräftige Farben noch heller hervor, nur im Spielfeld
 uniform float radius = 0.0; // Fleck in Metern
 uniform vec2 kessel;
 uniform float hoch = 4.0; // so viele Meter hinter dem Kessel gehören noch zu ihm, weil er hoch ist
@@ -22,6 +23,9 @@ void fragment() {
 	// Kräftige Farben werden heller als stumpfe: eigene Truppen bleiben hell, Gegner sind ohnehin schwarz
 	float l = mix(dot(c, vec3(0.32, 0.5, 0.18)), max(c.r, max(c.g, c.b)), 0.45);
 	l = clamp((l - 0.07) * 1.12, 0.0, 1.0);
+	float hoechst = max(c.r, max(c.g, c.b));
+	float kraft = (hoechst - min(c.r, min(c.g, c.b))) * smoothstep(0.3, 0.6, hoechst);
+	l = mix(l, 1.0, truppen * 0.45 * smoothstep(0.3, 0.6, kraft));
 	vec3 g = mix(vec3(l), c, satt);
 	float bunt = 0.0;
 	if (radius > 0.05) {

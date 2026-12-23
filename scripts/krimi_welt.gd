@@ -56,6 +56,21 @@ func _nacht(f: Figur) -> ShaderMaterial:
 	m.set_shader_parameter("bild", (f.sprite_frames.get_frame_texture(f.animation, 0) as AtlasTexture).atlas)
 	return m
 
+func _feindkleid(_s: Show, _u: Sim.Unit) -> Material: # eigenes Material je Figur, siehe _place
+	return null
+
+## Ein Boss am Ende, deshalb wechselt die Gegend hier im Weiterlaufen: Altstadt, ab Welle 4 Kinoviertel im Regen, ab Welle 7 Hafen.
+func _akt() -> int:
+	return mini(sim.wave % Krimi.LAENGE / 3, 2)
+
+func _akt_verlauf() -> float:
+	return (sim.wave % Krimi.LAENGE + 1.0 - clampf(sim.wave_left / sim.wave_len(), 0.0, 1.0) - kulisse.akt * 3) / (3.0 if kulisse.akt < 2 else 4.0)
+
+func _akt_folgen(delta: float, moving: bool) -> void:
+	super(delta, false)
+	if moving and ansicht.y < 0.0 and kulisse.akt != _akt():
+		kulisse.weiter(_akt(), rig.position)
+
 func _farb_tempo() -> float: # nur zehn Wellen
 	return 2.0
 
@@ -127,8 +142,11 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 	if s.f.material_override == null:
 		s.f.material_override = _nacht(s.f)
 		s.f.material_override.set_shader_parameter("augen", 0.0 if u.chest else 1.0)
+		s.f.material_override.set_shader_parameter("matt", 1.0 if u.chest or Sim.is_boss(u.kind) else 0.8)
 	var h: float = move_toward(helle.get(u.id, 0.0), 1.0 if u.lit or u.emerge > 0.0 and krimi._shines(u.pos, 0.5) else 0.0, delta * 7.0)
 	helle[u.id] = h
+	if s.hof != null: # im Dunkeln verrät ihn nichts
+		s.hof.modulate.a = HOF.a * h
 	(s.f.material_override as ShaderMaterial).set_shader_parameter("hell", maxf(h, 0.5) if u.chest else h) # das goldene Schloss glänzt auch im Dunkeln
 	if u.kind == Sim.BOSS and u.look == 2 and s.act <= 0.05: # steht geblendet da und hält sich die Augen
 		_act(s, "getroffen", 0.6)

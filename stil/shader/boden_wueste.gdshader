@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode unshaded, shadows_disabled, fog_disabled;
 // Wueste mit Gleis auf z = 0: gerippter Sand, rissiger roter Lehm, Sandschleier im Wind.
 #include "res://stil/shader/aquarell.gdshaderinc"
+uniform float sturm = 0.0; // so dicht weht der Sand
 
 vec2 h2(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5); }
 float in_box(float v, float h) { return smoothstep(h + 0.035, h - 0.035, abs(v)); }
@@ -30,14 +31,16 @@ void fragment() {
 	vec3 p = texture(papier, x / 21.0).rgb;
 	vec3 q = texture(papier, vec2(x.y, -x.x) / 47.0).rgb;
 	vec3 s = texture(boden, x / 36.0).rgb;
-	float ton = texture(papier, x / 120.0 + 0.2).b;
+	float ton_ = texture(papier, x / 120.0 + 0.2).b;
 	vec3 sand = mix(vec3(0.640, 0.470, 0.310), vec3(0.770, 0.600, 0.370), smoothstep(0.30, 0.58, q.b));
 	sand = mix(sand, vec3(0.640, 0.430, 0.385), 0.55 * smoothstep(0.52, 0.72, p.b));
+	sand = gegend(sand, smoothstep(0.30, 0.62, q.b));
 	sand = mix(sand, sand * vec3(0.62, 0.58, 0.68), s.r * 0.75);
 	sand = mix(sand, min(sand * vec3(1.22, 1.24, 1.22), vec3(1.0)), s.g * 0.7);
-	float w = (ton - 0.56) * 26.0 + 1.6 * (p.b - 0.5) + 1.2 * (q.b - 0.5) + rau(p);
+	float w = (ton_ - 0.56) * 26.0 + 1.6 * (p.b - 0.5) + 1.2 * (q.b - 0.5) + rau(p);
 	float rot = smoothstep(-0.16, 0.20, w);
 	vec3 lehm = mix(vec3(0.610, 0.370, 0.265), vec3(0.735, 0.485, 0.295), smoothstep(0.35, 0.65, q.b));
+	lehm = mix(lehm, land_a * vec3(1.02, 0.92, 0.88), land * 0.85);
 	float stein = s.b - 0.55;
 	lehm *= 1.0 + stein * (stein > 0.0 ? 0.55 : 1.15) * smoothstep(0.0, 2.5, w);
 	vec3 c = mix(sand, lehm, rot);
@@ -48,7 +51,7 @@ void fragment() {
 	c = gleis(c, x, p.r, p.b);
 	// Sand weht in langen Schlieren
 	float n = texture(papier, x * vec2(0.28, 2.1) / 40.0 + vec2(-0.085, 0.004) * zeit).b * 0.6 + texture(papier, x * vec2(0.4, 1.6) / 70.0 + vec2(-0.05, 0.0) * zeit).b * 0.6;
-	c = mix(c, vec3(0.86, 0.74, 0.58), smoothstep(0.66, 1.0, n) * 0.42);
-	c = ferne(c, vec3(0.80, 0.68, 0.60), 0.40);
+	c = mix(c, mix(vec3(0.86, 0.74, 0.58), dunst, land), smoothstep(0.66 - 0.16 * sturm, 1.0, n) * (0.42 + 0.3 * sturm));
+	c = tag(ferne(c, dunst, dunst_viel));
 	ALBEDO = raus(c, OUTPUT_IS_SRGB);
 }
