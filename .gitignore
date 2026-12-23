@@ -4,3 +4,4 @@ build/
 !stil/**/*.import
 
 __pycache__/
+ton/ki/
