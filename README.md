@@ -42,7 +42,7 @@ Der Kessel wandert von Ort zu Ort und spuckt Diener aus. Weg und Orte: `_walk`, 
 - `scripts/karten.gd`: Namen, Texte und Stellschrauben. Kürzel `g0` bis `g11` (Nummer / 2 ist der Geschmack), `p0` bis `p7`, `m0` bis `m7`. Wirkung in `sim.gd`, zu finden über `gewuerze[…]`, `handel_[…]` und `meister`, bei Treffern gebündelt in `_wuerzen`.
 - `Karten.wer(sim, id)`: Arten im Topf, denen die Karte hilft. Dieselbe Liste steht unten auf der Karte. `Karten.passt(sim, id)`: 0 bis 1, für die Automaten.
 - Höchstens eine Meisterkarte je Run. Nach dem ersten Boss liegt sicher eine dabei, bis man etwas nimmt oder auslässt. Häufigkeit und erstes Level: `G_…`, `P_…`, `M_…`, `S_GEWICHT` (Zahlenkarten).
-- Neu ziehen: `redeal()`, zweimal je Run, einmal mehr je Boss, zweimal mehr mit dem Relikt. Vormerken: `pin(id)`, die Karte liegt dann bei jedem Angebot, bis man sie nimmt oder löst, und nimmt einer neuen den Platz weg. In der gespeicherten Wahl stehen dafür `neu` und `merk:<Kürzel>`.
+- Neu ziehen: `redeal()`, dreimal je Run, einmal mehr je Boss, zweimal mehr mit dem Relikt. Vormerken: `pin(id)`, die Karte liegt dann bei jedem Angebot, bis man sie nimmt oder löst, und nimmt einer neuen den Platz weg. In der gespeicherten Wahl stehen dafür `neu` und `merk:<Kürzel>`.
 - Neue Spieler: im ersten Run nur Gewürze, im zweiten auch Tauschgeschäfte, ab dem dritten Meisterkarten (`Einstieg.kartensorten`).
 - Neue Karte: Zeile und Nummer in `karten.gd`, `_hilft` und `passt` ergänzen, Wirkung in `sim.gd`, Bild in `tools/werkstatt/karten.py` und Szene in `szenen.py`, englischer Text. Prüfen: `godot --headless --path . --script tools/karten.gd` (wirkt jede Karte?). Ansehen: Startoptionen `karten=g0,p1,m2` (liegen zuerst aus) und `hat=g3,p0` (schon genommen).
 
@@ -70,6 +70,9 @@ Der Kessel wandert von Ort zu Ort und spuckt Diener aus. Weg und Orte: `_walk`, 
   - Schnellkochtopf: jede Karte +1 Druck, mehr Druck heißt schneller beschwören, die vierte knallt (`_bang`). Auslassen senkt den Druck um zwei.
   - Suppentopf: nach ein- oder zweimal Auslassen zählt die nächste Karte zwei- oder vierfach (`card_times`, `card_gain`).
   - Fonduetopf: sieben Arten zu höchstens zwei, alle fangen schwächer an, ab der vierten macht jede Art alle stärker (`variety`).
+- Aussehen und Charakter: `scripts/kesselwesen.gd`, je Kessel eine Klasse mit Maßen, Miene, Marotten im Stehen (`tricks`, `marotte`) und Beiwerk. `regel()` bekommt in jedem Bild Druck, Sud, gelernte Arten und die Zahl der Karten, daraus kommen alle Reaktionen. `scripts/kessel.gd` läuft und zeichnet für alle vier gleich, die Beine sind bei allen dieselben. Teile: `tools/werkstatt/kesselteile.py`, ansehen mit `tools/werkstatt/kesselprobe.gd` (`regel`, `tricks`).
+- Im Kino steht derselbe Kessel (`scripts/kinokessel.gd`). Nach Änderungen am Aussehen die kleinen Bilder neu machen: `tools/kesselsymbole.gd`.
+- Der Beschwörer: `scripts/beschwoerer.gd` entscheidet, was er tut (`ducken`, `jubeln`, `einmal`, `MUSSE` für die Langeweile), gezeichnet in `tools/werkstatt/figuren/zauberer.py`.
 - Schwierigkeit: sechs Vorstellungen (`Sim.V_…`, `Meta.STUFEN`), jede behält die Regeln der vorigen und gibt mehr Ruhm (`STUFE_RUHM`). Die nächste öffnet ein Sieg auf der höchsten offenen. Im Spielstand: `stufe`, `stufe_frei`, `zahlen.stempel` (je Kessel die höchste gewonnene plus eins).
 - Andere Welten: `boss_mul()` auf Boss-Leben malnehmen und `_boss_guards()` nach dem Aufstellen aufrufen, der Rest gilt über `super`.
 - Messen: `tools/schnell.sh 16 "styles=zufällig,Vielfalt" "keep=jedes 4.,zum Kessel" topf=3 stufe=2 ausr=voll`. „zum Kessel" spielt so, wie der Kessel es belohnt. Ansehen: Startoptionen `topf=1 stufe=2`.
@@ -126,6 +129,12 @@ Welche Welt läuft, steht im Spielstand unter `welt` und in der Ausrüstung des 
 - `scripts/blende.gd`: Irisblende mit Titelkarte. In `main.gd` läuft jeder Szenenwechsel über `_szene(danach, titel, unter)`, ein neuer Run über `_vorhang(seed)`. Solange `blende.haelt` gilt, steht die Spielzeit. Mit `auto=` gibt es keine Blenden.
 - Kino und Menüs ansehen, ohne das Spiel zu bedienen: `tools/kinobilder.sh /tmp/bilder was=kino,relikte stand=mitte` (auch `neu`, `voll`, `lang=en`), Bildfolge mit `folge=12 takt=0.05`.
 
+### Akte: Umgebung im Lauf eines Runs
+- `scripts/stimmung.gd` hält je Welt und Akt Licht, Schatten, Bodenfarben und Wetter, jeweils für Anfang und Ende des Akts. `scripts/umgebung.gd` stellt je Gegend andere Dinge auf (`_gegend()`: 0, 1, 2). Gefärbt wird nur die Umgebung, nie die Figuren.
+- Friedhof und Western wechseln nach jedem Boss: `World.neuer_akt(n)` schaltet hart um, gedacht für den Moment hinter der Blende. Ruft es niemand, holt es `_akt_folgen` eine Sekunde später nach. Der Krimi wechselt ab Welle 4 und 7 im Weiterlaufen (`Umgebung.weiter`). Endlos geht nach dem Morgenrot durch dieselben Gegenden.
+- Ansehen: Startoption `akt=1,0.8` (zweiter Akt, zu 80 Prozent vorbei, gleich bunt), zusammen mit `welt=western`.
+- Neue Dinge malt `tools/werkstatt/akte.py`, sie landen über `kulissen.py` im Sammelbild. Kräftiges Gelb darin leuchtet nachts von selbst.
+
 ### Anzeigen im Kampf
 - Bilder der Karten: `stil/szenen/<Kürzel>.png`, gezeichnet von `python3 tools/werkstatt/szenen.py stil/szenen [Kürzel oder Sorte ...]`. Sorten: `t` neue Art, `n` mehr davon, `l` Stufe, `x` rastet aus, `f` Mischung, `s` Werte, `w`, `h`, `g` Gewürz (Küchentisch), `p` Tausch (Riss in der Mitte, links Gewinn, rechts Preis), `m` Meisterkarte (Bühne mit Vorhang). `scripts/szenen.gd` wählt die Szene und den Ausschnitt fürs kleine Fenster. Fehlt ein Bild, zeigt die Karte ihr Symbol auf Strahlen. Keine Schrift und keine Zahlen in die Bilder.
 - Fundstücke (`u0` bis `u15`) und Relikte (`r0` bis `r14`): `tools/werkstatt/fundstuecke.py stil/karten`. Neue Bilder in beiden Ordnern mit `mipmaps/generate=true` importieren.
@@ -147,13 +156,27 @@ Welche Welt läuft, steht im Spielstand unter `welt` und in der Ausrüstung des 
 - Relikt-Baum leer gegen voll: `tools/fortschritt.sh baum 24`, Fortschritt über viele Runs: `tools/fortschritt.sh weg 8`
 - Sind alle Aufgaben schaffbar: `godot --headless --path . --script tools/aufgaben.gd`
 - Spielstand prüfen: `godot --headless --path . --script tools/spielstand.gd`
-- Bestimmte Arten ansehen: Startoption `truppen=8:4,10` (Art 8 auf Stufe 4, Art 10 auf Stufe 1), fertige Mischungen: `mix=0,3`
+- Bestimmte Arten ansehen: Startoption `truppen=8:4,10` (Art 8 auf Stufe 4, Art 10 auf Stufe 1), fertige Mischungen: `mix=0,3`. `auf=8`: alle 8 Spielsekunden steigt jede Art eine Stufe
 - Bildrate und Lasten messen: im Spiel F3 (Anzeige) und F4 (Messlauf, schreibt `Messung.txt` neben das Spiel), ohne Bedienung `tools/messen.sh 5 8 128x72`. Der Messlauf steht in `scripts/messung.gd`, der Bildtakt in `pacing` in `scripts/main.gd`.
 - Spiel mit echter Maus bedienen: `tools/maus.sh /tmp/bilder /tmp/stand "klick 808 575; warte 3; bild start"`
 - Inszenierung ansehen: `tools/clip.sh /tmp/boss.mp4 3 "ein Favorit" 600 wave=6 bossleben=0.02 nah=0.75` (Boss nach einer Sekunde, fällt schnell um), `ab=1000` spult zu dieser Spielzeit vor
 - Windows-Datei: `mkdir -p build && godot --headless --path . --export-release Windows build/Brew-Another-Day.exe`
 
 Nach einem frischen Klon einmal `godot --headless --path . --import` ausführen.
+
+## Filmszenen im Run
+- `scripts/titel.gd`: Zwischentitel (Tafel an zwei Seilen, der Kampf läuft weiter) und Bossvorstellung (`boss`). Solange `haelt` gilt, macht die Sim keine Schritte, Musik und Prüfwert bleiben davon unberührt. Beim ersten Mal in einer Sitzung ausführlich, danach kurz, Bosse aus dem Rezeptbuch immer kurz.
+- Texte: `SPRUCH` und `BILD` je Welt und Wellenart, `ROLLE` je Boss (Reihenfolge wie `Ui.BOSS_PIC`), `AKT` je Welt. Neuer Boss: Posen in `tools/werkstatt/bossplakate.py` eintragen, das schreibt `stil/titel/`.
+- Nach einem Boss schließt sich die Blende mit der Akt-Karte (`_naechster_akt` in `main.gd`). Im Dunkeln läuft `world.neuer_akt(n)`, dort darf die Umgebung hart umschalten.
+- `scripts/schlussbild.gd`: Bühne mit dem echten Kessel aus `kessel.gd` (eigenes kleines 3D-Bild), beim Sieg mit allen Arten aus dem Topf, bei einer Niederlage mit dem, was `defeat_reason()` nennt. Ein Klick springt zur Auswertung.
+- Ansehen ohne Run: `tools/szenen.sh /tmp/szenen was=boss welt=western`, was: titel, boss, akt, schluss. Dazu `lang=en`, `klein=1`.
+
+## Getümmel lesbar halten
+Alles nur im Bild, die Orte in `sim.gd` bleiben gleich.
+- `scripts/platz.gd` rückt Figuren im Gedränge auseinander (`WEIT`), Freund und Feind etwas mehr (`FRONT`), und hält den Platz vor und hinter dem Kessel frei (`TOPF_WEIT`). Der Versatz steht in `Show.platz`, `Show.feet` enthält ihn schon. Wer nicht rücken darf (Bosse, Nester, Pilz, Strudel, Sitzplätze im Zug), steht in `sitzt_fest`.
+- Gewöhnliche Gegner sind matter als gezeichnet (`feind.gdshader`, im Krimi `matt` in `nacht_figur.gdshader`), die roten Augen leuchten weiter. In Grau hebt `truppen` in `grau.gdshader` kräftige Farben an, also deine Truppen.
+- Kessel und Bosse haben einen hellen Hof (`_schein`, Farbe `HOF`), im Krimi beim Boss nur im Licht.
+- Effekte (`_vorn` in `world.gd`): Der erste große Knall liegt vor den Figuren, weitere am selben Fleck dahinter, vor dem Bauch des Kessels keiner. Zeichen aus `marke()` werden dort durchsichtig. In großen Momenten (`Trick.fahrt`) gilt das nicht.
 
 ## Inszenierung im Trickfilm-Stil
 `scripts/trick.gd` spielt alles, was albern federt: Ausholen, Schläge, Zucken, Todes-Gags, Mischungen, Auftritt und Ende der Bosse, Schlussbild. Reine Darstellung, `sim.gd` weiß nichts davon.
@@ -163,6 +186,8 @@ Nach einem frischen Klon einmal `godot --headless --path . --import` ausführen.
 - Eigenes Zucken und eigene Todes-Gags je Schadensquelle: `ZUCKEN` und `TOD`. Für Bosse: `BOSS_KOMMT` und `BOSS_GEHT`.
 - Freiwillige Bewegungen einer Figur: `ausholen` (kurze Schleife vor dem Schlag, dann beginnt `angriff` bei Bild 0 mit dem Wischbild, und `trick.gd` federt nur noch leicht mit), `ko` (Haltung für die Todes-Gags), `witz` (eigener Abgang, Anteil `WITZ`). Ohne sie läuft alles wie vorher.
 - Alle normalen Gegner und die Auferstandenen zeichnet `tools/werkstatt/gegner.py` (braucht `toon.py`). `python3 gegner.py bogen probe.png gegner-tintenfass` zeigt alle Posen auf einem Bogen, `python3 gegner.py ../../stil tintenfass` packt sie ins Spiel, danach `--import`. Der dünne helle Rand außen trennt Gegner im Haufen.
+- Hüte: Ab Stufe 2 trägt jede Truppe etwas auf dem Kopf, mit jeder Stufe größer, auf Stufe 4 steht sie auf einem Strahlenkranz. `scripts/rang.gd` hängt die Bilder als Kinder an die Figur, sie machen also jede Bewegung mit. Erreicht eine Art Stufe 4, gibt es einmal den großen Auftritt (`_grosser_auftritt`). Mischungen tragen nichts, sie haben ihren Goldring.
+- Hüte zeichnen: `tools/werkstatt/figuren/rang.py`, je Truppe und Stufe eine Funktion (`skelett_2`). `python3 rang.py probe /tmp/a.png` zeigt alle an ihren Trägern, `python3 rang.py packen <voller Pfad>/stil/` legt `stil/rang` neu an, danach `--import`. Wo der Kopf in jedem Bild sitzt, sagt `c.anker(x, y)` in `truppen.py`. Wer eine Truppe neu zeichnet oder eine neue anlegt, setzt den Anker mit und packt `rang.py` neu.
 - Bosse spielt `scripts/bosse.gd`: Es wählt je Boss die passende Bewegung (`auftritt`, `laufen`, `warten`, `ausholen`, `angriff`, `getroffen`, `spott`, `wut`, `ko` und Eigenes wie `duell`, `greift`, `satt`), jede in drei Fassungen je nach Leben (`laufen`, `laufen-2`, `laufen-3`). Gezeichnet wird alles mit `tools/werkstatt/bosse.py` (Werkzeug `bosszeug.py`, Aufruf steht oben in der Datei), `breit` und `hoch` in `stil/uebersicht.json` nennen die Größe der Figur ohne Wischbilder. Die Blätter sind groß, deshalb lädt `vorladen()` sie in der Welle davor. Das Rezeptbuch nimmt die kleinen Bilder `stil/kino/boss-…`.
 - Mimik des Kessels: `kettle.freu(sek)`, `schreck(sek)`, `weh(sek)`, dazu `last` (Deckel drauf) und `aus` (verloren). `leben` steuert Risse, Beulen, Lecks und Pflaster (`BLESSUREN` in `scripts/kessel.gd`). Der Gang bleibt davon unberührt.
 - Zeichen wie Sterne, Staub und Kleckse laufen über `marke()` und `klecks()`, zusammen zwei Zeichenaufrufe.

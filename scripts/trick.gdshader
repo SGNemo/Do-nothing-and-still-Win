@@ -4,6 +4,8 @@ render_mode unshaded, cull_disabled, depth_test_disabled, depth_draw_never, shad
 // Bildtafel aus tools/werkstatt/effekte.py: je Form eine Zeile mit acht Bildern. Rot: Tusche oder Farbe, Grün: Schatten, Blau: Glanz.
 // INSTANCE_CUSTOM: Form, Fortschritt 0 bis 1, Zufall (spiegelt), Drehung.
 uniform sampler2D tafel : filter_linear_mipmap, repeat_disable;
+uniform vec4 topf = vec4(-9.0, -9.0, 1.0, 1.0); // Bauch des Kessels im Bild: Mitte und Radien
+uniform float frei = 0.0; // so durchsichtig wird es davor
 const float FORMEN = 12.0;
 varying vec4 col;
 void vertex() {
@@ -25,5 +27,5 @@ void fragment() {
 	c = mix(c, vec3(1.0, 0.99, 0.94), b.b * 0.75);
 	c = mix(vec3(0.102, 0.071, 0.094), c, b.r);
 	ALBEDO = OUTPUT_IS_SRGB ? c : pow(c, vec3(2.2));
-	ALPHA = b.a * col.a;
+	ALPHA = b.a * col.a * (1.0 - frei * smoothstep(1.15, 0.75, length((SCREEN_UV - topf.xy) / topf.zw)));
 }

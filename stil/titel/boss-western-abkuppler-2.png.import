@@ -2,22 +2,21 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c2fhj60wi1odw"
-path.bptc="res://.godot/imported/kessel-fondue.png-72ca3326e53610bee6141f1ce04b3b3b.bptc.ctex"
+uid="uid://ctb42ap3qm0wc"
+path="res://.godot/imported/boss-western-abkuppler-2.png-9460695135c6d208166f1ffc066746fb.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
-source_file="res://stil/figuren/kessel-fondue.png"
-dest_files=["res://.godot/imported/kessel-fondue.png-72ca3326e53610bee6141f1ce04b3b3b.bptc.ctex"]
+source_file="res://stil/titel/boss-western-abkuppler-2.png"
+dest_files=["res://.godot/imported/boss-western-abkuppler-2.png-9460695135c6d208166f1ffc066746fb.ctex"]
 
 [params]
 
-compress/mode=2
-compress/high_quality=true
+compress/mode=0
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
@@ -38,4 +37,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=0
+detect_3d/compress_to=1

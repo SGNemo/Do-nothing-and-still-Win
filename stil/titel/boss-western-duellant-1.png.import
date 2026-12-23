@@ -2,22 +2,21 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cof62oyln7oxv"
-path.bptc="res://.godot/imported/kessel-suppe.png-d647d4dc3acb3b881b9f380b82e3614a.bptc.ctex"
+uid="uid://cu02utp1dj4jv"
+path="res://.godot/imported/boss-western-duellant-1.png-412620df24e7a826f112fe3964e24130.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
-source_file="res://stil/figuren/kessel-suppe.png"
-dest_files=["res://.godot/imported/kessel-suppe.png-d647d4dc3acb3b881b9f380b82e3614a.bptc.ctex"]
+source_file="res://stil/titel/boss-western-duellant-1.png"
+dest_files=["res://.godot/imported/boss-western-duellant-1.png-412620df24e7a826f112fe3964e24130.ctex"]
 
 [params]
 
-compress/mode=2
-compress/high_quality=true
+compress/mode=0
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
@@ -38,4 +37,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=0
+detect_3d/compress_to=1

@@ -58,7 +58,7 @@ func _ready() -> void:
 	ton.changed.connect(_ton_changed)
 	hud.take_pressed.connect(decide)
 	hud.keep_pressed.connect(decide.bind("nichts"))
-	hud.go_on_pressed.connect(decide.bind("weiter"))
+	hud.go_on_pressed.connect(_naechster_akt)
 	hud.stop_pressed.connect(decide.bind("aufhören"))
 	hud.redeal_pressed.connect(decide.bind("neu"))
 	hud.pin_pressed.connect(func(id: String) -> void: decide("merk:" + id))
@@ -176,6 +176,15 @@ func _szene(danach: Callable, titel := "", unter := "") -> void:
 		danach.call()
 		return
 	blende.wechsel(kino.focus() if in_kino else get_viewport().get_visible_rect().size * 0.5, danach, titel, unter)
+
+## Nach einem Boss weiterspielen: Akt-Karte in der Blende, im Dunkeln wechselt die Umgebung.
+func _naechster_akt() -> void:
+	if blende.laeuft or not sim.decision:
+		return
+	var text := Titel.akt_text(sim)
+	blende.wechsel(hud.topf, func() -> void:
+		decide("weiter")
+		world.neuer_akt(sim.bosses), text[0], text[1], Titel.schatten(sim))
 
 ## Neuer Run: erst der Filmtitel auf einer Karte
 func _vorhang(s: int) -> void:
@@ -348,8 +357,12 @@ func _begin() -> void:
 	end_shown = false
 	news = {}
 	hud.szene = false
+	hud.titel.weg()
+	hud.schluss.zu()
 	_stage()
 	world.start(sim)
+	if opt.has("akt"): # zum Ansehen: Umgebung eines späteren Akts, dahinter wie weit er ist (über 0 gleich ganz bunt), etwa akt=2,0.5
+		world.ansicht = Vector2(float(opt.akt.split(",")[0]), float((opt.akt + ",0.5").split(",")[1]))
 	if run.wahl.any(func(w: String) -> bool: return not w in ["nichts", "neu", "weiter", "aufhören"] and not w.begins_with("merk:")) or opt.has("karten"):
 		world.bring_colour(true)
 	hud.draw_grey(world)
@@ -390,9 +403,9 @@ func _process(delta: float) -> void:
 		if replaying:
 			_replay()
 		return
-	if not busy and not blende.haelt:
+	if not busy and not blende.haelt and not hud.titel.haelt:
 		_advance(delta)
-	var moving := not sim.paused and not sim.over
+	var moving := not sim.paused and not sim.over and not hud.titel.haelt
 	world.pace = speed * Sim.PACE
 	var before := Time.get_ticks_usec()
 	world.kettle.takt = ton.schlag()
@@ -444,10 +457,19 @@ func _advance(delta: float) -> void:
 			news = save.finish(sim, run.id)
 			run = {}
 			hud.ask.hide()
+			hud.titel.weg()
 			if sim.won or sim.hp <= 0.0:
 				world.trick.finale(sim.won)
 				hud.szene = true
 			return
+		if not end_shown and hud.szene and world.schau <= 0.0:
+			if not hud.schluss.visible:
+				hud.schluss.open(world)
+				world.hide()
+			if not hud.schluss.fertig():
+				return
+			if opt.has("auto"):
+				await snap("schlussbild")
 		if not end_shown and world.schau <= 0.0:
 			end_shown = true
 			hud.szene = false
@@ -495,6 +517,9 @@ func _advance(delta: float) -> void:
 			sim.events.clear()
 		if sim.paused or sim.over:
 			acc = Sim.TICK
+	if opt.has("auf") and int(sim.time / float(opt.auf)) > int(sim.time / float(opt.auf) - delta * speed * Sim.PACE / float(opt.auf)): # zum Ansehen: alle auf=8 Sekunden steigt jede Art eine Stufe
+		for k in Sim.KINDS:
+			sim.level[k] = mini(Sim.MAX_LEVEL, sim.level[k] + 1)
 	acc += minf(delta, 0.25) * speed * Sim.PACE
 	while acc >= Sim.TICK:
 		acc -= Sim.TICK
@@ -542,7 +567,11 @@ func _advance(delta: float) -> void:
 				if line[1] != "":
 					ton.spiel(line[1])
 			if ev.e == "wave":
-				hud.show_banner(sim.wave_name(sim.wave_kinds[sim.wave]))
+				if sim.is_boss_wave():
+					if not mess.active(): # der Messlauf misst den Kampf
+						hud.titel.boss(sim, save.in_book(3, Programm.boss_bild(sim, sim.wave_kinds[sim.wave] - Sim.W_BOSS1)), speed)
+				else:
+					hud.titel.welle(sim, speed)
 			else:
 				world.play(ev)
 		sim.events.clear()

@@ -55,17 +55,6 @@
   "breit": 600,
   "hoch": 304
  },
- "figuren/kessel": {
-  "bild": [
-   380,
-   352
-  ],
-  "fuss": [
-   190,
-   332
-  ],
-  "speicher_kb": 14042
- },
  "figuren/skelett": {
   "bild": [
    300,
@@ -180,14 +169,14 @@
  },
  "figuren/beschwoerer": {
   "bild": [
-   256,
-   208
+   272,
+   240
   ],
   "fuss": [
-   112,
-   180
+   120,
+   200
   ],
-  "speicher_kb": 5402,
+  "speicher_kb": 11636,
   "faktor": 1,
   "breit": 176,
   "hoch": 148
@@ -835,39 +824,6 @@
    50,
    48
   ]
- },
- "figuren/kessel-druck": {
-  "bild": [
-   380,
-   352
-  ],
-  "fuss": [
-   190,
-   332
-  ],
-  "speicher_kb": 14042
- },
- "figuren/kessel-suppe": {
-  "bild": [
-   380,
-   352
-  ],
-  "fuss": [
-   190,
-   332
-  ],
-  "speicher_kb": 14042
- },
- "figuren/kessel-fondue": {
-  "bild": [
-   380,
-   352
-  ],
-  "fuss": [
-   190,
-   332
-  ],
-  "speicher_kb": 14042
  },
  "figuren/gegner-western-kaktus": {
   "bild": [
