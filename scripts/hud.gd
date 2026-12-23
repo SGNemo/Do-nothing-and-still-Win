@@ -427,19 +427,20 @@ func _build_shop() -> void:
 	keep_btn.neigung = 0.0
 	keep_btn.custom_minimum_size = Vector2(0, 76)
 	keep_btn.pressed.connect(func() -> void: keep_pressed.emit())
-	shop.add_child(keep_btn)
+	keep_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var low := Ui.line(shop, 14)
+	low.add_child(keep_btn)
 	var h := _icons(keep_btn, 14)
 	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	keep_icon = Icon.make("@topf-alt", 62)
 	h.add_child(keep_icon)
 	keep_label = label(h, "", 24, INK)
 	redeal_btn = Requisite.Karte.new() # nur mit dem Relikt "Klappe, die zweite!"
-	redeal_btn.text = "Andere Karten ziehen (einmal pro Run)"
-	redeal_btn.custom_minimum_size = Vector2(400, 42)
-	redeal_btn.rad = 8.0
-	redeal_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	redeal_btn.text = "Andere Karten\n(einmal pro Run)"
+	redeal_btn.custom_minimum_size = Vector2(210, 76)
+	redeal_btn.kerben = true
 	redeal_btn.pressed.connect(func() -> void: redeal_pressed.emit())
-	shop.add_child(redeal_btn)
+	low.add_child(redeal_btn)
 	nag = Requisite.Tafel.new(Vector4(20, 10, 20, 10))
 	nag.rad = 20.0
 	nag.set_anchors_preset(Control.PRESET_CENTER_TOP)
@@ -525,11 +526,16 @@ func _add_card(id: String) -> void:
 	v.add_theme_constant_override("separation", 2)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(v)
-	v.add_child(Icon.make(own, 104 if own[0] != "s" else 84))
-	(v.get_child(0) as Icon).custom_minimum_size.y = 106
+	var face := Icon.make(own, 122 if own[0] != "s" else 96)
+	var hold := CenterContainer.new()
+	hold.custom_minimum_size.y = 124
+	hold.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hold.add_child(face)
+	v.add_child(hold)
 	var words := card_words(sim, id)
 	var tl := title(v, words[0], 26, INK)
 	tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	Requisite.passend(tl, 26, b.custom_minimum_size.x - 28.0)
 	var x := label(v, words[1], 17, INK)
 	x.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	x.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -618,6 +624,11 @@ func show_decision() -> void:
 	ask_stop.text = tr("Aufhören\n%d Ruhm") % sim.glory(true)
 	ask.show()
 	ask.reset_size()
+	ask.modulate.a = 0.0
+	await get_tree().process_frame # erst jetzt steht fest, wie hoch der umbrochene Text wird
+	ask.reset_size()
+	ask.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_KEEP_SIZE)
+	ask.modulate.a = 1.0
 	Requisite.plopp(ask, Vector2(0.7, 1.2))
 	einstieg.boss_frage()
 

@@ -167,9 +167,10 @@ func draw(delta: float) -> void:
 		c = Hud.RED.lerp(Color("5a0f0a"), pulse * 0.7)
 	if frame_box.border_color != c:
 		frame_box.border_color = c
-	frame_box.set_border_width_all(5 if share < 0.4 and not sim.paused else 3)
+	frame_box.set_border_width_all(4 if share < 0.4 and not sim.paused else 3)
 	lamps.visible = sim.paused and not hud.szene and not sim.over and not hud.grau.visible
 	teeth.visible = share < 0.4
+	teeth.tief = lerpf(18.0, 7.0, clampf(share / 0.4, 0.0, 1.0)) # je knapper, desto länger
 	var over := fenster.hovered() and not fenster.dragging()
 	buttons.visible = over
 	if hint != null:
@@ -207,6 +208,7 @@ func _fight(sim: Sim, over: bool) -> void:
 		_fit(banner, 28, 380)
 		(banner.get_child(0) as Control).queue_redraw()
 	toast.modulate.a = hud.toast.modulate.a
+	toast.position = size - Vector2(PAD + 2, PAD + 30) - toast.size
 	if toast_title.text != hud.toast_title.text or toast_text.text != hud.toast_text.text:
 		toast_title.text = hud.toast_title.text
 		toast_text.text = hud.toast_text.text
@@ -217,8 +219,7 @@ func _fight(sim: Sim, over: bool) -> void:
 		toast.size = Vector2.ZERO
 
 func _fit(l: Label, size_: int, wide: float) -> void:
-	var w := l.get_theme_font("font").get_string_size(tr(l.text), HORIZONTAL_ALIGNMENT_LEFT, -1, size_).x
-	l.add_theme_font_size_override("font_size", mini(size_, int(size_ * wide / maxf(w, 1.0))))
+	Requisite.passend(l, size_, wide)
 
 # ---------------------------------------------------------------- Wahl
 
@@ -292,6 +293,9 @@ func _cards() -> void:
 			l.add_theme_font_size_override("font_size", 16)
 			l.add_theme_constant_override("line_spacing", -4)
 			w.get_child(1).hide()
+			var s := skip.get_child(0) as VBoxContainer
+			Requisite.passend(s.get_child(0), 17, 108.0)
+			(s.get_child(1) as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 func _centered(v: VBoxContainer) -> void:
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -341,13 +345,12 @@ func _card(g: Node, id: String) -> void:
 	face.position = Vector2(8, -25)
 	var v := _words(b, words[0], words[1], 56)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	_fit(v.get_child(0), 18, 156)
 	(v.get_child(1) as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var mark := Hud.card_mark(sim, id)
 	if not mark.is_empty():
 		var m := Requisite.Marke.new(tr(mark[0]), mark[1], 13)
 		b.add_child(m)
-		m.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT)
+		m.set_anchors_and_offsets_preset(PRESET_BOTTOM_RIGHT)
 	if id[0] == "s" and i < 3: # Wem fehlt dieser Wert?
 		var h := _corner(b)
 		for k in Sim.KINDS:
@@ -361,15 +364,16 @@ func _card(g: Node, id: String) -> void:
 			b.add_child(neu)
 			neu.position = Vector2(-5, -5)
 		hud._needs(_corner(b), i, 16, true)
+	var corner := b.get_child(-1) as HBoxContainer
+	Requisite.passend(v.get_child(0), 18, 150.0 - (corner.get_combined_minimum_size().x if corner != null else 0.0))
 
-## Zeichen unten rechts auf einer Karte, dort ist auch bei zwei Zeilen Text noch Platz
+## Zeichen oben rechts auf einer Karte, neben dem Namen
 func _corner(b: Control) -> HBoxContainer:
 	var h := hud._icons(b, 2)
-	h.set_anchors_and_offsets_preset(PRESET_BOTTOM_RIGHT)
+	h.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT)
 	h.grow_horizontal = GROW_DIRECTION_BEGIN
-	h.grow_vertical = GROW_DIRECTION_BEGIN
 	h.offset_right = -10
-	h.offset_bottom = -5
+	h.offset_top = 6
 	return h
 
 func _boss() -> void:

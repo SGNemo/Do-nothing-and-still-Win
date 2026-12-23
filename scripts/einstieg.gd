@@ -17,7 +17,7 @@ const TEXT := {
 	"auslassen": "Nichts dabei? Dann nimm nichts. Ab jetzt füllt sich die Leiste dafür schneller. Ab und zu lohnt sich das, ständig nicht.",
 	"zeichen": "Die kleinen Zeichen verraten, welche Werte eine Art noch braucht, um aufzusteigen.",
 	"gold": "Eine gelbe Karte! Damit steigt eine Art auf. Auf Stufe 4 rastet sie aus.",
-	"klein": "Hast du nebenbei zu tun? „Klein“ schiebt mich in die Ecke. Ich melde mich, wenn es Karten gibt.",
+	"klein": "Hast du nebenbei zu tun? Dieser Knopf schiebt mich in die Ecke. Ich melde mich, wenn es Karten gibt.",
 	"ruhm": "Ruhm gibst du später im Kino aus. Den gibt es auch, wenn ich zerbreche.",
 	# Im Kampf
 	"zusehen": "Fertig! Jetzt lehn dich zurück und schau zu.",
@@ -172,7 +172,7 @@ func _zeig(id: String, auf: Control = null, von := Vector2.LEFT, wo := 0.5) -> v
 	text.text = TEXT[id]
 	tafel.show()
 	tafel.reset_size()
-	tafel.set_anchors_and_offsets_preset(PRESET_CENTER_BOTTOM, PRESET_MODE_MINSIZE, 92)
+	tafel.set_anchors_and_offsets_preset(PRESET_CENTER_BOTTOM, PRESET_MODE_MINSIZE, 128) # über dem Filmstreifen
 	tafel.pivot_offset = tafel.size * 0.5
 	tafel.scale = Vector2(1.15, 0.7) # platscht kurz auf wie alles hier
 	create_tween().tween_property(tafel, "scale", Vector2.ONE, 0.45).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_ELASTIC)

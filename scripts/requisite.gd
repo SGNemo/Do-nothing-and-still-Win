@@ -95,21 +95,91 @@ static func versetzt(p: PackedVector2Array, weit: float, wackel: float, s: int) 
 		out.append(p[i] + Vector2(d.y, -d.x) * (weit + wackel * unruhe(i, s)))
 	return out
 
-## Fläche ohne Fehlermeldung, falls sich der Umriss einmal selbst schneidet
-static func flaeche(c: CanvasItem, p: PackedVector2Array, f: Color) -> void:
+# Alles landet erst in einem gemeinsamen Netz und geht mit raus() auf einmal an die Grafikkarte.
+# Einzelne draw_…-Aufrufe je Linie und Fläche wären mehrere hundert Zeichenaufrufe je Bild.
+static var _ort := PackedVector2Array()
+static var _farbe := PackedColorArray()
+static var _ecken := PackedInt32Array()
+static var lage := Transform2D.IDENTITY # gilt für alles, was gerade dazukommt
+
+static func raus(c: CanvasItem) -> void:
+	if not _ecken.is_empty():
+		RenderingServer.canvas_item_add_triangle_array(c.get_canvas_item(), _ecken, _ort, _farbe)
+	_ort = PackedVector2Array()
+	_farbe = PackedColorArray()
+	_ecken = PackedInt32Array()
+	lage = Transform2D.IDENTITY
+
+## Einfarbige Fläche. Schneidet sich der Umriss einmal selbst, fehlt sie nur, ohne Fehlermeldung.
+static func flaeche(p: PackedVector2Array, f: Color) -> void:
 	var tri := Geometry2D.triangulate_polygon(p) if p.size() > 2 else PackedInt32Array()
 	if tri.is_empty():
 		return
-	RenderingServer.canvas_item_add_triangle_array(c.get_canvas_item(), tri, p, PackedColorArray([f]))
+	var n := _ort.size()
+	_ort.append_array(lage * p)
+	for i in tri.size():
+		tri[i] += n
+	_ecken.append_array(tri)
+	var viele := PackedColorArray()
+	viele.resize(p.size())
+	viele.fill(f)
+	_farbe.append_array(viele)
 
-static func strich(c: CanvasItem, p: PackedVector2Array, f: Color, w: float, zu := true) -> void:
-	if zu:
-		p = p.duplicate()
-		p.append(p[0])
-	c.draw_polyline(p, f, w, true)
+## Linie mit weichem Rand
+static func linie(p: PackedVector2Array, f: Color, w: float, zu := false) -> void:
+	var n := p.size()
+	if n < 2:
+		return
+	var los := _ort.size()
+	var klar := Color(f, 0.0)
+	var h := maxf(0.1, w * 0.5 - 0.4)
+	for i in n:
+		var d := p[(i + 1) % n if zu else mini(i + 1, n - 1)] - p[(i - 1 + n) % n if zu else maxi(i - 1, 0)]
+		var q := Vector2(-d.y, d.x).normalized()
+		for k: float in [-h - 0.9, -h, h, h + 0.9]:
+			_ort.append(lage * (p[i] + q * k))
+		_farbe.append(klar)
+		_farbe.append(f)
+		_farbe.append(f)
+		_farbe.append(klar)
+	for i in (n if zu else n - 1):
+		var a := los + i * 4
+		var b := los + (i + 1) % n * 4
+		for k in 3:
+			_ecken.append_array(PackedInt32Array([a + k, a + k + 1, b + k, a + k + 1, b + k + 1, b + k]))
+
+static func strecke(a: Vector2, b: Vector2, f: Color, w: float) -> void:
+	linie(PackedVector2Array([a, b]), f, w)
+
+static func ecken(r: Rect2) -> PackedVector2Array:
+	return PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
+
+static func kasten(r: Rect2, f: Color) -> void:
+	flaeche(ecken(r), f)
+
+static func ring(m: Vector2, r: float, von: float, bis: float, f: Color, w: float) -> void:
+	var p := PackedVector2Array()
+	bogen(p, m, r, von, bis)
+	linie(p, f, w)
+
+static func punkt(m: Vector2, r: float, f: Color) -> void:
+	var n := clampi(int(r * 2.2), 8, 28)
+	var los := _ort.size()
+	var klar := Color(f, 0.0)
+	_ort.append(lage * m)
+	_farbe.append(f)
+	for i in n:
+		var d := Vector2.from_angle(TAU * i / n)
+		_ort.append(lage * (m + d * maxf(0.1, r - 0.4)))
+		_ort.append(lage * (m + d * (r + 0.5)))
+		_farbe.append(f)
+		_farbe.append(klar)
+		var a := los + 1 + i * 2
+		var b := los + 1 + (i + 1) % n * 2
+		_ecken.append_array(PackedInt32Array([los, a, b, a, a + 1, b, a + 1, b + 1, b]))
 
 ## Fläche mit Tuschelinie, die dicker und dünner wird, und einem Schatten unten rechts (stil.md)
-static func form(c: CanvasItem, p: PackedVector2Array, f: Color, w := 3.0, s := 0, dunkel := 0.12, wurf := 0.0) -> void:
+static func form(p: PackedVector2Array, f: Color, w := 3.0, s := 0, dunkel := 0.12, wurf := 0.0) -> void:
 	p = fein(p)
 	var aussen := versetzt(p, w * 0.75, w * 0.22, s)
 	var innen := versetzt(p, -w * 0.25, w * 0.14, s + 7)
@@ -117,40 +187,43 @@ static func form(c: CanvasItem, p: PackedVector2Array, f: Color, w := 3.0, s := 
 		var q := aussen.duplicate()
 		for i in q.size():
 			q[i] += Vector2(0.75, 1.0) * wurf
-		flaeche(c, q, Color(INK, 0.45))
-	flaeche(c, aussen, INK)
-	strich(c, aussen, INK, 1.2)
+		flaeche(q, Color(INK, 0.45))
+	flaeche(aussen, INK)
+	linie(aussen, INK, 1.2, true)
 	if dunkel > 0.0:
-		flaeche(c, innen, f.darkened(dunkel))
+		flaeche(innen, f.darkened(dunkel))
 		var hell := innen.duplicate()
 		for i in hell.size():
 			hell[i] -= Vector2(3.0, 4.0)
 		for teil in Geometry2D.intersect_polygons(innen, hell):
-			flaeche(c, teil, f)
+			flaeche(teil, f)
 	else:
-		flaeche(c, innen, f)
-	strich(c, innen, INK, 1.4)
+		flaeche(innen, f)
+	linie(innen, INK, 1.4, true)
 
 ## Ein Teil einer Fläche, zum Beispiel die Suppe im Topf
-static func schnitt(c: CanvasItem, a: PackedVector2Array, b: PackedVector2Array, f: Color) -> void:
+static func schnitt(a: PackedVector2Array, b: PackedVector2Array, f: Color) -> void:
 	for teil in Geometry2D.intersect_polygons(a, b):
 		if not Geometry2D.is_polygon_clockwise(teil):
-			flaeche(c, teil, f)
+			flaeche(teil, f)
 
-static func strahlen(c: CanvasItem, feld: PackedVector2Array, m: Vector2, f: Color, n := 10, dreh := 0.0) -> void:
+static func strahlen(feld: PackedVector2Array, m: Vector2, f: Color, n := 10, dreh := 0.0) -> void:
 	for i in n:
 		var a := dreh + TAU * i / n
-		schnitt(c, feld, PackedVector2Array([m, m + Vector2.from_angle(a) * 900.0, m + Vector2.from_angle(a + PI / n) * 900.0]), f)
+		schnitt(feld, PackedVector2Array([m, m + Vector2.from_angle(a) * 900.0, m + Vector2.from_angle(a + PI / n) * 900.0]), f)
 
 static func schrift(c: CanvasItem, m: Vector2, text: String, gross: int, f: Color, kontur := 0) -> void:
+	raus(c) # die Schrift liegt über allem, was bis hier gezeichnet ist
 	var w := LOBSTER.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, gross).x
 	var p := Vector2(m.x - w * 0.5, m.y + (LOBSTER.get_ascent(gross) - LOBSTER.get_descent(gross)) * 0.5)
 	if kontur > 0:
 		c.draw_string_outline(LOBSTER, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, gross, kontur, INK)
 	c.draw_string(LOBSTER, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, gross, f)
 
-static func punkt(c: CanvasItem, m: Vector2, r: float, f: Color) -> void:
-	c.draw_circle(m, r, f, true, -1.0, true)
+## Schrift eines Labels verkleinern, bis der Text in die Breite passt
+static func passend(l: Label, gross: int, breit: float) -> void:
+	var w := l.get_theme_font("font").get_string_size(l.atr(l.text), HORIZONTAL_ALIGNMENT_LEFT, -1, gross).x
+	l.add_theme_font_size_override("font_size", mini(gross, int(gross * breit / maxf(w, 1.0))))
 
 ## Schwungvoll aufgehen, wie alles in diesem Film
 static func plopp(c: Control, von := Vector2(0.6, 1.3), dauer := 0.5) -> void:
@@ -189,33 +262,34 @@ class Tafel extends PanelContainer:
 			var p := PackedVector2Array()
 			for i in 32:
 				p.append(size * 0.5 + Vector2.from_angle(TAU * i / 32 + Requisite.bild * 0.05) * (size * 0.5 + Vector2.ONE * (36.0 if i % 2 == 0 else 8.0)))
-			Requisite.form(self, p, kranz, 3.0, Requisite.bild % 3, 0.0)
+			Requisite.form(p, kranz, 3.0, Requisite.bild % 3, 0.0)
 		if hand:
-			draw_polyline(PackedVector2Array([Vector2(size.x + 6, size.y * 0.5 + 8), Vector2(size.x + 34, size.y * 0.5 + 18), Vector2(size.x + 70, size.y * 0.5 + 12), Vector2(size.x + 140, size.y * 0.5 + 22)]), INK, 13.0, true)
+			Requisite.linie(PackedVector2Array([Vector2(size.x + 6, size.y * 0.5 + 8), Vector2(size.x + 34, size.y * 0.5 + 18), Vector2(size.x + 70, size.y * 0.5 + 12), Vector2(size.x + 140, size.y * 0.5 + 22)]), INK, 13.0)
 		if schnur > 0.0:
 			for x: float in [nagel, size.x - nagel]:
-				draw_line(Vector2(x, 7), Vector2(x + (4.0 if x < size.x * 0.5 else -4.0), -schnur), INK, 3.5, true)
-		Requisite.form(self, Requisite.eckig(r, rad, hohl), farbe, 3.0, int(size.x), 0.12, wurf)
+				Requisite.strecke(Vector2(x, 7), Vector2(x + (4.0 if x < size.x * 0.5 else -4.0), -schnur), INK, 3.5)
+		Requisite.form(Requisite.eckig(r, rad, hohl), farbe, 3.0, int(size.x), 0.12, wurf)
 		if schnur > 0.0:
 			for x: float in [nagel, size.x - nagel]:
-				Requisite.punkt(self, Vector2(x, 7), minf(3.5, nagel * 0.3), INK)
+				Requisite.punkt(Vector2(x, 7), minf(3.5, nagel * 0.3), INK)
 		if zier.a > 0.0:
 			for k in 2:
-				Requisite.strich(self, Requisite.versetzt(Requisite.fein(Requisite.eckig(r.grow(-9.0 - k * 5.0), rad, true)), 0.0, 0.5, k), zier, 2.5 if k == 0 else 1.2)
+				Requisite.linie(Requisite.versetzt(Requisite.fein(Requisite.eckig(r.grow(-9.0 - k * 5.0), rad, true)), 0.0, 0.5, k), zier, 2.5 if k == 0 else 1.2, true)
 		if hand:
-			draw_set_transform(Vector2(size.x, size.y * 0.5))
+			Requisite.lage = Transform2D(0.0, Vector2(size.x, size.y * 0.5))
 			var weiss := Color("fffdf6")
-			Requisite.form(self, Requisite.eckig(Rect2(12, -5, 14, 32), 5.0), weiss, 3.0, 1, 0.1)
-			Requisite.form(self, Requisite.oval(Vector2(3, 11), Vector2(15, 18), 20), weiss, 3.0, 2, 0.1)
+			Requisite.form(Requisite.eckig(Rect2(12, -5, 14, 32), 5.0), weiss, 3.0, 1, 0.1)
+			Requisite.form(Requisite.oval(Vector2(3, 11), Vector2(15, 18), 20), weiss, 3.0, 2, 0.1)
 			for i in 3:
-				Requisite.form(self, Requisite.oval(Vector2(-9, 0 + i * 11), Vector2(10, 5.5), 16), weiss, 2.6, 3 + i, 0.08)
-			draw_set_transform(Vector2.ZERO)
+				Requisite.form(Requisite.oval(Vector2(-9, 0 + i * 11), Vector2(10, 5.5), 16), weiss, 2.6, 3 + i, 0.08)
+			Requisite.lage = Transform2D.IDENTITY
+		Requisite.raus(self)
 
 ## Eintrittskarte zum Anklicken. Inhalt liegt als Kind darauf.
 class Karte extends Button:
 	var farbe := PAPER
 	var bildfarbe := Color.TRANSPARENT # Strahlen hinter dem Bild
-	var bildhoch := 112.0
+	var bildhoch := 130.0
 	var abriss := 0.0 # Höhe des Abschnitts unten, 0: keiner
 	var kerben := false # Kerben in der Mitte, für liegende Karten
 	var rad := 13.0
@@ -280,21 +354,22 @@ class Karte extends Button:
 		var s := get_index() * 5 + (Requisite.bild % 3 if drauf else 0)
 		var f := Color("a89c8a") if disabled else (farbe.lerp(Color.WHITE, 0.45) if drauf else farbe)
 		var ny := size.y - abriss if abriss > 0.0 else (size.y * 0.5 if kerben else -1.0)
-		Requisite.form(self, Requisite.eckig(Rect2(Vector2.ZERO, size), rad, true, ny, minf(9.0, size.y * 0.12)), f, 3.6 if drauf else 3.0, s, 0.13, wurf * (2.0 if drauf else 1.0))
+		Requisite.form(Requisite.eckig(Rect2(Vector2.ZERO, size), rad, true, ny, minf(9.0, size.y * 0.12)), f, 3.6 if drauf else 3.0, s, 0.13, wurf * (2.0 if drauf else 1.0))
 		var linie := Color(INK, 0.55)
 		if bildfarbe.a > 0.0:
 			var feld := Requisite.eckig(Rect2(11, 11, size.x - 22, bildhoch), 9.0, true)
 			var b := bildfarbe if not disabled else Color("8f8578")
-			Requisite.flaeche(self, feld, b.lerp(PAPER, 0.35))
-			Requisite.strahlen(self, feld, Vector2(size.x * 0.5, 11.0 + bildhoch * 0.55), b.lerp(PAPER, 0.62), 9, 0.1 + (Requisite.bild % 24) * 0.03 * float(drauf))
-			Requisite.strich(self, Requisite.versetzt(Requisite.fein(feld), 0.0, 0.7, s), INK, 2.4)
+			Requisite.flaeche(feld, b.lerp(PAPER, 0.35))
+			Requisite.strahlen(feld, Vector2(size.x * 0.5, 11.0 + bildhoch * 0.55), b.lerp(PAPER, 0.62), 9, 0.1 + (Requisite.bild % 24) * 0.03 * float(drauf))
+			Requisite.linie(Requisite.versetzt(Requisite.fein(feld), 0.0, 0.7, s), INK, 2.4, true)
 		if abriss > 0.0:
 			var x := 16.0
 			while x < size.x - 18.0:
-				draw_line(Vector2(x, ny), Vector2(x + 6.0, ny), linie, 2.0, true)
+				Requisite.strecke(Vector2(x, ny), Vector2(x + 6.0, ny), linie, 2.0)
 				x += 12.0
 		elif kerben:
-			Requisite.strich(self, Requisite.versetzt(Requisite.fein(Requisite.eckig(Rect2(Vector2.ZERO, size).grow(-7.0), rad, true)), 0.0, 0.6, s), Color(INK, 0.3), 1.6)
+			Requisite.linie(Requisite.versetzt(Requisite.fein(Requisite.eckig(Rect2(Vector2.ZERO, size).grow(-7.0), rad, true)), 0.0, 0.6, s), Color(INK, 0.3), 1.6, true)
+		Requisite.raus(self)
 		if text != "": # die Schrift des Knopfs selbst läge unter der Karte
 			var schr := get_theme_font("font")
 			var g := get_theme_font_size("font_size")
@@ -303,6 +378,7 @@ class Karte extends Button:
 			for z in zeilen:
 				draw_string(schr, Vector2(0, y), z, HORIZONTAL_ALIGNMENT_CENTER, size.x, g, INK)
 				y += schr.get_height(g)
+		Requisite.raus(self)
 
 ## Gezackter Aufkleber mit kurzem Text
 class Marke extends Control:
@@ -322,8 +398,9 @@ class Marke extends Control:
 		var p := PackedVector2Array()
 		for i in 28:
 			p.append(size * 0.5 + Vector2.from_angle(TAU * i / 28) * size * (0.5 if i % 2 == 0 else 0.4))
-		Requisite.form(self, p, farbe, 2.6, 3, 0.1, 2.0)
+		Requisite.form(p, farbe, 2.6, 3, 0.1, 2.0)
 		Requisite.schrift(self, size * 0.5, text, gross, Color.WHITE if farbe == RED else INK)
+		Requisite.raus(self)
 
 ## Banderole hinter einer Überschrift: als Kind an ein Label hängen, sie passt sich dem Text an.
 class Band extends Control:
@@ -339,6 +416,7 @@ class Band extends Control:
 	func _draw() -> void:
 		var l: Label = get_parent()
 		if l.text == "":
+			Requisite.raus(self)
 			return
 		var g := l.get_theme_font_size("font_size")
 		var w := l.get_theme_font("font").get_string_size(l.atr(l.text), HORIZONTAL_ALIGNMENT_LEFT, -1, g).x * 0.5 + g * 0.5
@@ -348,7 +426,7 @@ class Band extends Control:
 			var p := PackedVector2Array([m + Vector2(s * (w - g * 0.25), h * -0.55), m + Vector2(s * (w + g * 0.95), h * -0.4), m + Vector2(s * (w + g * 0.55), h * 0.4), m + Vector2(s * (w + g * 0.95), h * 1.25), m + Vector2(s * (w - g * 0.25), h * 1.3)])
 			if s < 0.0:
 				p.reverse()
-			Requisite.form(self, p, farbe.darkened(0.28), maxf(2.0, g * 0.06), 2, 0.0)
+			Requisite.form(p, farbe.darkened(0.28), maxf(2.0, g * 0.06), 2, 0.0)
 		var k := PackedVector2Array()
 		for i in 13:
 			var u := i / 6.0 - 1.0
@@ -356,16 +434,20 @@ class Band extends Control:
 		for i in 13:
 			var u := 1.0 - i / 6.0
 			k.append(m + Vector2(u * w, h + h * 0.22 * u * u))
-		Requisite.form(self, k, farbe, maxf(2.2, g * 0.07), 5, 0.16, g * 0.08)
+		Requisite.form(k, farbe, maxf(2.2, g * 0.07), 5, 0.16, g * 0.08)
+		Requisite.raus(self)
 
 # ---------------------------------------------------------------- Anzeigen
 
 ## Gezeichnete Röhre, die sich füllt
 class Rohr extends Control:
-	var value := 0.0:
+	var gezeigt := 0.0
+	var zuletzt := -1
+	var value := 0.0: # wird jedes Bild gesetzt, neu gezeichnet höchstens achtmal je Sekunde
 		set(v):
-			if absf(v - value) * maxf(size.x, 1.0) >= 0.5 or (v != value and (v <= 0.0 or v >= 1.0)):
-				value = v
+			value = v
+			if zuletzt != Requisite.bild and absf(v - gezeigt) * maxf(size.x, 1.0) >= 0.5:
+				zuletzt = Requisite.bild
 				queue_redraw()
 	var farbe := GOLD:
 		set(v):
@@ -379,11 +461,13 @@ class Rohr extends Control:
 		mouse_filter = MOUSE_FILTER_IGNORE
 		resized.connect(queue_redraw)
 	func _draw() -> void:
+		gezeigt = value
 		var h := size.y
 		if size.x < h * 2.0:
+			Requisite.raus(self)
 			return
 		var r := Rect2(Vector2.ZERO, size)
-		Requisite.form(self, Requisite.eckig(r, h * 0.48), Color("3a2c33"), 3.0, 1, 0.0, 2.0)
+		Requisite.form(Requisite.eckig(r, h * 0.48), Color("3a2c33"), 3.0, 1, 0.0, 2.0)
 		var x := lerpf(h * 0.5, size.x - 1.0, clampf(value, 0.0, 1.0))
 		if value > 0.001:
 			var innen := r.grow(-1.5)
@@ -392,22 +476,23 @@ class Rohr extends Control:
 			for i in 7:
 				q.append(Vector2(x + 3.0 * sin(i * 1.9 + value * 40.0) + (2.0 if i % 2 == 0 else -2.0), -2.0 + (h + 4.0) * i / 6.0))
 			q.append(Vector2(-9, h + 9))
-			Requisite.schnitt(self, voll, q, farbe)
+			Requisite.schnitt(voll, q, farbe)
 			var y := h * 0.3 # Glanz oben, Schatten unten
 			if x > h * 1.4:
-				draw_line(Vector2(h * 0.55, y), Vector2(x - h * 0.6, y), farbe.lerp(Color.WHITE, 0.65), maxf(2.0, h * 0.13), true)
-				draw_line(Vector2(h * 0.5, h * 0.82), Vector2(x - h * 0.4, h * 0.82), farbe.darkened(0.22), maxf(2.0, h * 0.15), true)
+				Requisite.strecke(Vector2(h * 0.55, y), Vector2(x - h * 0.6, y), farbe.lerp(Color.WHITE, 0.65), maxf(2.0, h * 0.13))
+				Requisite.strecke(Vector2(h * 0.5, h * 0.82), Vector2(x - h * 0.4, h * 0.82), farbe.darkened(0.22), maxf(2.0, h * 0.15))
 			if value < 0.995:
-				draw_line(q[1], q[7], INK, 2.0, true)
-		Requisite.strich(self, Requisite.versetzt(Requisite.fein(Requisite.eckig(r, h * 0.48)), 0.0, 0.5, 4), INK, 3.0)
+				Requisite.strecke(q[1], q[7], INK, 2.0)
+		Requisite.linie(Requisite.versetzt(Requisite.fein(Requisite.eckig(r, h * 0.48)), 0.0, 0.5, 4), INK, 3.0, true)
 		var m := Vector2(clampf(x, h * 0.5, size.x - h * 0.4), h * 0.5)
 		if kopf == "stern":
-			Requisite.form(self, Requisite.stern(m, h * 0.85, h * 0.42, 5, -PI * 0.5 + value * 9.0), Color("fff0a8"), 2.4, 2, 0.12)
+			Requisite.form(Requisite.stern(m, h * 0.85, h * 0.42, 5, -PI * 0.5 + value * 9.0), Color("fff0a8"), 2.4, 2, 0.12)
 		elif kopf == "rolle":
-			Requisite.form(self, Requisite.oval(m, Vector2.ONE * h * 0.95, 20), PAPER, 2.4, 2, 0.14)
+			Requisite.form(Requisite.oval(m, Vector2.ONE * h * 0.95, 20), PAPER, 2.4, 2, 0.14)
 			for i in 5:
-				Requisite.punkt(self, m + Vector2.from_angle(value * 60.0 + TAU * i / 5) * h * 0.52, h * 0.19, INK)
-			Requisite.punkt(self, m, h * 0.1, INK)
+				Requisite.punkt(m + Vector2.from_angle(value * 60.0 + TAU * i / 5) * h * 0.52, h * 0.19, INK)
+			Requisite.punkt(m, h * 0.1, INK)
+		Requisite.raus(self)
 
 ## Kessel im Anschnitt: So viel Suppe, wie er noch Leben hat. Unter der Hälfte bekommt er Risse.
 class Topf extends Control:
@@ -435,41 +520,42 @@ class Topf extends Control:
 		var s := Requisite.bild % 3
 		var eisen := Color("4b5070")
 		for x: float in [0.27, 0.73]: # Füße
-			Requisite.form(self, Requisite.eckig(Rect2(Vector2(x - 0.06, 0.84) * g, Vector2(0.12, 0.14) * g), 4.0), eisen.darkened(0.25), 2.6, s, 0.0)
+			Requisite.form(Requisite.eckig(Rect2(Vector2(x - 0.06, 0.84) * g, Vector2(0.12, 0.14) * g), 4.0), eisen.darkened(0.25), 2.6, s, 0.0)
 		for x: float in [0.045, 0.955]: # Henkel
-			draw_arc(Vector2(x, 0.47) * g, g.x * 0.085, 0.0, TAU, 20, INK, g.x * 0.085, true)
-			draw_arc(Vector2(x, 0.47) * g, g.x * 0.085, 0.0, TAU, 20, eisen.lightened(0.1), g.x * 0.035, true)
+			Requisite.ring(Vector2(x, 0.47) * g, g.x * 0.085, 0.0, TAU, INK, g.x * 0.085)
+			Requisite.ring(Vector2(x, 0.47) * g, g.x * 0.085, 0.0, TAU, eisen.lightened(0.1), g.x * 0.035)
 		var bauch := Requisite.weich([0.13, 0.27, 0.87, 0.27, 0.97, 0.58, 0.78, 0.87, 0.5, 0.94, 0.22, 0.87, 0.03, 0.58], g)
-		Requisite.form(self, bauch, eisen, 4.0, s, 0.2, 3.0)
+		Requisite.form(bauch, eisen, 4.0, s, 0.2, 3.0)
 		var glas := Requisite.versetzt(bauch, -g.x * 0.075, 0.0, 0)
-		Requisite.flaeche(self, glas, Color("241a2c"))
+		Requisite.flaeche(glas, Color("241a2c"))
 		var hoch := lerpf(0.9, 0.3, zeigt) * g.y
 		var f := ton(leben)
 		var welle := PackedVector2Array([Vector2(g.x, g.y), Vector2(0, g.y)])
 		for i in 11:
 			welle.append(Vector2(g.x * i / 10.0, hoch + g.y * 0.022 * sin(i * 1.7 + Requisite.bild * 0.8)))
-		Requisite.schnitt(self, glas, welle, f.darkened(0.12))
+		Requisite.schnitt(glas, welle, f.darkened(0.12))
 		var tief := welle.duplicate()
 		for i in tief.size():
 			tief[i].y += g.y * 0.05
-		Requisite.schnitt(self, glas, tief, f)
+		Requisite.schnitt(glas, tief, f)
 		for i in 3: # Blasen steigen auf
 			var y := lerpf(0.84, hoch / g.y + 0.06, fposmod(Requisite.bild * 0.045 + i * 0.37, 1.0))
 			if y > hoch / g.y + 0.05:
-				Requisite.punkt(self, Vector2(0.28 + 0.21 * i + 0.02 * sin(Requisite.bild * 0.7 + i), y) * g, g.x * (0.03 + 0.008 * i), f.lerp(Color.WHITE, 0.55))
-		Requisite.strich(self, glas, INK, 2.6)
-		draw_line(Vector2(0.15, 0.45) * g, Vector2(0.14, 0.6) * g, Color(1, 1, 1, 0.75), g.x * 0.035, true)
-		Requisite.form(self, Requisite.eckig(Rect2(Vector2(0.06, 0.17) * g, Vector2(0.88, 0.13) * g), g.y * 0.06), eisen.lightened(0.16), 3.4, s + 9, 0.2)
+				Requisite.punkt(Vector2(0.28 + 0.21 * i + 0.02 * sin(Requisite.bild * 0.7 + i), y) * g, g.x * (0.03 + 0.008 * i), f.lerp(Color.WHITE, 0.55))
+		Requisite.linie(glas, INK, 2.6, true)
+		Requisite.strecke(Vector2(0.15, 0.45) * g, Vector2(0.14, 0.6) * g, Color(1, 1, 1, 0.75), g.x * 0.035)
+		Requisite.form(Requisite.eckig(Rect2(Vector2(0.06, 0.17) * g, Vector2(0.88, 0.13) * g), g.y * 0.06), eisen.lightened(0.16), 3.4, s + 9, 0.2)
 		if leben < 0.5:
 			_riss([0.8, 0.31, 0.74, 0.42, 0.82, 0.49, 0.77, 0.6])
 		if leben < 0.3:
 			_riss([0.2, 0.33, 0.27, 0.43, 0.19, 0.5, 0.29, 0.63, 0.24, 0.72])
 		Requisite.schrift(self, Vector2(0.5, 0.61) * g, str(ceili(leben * 100.0)), int(g.y * 0.37), Color.WHITE, int(g.y * 0.11))
+		Requisite.raus(self)
 	func _riss(a: Array) -> void:
 		var p := PackedVector2Array()
 		for i in range(0, a.size(), 2):
 			p.append(Vector2(a[i], a[i + 1]) * size)
-		draw_polyline(p, INK, size.x * 0.045, true)
+		Requisite.linie(p, INK, size.x * 0.045)
 
 ## Filmstreifen für die Truppenleiste
 class Streifen extends PanelContainer:
@@ -483,12 +569,13 @@ class Streifen extends PanelContainer:
 		resized.connect(queue_redraw)
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size)
-		Requisite.form(self, Requisite.eckig(r, 5.0), Color("2b2028"), 2.5, 6, 0.0, 3.0)
+		Requisite.form(Requisite.eckig(r, 5.0), Color("2b2028"), 2.5, 6, 0.0, 3.0)
 		var x := 8.0
 		while x < size.x - 10.0:
 			for y: float in [3.5, size.y - 9.5]:
-				draw_rect(Rect2(x, y, 7, 6), Color("e9dcc0", 0.9))
+				Requisite.kasten(Rect2(x, y, 7, 6), Color("e9dcc0", 0.9))
 			x += 15.0
+		Requisite.raus(self)
 
 ## Ein Bild auf dem Filmstreifen. heiss: ausgerastet, mit Strahlen
 class Filmbild extends PanelContainer:
@@ -505,17 +592,19 @@ class Filmbild extends PanelContainer:
 	func _draw() -> void:
 		var feld := Requisite.eckig(Rect2(Vector2.ZERO, size), 4.0)
 		if leer: # wie das Startband einer Filmrolle
-			Requisite.flaeche(self, feld, Color("5b4e52"))
+			Requisite.flaeche(feld, Color("5b4e52"))
 			var m := size * 0.5
-			draw_arc(m, minf(m.x, m.y) * 0.62, 0.0, TAU, 28, Color(PAPER, 0.28), 2.0, true)
-			draw_line(Vector2(m.x, 4), Vector2(m.x, size.y - 4), Color(PAPER, 0.2), 1.5)
-			draw_line(Vector2(4, m.y), Vector2(size.x - 4, m.y), Color(PAPER, 0.2), 1.5)
+			Requisite.ring(m, minf(m.x, m.y) * 0.62, 0.0, TAU, Color(PAPER, 0.28), 2.0)
+			Requisite.strecke(Vector2(m.x, 4), Vector2(m.x, size.y - 4), Color(PAPER, 0.2), 1.5)
+			Requisite.strecke(Vector2(4, m.y), Vector2(size.x - 4, m.y), Color(PAPER, 0.2), 1.5)
+			Requisite.raus(self)
 			return
-		Requisite.flaeche(self, feld, Color("ffb52e") if heiss else PAPER)
+		Requisite.flaeche(feld, Color("ffb52e") if heiss else PAPER)
 		if heiss:
-			Requisite.strahlen(self, feld, Vector2(26, size.y * 0.5), Color("ffe27a"), 9, Requisite.bild * 0.05)
+			Requisite.strahlen(feld, Vector2(26, size.y * 0.5), Color("ffe27a"), 9, Requisite.bild * 0.05)
 		if hell or heiss:
-			Requisite.strich(self, feld, RED if heiss else Color("f0a010"), 3.5)
+			Requisite.linie(feld, RED if heiss else Color("f0a010"), 3.5, true)
+		Requisite.raus(self)
 
 ## Kleine Sterne für die Stufe
 class Sterne extends Control:
@@ -531,8 +620,9 @@ class Sterne extends Control:
 		var g := size.y
 		for i in von:
 			var p := Requisite.stern(Vector2(g * (i + 0.5), g * 0.54), g * 0.52, g * 0.24, 5)
-			Requisite.flaeche(self, p, (RED if voll >= von else Color("e79a12")) if i < voll else Color(INK, 0.13))
-			Requisite.strich(self, p, INK if i < voll else Color(INK, 0.35), 1.3)
+			Requisite.flaeche(p, (RED if voll >= von else Color("e79a12")) if i < voll else Color(INK, 0.13))
+			Requisite.linie(p, INK if i < voll else Color(INK, 0.35), 1.3, true)
+		Requisite.raus(self)
 
 ## Gedruckter Schnörkel für leere Stellen
 class Schnoerkel extends Control:
@@ -543,13 +633,14 @@ class Schnoerkel extends Control:
 	func _draw() -> void:
 		var c := Color("7a675c", 0.7)
 		var m := size * 0.5
-		Requisite.flaeche(self, Requisite.stern(m, 7.0, 3.0, 4), c)
+		Requisite.flaeche(Requisite.stern(m, 7.0, 3.0, 4), c)
 		for s: float in [-1.0, 1.0]:
 			var p := PackedVector2Array()
 			for i in 13:
 				p.append(m + Vector2(s * (12.0 + i * 2.6), sin(i * 0.52) * -4.0))
-			draw_polyline(p, c, 2.0, true)
-			Requisite.punkt(self, p[12], 2.6, c)
+			Requisite.linie(p, c, 2.0)
+			Requisite.punkt(p[12], 2.6, c)
+		Requisite.raus(self)
 
 ## Runder Knopf mit gezeichnetem Zeichen. Der Text bleibt gesetzt (Übersetzung, Hinweis unter der Maus), wird aber nicht gezeigt.
 class Knopf extends Button:
@@ -577,7 +668,7 @@ class Knopf extends Button:
 		return atr(text) + (" (%s)" % tooltip_text if tooltip_text != "" else "")
 	func _draw() -> void:
 		var g := size.x
-		Requisite.form(self, Requisite.oval(size * 0.5, size * 0.46, 26), GOLD if drauf else PAPER, 2.8, zeichen.length(), 0.14, 2.5)
+		Requisite.form(Requisite.oval(size * 0.5, size * 0.46, 26), GOLD if drauf else PAPER, 2.8, zeichen.length(), 0.14, 2.5)
 		var z := func(a: Array) -> PackedVector2Array:
 			var p := PackedVector2Array()
 			for i in range(0, a.size(), 2):
@@ -589,39 +680,40 @@ class Knopf extends Button:
 			"tempo":
 				Requisite.schrift(self, size * 0.5, "x" + text.get_slice("x", text.get_slice_count("x") - 1), int(g * 0.5), INK)
 			"ton": # Trichter
-				Requisite.flaeche(self, z.call([0.22, 0.42, 0.34, 0.42, 0.52, 0.26, 0.52, 0.74, 0.34, 0.58, 0.22, 0.58]), INK)
+				Requisite.flaeche(z.call([0.22, 0.42, 0.34, 0.42, 0.52, 0.26, 0.52, 0.74, 0.34, 0.58, 0.22, 0.58]), INK)
 				if not aus:
-					draw_arc(Vector2(0.52, 0.5) * g, g * 0.13, -0.9, 0.9, 10, INK, w * 0.8, true)
-					draw_arc(Vector2(0.52, 0.5) * g, g * 0.24, -0.9, 0.9, 12, INK, w * 0.8, true)
+					Requisite.ring(Vector2(0.52, 0.5) * g, g * 0.13, -0.9, 0.9, INK, w * 0.8)
+					Requisite.ring(Vector2(0.52, 0.5) * g, g * 0.24, -0.9, 0.9, INK, w * 0.8)
 			"film": # Filmrolle
-				Requisite.punkt(self, size * 0.5, g * 0.28, INK)
+				Requisite.punkt(size * 0.5, g * 0.28, INK)
 				for i in 5:
-					Requisite.punkt(self, size * 0.5 + Vector2.from_angle(TAU * i / 5 - PI * 0.5) * g * 0.165, g * 0.062, PAPER)
-				Requisite.punkt(self, size * 0.5, g * 0.035, PAPER)
+					Requisite.punkt(size * 0.5 + Vector2.from_angle(TAU * i / 5 - PI * 0.5) * g * 0.165, g * 0.062, PAPER)
+				Requisite.punkt(size * 0.5, g * 0.035, PAPER)
 			"voll": # vier Ecken nach außen
 				for a: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 					var e := size * 0.5 + a * g * 0.23
-					draw_polyline(PackedVector2Array([e - Vector2(a.x * g * 0.16, 0), e, e - Vector2(0, a.y * g * 0.16)]), INK, w, true)
+					Requisite.linie(PackedVector2Array([e - Vector2(a.x * g * 0.16, 0), e, e - Vector2(0, a.y * g * 0.16)]), INK, w)
 			"klein": # großes Bild, kleines Fenster in der Ecke
-				Requisite.strich(self, Requisite.eckig(Rect2(Vector2(0.24, 0.3) * g, Vector2(0.52, 0.4) * g), 2.0), INK, w * 0.8)
-				Requisite.flaeche(self, Requisite.eckig(Rect2(Vector2(0.5, 0.49) * g, Vector2(0.24, 0.19) * g), 1.0), INK)
+				Requisite.linie(Requisite.eckig(Rect2(Vector2(0.24, 0.3) * g, Vector2(0.52, 0.4) * g), 2.0), INK, w * 0.8, true)
+				Requisite.flaeche(Requisite.eckig(Rect2(Vector2(0.5, 0.49) * g, Vector2(0.24, 0.19) * g), 1.0), INK)
 			"gross": # Pfeil aus der Ecke
-				draw_line(Vector2(0.68, 0.68) * g, Vector2(0.36, 0.36) * g, INK, w, true)
-				Requisite.flaeche(self, z.call([0.27, 0.27, 0.54, 0.3, 0.3, 0.54]), INK)
+				Requisite.strecke(Vector2(0.68, 0.68) * g, Vector2(0.36, 0.36) * g, INK, w)
+				Requisite.flaeche(z.call([0.27, 0.27, 0.54, 0.3, 0.3, 0.54]), INK)
 			"groesse": # Doppelpfeil
-				draw_line(Vector2(0.35, 0.65) * g, Vector2(0.65, 0.35) * g, INK, w, true)
-				Requisite.flaeche(self, z.call([0.73, 0.27, 0.7, 0.52, 0.48, 0.3]), INK)
-				Requisite.flaeche(self, z.call([0.27, 0.73, 0.52, 0.7, 0.3, 0.48]), INK)
+				Requisite.strecke(Vector2(0.35, 0.65) * g, Vector2(0.65, 0.35) * g, INK, w)
+				Requisite.flaeche(z.call([0.73, 0.27, 0.7, 0.52, 0.48, 0.3]), INK)
+				Requisite.flaeche(z.call([0.27, 0.73, 0.52, 0.7, 0.3, 0.48]), INK)
 			"kino": # Eintrittskarte
-				draw_set_transform(size * 0.5, -0.3)
+				Requisite.lage = Transform2D(-0.3, size * 0.5)
 				var karte := Requisite.eckig(Rect2(-g * 0.29, -g * 0.17, g * 0.58, g * 0.34), g * 0.06, true)
-				Requisite.flaeche(self, karte, RED)
-				Requisite.strich(self, karte, INK, w * 0.7)
-				Requisite.flaeche(self, Requisite.stern(Vector2.ZERO, g * 0.12, g * 0.055, 5), PAPER)
-				draw_set_transform(Vector2.ZERO)
+				Requisite.flaeche(karte, RED)
+				Requisite.linie(karte, INK, w * 0.7, true)
+				Requisite.flaeche(Requisite.stern(Vector2.ZERO, g * 0.12, g * 0.055, 5), PAPER)
+				Requisite.lage = Transform2D.IDENTITY
 		if aus:
-			draw_line(Vector2(0.24, 0.76) * g, Vector2(0.76, 0.24) * g, INK, w * 2.2, true)
-			draw_line(Vector2(0.24, 0.76) * g, Vector2(0.76, 0.24) * g, RED, w * 1.2, true)
+			Requisite.strecke(Vector2(0.24, 0.76) * g, Vector2(0.76, 0.24) * g, INK, w * 2.2)
+			Requisite.strecke(Vector2(0.24, 0.76) * g, Vector2(0.76, 0.24) * g, RED, w * 1.2)
+		Requisite.raus(self)
 
 # ---------------------------------------------------------------- Ränder
 
@@ -638,9 +730,9 @@ class Lampen extends Control:
 	func _draw() -> void:
 		var b := breit
 		for r: Rect2 in [Rect2(0, 0, size.x, b), Rect2(0, size.y - b, size.x, b), Rect2(0, 0, b, size.y), Rect2(size.x - b, 0, b, size.y)]:
-			draw_rect(r, Color("8c2317"))
-		draw_rect(Rect2(Vector2.ONE * b, size - Vector2.ONE * b * 2.0), INK, false, 3.0)
-		draw_rect(Rect2(Vector2.ONE * 1.5, size - Vector2.ONE * 3.0), INK, false, 3.0)
+			Requisite.kasten(r, Color("8c2317"))
+		Requisite.linie(Requisite.ecken(Rect2(Vector2.ONE * b, size - Vector2.ONE * b * 2.0)), INK, 3.0, true)
+		Requisite.linie(Requisite.ecken(Rect2(Vector2.ONE * 1.5, size - Vector2.ONE * 3.0)), INK, 3.0, true)
 		var k := 0
 		var innen := size - Vector2.ONE * b
 		var nx := maxi(2, roundi(innen.x / abstand))
@@ -650,11 +742,12 @@ class Lampen extends Control:
 				else Vector2(innen.x * (1.0 - float(i - nx - ny) / nx), innen.y) if i < nx * 2 + ny else Vector2(0, innen.y * (1.0 - float(i - nx * 2 - ny) / ny))
 			p += Vector2.ONE * b * 0.5
 			var an := (k + Requisite.bild / 3) % 3 != 0
-			draw_circle(p, b * 0.36, INK)
-			draw_circle(p, b * 0.27, Color("ffe27a") if an else Color("b9722c"))
+			Requisite.punkt(p, b * 0.36, INK)
+			Requisite.punkt(p, b * 0.27, Color("ffe27a") if an else Color("b9722c"))
 			if an:
-				draw_circle(p - Vector2.ONE * b * 0.07, b * 0.1, Color("fffbe0"))
+				Requisite.punkt(p - Vector2.ONE * b * 0.07, b * 0.1, Color("fffbe0"))
 			k += 1
+		Requisite.raus(self)
 
 ## Rote Zacken vom Rand, wenn der Kessel knapp wird
 class Zacken extends Control:
@@ -678,5 +771,6 @@ class Zacken extends Control:
 				p.append(a + laengs * lang * i / (n * 2.0) + rein * spitz)
 			p.append(a + laengs * lang - rein * 9.0)
 			p.reverse()
-			Requisite.flaeche(self, p, RED)
-			draw_polyline(p.slice(1, p.size() - 1), INK, 4.0, true)
+			Requisite.flaeche(p, RED)
+			Requisite.linie(p.slice(1, p.size() - 1), INK, 4.0)
+		Requisite.raus(self)

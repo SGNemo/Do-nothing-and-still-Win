@@ -111,6 +111,8 @@ func _ready() -> void:
 				sim.step()
 				sim.events.clear()
 			_begin()
+			if opt.has("leben"): # zum Ansehen: Kessel fast zerbrochen
+				sim.hp = sim.max_hp * float(opt.leben)
 			if opt.has("messen"):
 				mess.run_once(float(opt.messen))
 			else: # nur zum Ansehen einer späteren Stelle
