@@ -30,6 +30,17 @@ var slow := 30.0 # ab so vielen Millisekunden
 var probe := "" # Name der laufenden Einstellung
 var quit_after := false
 var only := false
+static var misst := false
+static var teile := {} # Name -> [in diesem Bild, Summe, Höchstwert] in Mikrosekunden, siehe teil()
+
+## Feiner aufgeteilt, woraus "Bild vorbereiten" besteht. Gibt die Uhr für den nächsten Teil zurück.
+static func teil(n: String, start: int) -> int:
+	if not misst:
+		return start
+	var now := Time.get_ticks_usec()
+	var z: Array = teile.get_or_add(n, [0, 0, 0])
+	z[0] += now - start
+	return now
 
 func _ready() -> void:
 	layer = 50
@@ -50,6 +61,7 @@ func active() -> bool:
 
 func toggle() -> void:
 	visible = not visible
+	misst = visible
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), visible)
 	frames.clear()
 	last = 0
@@ -83,6 +95,7 @@ func _setup(i: int) -> void:
 	left = span
 	rest = 0.7
 	frames.clear()
+	teile.clear()
 	probe = SETUPS[running] if running >= 0 else ""
 	main.world.probe(probe)
 	get_viewport().msaa_3d = Viewport.MSAA_DISABLED if probe == "ohne Kantenglättung" else Viewport.MSAA_2X
@@ -106,10 +119,21 @@ func frame(delta: float) -> void:
 	var waits: bool = running >= 0 and (main.in_kino or main.sim == null or main.sim.paused or main.sim.over)
 	if waits: # im Level-up läuft nichts, das würde die Werte verfälschen
 		rest = 0.7
-	if last > 0 and rest <= 0.0:
+	var zaehlt := last > 0 and rest <= 0.0
+	var am_meisten := ""
+	for n: String in teile:
+		var z: Array = teile[n]
+		if am_meisten == "" or z[0] > teile[am_meisten][0]:
+			am_meisten = n
+		if zaehlt:
+			z[1] += z[0]
+			z[2] = maxi(z[2], z[0])
+	if zaehlt:
 		frames.append(row)
 		if row[0] > slow:
-			hitches += "%.0f ms (Godot zeichnet %.0f, vorbereiten %.1f, Simulation %.1f, Anzeige %.1f) bei Spielzeit %.0f, neu: %s, Ereignisse: %s\n" % [row[0], row[1 + SONST], row[1 + WELT], row[1 + SIM], row[1 + ANZEIGE], main.sim.time if main.sim != null else 0.0, ", ".join(main.world.fresh), ", ".join(events)]
+			hitches += "%.0f ms (Godot zeichnet %.0f, vorbereiten %.1f, davon am meisten %s, Simulation %.1f, Anzeige %.1f) bei Spielzeit %.0f, neu: %s, Ereignisse: %s\n" % [row[0], row[1 + SONST], row[1 + WELT], am_meisten, row[1 + SIM], row[1 + ANZEIGE], main.sim.time if main.sim != null else 0.0, ", ".join(main.world.fresh), ", ".join(events)]
+	for z: Array in teile.values():
+		z[0] = 0
 	events.clear()
 	main.world.fresh.clear()
 	last = now
@@ -124,8 +148,14 @@ func frame(delta: float) -> void:
 	if running >= 0 and rest <= 0.0:
 		left -= delta
 		if left <= 0.0:
-			report += "\n## %s\n%s\n%s\n" % [SETUPS[running], _state(), _table(true)]
+			report += "\n## %s\n%s\n%s\n%s\n" % [SETUPS[running], _state(), _table(true), _teile()]
 			_setup(running + 1)
+
+func _teile() -> String:
+	var out := PackedStringArray()
+	for n: String in teile:
+		out.append("%s %.2f (höchstens %.1f)" % [n, teile[n][1] / 1000.0 / maxi(1, frames.size()), teile[n][2] / 1000.0])
+	return "Vorbereiten im Einzelnen, ms: " + ", ".join(out)
 
 func _live() -> String:
 	var top := ("Messlauf %d von %d: %s, noch %d s. Karten normal wählen, nicht wegklicken." % [running + 1, SETUPS.size(), SETUPS[running], ceili(left)]) if running >= 0 else "F3 schließen, F4 Messlauf"
