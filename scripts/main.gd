@@ -359,6 +359,8 @@ func chosen(id: String, took := id != "") -> void:
 	if took:
 		if world.farbe_t < 0.0:
 			ton.spiel("farbe")
+		else:
+			ton.spiel("karte")
 		world.bring_colour()
 	waited = 0.0
 	hud.einstieg.genommen(took)
