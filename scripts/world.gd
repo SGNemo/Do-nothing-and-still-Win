@@ -75,6 +75,8 @@ var cam := Camera3D.new()
 var kettle := Kessel.new()
 var summoner: Figur
 var kulisse: Umgebung # Boden und Landschaft
+var akt_t := 0.0
+var ansicht := Vector2(0, -1)
 var stab_ruhe := 8.0 # so lange noch, bis er beim Warten einnickt
 var film := Film.new()
 var farbe_t := -1.0 # Sekunden seit der ersten Karte, -1: noch alles grau
@@ -273,6 +275,30 @@ func _field_at(p: Vector3, r: float, c: Color) -> void:
 func _kulisse() -> String:
 	return "friedhof"
 
+## Der wievielte Akt gerade läuft: so viele Bosse sind besiegt.
+func _akt() -> int:
+	return sim.bosses
+
+## Wie weit der Akt ist, 0 bis 1.
+func _akt_verlauf() -> float:
+	return (sim.wave + 1.0 - clampf(sim.wave_left / sim.wave_len(), 0.0, 1.0)) / Sim.SECTION - kulisse.akt
+
+## Die neue Umgebung steht mit einem Schlag da. main.gd ruft das auf, während die Blende zu ist.
+func neuer_akt(n: int) -> void:
+	kulisse.beginne(n, kpos)
+
+func _akt_folgen(delta: float, moving: bool) -> void:
+	if ansicht.y >= 0.0: # nur zum Ansehen, Startoption akt=2,0.5
+		kulisse.verlauf = ansicht.y
+		if kulisse.akt != int(ansicht.x):
+			neuer_akt(int(ansicht.x))
+		color_r = GANZ_BUNT if ansicht.y > 0.0 else color_r
+		return
+	kulisse.verlauf = clampf(_akt_verlauf(), 0.0, 1.0)
+	akt_t = akt_t + delta if moving and kulisse.akt != _akt() else 0.0
+	if akt_t > 1.0: # ohne Blende, etwa wenn ein Automat spielt
+		neuer_akt(_akt())
+
 ## Wohin die Kamera vom Kessel aus blickt.
 func _ahead() -> Vector3:
 	return v3(Vector2.from_angle(sim.heading)) * 2.5
@@ -300,6 +326,8 @@ func start(s: Sim) -> void:
 			held.erase(n)
 	kpos = Vector3.ZERO
 	rig.position = Vector3.ZERO
+	akt_t = 0.0
+	kulisse.beginne(_akt(), v3(sim.kp))
 	shown_scale = STAGE_SCALE[0]
 	color_r = 0.0
 	farb_level = s.player_level
@@ -847,6 +875,7 @@ func _draw_kettle(delta: float, moving: bool) -> void:
 	_shadow(summoner.position, 1.6)
 	kulisse.boden.set_shader_parameter("gc", Vector3(brew.r, brew.g, brew.b))
 	kulisse.boden.set_shader_parameter("glow", 0.4 + 0.35 * s)
+	_akt_folgen(delta, moving)
 	kulisse.lauf(delta, kpos, rig.position, kettle.takt)
 
 ## Giftwolken und Feuerspuren
