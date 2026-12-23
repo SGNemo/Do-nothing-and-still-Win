@@ -338,7 +338,8 @@ func _process(delta: float) -> void:
 	ton.farbe = not in_kino and world.farbe_t >= 0.7 # die Band setzt mit dem Platschen ein
 	ton.stufe = Schwung.stufe(sim.player_level) if sim != null else 0
 	ton.im_kino = in_kino
-	ton.western = sim is Western
+	if not run.is_empty(): # am Ende eines Runs bleibt die Musik in seiner Welt
+		ton.welt = run.load.get("welt", "suppe")
 	ton.boss = not in_kino and sim != null and sim.boss != null and not sim.over
 	ton.wartet = not in_kino and sim != null and sim.paused
 	if in_kino:
@@ -461,7 +462,11 @@ func _advance(delta: float) -> void:
 		for ev: Dictionary in sim.events:
 			if mess.active():
 				mess.events.append(ev.e)
-			ton.ereignis(ev)
+			var wart := world.wartet(ev) # manches kommt erst zum nächsten Schlag, dann auch sein Geräusch
+			if wart > 0.0:
+				world.trick.spaeter(wart, ton.ereignis.bind(ev))
+			else:
+				ton.ereignis(ev)
 			if ev.e == "chest":
 				hud.show_chest(ev.rare, ev.lines)
 			elif ev.e == "place":

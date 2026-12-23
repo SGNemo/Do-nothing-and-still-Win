@@ -48,6 +48,8 @@ const BOSS_GEHT := {"boss-umruehrer": "kreisel", "boss-deckel": "scheppert", "bo
 
 const MAX_GAGS := 9 # so viele auffällige Tode zugleich, der Rest verpufft einfach
 const MAX_GAGS_KLEIN := 3 # im kleinen Fenster und bei Zeitraffer
+const SCHNELL := 0.3 # kürzere Schläge (über 200 je Minute): gewippt wird nur auf jeden zweiten
+const NAHKAMPF := [Sim.SRC_KESSEL, Sim.SRC_SKELETT, Sim.SRC_KRAEHEN, Sim.SRC_GEIST, Sim.SRC_MOPS, Sim.SRC_HASE, Sim.SRC_KRAKE]
 const BOSS_ENDE := 2.1 # so lange dauert ein Bosstod, erst danach kommt die Frage
 const BRAU := 1.15 # so lange brodelt eine Mischung im Kessel
 const CREME := Color("fff6d8")
@@ -79,11 +81,19 @@ class Zug: # Haltung einer Figur, alles federt in die Ruhelage zurück
 	var at := 0.0
 	var stufe := 0
 	var wach := true
+	# Takt: Die Regeln entscheiden sofort, gezeigt wird es zum nächsten Schlag
+	var schlag_in := -1.0 # Sekunden bis zum gezeigten Schlag, unter 0: keiner steht an
+	var treff_in := -1.0 # dasselbe für einen Treffer
+	var wart := 0.0 # für den Tod
+	var vorab := 0.0 # hat zum Schlag schon zugehauen, der nächste aus den Regeln ist damit gezeigt
+	var geht := 0.0 # weich zwischen Stehen (0) und Laufen (1)
+	var eigen := 0.0 # kleine Abweichung je Figur, sonst wirkt es wie Exerzieren
 
 class Akt: # eine Figur, die nur noch gespielt wird
 	var s: World.Show
 	var art: String
 	var t := 0.0
+	var wart := 0.0 # so lange erstarrt er noch, bis der Schlag kommt
 	var dur := 0.6
 	var von: Vector3
 	var zu := Vector3.ZERO
@@ -116,6 +126,13 @@ var gags := 0
 var frei := 6.0 # so viele Treffersterne dürfen gerade noch kommen
 var topf_ruhe := 0.0
 var knall := Vector2.INF # letzter Knall, schleudert von sich weg
+var wipp := 0.0 # Wippen im Stand: eine Eins je Ruhepunkt
+var schritt := 0.0 # Laufen: eine Eins je Schritt
+var raster := 0.24 # Sekunden zwischen zwei Punkten, auf denen zugeschlagen wird
+var raster_ort := 0.0 # wie weit es zum nächsten ist, 0 bis 1
+var jetzt := false # in diesem Bild ist so ein Punkt
+var frei_tempo := false # Zeitraffer: nicht auf den Takt warten
+var tief := {} # je Figur und Bewegung das Bild, in dem sie am tiefsten steht
 
 func _init(world: World) -> void:
 	w = world
@@ -162,6 +179,65 @@ func start() -> void:
 func spaeter(sek: float, was: Callable) -> void:
 	plan.append([sek, was])
 
+## Einmal je Bild nach dem Kessel, dessen Uhr gibt den Takt vor. Sie geht auch ohne Musik weiter.
+func takt() -> void:
+	var b := w.kettle.beat
+	var d := w.kettle.beat_time
+	wipp = b if d > SCHNELL else b * 0.5
+	schritt = b
+	frei_tempo = w.pace > Sim.PACE * 1.5
+	var fein := 2.0 if d > SCHNELL else 1.0
+	raster = d / fein
+	var ort := fposmod(b * fein, 1.0)
+	jetzt = ort < raster_ort - 0.5
+	raster_ort = ort
+
+## Sekunden bis zum nächsten Punkt im Takt. spielraum: Ist der letzte erst so kurz her, gilt er noch.
+func rest(spielraum := 0.2) -> float:
+	return 0.0 if frei_tempo or raster_ort < spielraum else (1.0 - raster_ort) * raster
+
+## Wie lange wartet ein Treffer aus dieser Quelle? Explosionen und Blitze sind sofort zu sehen, darauf wartet niemand.
+func rest_treffer(src: int, spielraum := 0.35) -> float:
+	return rest(spielraum) if src in NAHKAMPF else 0.0
+
+## Ein Schlag aus den Regeln
+func will_schlagen(s: World.Show) -> void:
+	var z := s.z
+	z.seit = 0.0
+	if z.vorab > 0.0:
+		z.vorab = 0.0
+	elif z.schlag_in < 0.0:
+		z.schlag_in = 0.0 if stil(s) == "spuck" else rest() # Geschosse fliegen schon
+
+## Ein Treffer aus den Regeln
+func will_treffen(s: World.Show, src: int) -> void:
+	s.z.src = src
+	if s.z.treff_in < 0.0:
+		s.z.treff_in = rest_treffer(src)
+
+## Welches Bild zeigt diese Figur gerade? Ihr tiefster Punkt liegt auf dem Schlag, jede zweite beginnt mit dem anderen Bein.
+func bild(f: Figur, name_: String, id: int, geht: bool, eigen := 0.0) -> void:
+	var n := f.sprite_frames.get_frame_count(f.animation)
+	var key := name_ + f.animation
+	if not tief.has(key):
+		tief[key] = _tiefstes(f.sprite_frames, f.animation, n)
+	var phase := (schritt * (2.0 if frei_tempo and w.kettle.beat_time > SCHNELL else 1.0) if geht else wipp) + eigen
+	f.speed_scale = 0.0
+	var k := posmod(int(tief[key]) + int(floor(fposmod((phase + id % 2) * 0.5, 1.0) * n + 0.5)), n)
+	if f.frame != k:
+		f.frame = k
+
+func _tiefstes(sf: SpriteFrames, anim: String, n: int) -> int:
+	var best := 0
+	var top := -1.0
+	for i in n / 2: # zwei Schritte je Umlauf, der erste genügt
+		var a := sf.get_frame_texture(anim, i) as AtlasTexture
+		var b := sf.get_frame_texture(anim, i + n / 2) as AtlasTexture
+		if a != null and b != null and a.margin.position.y + b.margin.position.y > top:
+			top = a.margin.position.y + b.margin.position.y
+			best = i
+	return best
+
 func laufen(delta: float) -> void:
 	frei = minf(6.0, frei + delta * 14.0)
 	topf_ruhe -= delta
@@ -173,6 +249,11 @@ func laufen(delta: float) -> void:
 			was.call()
 	for i in range(akte.size() - 1, -1, -1):
 		var a := akte[i]
+		if a.wart > 0.0:
+			a.wart -= delta
+			if a.wart > 0.0:
+				continue
+			_beginnt(a)
 		a.t += delta * (1.0 if a.art in ["topf", "kreisel", "scheppert", "luftballon"] else _tempo())
 		if a.t >= a.dur:
 			_schluss(a)
@@ -260,6 +341,18 @@ func fuehren(s: World.Show, u: Sim.Unit, enemy: bool, delta: float, moving: bool
 	var z := s.z
 	var dt := minf(delta, 0.05)
 	var flug := u.air > 0.0
+	z.vorab -= delta
+	if z.schlag_in >= 0.0:
+		z.schlag_in -= delta
+		if z.schlag_in <= 0.0:
+			z.schlag_in = -1.0
+			w._act(s, "angriff", 0.3)
+			schlag(s)
+	if z.treff_in >= 0.0:
+		z.treff_in -= delta
+		if z.treff_in <= 0.0:
+			z.treff_in = -1.0
+			w._getroffen(s)
 	if flug != z.flog:
 		z.flog = flug
 		z.wach = true
@@ -287,7 +380,7 @@ func fuehren(s: World.Show, u: Sim.Unit, enemy: bool, delta: float, moving: bool
 		if u.cd < 0.6: # duckt sich vor dem Sprung
 			z.wach = true
 			gq = 0.62 + 0.05 * sin(w.t * 40.0)
-	elif u.cd > 0.0 and u.cd < vor and z.seit < 2.6 and u.emerge <= 0.0:
+	elif z.schlag_in > 0.0 or u.cd > 0.0 and u.cd < vor and z.seit < 2.6 and z.vorab <= 0.0 and u.emerge <= 0.0:
 		z.holt = true
 		z.wach = true
 		var f := _seite(s)
@@ -310,6 +403,12 @@ func fuehren(s: World.Show, u: Sim.Unit, enemy: bool, delta: float, moving: bool
 			"biss":
 				gq = 0.75
 				gt = 0.12 * f
+		if jetzt and not frei_tempo and moving and z.schlag_in < 0.0 and u.cd < raster * 0.6 * w.pace: # der Takt ist da, die Regeln folgen gleich
+			z.vorab = raster
+			z.holt = false
+			w._act(s, "angriff", 0.3)
+			schlag(s)
+			return
 	if not z.wach:
 		return
 	z.quer = lerpf(z.quer, 1.0, minf(1.0, dt * 9.0))
@@ -432,10 +531,19 @@ func beben(p: Vector3, r: float, wucht: float) -> void:
 			s.z.wach = true
 
 ## Stellt die Figur hin. hoch: Höhe über dem Boden, stauch: Vorgabe aus den Regeln (steigt aus dem Boden und so weiter).
-func stelle(s: World.Show, p: Vector3, hoch: float, stauch: float) -> void:
+func stelle(s: World.Show, p: Vector3, hoch: float, stauch: float, geht := false) -> void:
 	var z := s.z
-	var breit := minf(1.25, 1.0 / sqrt(stauch)) * minf(1.0, 0.25 + stauch * 2.5) * minf(1.6, 1.0 / sqrt(z.q)) * z.quer
-	_setz(s.f, p + Vector3(z.off.x, hoch + z.hop, z.off.y), s.size * breit, s.size * stauch * z.q, z.tilt, z.spin, s.mitte)
+	var hub := 0.0 # Wippen: auf dem Schlag am tiefsten, dazwischen gestreckt
+	var neig := 0.0
+	z.geht = lerpf(z.geht, 1.0 if geht else 0.0, 0.15)
+	if hoch < 3.0 and stauch == 1.0:
+		var b := wipp + z.eigen
+		var stark := lerpf(0.16, 0.09, z.geht) * (0.6 if s.wide > 3.0 else 1.0) * (1.0 - hoch / 3.0)
+		hub = stark * (1.6 * absf(sin(b * PI)) - 1.0)
+		neig = 0.09 * (1.0 - z.geht) * cos(b * PI) * (1.0 if z.eigen > 0.0 else -1.0)
+	var q := z.q * (1.0 + hub)
+	var breit := minf(1.25, 1.0 / sqrt(stauch)) * minf(1.0, 0.25 + stauch * 2.5) * minf(1.6, 1.0 / sqrt(q)) * z.quer
+	_setz(s.f, p + Vector3(z.off.x, hoch + z.hop, z.off.y), s.size * breit, s.size * stauch * q, z.tilt + neig, z.spin, s.mitte)
 
 ## Bild gerade zur Kamera, geneigt um den Fuß und gedreht um die Mitte
 func _setz(f: Figur, p: Vector3, sx: float, sy: float, tilt := 0.0, spin := 0.0, mitte := 1.0) -> void:
@@ -480,15 +588,21 @@ func abgang(s: World.Show, art: String) -> bool:
 		"geklaut": 0.9, "schreck": 0.6, "ballon": 1.1, "seele": 0.85, "bissen": 0.35, "versinken": 0.35, "topf": 0.55,
 		"kreisel": BOSS_ENDE, "scheppert": BOSS_ENDE, "luftballon": BOSS_ENDE}.get(art, 0.6)
 	s.z.spin = 0.0
+	a.wart = s.z.wart
+	akte.append(a)
+	if a.wart <= 0.0:
+		_beginnt(a)
+	return true
+
+func _beginnt(a: Akt) -> void:
+	var s := a.s
 	s.f.modulate = Color.WHITE
 	s.f.speed_scale = 1.3
-	w._play(s.f, "sterben" if art == "puff" else ("laufen" if art in ["topf", "geklaut", "versinken"] else "getroffen"))
-	if art == "puff":
+	w._play(s.f, "sterben" if a.art == "puff" else ("laufen" if a.art in ["topf", "geklaut", "versinken"] else "getroffen"))
+	if a.art == "puff":
 		s.z.q = 0.6
-	elif art in ["kreisel", "scheppert", "luftballon"]:
+	elif a.art in ["kreisel", "scheppert", "luftballon"]:
 		w.schau = BOSS_ENDE + 0.35
-	akte.append(a)
-	return true
 
 func _spiel(a: Akt, k: float, delta: float) -> void:
 	var s := a.s
