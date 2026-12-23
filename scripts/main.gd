@@ -483,8 +483,10 @@ func toggle_small() -> void:
 	world.near(fenster.on)
 
 func toggle_fullscreen() -> void:
-	if fenster.on:
+	if fenster.on: # aus dem kleinen Fenster immer ins Vollbild
 		toggle_small()
+		if fenster.before.mode == Window.MODE_FULLSCREEN:
+			return
 	var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
 

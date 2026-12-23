@@ -130,6 +130,7 @@ Ton aus	Sound off
 Film an	Film on
 Film aus	Film off
 Vollbild (F11)	Fullscreen (F11)
+Vollbild	Fullscreen
 Ins Kino	To the cinema
 Level %d	Level %d
 Nichts nehmen: +%d %% XP bis zum Ende des Runs	Take nothing: +%d%% XP until the end of the run
@@ -367,7 +368,6 @@ alles gleichzeitig	everything at the same time
 der Kessel erholt sich	the cauldron recovers
 Satt! Alle wieder draußen!	Full! Everybody out again!
 # Kleines Fenster
-Vollbild	Fullscreen
 Klein	Mini
 Kleines Fenster in der Bildschirmecke (F9)	Mini window in the corner of the screen (F9)
 Größe	Size

@@ -83,6 +83,8 @@ var nag_label: Label
 var speed_btn: Button
 var sound_btn: Button
 var film_btn: Button
+var corner: HBoxContainer
+var wave_room := 0.0
 var klein := Klein.new() # Anzeige für das kleine Fenster
 var news := {} # Auswertung des letzten Runs
 var grau := ColorRect.new() # nimmt am Anfang eines Runs die Farbe weg
@@ -555,6 +557,7 @@ func show_decision() -> void:
 
 func _build_corner() -> void:
 	var h := HBoxContainer.new()
+	corner = h
 	h.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	h.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	h.offset_right = -16
@@ -687,9 +690,11 @@ func draw(delta: float) -> void:
 	hp_label.text = tr("Kessel hält zu %d %%") % ceili(life * 100.0)
 	var k := sim.wave_kinds[sim.wave]
 	var head: String = (tr("Welle %d von %d: %s") % [sim.wave + 1, Sim.WAVES, tr(Sim.W_NAMES[k])]) if sim.wave < Sim.WAVES else tr("Endlos, Welle %d: %s") % [sim.wave + 1, tr(Sim.W_NAMES[k])]
-	if wave_label.text != head: # lange Namen kleiner, sonst stoßen sie an die Knöpfe
+	var room := maxf(240.0, (corner.position.x - 14.0 - root.size.x * 0.5) * 2.0)
+	if wave_label.text != head or room != wave_room: # lange Namen kleiner, sonst stoßen sie an die Knöpfe
 		wave_label.text = head
-		wave_label.add_theme_font_size_override("font_size", mini(29, int(29 * 440.0 / LOBSTER.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 29).x)))
+		wave_room = room
+		wave_label.add_theme_font_size_override("font_size", mini(29, int(29 * room / LOBSTER.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 29).x)))
 	wave_bar.value = 1.0 - sim.wave_left / sim.wave_len()
 	wave_bar.visible = not sim.is_boss_wave()
 	next_wave.visible = not sim.is_boss_wave() and not sim.paused
