@@ -26,6 +26,7 @@ Der Kessel wandert von Ort zu Ort und spuckt Diener aus. Weg und Orte: `_walk`, 
 - Bosse kommen bei x1 nach etwa 4,5, 9,6 und 15 Minuten. Danach wird es mit `ENDLESS_HP` und `ENDLESS_DMG` schnell härter.
 - Schwierigkeit: `HP_A`, `HP_B`, `HP_C` (Leben der Gegner über den Run). `LEAK` und `SOFT` bestimmen, wie der Kessel Schaden nimmt: einzelne Treffer zählen, im Gedränge bricht er langsam.
 - Schwung: ab Level 8, 15 und 22 werden Gang, Beschwören und alle Truppen je 5 Punkte schneller, im Takt der Musik (`scripts/schwung.gd`, im Kampf `drive`). Gegner nicht, dafür wächst ihr Leben steiler (`HP_B`). Die Stufen sind fest in die Musik eingespielt, also nie allein ändern.
+- Stand 0.15, 360 Runs: Startausrüstung 55 %, alles frei 42 %, alle Relikte 81 %. Runs vergleichen immer mit denselben Seeds (`FROM=900`), ganze Seed-Blöcke unterscheiden sich um bis zu 10 Punkte.
 - Ziele beim Einstellen: etwa jeder zweite Run besiegt Boss 3, mit Startausrüstung (`ausr=start`) wie mit allem frei. Gelegentlich auslassen gewinnt öfter als nie, jedes zweite Mal ist zu viel. Vorsicht: Einstellungen, die nur mit allem frei gemessen sind, können den allerersten Run viel zu leicht machen.
 
 ## Zwischen den Runs
