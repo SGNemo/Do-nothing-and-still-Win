@@ -9,7 +9,6 @@ const LEG := 90.0
 const APART := 13.0 # so weit bleiben die Füße seitlich von der Mitte weg, damit sich die Beine nie kreuzen
 const LONG := 64.0 # länger wird ein gestrecktes Bein in der Luft nie, am Boden wenig mehr
 const ARM := 53.0
-const BEAT := 0.5 # Sekunden je Schlag, die Musik hat 120 Schläge pro Minute
 const REACH_U := 80.0 # so weit wandert ein Fuß am Boden höchstens unter dem Körper durch, in Zeicheneinheiten
 const FAR := 4.4 # längster Schritt in Metern, darüber macht er doppelt so viele
 const ROUND := 29.0 # Radius des Bauchs, auf dem das Gesicht sitzt
@@ -51,6 +50,8 @@ var hold: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
 var eyes := Vector2(0.3, 0.0)
 var phase := 0.0
 var takt := -1.0 # Schläge seit Beginn der Musik, setzt main.gd in jedem Bild. Unter 0: keine Musik, er läuft im selben Tempo weiter
+var beat_goal := 0.5 # Sekunden je Schlag des laufenden Stücks, setzt main.gd
+var beat_time := 0.5 # dasselbe, weich nachgezogen, damit er beim Stückwechsel nicht ruckt
 var beat := 0.0 # eigene Taktuhr, zieht weich zur Musik
 var steps := 1.0 # Schritte je zwei Schläge
 var duty := 0.58 # Anteil des Schrittzyklus, den ein Fuß am Boden steht
@@ -131,11 +132,12 @@ func update(delta: float, at: Vector3, heading: float, now_stage: int, now_size:
 	delta = clampf(delta, 0.001, 0.12)
 	var v := (p - pos) / delta
 	pos = p
+	beat_time = lerpf(beat_time, beat_goal, 1.0 - exp(-delta * 5.0))
 	if takt >= 0.0: # höchstens einen Schlag daneben, denn jeder zweite Schlag ist ein Schritt
-		beat += delta / BEAT
+		beat += delta / beat_time
 		beat += wrapf(takt - beat, -1.0, 1.0) * minf(1.0, delta * 4.0)
 	else:
-		beat += delta / BEAT
+		beat += delta / beat_time
 	var n := ceili(delta / 0.017)
 	var dt := delta / n
 	var start := p - v * delta
@@ -315,7 +317,7 @@ func _face_goal(d: Vector2) -> float:
 func _step_feet(dt: float, p: Vector2, speed: float, d: Vector2, side: Vector2, k: float) -> void:
 	# Auf jedem zweiten Schlag setzt ein Fuß auf, auf dem Schlag dazwischen steht das andere Bein vorn in der Luft.
 	# Die Schrittlänge folgt aus dem Lauftempo, deshalb rutschen die Füße nicht.
-	var pace := 0.25 / BEAT
+	var pace := 0.25 / beat_time
 	if walking:
 		if speed * 0.5 / (pace * steps) > FAR * size:
 			steps *= 2.0
@@ -374,7 +376,9 @@ func _step_feet(dt: float, p: Vector2, speed: float, d: Vector2, side: Vector2, 
 			var back := (f.from - p).dot(d)
 			var front := (goal - p).dot(d) if s > 0.95 else ahead
 			var e := _key(s, AHEAD)
-			f.pos = p + d * lerpf(back, front, lerpf(minf(e, 1.0), e, big * lerpf(0.1, 1.0, absf(d.x)))) + side * f.side * (APART + 5.0 * sin(PI * s)) * k
+			# Über den Landepunkt hinaus wirft er das Bein immer gleich weit, auch bei kurzen, schnellen Schritten.
+			var kick := maxf(0.0, e - 1.0) * 2.0 * maxf((front - back) * 0.5, 64.0 * k - front) * big * lerpf(0.1, 1.0, absf(d.x))
+			f.pos = p + d * (lerpf(back, front, minf(e, 1.0)) + kick) + side * f.side * (APART + 5.0 * sin(PI * s)) * k
 			var rise := _key(s, RISE) * big
 			# Zur Kamera hin liegt der Boden im Bild tiefer. Etwas mehr heben, sonst sieht der Tritt nach vorn flach aus.
 			f.up = rise * (1.15 if skip > 0.0 else 1.0) + clampf((f.pos.y - p.y) * 0.8 / k, 0.0, 60.0) * lerpf(0.75, 0.55, absf(d.x)) * rise / 50.0
