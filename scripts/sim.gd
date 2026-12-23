@@ -63,7 +63,7 @@ const T_NAMES: Array[String] = ["Skelett", "Bombenschleim", "Irrlicht", "Golem",
 const MIX: Array = [[SKELETT, GOLEM], [SCHLEIM, FEUER], [IRRLICHT, KRAEHEN], [GEIST, SKELETT], [PILZ, SCHLEIM], [FEUER, IRRLICHT]]
 const MIX_WEIGHT := 4.0
 static var T_HP: Array[float] = [125.0, 40.0, 40.0, 480.0, 40.0, 40.0, 190.0, 90.0, 500.0, 60.0, 60.0, 60.0, 60.0, 60.0]
-static var T_DMG: Array[float] = [17.5, 31.0, 17.0, 90.0, 27.0, 16.5, 68.0, 15.5, 32.0, 46.0, 15.0, 23.0, 30.0, 13.0]
+static var T_DMG: Array[float] = [17.5, 30.0, 19.0, 90.0, 31.5, 21.5, 68.0, 15.5, 32.0, 46.0, 15.0, 23.0, 30.0, 13.0]
 const T_SPEED: Array[float] = [3.8, 3.2, 1.0, 1.9, 7.5, 4.2, 0.0, 4.6, 2.2, 3.2, 7.0, 6.0, 3.2, 5.0, 2.6, 3.4]
 ## Fliegt oder schwebt: Gegner können es weder schlagen noch werden sie aufgehalten.
 const FLYING: Array[bool] = [false, false, true, false, true, true, false, false, false, false, true, true, false, true, false, false]
@@ -95,8 +95,8 @@ const CARDS := 4
 static var GAP_START := 36.0 # XP bis zum nächsten Level-up
 static var GAP_STEP := 8.0
 static var GAP_CURVE := 0.1
-static var SKIP_XP := 0.07 # Auslassen: so viel mehr XP bis zum Ende des Runs
-static var SKIP_UP := 0.007 # und so viel zusätzlich je Level, sonst lohnt es sich nur ganz am Anfang
+static var SKIP_XP := 0.06 # Auslassen: so viel mehr XP bis zum Ende des Runs
+static var SKIP_UP := 0.0065 # und so viel zusätzlich je Level, sonst lohnt es sich nur ganz am Anfang
 const LEVEL_WEIGHT := 2.0 # Stufenkarten kommen öfter, sobald die Werte passen
 
 const NEW_WEIGHT := 2.0 # so viel zählen alle noch fremden Truppen zusammen
@@ -128,13 +128,13 @@ enum { SCHLAEGER, WERFER, KOLOSS, BOSS, NEST, DECKEL, SCHLEMMER }
 const E_NAMES: Array[String] = ["Schläger", "Werfer", "Kolosse", "Der Umrührer", "Nest", "Der Deckel", "Der Feinschmecker"]
 const E_HP: Array[float] = [15.0, 11.5, 78.0, 0.0, 170.0, 0.0, 0.0] # Boss: siehe BOSS_HP
 ## Leben von Umrührer, Deckel und Feinschmecker. In der Endlosrunde kommen sie stärker wieder.
-static var BOSS_HP: Array[float] = [8500.0, 36000.0, 50000.0]
+static var BOSS_HP: Array[float] = [8500.0, 36000.0, 44000.0]
 static var FULL := 5.0 # so viele Truppen frisst der Feinschmecker, bis er satt ist
 static var NAP := 8.0 # so lange döst er dann
 static var E_DMG_UP := 0.4
 static var HP_A := 1.3 # Zuwachs an Leben je Härtestufe
-static var HP_B := 3.2
-static var HP_C := 0.5
+static var HP_B := 2.0
+static var HP_C := 1.0
 static var ENDLESS_HP := 1.35
 static var ENDLESS_DMG := 1.2
 static var E_DMG: Array[float] = [9.5, 2.8, 31.0, 60.0, 0.0, 42.0, 70.0]
