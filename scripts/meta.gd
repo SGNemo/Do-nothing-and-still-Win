@@ -55,7 +55,7 @@ const TASKS: Array[Dictionary] = [
 	{"id": "schatten", "art": 3, "name": "Schneller als sein Schatten", "text": "Gewinne in einem Run %d Duelle.", "ziel": 3, "lohn": ["ruhm", 150]},
 	{"id": "kurzzug", "art": 3, "name": "Kurzer Zug", "text": "Besiege den Abkuppler mit höchstens zwei Waggons.", "lohn": ["ruhm", 200]},
 	{"id": "goldgrube", "art": 3, "name": "Goldgrube", "text": "Schnapp dir in einem Run %d Goldreiter.", "ziel": 5, "lohn": ["ruhm", 200]},
-	{"id": "feuerwerk", "art": 3, "name": "Feuerwerk", "text": "Jag in einem Run %d Pulverfässer hoch, bevor sie ankommen.", "ziel": 60, "lohn": ["ruhm", 150]},
+	{"id": "feuerwerk", "art": 3, "name": "Feuerwerk", "text": "Jag in einem Run %d Pulverfässer hoch, bevor sie ankommen.", "ziel": 50, "lohn": ["ruhm", 150]},
 	{"id": "vorfahrt", "art": 3, "name": "Vorfahrt", "text": "Besiege den Gegenzug, ohne dass er dich einmal rammt.", "lohn": ["ruhm", 300]}]
 
 ## Diese Aufgaben zählen nur in Welt 1, die mit "art" 3 nur im Western. Alles andere zählt überall.
@@ -93,7 +93,7 @@ static func progress(id: String, sim: Sim, zahlen: Dictionary) -> Array[int]:
 		"goldgrube":
 			return [mini(5, west.gold_got), 5]
 		"feuerwerk":
-			return [mini(60, west.booms), 60]
+			return [mini(50, west.booms), 50]
 		"vorfahrt":
 			return [1 if sim.bosses >= 3 and west.first_crashes == 0 else 0, 1]
 		"premiere":
