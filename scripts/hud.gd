@@ -612,7 +612,7 @@ func show_combos(news_: Array) -> void:
 	var top: Dictionary = news_.reduce(func(a: Dictionary, b: Dictionary) -> Dictionary: return b if b.stufe > a.stufe else a)
 	var parts: Array[String] = []
 	for ev: Dictionary in news_:
-		parts.append("%s: %s" % [tr(Geschmack.NAMES[ev.g]), tr(Geschmack.REGEL[ev.g][ev.stufe - 1])])
+		parts.append(tr(Geschmack.REGEL[ev.g][ev.stufe - 1]))
 	show_toast("a%d" % top.g, tr("Combo!"), "\n".join(parts), Geschmack.COLOR[top.g], top.stufe)
 
 ## Aufkleber am oberen Rand einer Karte. wo: 0 links, 0.5 Mitte, 1 rechts

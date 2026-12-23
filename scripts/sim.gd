@@ -103,22 +103,22 @@ const NEEDS: Array = [
 # --- Combos: was ab zwei, drei und vier Arten mit demselben Geschmack gilt. Texte: Geschmack.REGEL ---
 static var COMBOS := 1.0 # 0 schaltet sie ab, zum Messen
 static var SCHARF_BRAND := 0.12 # so viel vom Treffer brennt je Sekunde weiter
-static var SCHARF_GLUT := 3.0 # Stufe 3: Feuer geht nicht mehr aus und brennt so viel stärker
+static var SCHARF_GLUT := 4.5 # Stufe 3: Feuer geht nicht mehr aus und brennt so viel stärker
 static var KNALL_JEDER := 10 # Stufe 1: jeder wievielte Besiegte platzt
-static var KNALL_TEIL := 0.35 # vom vollen Leben dessen, der platzt
+static var KNALL_TEIL := 0.5 # vom vollen Leben dessen, der platzt
 static var KNALL_WEIT := 1.25 # Stufe 2: Knalle reichen weiter
 static var KNALL_TAUMEL := 0.7 # und wer drinsteht, taumelt so lange
 static var SPUK_CHANCE := 0.2 # Stufe 1: wer durch Spukige fällt, steht so viel öfter für dich auf
-static var SPUK_KRAFT := 0.02 # Stufe 2: Auferstandene schlagen mit einem Teil des Lebens, das sie als Gegner hatten
+static var SPUK_KRAFT := 0.05 # Stufe 2: Auferstandene schlagen mit einem Teil des Lebens, das sie als Gegner hatten
 static var SCHLEIM_ZEIT := 1.0 # Stufe 1: so lange bremst ein Treffer
 static var SCHLEIM_MEHR := 1.3 # Stufe 2: Schaden an Gebremsten
-static var SCHLEIM_GIFT := 0.03 # Stufe 3: Anteil vom Leben je Sekunde, den Gebremste verlieren, Bosse ein Zehntel davon
+static var SCHLEIM_GIFT := 0.045 # Stufe 3: Anteil vom Leben je Sekunde, den Gebremste verlieren, Bosse ein Zehntel davon
 static var HERZ_LEBEN := 1.8 # Stufe 2: Leben der Herzhaften
 static var HERZ_SCHUTZ := 0.5 # Stufe 3: Schaden am Kessel, solange ein Herzhafter steht
 static var SPRITZ_JEDER := 5 # Stufe 1: jeder wievielte Treffer mehrfach zählt
 static var SPRITZ_MAL := 2.0
-static var SPRITZ_RAUSCH := 0.03 # Stufe 2: so viel schneller macht jeder Besiegte alle, klingt ab
-static var SPRITZ_SPRUNG := 0.5 # Stufe 3: so stark trifft jeder Treffer noch einen zweiten
+static var SPRITZ_RAUSCH := 0.045 # Stufe 2: so viel schneller macht jeder Besiegte alle, klingt ab
+static var SPRITZ_SPRUNG := 1.0 # Stufe 3: so stark trifft jeder Treffer noch einen zweiten
 
 # --- Level-ups ---
 const CARDS := 4
@@ -2942,7 +2942,7 @@ func _hop(e: Unit, dmg: float, src: int) -> void:
 ## Was die Combos aus einem Besiegten machen.
 func _last_bite(e: Unit) -> void:
 	if combo(Geschmack.SPRITZIG) >= 2:
-		rausch = minf(0.4, rausch + SPRITZ_RAUSCH)
+		rausch = minf(0.5, rausch + SPRITZ_RAUSCH)
 	if e.burn_t > 0.0 and combo(Geschmack.SCHARF) >= 2:
 		_spread_fire(e)
 	var k := combo(Geschmack.KNALLIG)
