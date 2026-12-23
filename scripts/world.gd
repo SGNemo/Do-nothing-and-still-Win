@@ -39,6 +39,9 @@ class Show: # was zu einer Figur auf dem Bildschirm gehört
 	var ouch := 0.0
 	var feet := Vector3.ZERO
 	var wide := 1.0
+	var mitte := 1.0 # halbe Höhe der Zeichnung in Metern
+	var freund := false
+	var z := Trick.Zug.new() # Haltung, siehe trick.gd
 
 class Drop:
 	var from: Vector3
@@ -51,7 +54,8 @@ class Drop:
 
 var sim: Sim
 var shows := {} # id -> Show
-var corpses: Array[Show] = []
+var trick := Trick.new(self) # Inszenierung: Haltung, Gags, Auftritte
+var schau := 0.0 # so lange läuft noch ein Bosstod oder Schlussbild, erst danach kommt eine Tafel
 var drops: Array[Drop] = []
 var unit_root := Node3D.new()
 var fx_root := Node3D.new()
@@ -75,6 +79,7 @@ var shadows := 0
 var rings := 0
 var fields := 0
 var sites := {} # Friedhöfe und Lagerfeuer
+var heroes := {} # Kennungen neuer Anführer, die gleich zum ersten Mal zu sehen sind
 var held := {} # geladene Bosse und Mischungen
 var kpos := Vector3.ZERO # Kessel im Bild, zwischen zwei Schritten geglättet
 var shake := 0.0
@@ -110,6 +115,8 @@ func _ready() -> void:
 	cam.look_at(Vector3(0, 0, 0.6))
 	add_child(unit_root)
 	add_child(fx_root)
+	add_child(trick)
+	trick.bereit()
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(170, 130)
 	ground.shader = load(_ground())
@@ -184,6 +191,8 @@ func _figure(n: String) -> Figur:
 		fresh.append(n)
 	var f := Figur.neu(n, H)
 	f.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
+	f.billboard = BaseMaterial3D.BILLBOARD_DISABLED # die Kamera dreht sich nie, so kann sich eine Figur auch neigen
+	f.basis = cam.basis
 	return f
 
 func _multi(m: Mesh, mt: Material, n: int, colors: bool) -> MultiMesh:
@@ -287,8 +296,10 @@ func start(s: Sim) -> void:
 	for c in unit_root.get_children() + fx_root.get_children():
 		c.queue_free()
 	shows.clear()
-	corpses.clear()
+	trick.start()
+	schau = 0.0
 	drops.clear()
+	heroes.clear()
 	for k: Variant in sites:
 		sites[k].queue_free()
 	sites.clear()
@@ -314,7 +325,7 @@ func _warm_up() -> void:
 			var f := AnimatedSprite3D.new()
 			f.sprite_frames = r
 			f.pixel_size = 0.0003
-			f.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			f.basis = cam.basis
 			f.no_depth_test = true
 			f.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 			fx_root.add_child(f)
@@ -366,12 +377,8 @@ func draw(delta: float, alpha: float, moving: bool) -> void:
 		if not alive.has(id):
 			_farewell(shows[id])
 			shows.erase(id)
-	for i in range(corpses.size() - 1, -1, -1):
-		var c := corpses[i]
-		c.act -= delta
-		if c.act <= 0.0:
-			c.f.queue_free()
-			corpses.remove_at(i)
+	trick.laufen(delta)
+	schau = maxf(0.0, schau - delta)
 	_draw_ground_marks()
 	_draw_drops(delta)
 	shadow_mm.visible_instance_count = shadows
@@ -448,6 +455,7 @@ func colour_hole() -> Vector3:
 ## Im kleinen Fenster geht die Kamera näher heran, damit man den Kessel erkennt.
 func near(on: bool) -> void:
 	cam.position = CAM * (0.68 if on else 1.0)
+	trick.klein = on
 
 ## Radius der bunten Fläche am Boden: platzt groß auf und zieht sich dann um den Kessel zusammen.
 func _ground_goal(s: int) -> float:
@@ -456,14 +464,8 @@ func _ground_goal(s: int) -> float:
 	return 45.0 if farbe_t < DROP_T + BURST_T else Figur.bunt_radius(s, H)
 
 func _farewell(s: Show) -> void:
-	if corpses.size() >= MAX_CORPSES or not s.f.visible or not s.f.sprite_frames.has_animation("sterben"):
+	if not trick.abgang(s, s.z.tod if s.z.tod != "" else "puff"):
 		s.f.queue_free()
-		return
-	s.f.modulate = Color.WHITE
-	s.f.speed_scale = 1.3
-	s.f.play("sterben")
-	s.act = 12.0 / s.f.sprite_frames.get_animation_speed("sterben") / 1.3
-	corpses.append(s)
 
 ## Welche Zeichnung gehört zu dieser Figur?
 func _name_of(u: Sim.Unit, enemy: bool) -> String:
@@ -490,21 +492,35 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 		s.f = _figure(n)
 		s.feet = p
 		s.wide = maxf(1.1, float(s.f.masse.bild[0]) * s.f.pixel_size * 0.55)
+		s.mitte = float(s.f.masse.fuss[1]) * s.f.pixel_size * 0.42
+		s.freund = not enemy
 		held[n.get_file()] = s.f.sprite_frames
 		unit_root.add_child(s.f)
 		s.f.frame = u.id % maxi(1, s.f.sprite_frames.get_frame_count(s.f.animation))
 		if old != null:
 			s.size = old.size
+			s.z = old.z
+			s.z.stil = ""
 			old.f.queue_free()
+		elif enemy and Sim.is_boss(u.kind):
+			s.z.art = Trick.BOSS_KOMMT.get(n.get_file(), "fall")
+			s.z.seit = 9.0
+			s.size = 1.0
+		elif not enemy and u.kind >= Sim.KINDS and u.kind < Sim.ALL_KINDS and u.air > 0.0:
+			s.z.art = "mischung"
+		s.z.held = heroes.erase(u.id)
 		shows[u.id] = s
 	var f := s.f
 	if not enemy and u.dead > 0.0:
 		if f.visible:
+			_fallen(u, s)
 			f.visible = false
 			s.size = 0.1
-			_fx("explosion-gruen", s.feet + Vector3(0, 0.8, 0), 0.6)
+			s.z.art = ""
+			s.z.tod = ""
 		return
-	f.visible = true
+	trick.fuehren(s, u, enemy, delta, moving)
+	f.visible = s.z.art == "" or trick.auftritt(s, p, delta)
 	var goal := 1.0
 	var leader := not enemy and u.kind < Sim.ALL_KINDS
 	if leader:
@@ -534,7 +550,6 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 		var k := clampf(1.0 - (u.air - alpha * Sim.TICK) / u.air_t, 0.0, 1.0)
 		if not enemy and u.kind == Sim.BLUBB:
 			y = lerpf(2.9 * shown_scale, 0.0, k) + sin(k * PI) * 3.0
-			squash = 1.15
 		else:
 			y = sin(k * PI) * 5.0
 	elif not enemy and u.kind < Sim.DIENER and Sim.FLYING[u.kind]:
@@ -543,16 +558,19 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 		squash = 0.62 + 0.06 * sin(t * 3.0)
 	if u.emerge > 0.0: # steigt aus dem Boden
 		squash = clampf(1.0 - u.emerge / 0.9, 0.05, 1.0)
+		s.z.q = 1.25 # schießt dann über und federt zurück
+		s.z.wach = true
 	if enemy and u.kind == Sim.DECKEL and u.look == 1 and u.air <= 0.0: # sitzt oben auf dem Kessel und wackelt
 		p = kettle.top()
 		y = 0.12 * absf(sin(t * 7.0))
 		f.sorting_offset = 3.0
+	elif not f.visible: # wartet noch auf seinen Auftritt
+		pass
 	elif s.wide < 1.3:
 		_shadow(p, 1.1)
 	else:
 		_shadow(p, s.wide * minf(s.size, 1.2))
-	f.position = p + Vector3(0, y, 0)
-	f.scale = Vector3(s.size * minf(1.25, 1.0 / sqrt(squash)), s.size * squash, s.size)
+	trick.stelle(s, p, y, squash)
 	# Bewegung
 	s.act = maxf(0.0, s.act - delta)
 	s.ouch = maxf(0.0, s.ouch - delta)
@@ -574,13 +592,37 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 		elif u.slow_t > 0.0:
 			c = Color(0.7, 1.0, 1.25)
 	f.modulate = c
-	if leader and u.air <= 0.0:
+	if leader and u.air <= 0.0 and f.visible:
 		if sim.raging(u.kind) or u.kind >= Sim.KINDS: # nur Ausgerastete stehen auf einem Ring
 			_ring_at(p, 1.1 + 0.08 * sin(t * 5.0), GOLD)
 		if u.kind == Sim.PILZ:
 			_field_at(p, u.home, Color("e06ad0"))
 		elif u.kind == Sim.STRUDEL:
 			_field_at(p, 4.6 + 0.3 * sin(t * 4.0), Color("3fd0c8"))
+
+## Eine deiner Truppen ist gefallen: Je nachdem, warum, schwebt sie heim in den Kessel, wird verschluckt oder taucht ab.
+func _fallen(u: Sim.Unit, s: Show) -> void:
+	var art := s.z.tod
+	if art == "":
+		if u.kind == Sim.PILZ and u.home < 0.0:
+			art = "versinken"
+		elif u.kind in [Sim.SCHLEIM, Sim.VULKAN, Sim.SPOREN]:
+			return # geplatzt, der Knall ist schon zu sehen
+		else:
+			art = "seele"
+	var g := Show.new() # der Geist ist eine eigene Figur, die echte kommt gleich zurück
+	g.name = s.name
+	g.f = _figure(s.name)
+	g.feet = s.feet
+	g.size = s.size
+	g.wide = s.wide
+	g.mitte = s.mitte
+	g.left = s.left
+	g.f.schau(s.left)
+	unit_root.add_child(g.f)
+	trick.abgang(g, art)
+	if art == "bissen":
+		trick.akte[-1].zu = s.z.maul
 
 func _play(f: Figur, anim: String) -> void:
 	if f.animation != anim and f.sprite_frames.has_animation(anim):
@@ -714,15 +756,25 @@ func play(ev: Dictionary) -> void:
 			var s: Show = shows.get(ev.id)
 			if s != null:
 				_act(s, "angriff", 0.42)
+				trick.schlag(s)
 		"hurt":
 			var s: Show = shows.get(ev.id)
 			if s != null:
 				s.flash = 0.07
+				trick.treffer(s, ev.src, s.ouch <= 0.0)
 				if s.act <= 0.0 and s.ouch <= 0.0:
 					s.ouch = 1.6
 					_act(s, "getroffen", 0.28)
 		"die":
 			var big: bool = ev.kind >= Sim.KOLOSS
+			var s: Show = shows.get(ev.id)
+			if s != null:
+				trick.todesart(s, ev.kind)
+				if Sim.is_boss(ev.kind): # der Rest kommt, wenn er ausgetaumelt hat
+					trick.spaeter(Trick.BOSS_ENDE, trick.boss_weg.bind(s.feet))
+					return
+				if s.z.tod != "geklaut" and (big or randf() < 0.5):
+					trick.klecks(s.feet, 2.6 if not big else 5.0, INK)
 			for i in (5 if not big else 10): # die Farbe kommt zurück
 				_splat(v3(ev.pos, 0.8), DROPS[i % 5], 1.0 if not big else 2.2, 0.4 if not big else 0.6)
 			if not Sim.is_boss(ev.kind):
@@ -732,11 +784,16 @@ func play(ev: Dictionary) -> void:
 				shake = maxf(shake, 0.4)
 		"blast":
 			var big := maxf(0.7, ev.r * 0.5)
+			trick.knall = ev.pos
 			var gold: bool = ev.src in [Sim.SRC_FEUER, Sim.SRC_FUND, Sim.SRC_MIX]
 			_fx("explosion-gold" if gold else "explosion-gruen", v3(ev.pos, 0.6), big)
 			if ev.src in [Sim.SRC_SCHLEIM, Sim.SRC_GOLEM, Sim.SRC_FEUER, Sim.SRC_FUND]:
 				shake = maxf(shake, 0.12)
 		"chest":
+			if sim.decision and not ev.has("spaet"): # Beute eines Bosses, erst wenn er umgefallen ist
+				ev.spaet = true
+				trick.spaeter(Trick.BOSS_ENDE + 0.1, play.bind(ev))
+				return
 			_fx("kraft-gold", v3(ev.pos, 1.0), 1.4 + 0.4 * ev.rare)
 			var box := _figure("orte/kiste")
 			fx_root.add_child(box)
@@ -749,13 +806,10 @@ func play(ev: Dictionary) -> void:
 			kick = 1.0
 			for i in 3:
 				_splat(kpos + Vector3(0, 4.2 * shown_scale, 0), brew, 2.6, 0.45)
-		"hero": # neuer Anführer
-			_fx("auftritt-gruen", v3(ev.pos, 1.2), 2.4)
-			_fx("bodenring-gruen", v3(ev.pos, 0.1), 2.6)
-			for i in 10:
-				_splat(v3(ev.pos, 0.8), kind_color(ev.kind), 2.4, 0.5)
-			kick = 2.0
-			shake = 0.6
+		"hero": # neuer Anführer, die Landung spielt trick.gd
+			if ev.kind < Sim.KINDS:
+				heroes[ev.id] = true
+				kick = 2.0
 		"rise": # wieder aus dem Kessel
 			kick = maxf(kick, 0.6)
 			_splat(kpos + Vector3(0, 4.2 * shown_scale, 0), kind_color(ev.kind), 2.0, 0.5)
@@ -770,18 +824,17 @@ func play(ev: Dictionary) -> void:
 		"pop":
 			for i in 2:
 				_splat(v3(ev.pos, 0.4), brew if ev.kind == Sim.BLUBB else DROPS[1], 0.7, 0.3)
-		"fuse": # Mischung: großes goldenes Schauspiel
-			_fx("explosion-gold", kpos + Vector3(0, 3.5, 0), 4.0)
-			_fx("kraft-gold", kpos + Vector3(0, 4.0, 0), 4.5)
-			for i in 20:
-				_splat(kpos + Vector3(0, 4, 0), DROPS[i % 5], 5.0, 0.8)
-			shake = 1.2
+		"fuse":
+			trick.mischen(Sim.MIX[ev.kind - Sim.KINDS])
 		"stir":
 			for i in 4:
 				_splat(kpos + Vector3(0, 4.0 * shown_scale, 0), brew, 4.0, 0.7)
 			shake = maxf(shake, 0.5)
 		"lid":
 			_fx("welle-gegner", kpos + Vector3(0, 1.0, 0), 3.0)
+			kettle.jolt(3.0)
+			trick.staub(kpos, 3.0, 5)
+			trick.beben(kpos, 16.0, 7.0)
 			shake = 0.9
 		"lidoff":
 			_fx("explosion-gruen", kpos + Vector3(0, 4.0, 0), 3.0)
@@ -790,6 +843,10 @@ func play(ev: Dictionary) -> void:
 			kick = 2.5
 			shake = 0.9
 		"eat":
+			for u in sim.troops:
+				if u.kind == ev.kind and u.dead > 0.0 and u.pos == ev.pos and shows.has(u.id):
+					shows[u.id].z.tod = "bissen"
+					shows[u.id].z.maul = v3(sim.boss.pos, 1.6) if sim.boss != null else v3(ev.pos)
 			_fx("treffer-gegner", v3(ev.pos, 1.0), 2.4)
 			for i in 10:
 				_splat(v3(ev.pos, 1.0), kind_color(ev.kind), 1.8, 0.5)
@@ -804,6 +861,7 @@ func play(ev: Dictionary) -> void:
 				_drop(v3(ev.from, 3.0), v3(ev.to, 0.4) + Vector3(randf_range(-0.8, 0.8), 0, randf_range(-0.8, 0.8)), DROPS[4] if i % 2 else DROPS[0], 1.0, 0.6 + 0.12 * i, 0.3)
 		"slam":
 			_fx("bodenring-gruen", v3(ev.pos, 0.1), ev.r * 0.62)
+			trick.beben(v3(ev.pos), ev.r + 0.8, 5.0)
 			shake = maxf(shake, 0.08)
 		"alarm":
 			_shout(v3(ev.pos, 3.0))
@@ -815,6 +873,7 @@ func play(ev: Dictionary) -> void:
 			_fx("kraft-gold", kpos + Vector3(0, 3.0, 0), 3.5)
 			shake = 0.8
 		"kettle":
+			trick.kessel_getroffen(ev.dmg)
 			if ev.dmg > 20.0:
 				shake = maxf(shake, 0.25 if not Sim.is_boss(ev.kind) else 0.9)
 				_fx("treffer-gegner", kpos + Vector3(randf_range(-1, 1), randf_range(1.5, 3.0), 0), 1.0 if not Sim.is_boss(ev.kind) else 2.2)
@@ -869,7 +928,7 @@ func _fx(n: String, pos: Vector3, size: float) -> void:
 	if fx_root.get_child_count() >= MAX_FX:
 		return
 	var f := _figure("effekte/" + n)
-	f.scale = Vector3.ONE * size
+	f.basis = cam.basis.scaled(Vector3.ONE * size)
 	f.sorting_offset = 2.0
 	f.speed_scale = sqrt(pace)
 	fx_root.add_child(f)

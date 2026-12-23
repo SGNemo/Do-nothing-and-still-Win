@@ -46,6 +46,19 @@ func auf(mitte: Vector2) -> void:
 	blende.tween_property(self, "iris", 1.3, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	blende.tween_property(self, "iris", 9.0, 0.0)
 
+## Irisblende schließt sich bis auf ein Guckloch, wie am Schluss alter Trickfilme, und bleibt so stehen.
+func zu(mitte: Vector2, rest: float, warten: float, dauer: float) -> void:
+	if not an:
+		return
+	mat.set_shader_parameter("iris_mitte", mitte / size)
+	if blende != null:
+		blende.kill()
+	iris = 1.3
+	blende = create_tween()
+	blende.tween_interval(warten)
+	blende.tween_property(self, "iris", rest * 0.85, dauer * 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	blende.tween_property(self, "iris", rest, dauer * 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
 ## Blende sofort ganz öffnen, weil es losgeht.
 func offen() -> void:
 	if blende != null and blende.is_valid():

@@ -152,8 +152,8 @@ func draw(delta: float) -> void:
 	t += delta
 	var want := "kampf"
 	if sim.over:
-		want = "ende" if not hud.news.is_empty() else ""
-	elif sim.paused:
+		want = "ende" if not hud.news.is_empty() and not hud.szene else ""
+	elif sim.paused and not hud.szene:
 		want = "boss" if sim.decision else "karten %d %s" % [sim.player_level, sim.offer]
 	if want != state:
 		state = want
@@ -177,8 +177,8 @@ func draw(delta: float) -> void:
 		if hud.nag.visible:
 			hint.text = hud.nag_label.text
 	sound_btn.text = hud.sound_btn.text
-	fight.visible = not sim.paused and not sim.over
-	veil.visible = not fight.visible
+	fight.visible = (not sim.paused or hud.szene) and not sim.over
+	veil.visible = not fight.visible and not hud.szene
 	if fight.visible:
 		_fight(sim, share, over)
 

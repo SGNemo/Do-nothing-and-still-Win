@@ -13,6 +13,7 @@ var speed := 1.0
 var waited := 0.0
 var nags := 0
 var end_shown := false
+var news := {} # was der Run gebracht hat, wartet auf das Ende des Schlussbilds
 var focused := true
 var ton := Ton.new()
 # Automatik für Tests
@@ -103,14 +104,18 @@ func _ready() -> void:
 		waited = float(opt.get("waited", "0"))
 		if opt.has("klein"): # gleich im kleinen Fenster starten
 			toggle_small()
-		if opt.has("messen"): # -- auto=… ab=<Spielzeit> messen=<Sekunden>, vorspulen und dann nur die normale Einstellung messen
+		if opt.has("messen") or opt.has("ab"): # -- auto=… ab=<Spielzeit> messen=<Sekunden>, vorspulen und dann nur die normale Einstellung messen
 			while sim.time < float(opt.get("ab", "0")) and not sim.over:
 				if sim.paused:
 					Bots.choose(sim, opt.get("keep", "jedes 4."), opt.auto, auto_rng)
 				sim.step()
 				sim.events.clear()
 			_begin()
-			mess.run_once(float(opt.messen))
+			if opt.has("messen"):
+				mess.run_once(float(opt.messen))
+			else: # nur zum Ansehen einer späteren Stelle
+				world.bring_colour(true)
+				hud.shop.visible = sim.paused
 	else:
 		run = save.open_run()
 		to_kino()
@@ -285,6 +290,9 @@ func new_run(s: int) -> void:
 		sim.wave_left = 1.0
 		sim.time = sim.wave * 95.0
 		sim.player_level = sim.wave * 3 / 2
+	if opt.has("bossleben"): # zum Ansehen: Bosse mit so viel weniger Leben
+		for i in Sim.BOSS_HP.size():
+			Sim.BOSS_HP[i] *= float(opt.bossleben)
 	auto_rng.seed = s * 7919 + 13
 	leave_kino()
 	_begin()
@@ -294,6 +302,8 @@ func _begin() -> void:
 	waited = 0.0
 	nags = 0
 	end_shown = false
+	news = {}
+	hud.szene = false
 	world.start(sim)
 	if run.wahl.any(func(w: String) -> bool: return not w in ["nichts", "neu", "weiter", "aufhören"]):
 		world.bring_colour(true)
@@ -370,12 +380,20 @@ func pacing(moving: bool) -> void:
 
 func _advance(delta: float) -> void:
 	if sim.over:
-		if not end_shown:
-			end_shown = true
+		if news.is_empty():
 			ton.spiel("gewonnen" if sim.won else "verloren")
 			ton.platz(8.0)
-			hud.show_end(save.finish(sim, run.id))
+			news = save.finish(sim, run.id)
 			run = {}
+			hud.ask.hide()
+			if sim.won or sim.hp <= 0.0:
+				world.trick.finale(sim.won)
+				hud.szene = true
+			return
+		if not end_shown and world.schau <= 0.0:
+			end_shown = true
+			hud.szene = false
+			hud.show_end(news)
 			if opt.has("auto"):
 				print("Ende: Sieg=%s Zeit=%.1f Leben=%.1f Prüfwert=%s" % [sim.won, sim.time, sim.hp, sim.fingerprint()])
 				if opt.has("perf"):
@@ -384,6 +402,12 @@ func _advance(delta: float) -> void:
 				get_tree().quit()
 		return
 	if sim.paused:
+		if world.schau > 0.0: # erst fällt der Boss um
+			return
+		if hud.szene:
+			hud.szene = false
+			_announce()
+			hud.show_decision()
 		if waited < float(opt.get("zeig", "0")): # für Clips: Karten so lange stehen lassen
 			waited += delta
 			return
@@ -459,8 +483,7 @@ func _advance(delta: float) -> void:
 				if sim.decision:
 					ton.spiel("gewonnen", -4.0)
 					ton.platz(6.0)
-					_announce()
-					hud.show_decision()
+					hud.szene = true
 				else:
 					ton.spiel("level-up")
 					hud.open_shop()
