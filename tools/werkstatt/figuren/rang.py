@@ -141,15 +141,15 @@ def anker(a):
     def z(c,x,u): f(c,x,u,e); h.extend(c.kopf)
     bild(z,gr,an,i,m,e); h=[[round(x*2,1),round(y*2,1),round(r,2)] for x,y,r in h]
     return [h[1],h[0],h[2]] if n=='kraehen' and len(h)==3 else h   # der oberste Vogel fuehrt
-def zeige(ziel,an,stufen=(2,3,4)):
+def zeige(ziel,an,stufen=(1,2,3,4)):
     ix={'idle':0,'move':3,'atk':1,'hol':1}.get(an,1); W=300; h_=330; o=Image.new('RGB',(W*6,h_*2*len(stufen)),(196,190,170))
     for j,n in enumerate(NAMEN12):
         for k,s in enumerate(stufen):
-            fx,fy=(j%6)*W+140,(j//6*len(stufen)+k+1)*h_-20; b=fertig((n,an,ix)); gr=FIG[n][1]
-            if s==4: q=kranz(); o.paste(q,(fx-108,fy-FIG[n][2][3]-108),q)
+            fx,fy=(j%6)*W+140,(j//6*len(stufen)+k+1)*h_-60; b=fertig((n,an,ix)); gr=FIG[n][1]
+            if s==4: q=kranz(); q=q.resize((q.width*4//5,q.height//2)); o.paste(q,(fx-q.width//2,fy-q.height//2),q)
             o.paste(b,(fx-gr[2]*2,fy-gr[3]*2),b)
             for m,(x,y,r) in enumerate(anker((n,an,ix))):
-                if m and s==2: continue
+                if s-(m>0)<2: continue
                 q=hut(n,s-(m>0)); q=q.rotate(r*180/pi,Image.BICUBIC,center=(R[2]*2,R[3]*2)); o.paste(q,(int(fx+x-R[2]*2),int(fy-y-R[3]*2)),q)
     o.save(ziel)
 if __name__=='__main__':
