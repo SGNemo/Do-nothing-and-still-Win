@@ -84,12 +84,12 @@ static func choose(sim: Sim, keep: String, style: String, r: RandomNumberGenerat
 		"ab Level 15 jedes 2.":
 			hold = n >= 15 and n % 2 == 1
 		"schwache Karten": # lässt nur aus, wenn nichts Passendes dabei ist
-			hold = bs < 5.5 and sim.player_level > 2
+			hold = bs < 5.5 and sim.player_level > 2 and sim.kept * 4 < sim.player_level # höchstens jedes vierte Mal
 	if hold or not sim.take(best):
 		sim.keep()
 
-static func play(seed_value: int, keep: String, style: String, endless := false, lows: Array = []) -> Sim:
-	var sim := Sim.new(seed_value)
+static func play(seed_value: int, keep: String, style: String, endless := false, lows: Array = [], load_out := {}) -> Sim:
+	var sim := Sim.new(seed_value, false, load_out)
 	var r := RandomNumberGenerator.new()
 	r.seed = seed_value * 7919 + 13
 	while not sim.over and sim.time < 6000.0:

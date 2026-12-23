@@ -62,8 +62,8 @@ const T_NAMES: Array[String] = ["Skelett", "Bombenschleim", "Irrlicht", "Golem",
 ## Zwei ausgerastete Truppen verschmelzen zu einer. Der Drache braucht zusätzlich einen glühenden Kessel.
 const MIX: Array = [[SKELETT, GOLEM], [SCHLEIM, FEUER], [IRRLICHT, KRAEHEN], [GEIST, SKELETT], [PILZ, SCHLEIM], [FEUER, IRRLICHT]]
 const MIX_WEIGHT := 4.0
-static var T_HP: Array[float] = [130.0, 40.0, 40.0, 430.0, 40.0, 40.0, 190.0, 90.0, 500.0, 60.0, 60.0, 60.0, 60.0, 60.0]
-static var T_DMG: Array[float] = [18.5, 33.0, 18.0, 80.0, 23.5, 15.0, 56.0, 14.0, 32.0, 46.0, 15.0, 23.0, 30.0, 13.0]
+static var T_HP: Array[float] = [125.0, 40.0, 40.0, 480.0, 40.0, 40.0, 190.0, 90.0, 500.0, 60.0, 60.0, 60.0, 60.0, 60.0]
+static var T_DMG: Array[float] = [17.5, 31.0, 17.0, 90.0, 27.0, 16.5, 68.0, 15.5, 32.0, 46.0, 15.0, 23.0, 30.0, 13.0]
 const T_SPEED: Array[float] = [3.8, 3.2, 1.0, 1.9, 7.5, 4.2, 0.0, 4.6, 2.2, 3.2, 7.0, 6.0, 3.2, 5.0, 2.6, 3.4]
 ## Fliegt oder schwebt: Gegner können es weder schlagen noch werden sie aufgehalten.
 const FLYING: Array[bool] = [false, false, true, false, true, true, false, false, false, false, true, true, false, true, false, false]
@@ -95,8 +95,8 @@ const CARDS := 4
 static var GAP_START := 36.0 # XP bis zum nächsten Level-up
 static var GAP_STEP := 8.0
 static var GAP_CURVE := 0.1
-static var SKIP_XP := 0.065 # Auslassen: so viel mehr XP bis zum Ende des Runs
-static var SKIP_UP := 0.006 # und so viel zusätzlich je Level, sonst lohnt es sich nur ganz am Anfang
+static var SKIP_XP := 0.07 # Auslassen: so viel mehr XP bis zum Ende des Runs
+static var SKIP_UP := 0.007 # und so viel zusätzlich je Level, sonst lohnt es sich nur ganz am Anfang
 const LEVEL_WEIGHT := 2.0 # Stufenkarten kommen öfter, sobald die Werte passen
 
 const NEW_WEIGHT := 2.0 # so viel zählen alle noch fremden Truppen zusammen
@@ -133,11 +133,11 @@ static var FULL := 5.0 # so viele Truppen frisst der Feinschmecker, bis er satt 
 static var NAP := 8.0 # so lange döst er dann
 static var E_DMG_UP := 0.4
 static var HP_A := 1.3 # Zuwachs an Leben je Härtestufe
-static var HP_B := 1.65
-static var HP_C := 0.4
+static var HP_B := 3.2
+static var HP_C := 0.5
 static var ENDLESS_HP := 1.35
 static var ENDLESS_DMG := 1.2
-static var E_DMG: Array[float] = [9.5, 2.8, 31.0, 60.0, 0.0, 48.0, 70.0]
+static var E_DMG: Array[float] = [9.5, 2.8, 31.0, 60.0, 0.0, 42.0, 70.0]
 const E_INTERVAL: Array[float] = [1.0, 2.2, 1.8, 2.0, 1.0, 2.0, 1.6]
 const E_SPEED: Array[float] = [1.5, 1.3, 0.8, 1.3, 0.0, 2.6, 1.7]
 const E_REACH: Array[float] = [0.6, 7.0, 0.9, 1.3, 0.0, 0.0, 1.3]
@@ -647,7 +647,7 @@ func _haste() -> float:
 	return 1.0 + 0.15 * stat[TEMPO]
 
 func _respawn(base: float) -> float:
-	return base * (0.55 if has(UNRUHE) else 1.0)
+	return base * (0.4 if has(UNRUHE) else 1.0)
 
 func _dps_grow() -> float:
 	return (1.0 + K_GROW * (player_level - 1)) * (1.0 + 0.2 * stat[KRAFT])
@@ -1371,7 +1371,7 @@ func _on_death(e: Unit, src: int) -> void:
 	if e.chest:
 		_open_chest(e.pos)
 	if e.kind == WERFER and has(SEELEN):
-		hp = minf(max_hp, hp + 8.0)
+		hp = minf(max_hp, hp + 14.0)
 	if e.burn_t > 0.0:
 		if raging(FEUER) and count[FEUER] > 0:
 			_blast(e.pos, 2.2, e.burn * 2.5, SRC_FEUER)
@@ -1456,7 +1456,7 @@ func _status() -> void:
 					_ignite(e, fire)
 					break
 		if has(DAMPF) and e.pos.distance_squared_to(kp) < 14.0:
-			_poison(e, 5.0 * _dps_grow())
+			_poison(e, 9.0 * _dps_grow())
 		if e.burn_t > 0.0:
 			_hurt(e, e.burn * dt, fire_src)
 			e.burn_t -= dt
@@ -1468,7 +1468,7 @@ func _status() -> void:
 func _boil() -> void:
 	if has(UEBERKOCHEN) and not lid_on():
 		_spots()
-		_blast(kp, 7.5, M_DMG * _dps_grow() * 6.0, SRC_FUND)
+		_blast(kp, 7.5, M_DMG * _dps_grow() * 10.0, SRC_FUND)
 		_spit([8, 0, 0, 0])
 
 func _open_chest(p: Vector2, at_least := 0) -> void:

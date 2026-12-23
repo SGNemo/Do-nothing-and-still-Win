@@ -3,7 +3,7 @@ extends RefCounted
 ## Werte ausprobieren, ohne die Datei zu ändern: set="POWER:1.3,T_DMG.3:60"
 
 static func run(args: PackedStringArray) -> void:
-	var o := {"runs": "50", "from": "1", "styles": ",".join(Bots.STYLES), "keep": ",".join(Bots.KEEP), "endlos": "0", "set": ""}
+	var o := {"runs": "50", "from": "1", "styles": ",".join(Bots.STYLES), "keep": ",".join(Bots.KEEP), "endlos": "0", "set": "", "ausr": ""}
 	for a in args:
 		var kv := a.split("=")
 		o[kv[0]] = kv[1]
@@ -26,7 +26,13 @@ static func run(args: PackedStringArray) -> void:
 				continue # kauft nie, der Stil ist egal
 			for s in range(int(o.from), int(o.from) + int(o.runs)):
 				var lows: Array = []
-				print(line(Bots.play(s, keep, style, o.endlos == "1", lows), s, keep, style) + ";" + join(lows))
+				print(line(Bots.play(s, keep, style, o.endlos == "1", lows, gear(o.ausr)), s, keep, style) + ";" + join(lows))
+
+## Ausrüstung: ausr=start wie im allerersten Run, ausr=voll mit allen Relikten, sonst alles frei ohne Relikte.
+static func gear(n: String) -> Dictionary:
+	if n.begins_with("start"): # start, starttruppen (alle Funde), startfunde (alle Truppen)
+		return {"troops": Meta.START_TROOPS if n != "startfunde" else range(8), "finds": Meta.START_FINDS if n != "starttruppen" else range(12), "relics": [], "pot": 0}
+	return {"troops": range(8), "finds": range(12), "relics": range(15), "pot": 0} if n == "voll" else {}
 
 static func join(a: Array) -> String:
 	return "-".join(a.map(func(x: Variant) -> String: return str(int(x))))
