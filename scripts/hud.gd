@@ -859,7 +859,7 @@ func close_shop(extra := "") -> void:
 	if extra != "":
 		show_banner(extra)
 
-func _wave_hint() -> String:
+func _wave_hint(kurz := false) -> String:
 	if sim.boss != null:
 		return tr("%s ist da!") % tr(sim.enemy_name(sim.boss.kind))
 	var k := sim.wave_kinds[sim.wave + 1]
@@ -867,6 +867,8 @@ func _wave_hint() -> String:
 	var tip := sim.wave_tip(k) if sim.wave_tip(k) != "" else W_TEXT[k]
 	if q >= 0:
 		tip = tr(Fragen.TEXT[q]).trim_suffix(".")
+		if kurz: # kleines Fenster: nur der Rat, was hilft
+			return "%s: %s" % [tr(sim.wave_name(k)), tip.get_slice(". ", 1)]
 	return tr("Als Nächstes: %s") % tr(sim.wave_name(k)) + (" (%s)" % tr(tip) if tip != "" else "")
 
 func show_banner(text: String) -> void:
