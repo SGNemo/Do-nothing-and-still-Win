@@ -246,7 +246,7 @@ func _kettle_and_crowd() -> void:
 		for k in CHAIRS.size():
 			if save.in_book(chapter, k):
 				var seat := CHAIRS[k]
-				var s := _sprite("figuren/" + World.TROOP[k + chapter * Sim.KINDS], crowd, Vector2(44 + seat * 106 + chapter * 46, 712 - chapter * 6), 0.72 - chapter * 0.26, "warten")
+				var s := _sprite("figuren/" + World.TROOP[k + chapter * Sim.KINDS], crowd, Vector2(44 + seat * 106 + chapter * 46, 712 - chapter * 6), 0.72 - chapter * 0.34, "warten")
 				s.frame = (k * 5) % 12
 				s.flip_h = seat > 5
 
@@ -355,7 +355,7 @@ func _counter() -> void:
 	pic.set_anchors_preset(Control.PRESET_FULL_RECT)
 	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(pic)
-	_tag(Rect2(986, 404, 270, 34), "%s  %d/%d" % [tr("Rezeptbuch"), save.book_count(), 29], "buch")
+	_tag(Rect2(986, 404, 270, 34), "%s  %d/%d" % [tr("Rezeptbuch"), save.book_count(), Meta.book_total()], "buch")
 	for i in Meta.POTS.size():
 		var open_ := save.pot_open(i)
 		var s := _spot(Rect2(986 + i * 69, 148, 67, 66), "kessel")

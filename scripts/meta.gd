@@ -28,7 +28,7 @@ const TASKS: Array[Dictionary] = [
 	{"id": "stammkunde", "art": 0, "name": "Stammplatz", "text": "Beende zehn Runs.", "lohn": ["fund", Sim.RABATT]},
 	{"id": "vollhaus", "art": 0, "name": "Ausverkauft", "text": "Hab %d Gegner gleichzeitig auf der Bühne.", "ziel": 45, "lohn": ["truppe", Sim.KRAKE]},
 	{"id": "takt", "art": 1, "name": "Taktgefühl", "text": "Bring Tempo auf vier.", "lohn": ["truppe", Sim.HASE]},
-	{"id": "kurzfilm", "art": 1, "name": "Kurzfilm", "text": "Besiege den Umrührer in höchstens %d Sekunden bei Tempo x1.", "ziel": 20, "lohn": ["fund", Sim.STOPPUHR]},
+	{"id": "kurzfilm", "art": 1, "name": "Kurzfilm", "text": "Besiege den Umrührer in %d Sekunden (bei Tempo x1).", "ziel": 20, "lohn": ["fund", Sim.STOPPUHR]},
 	{"id": "knochenjob", "art": 1, "name": "Knochenjob", "text": "Besiege den Umrührer nur mit Skeletten.", "lohn": ["fund", Sim.UNRUHE]},
 	{"id": "diaet", "art": 1, "name": "Nulldiät", "text": "Nimm in einem Run zehnmal nichts.", "lohn": ["kessel", Sim.K_SUPPE]},
 	{"id": "ensemble", "art": 1, "name": "Ensemble", "text": "Besiege einen Boss mit fünf verschiedenen Arten.", "lohn": ["kessel", Sim.K_FONDUE]},
@@ -284,6 +284,9 @@ const BOOK: Array[String] = ["Truppen", "Mischungen", "Fundstücke", "Bosse"]
 const BOOK_SIZE: Array[int] = [12, 12, 16, 3]
 const BOOK_KEYS: Array[String] = ["truppen", "mischungen", "fundstuecke", "bosse"]
 const BOOK_IDS: Array = [T_IDS, M_IDS, F_IDS, B_IDS]
+
+static func book_total() -> int:
+	return BOOK_SIZE.reduce(func(a: int, b: int) -> int: return a + b)
 
 ## Welche Aufgabe schaltet das frei? Leer = von Anfang an dabei.
 static func unlocked_by(sort: String, i: int) -> Dictionary:

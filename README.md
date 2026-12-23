@@ -16,6 +16,9 @@ Der Kessel wandert von Ort zu Ort und spuckt Diener aus. Weg und Orte: `_walk`, 
 - Seit Version 8 kommt alles aus dem Kessel: Karten sind neue Arten, mehr davon (`BODIES`), Stufen oder Werte. Gefallene spuckt er der Reihe nach wieder aus (`_kettle`, `SUMMON_EVERY`).
 - Nichts nehmen (`keep`) gibt bis zum Ende des Runs mehr XP (`SKIP_XP`, `SKIP_UP`).
 - Geheime Mischungen: `MIX`, `_fuse`. Zwei ausgerastete Truppen werden zu einer neuen Figur.
+- Neue Art: Eintrag in jeder `T_…`-Liste, `BODIES`, `NEEDS`, `FLYING`, eigene Quelle `SRC_…`, eine Funktion in `_troop`. Dazu `World.TROOP`, `Icon.COLOR`, Texte in `hud.gd`, Kürzel und Spruch in `meta.gd`, Aufgabe zum Freischalten. Figuren zeichnet `tools/werkstatt/truppen2.py`.
+- Gegner schieben und ziehen: `_shove`, benommen machen: `stun`. Bosse und Nester rührt beides nicht. Wer eine Trommel hört (`boost`), schlägt schneller zu (`_rhythm`).
+- Welt 2 kennt Rollmops, Trommelhase, Krake, Suppenhuhn und die letzten vier Fundstücke noch nicht, `western.gd` filtert sie heraus.
 - Bosse: Umrührer, `_lid`, `_gourmet`. Danach `go_on()` oder `stop()`, ab dem dritten endlos.
 
 ## Ablauf und Balance
@@ -63,6 +66,7 @@ Eigener Start: `godot --path . res://western.tscn`. Welt 1 merkt davon nichts, g
 - Relikt-Baum leer gegen voll: `tools/fortschritt.sh baum 24`, Fortschritt über viele Runs: `tools/fortschritt.sh weg 8`
 - Sind alle Aufgaben schaffbar: `godot --headless --path . --script tools/aufgaben.gd`
 - Spielstand prüfen: `godot --headless --path . --script tools/spielstand.gd`
+- Bestimmte Arten ansehen: Startoption `truppen=8:4,10` (Art 8 auf Stufe 4, Art 10 auf Stufe 1), fertige Mischungen: `mix=0,3`
 - Bildrate und Lasten messen: im Spiel F3 (Anzeige) und F4 (Messlauf, schreibt `Messung.txt` neben das Spiel), ohne Bedienung `tools/messen.sh 5 8 128x72`. Der Messlauf steht in `scripts/messung.gd`, der Bildtakt in `pacing` in `scripts/main.gd`.
 - Spiel mit echter Maus bedienen: `tools/maus.sh /tmp/bilder /tmp/stand "klick 808 575; warte 3; bild start"`
 - Inszenierung ansehen: `tools/clip.sh /tmp/boss.mp4 3 "ein Favorit" 600 wave=6 bossleben=0.02 nah=0.75` (Boss nach einer Sekunde, fällt schnell um), `ab=1000` spult zu dieser Spielzeit vor
