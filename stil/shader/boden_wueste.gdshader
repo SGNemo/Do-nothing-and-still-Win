@@ -50,5 +50,5 @@ void fragment() {
 	float n = texture(papier, x * vec2(0.28, 2.1) / 40.0 + vec2(-0.085, 0.004) * zeit).b * 0.6 + texture(papier, x * vec2(0.4, 1.6) / 70.0 + vec2(-0.05, 0.0) * zeit).b * 0.6;
 	c = mix(c, vec3(0.86, 0.74, 0.58), smoothstep(0.66, 1.0, n) * 0.42);
 	c = ferne(c, vec3(0.80, 0.68, 0.60), 0.40);
-	ALBEDO = raus(farbrand(c, p), OUTPUT_IS_SRGB);
+	ALBEDO = raus(c, OUTPUT_IS_SRGB);
 }

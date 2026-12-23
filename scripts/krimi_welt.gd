@@ -56,8 +56,8 @@ func _nacht(f: Figur) -> ShaderMaterial:
 	m.set_shader_parameter("bild", (f.sprite_frames.get_frame_texture(f.animation, 0) as AtlasTexture).atlas)
 	return m
 
-func _ground_goal(_s: int) -> float: # die Farbe bleibt überall, hell ist es trotzdem nur im Licht
-	return 0.0 if farbe_t < DROP_T else 70.0
+func _farb_tempo() -> float: # nur zehn Wellen
+	return 2.0
 
 func _name_of(u: Sim.Unit, enemy: bool) -> String:
 	if enemy and u.kind < FOE.size() and not u.chest:

@@ -35,5 +35,5 @@ void fragment() {
 	float nebel = smoothstep(0.52, 0.95, n1 * 0.6 + n2 * 0.6) * (0.16 + 0.30 * smoothstep(6.0, -26.0, x.y - mitte.z));
 	c = mix(c, vec3(0.66, 0.72, 0.74), nebel);
 	c = ferne(c, vec3(0.50, 0.565, 0.60), 0.34);
-	ALBEDO = raus(farbrand(c, p), OUTPUT_IS_SRGB);
+	ALBEDO = raus(c, OUTPUT_IS_SRGB);
 }

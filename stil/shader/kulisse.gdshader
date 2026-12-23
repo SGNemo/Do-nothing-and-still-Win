@@ -4,7 +4,6 @@ render_mode unshaded, cull_disabled, depth_test_disabled, depth_draw_never, shad
 // COLOR: r wie stark es sich im Takt wiegt, g Versatz, b leuchtende Fenster, a wird durchsichtig, wenn der Kessel dahinter steht.
 uniform sampler2D bild : filter_linear_mipmap;
 uniform vec3 kessel;
-uniform float radius = 8.0;
 uniform vec3 mitte;
 uniform float zeit = 0.0;
 uniform float takt = 0.0; // Schlaege der Musik
@@ -14,8 +13,6 @@ uniform float vorn = 0.0; // 1: unscharfe dunkle Umrisse ganz vorn am Bildrand
 uniform float nacht = 0.0; // 1: hell nur im Licht
 uniform vec4 licht[12];
 uniform float dunkel = 0.34;
-float lum_(vec3 c) { return dot(c, vec3(0.3, 0.55, 0.15)); }
-varying float nah;
 varying float hell;
 varying float weit;
 varying float da;
@@ -25,8 +22,6 @@ void vertex() {
 	vec3 hoch = normalize(MODEL_MATRIX[1].xyz);
 	float h = length(MODEL_MATRIX[1].xyz);
 	vec3 o = MODEL_MATRIX[3].xyz - hoch * h * 0.40;
-	float ab = length(o.xz - kessel.xz);
-	nah = smoothstep(radius + 0.4, radius - 0.4, ab);
 	weit = dunst_viel * smoothstep(-2.0, -30.0, o.z - mitte.z);
 	fenster = COLOR.b;
 	hell = 0.0;
@@ -59,12 +54,11 @@ void fragment() {
 	vec3 o;
 	if (nacht > 0.5) {
 		float gelb = fenster * smoothstep(0.70, 0.86, s.r) * smoothstep(0.22, 0.40, s.r - s.b);
-		vec3 an = mix(vec3(l) * 1.1, mix(vec3(l), s, 1.15), nah);
-		vec3 aus = l * mix(vec3(1.0), vec3(0.78, 0.86, 1.3), nah) * dunkel;
+		vec3 an = mix(vec3(l), s, 1.15);
+		vec3 aus = l * vec3(0.78, 0.86, 1.3) * dunkel;
 		o = mix(aus, an, max(hell, gelb * 0.62));
 	} else {
-		o = mix(vec3(l) * vec3(1.05, 1.02, 0.98) * 1.04, s, nah);
-		o = mix(o, mix(vec3(lum_(dunst)), dunst, nah), weit);
+		o = mix(s, dunst, weit);
 	}
 	if (vorn > 0.5) {
 		o = mix(vec3(0.085, 0.075, 0.115), o * 0.30, 0.45);

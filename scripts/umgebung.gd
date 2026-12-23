@@ -100,12 +100,11 @@ func setze(n: String, wert: Variant) -> void:
 	vorn_mat.set_shader_parameter(n, wert)
 
 ## In jedem Bild. mitte: wohin die Kamera schaut, takt: Schläge der Musik, unter 0 ist keine da.
-func lauf(delta: float, kessel: Vector3, mitte: Vector3, radius: float, takt: float) -> void:
+func lauf(delta: float, kessel: Vector3, mitte: Vector3, takt: float) -> void:
 	t += delta
 	flur.position = Vector3(mitte.x, 0, mitte.z)
 	setze("kessel", kessel)
 	setze("mitte", mitte)
-	setze("radius", radius)
 	setze("zeit", t)
 	mat.set_shader_parameter("takt", takt if takt >= 0.0 else t * 1.8)
 	_streuen(mitte)

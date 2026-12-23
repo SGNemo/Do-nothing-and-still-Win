@@ -1,6 +1,6 @@
 shader_type spatial;
 render_mode unshaded, shadows_disabled, fog_disabled;
-// Naechtliche Strasse: hell ist nur, was im Licht liegt, genau so, wie es die Regeln in krimi.gd sehen. Bunt wird es erst mit der ersten Karte.
+// Naechtliche Strasse: hell ist nur, was im Licht liegt, genau so, wie es die Regeln in krimi.gd sehen.
 #include "res://stil/shader/aquarell.gdshaderinc"
 uniform vec4 licht[12]; // x, z, Radius, warm (0 bis 1)
 uniform float dunkel = 0.34;
@@ -38,12 +38,10 @@ void fragment(){
 		rand_=max(rand_,smoothstep(.95,.0,abs(e-.0))*step(e,0.)*.5+smoothstep(1.6,0.,e)*step(0.,e)*.22*(1.-an));
 	}
 	float lu=lum(c);
-	float farbig=smoothstep(radius+.3,radius-.3,length(wp.xz-kessel.xz)+un*2.);
 	vec3 bunt=(mix(vec3(lu),c,1.25)+vec3(.0,.02,.0))*1.18;
 	bunt=mix(bunt,lu*vec3(2.35,1.78,.86),warm*.85);
-	vec3 grau=vec3(lu)*vec3(1.05,1.02,.98)*(1.25+.35*warm);
-	vec3 im=mix(grau,bunt,farbig);
-	vec3 aus=lu*mix(vec3(1.),vec3(.78,.86,1.3),farbig)*dunkel;
+	vec3 im=bunt;
+	vec3 aus=lu*vec3(.78,.86,1.3)*dunkel;
 	aus+=im*rand_*(1.-hell)*.55; // Schimmer hinter der Kante
 	c=mix(aus,im*(1.+.18*rand_),hell);
 	ALBEDO=raus(c,OUTPUT_IS_SRGB);

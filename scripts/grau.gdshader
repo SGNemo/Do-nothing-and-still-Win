@@ -1,27 +1,43 @@
 shader_type canvas_item;
 render_mode unshaded;
-// Nur am Anfang eines Runs: alles wie im Stummfilm, bis die Farbe aus dem Kessel platzt. Danach ist der Knoten aus.
+// Schwarz-Weiß-Film: nimmt überall die Farbe weg, wo der Kessel noch nicht hingekleckert hat. Läuft zweimal, einmal
+// über dem Spielfeld und schwächer über den Anzeigen. Der Fleck liegt am Boden, deshalb wird jeder Bildpunkt auf den Boden zurückgerechnet.
+// Werte setzt World.farbfleck.
 uniform sampler2D schirm : hint_screen_texture, repeat_disable, filter_nearest;
-uniform vec2 mitte = vec2(0.5);
-uniform float radius = 0.0; // in Bildhöhen
+uniform sampler2D papier : repeat_enable, filter_linear;
+uniform float satt = 0.0; // so viel Farbe bleibt außerhalb des Flecks
+uniform float radius = 0.0; // Fleck in Metern
+uniform vec2 kessel;
+uniform float hoch = 4.0; // so viele Meter hinter dem Kessel gehören noch zu ihm, weil er hoch ist
+uniform vec3 kam;
+uniform vec3 kam_x;
+uniform vec3 kam_y;
+uniform vec3 kam_z;
+uniform float weite = 0.369; // Tangens des halben Bildwinkels
 uniform float seite = 1.7777;
-uniform float zeit = 0.0;
+uniform vec3 tropfen = vec3(0.0); // der fallende erste Farbtropfen: Ort im Bild, Radius in Bildhöhen
+
 void fragment() {
 	vec3 c = texture(schirm, SCREEN_UV).rgb;
-	vec2 p = (UV - mitte) * vec2(seite, 1.0);
-	float w = atan(p.y, p.x);
-	float zack = 0.86 + 0.22 * abs(sin(w * 3.5 + 0.6 + 0.4 * sin(w * 2.0))) + 0.09 * abs(sin(w * 8.0 - zeit * 0.8)); // runde Farbkleckse
-	float d = length(p) - radius * zack;
-	float l = dot(c, vec3(0.32, 0.5, 0.18));
-	l = clamp((l - 0.06) * 1.16, 0.0, 1.0); // härter als die Farbe, wie altes Material
-	vec3 g = vec3(l);
-	float saum = min(0.075, radius * 0.3) * (0.75 + 0.25 * sin(w * 9.0 + 2.0)); // dicker Farbrand aus vier Kleckstönen
-	float n = fract(w / 6.2832 * 2.0 + 0.06 * sin(w * 13.0) + 0.02 * sin(d * 60.0)) * 4.0;
-	vec3 farbe = n < 1.0 ? vec3(1.0, 0.82, 0.12) : n < 2.0 ? vec3(0.14, 0.88, 0.94) : n < 3.0 ? vec3(1.0, 0.37, 0.68) : vec3(0.45, 0.88, 0.28);
-	farbe = mix(farbe, vec3(1.0), 0.55 * step(-saum * 0.38, d) * step(d, -saum * 0.22)); // Glanzstreifen
-	float an = step(0.001, radius);
-	c = mix(c, farbe, step(-saum, d) * step(d, 0.0) * an);
-	c = mix(c, vec3(0.1, 0.07, 0.09), step(abs(d + saum), 0.003) * an);
-	c = mix(c, vec3(0.1, 0.07, 0.09), step(0.0, d) * step(d, 0.006) * step(0.001, radius));
-	COLOR = vec4(mix(c, g, step(0.006, d)), 1.0);
+	// Kräftige Farben werden heller als stumpfe: eigene Truppen bleiben hell, Gegner sind ohnehin schwarz
+	float l = mix(dot(c, vec3(0.32, 0.5, 0.18)), max(c.r, max(c.g, c.b)), 0.45);
+	l = clamp((l - 0.07) * 1.12, 0.0, 1.0);
+	vec3 g = mix(vec3(l), c, satt);
+	float bunt = 0.0;
+	if (radius > 0.05) {
+		vec2 n = (SCREEN_UV * 2.0 - 1.0) * vec2(seite, -1.0) * weite;
+		vec3 r = kam_x * n.x + kam_y * n.y - kam_z;
+		vec2 b = kam.xz - r.xz * kam.y / min(r.y, -0.01);
+		vec2 v = b - kessel;
+		v.y += clamp(-v.y, 0.0, hoch);
+		vec3 p = texture(papier, b / 21.0).rgb;
+		vec3 q = texture(papier, b / 24.0 + 0.37).rgb;
+		float e = length(v) - radius + min(1.0, radius / 9.0) * (2.6 * (q.b - 0.5) + 0.7 * (p.b - 0.5)) + 0.2 * (p.r - 0.5);
+		bunt = smoothstep(0.14, -0.14, e);
+		g = mix(g, c, (1.0 - bunt) * smoothstep(2.4, 0.0, e) * (0.12 + 0.25 * q.g)); // hier zieht schon etwas Farbe ins Papier
+		c *= 1.0 - 0.38 * smoothstep(-0.85, -0.05, e) * smoothstep(0.05, -0.05, e); // Pigment sammelt sich am Rand
+	}
+	vec2 t = (UV - tropfen.xy) * vec2(seite, 1.0);
+	bunt = max(bunt, step(length(t), tropfen.z));
+	COLOR = vec4(mix(g, c, bunt), 1.0);
 }
