@@ -73,6 +73,7 @@ var platz := Platz.new(self) # Abstände im Getümmel
 var kleider := {} # Bilddatei -> Material der Gegner
 var wuerze := Wuerze.new(self) # Geschmäcker, Gewürze und Meisterkarten im Kampf
 var reaktion := Reaktion.new(self) # wie Gegner auf Treffer reagieren
+var gespann := Gespann.new(self) # gemeinsame Momente der Zusammenspiele
 var schau := 0.0 # so lange läuft noch ein Bosstod oder Schlussbild, erst danach kommt eine Tafel
 var drops: Array[Drop] = []
 var unit_root := Node3D.new()
@@ -150,6 +151,8 @@ func _ready() -> void:
 	wuerze.bereit()
 	add_child(reaktion)
 	reaktion.bereit()
+	add_child(gespann)
+	gespann.bereit()
 	kulisse = Umgebung.new(_kulisse(), cam.basis)
 	add_child(kulisse)
 	var flat := PlaneMesh.new()
@@ -376,6 +379,7 @@ func start(s: Sim) -> void:
 	trick.start()
 	wuerze.start()
 	reaktion.start()
+	gespann.start()
 	bosse.start()
 	rang.start(s)
 	schau = 0.0
@@ -506,6 +510,8 @@ func draw(delta: float, alpha: float, moving: bool) -> void:
 	uhr = Messung.teil("Hüte", uhr)
 	wuerze.laufen(delta, moving)
 	uhr = Messung.teil("Geschmack", uhr)
+	gespann.laufen(delta, moving)
+	uhr = Messung.teil("Gespanne", uhr)
 	schau = maxf(0.0, schau - delta)
 	_draw_ground_marks()
 	_draw_drops(delta)
@@ -1008,6 +1014,7 @@ func _draw_kettle(delta: float, moving: bool) -> void:
 	_akt_folgen(delta, moving)
 	var uhr := Time.get_ticks_usec()
 	kulisse.lauf(delta, kpos, rig.position, kettle.takt)
+	kulisse.getier.wache(shows, kpos)
 	Messung.teil("Kulisse (im Kessel)", uhr)
 
 ## Giftwolken und Feuerspuren
@@ -1070,6 +1077,7 @@ func _draw_drops(delta: float) -> void:
 func play(ev: Dictionary) -> void:
 	if ev.get("warten", 0.0) <= 0.0 or ev.e == "die": # was wartet, kommt gleich noch einmal
 		wuerze.ereignis(ev)
+		gespann.ereignis(ev)
 	match ev.e:
 		"shot":
 			if ev.src == Sim.SRC_IRRLICHT:
@@ -1082,7 +1090,7 @@ func play(ev: Dictionary) -> void:
 				_fx("blitztreffer-tuerkis", v3(ev.to, 0.8), 1.0)
 			elif ev.src == Sim.SRC_KESSEL: # Spucker
 				_drop(v3(ev.from, 0.9), v3(ev.to, 0.7), Color("2ee6b0"), 0.5, ev.t, 1.0)
-			else:
+			elif not gespann.wirft: # sonst fliegt schon etwas Eigenes
 				_drop(v3(ev.from, 1.2), v3(ev.to, 0.7), kind_color(clampi(ev.src - 1, 0, Sim.KINDS)), 0.85, ev.t, 1.4)
 		"throw":
 			_drop(v3(ev.from, 1.8), v3(ev.to, 2.2), Color("3a343c"), 0.65, 0.5, 2.5)
@@ -1309,6 +1317,8 @@ func _vorn(pos: Vector3, size: float, n: String) -> float:
 
 ## Gezeichneter Effekt, läuft einmal durch.
 func _fx(n: String, pos: Vector3, size: float) -> void:
+	if size >= 1.3 and (n.begins_with("explosion") or n.begins_with("welle")): # die Umgebung spürt den Knall
+		kulisse.stoss(pos, 4.0 + 2.4 * size)
 	if fx_root.get_child_count() >= MAX_FX:
 		return
 	var f := _figure("effekte/" + n)

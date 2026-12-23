@@ -690,6 +690,7 @@ func treffer(s: World.Show, src: int, zuckt: bool) -> void:
 
 ## Alle Figuren im Umkreis hüpfen vor Schreck.
 func beben(p: Vector3, r: float, wucht: float) -> void:
+	w.kulisse.stoss(p, r * (1.0 if wucht >= 6.0 else 0.8))
 	for s: World.Show in w.shows.values():
 		var d := s.feet.distance_to(p)
 		if d < r and s.z.hop <= 0.0 and s.z.art == "" and s.wide < 4.0:

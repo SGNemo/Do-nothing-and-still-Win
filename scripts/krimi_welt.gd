@@ -29,8 +29,9 @@ func _ready() -> void:
 func _kulisse() -> String:
 	return "krimi"
 
-func _ahead() -> Vector3: # die Häuserzeile bleibt oben im Bild
-	return Vector3(2.5, 0, -0.55 * kpos.z)
+## Die Kamera schaut etwas über den Kessel hinweg, damit die Häuserzeile unter der Wellentafel hervorschaut.
+func _ahead() -> Vector3:
+	return Vector3(2.5, 0, -0.6 * kpos.z - (0.6 if trick.klein else 2.5))
 
 func start(s: Sim) -> void:
 	krimi = s
