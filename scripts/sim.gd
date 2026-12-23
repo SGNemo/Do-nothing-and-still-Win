@@ -62,8 +62,8 @@ const T_NAMES: Array[String] = ["Skelett", "Bombenschleim", "Irrlicht", "Golem",
 ## Zwei ausgerastete Truppen verschmelzen zu einer. Der Drache braucht zusätzlich einen glühenden Kessel.
 const MIX: Array = [[SKELETT, GOLEM], [SCHLEIM, FEUER], [IRRLICHT, KRAEHEN], [GEIST, SKELETT], [PILZ, SCHLEIM], [FEUER, IRRLICHT]]
 const MIX_WEIGHT := 4.0
-static var T_HP: Array[float] = [125.0, 40.0, 40.0, 480.0, 40.0, 40.0, 190.0, 90.0, 500.0, 60.0, 60.0, 60.0, 60.0, 60.0]
-static var T_DMG: Array[float] = [17.5, 30.0, 19.0, 90.0, 31.5, 21.5, 68.0, 15.5, 32.0, 46.0, 15.0, 23.0, 30.0, 13.0]
+static var T_HP: Array[float] = [125.0, 40.0, 40.0, 430.0, 40.0, 40.0, 190.0, 90.0, 500.0, 60.0, 60.0, 60.0, 60.0, 60.0]
+static var T_DMG: Array[float] = [17.5, 31.0, 21.5, 74.0, 33.5, 21.5, 71.0, 19.5, 32.0, 46.0, 15.0, 23.0, 30.0, 13.0]
 const T_SPEED: Array[float] = [3.8, 3.2, 1.0, 1.9, 7.5, 4.2, 0.0, 4.6, 2.2, 3.2, 7.0, 6.0, 3.2, 5.0, 2.6, 3.4]
 ## Fliegt oder schwebt: Gegner können es weder schlagen noch werden sie aufgehalten.
 const FLYING: Array[bool] = [false, false, true, false, true, true, false, false, false, false, true, true, false, true, false, false]
