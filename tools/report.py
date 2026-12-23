@@ -6,10 +6,13 @@ F = ["Zählschädel", "Überkochen", "Flicken", "Fünfter Finger", "Langer Löff
 K = ["Schläger", "Werfer", "Koloss", "Umrührer", "Nest", "Deckel", "Feinschmecker"]
 W = ["Gemischt", "Ansturm", "Werferhagel", "Kolosse", "Boss 1", "Boss 2", "Boss 3", "Goldrausch", "Nacht der Toten", "Brutzeit", "Eingekesselt", "Alle auf einmal", "Ruhe"]
 ints = lambda s: [int(x) for x in s.split("-") if x]
-rows, seen, zug = [], set(), []
+rows, seen, zug, nacht = [], set(), [], []
 for l in sys.stdin:
     if l.startswith("W;"): # Western: Sieg, Waggons, belegte Plätze, kaputte Waggons, Zusammenstöße
         zug.append([int(x) for x in l[2:].split(";")])
+        continue
+    if l.startswith("K;"): # Krimi: Sieg, Karten "Mehr Licht", Laternen aus, Beute gerettet und weg, Boss geblendet, Anteil im Dunkeln
+        nacht.append([int(x) for x in l[2:].split(";")])
         continue
     if not l.startswith("R;"):
         if "error" in l.lower() and l not in seen: seen.add(l); print(l, end="")
@@ -49,9 +52,12 @@ print("Sieg mit mind. 2 / ohne:", ", ".join("%s %s / %s" % (T[i], pn([r for r in
 print("Schaden je Karte (Tausend):", ", ".join("%s %.0f" % (T[i], sum(r["dealt"][i + 1] / r["count"][i] for r in r0 if r["count"][i]) / max(1, sum(1 for r in r0 if r["count"][i])) / 1000) for i in range(len(T))))
 print("Sieg mit Fundstück:", ", ".join("%s %s" % (F[i], pn([r for r in r0 if i in r["finds"]])) for i in range(len(F))))
 print("Sieg mit Mischung:", ", ".join("%d %s" % (i + 1, pn([r for r in r0 if i in r["mixes"]])) for i in range(12)), "| ohne:", pn([r for r in r0 if not r["mixes"]]))
-print("Tiefster Stand des Kessels je Welle in %, Mitte aller Runs (unteres Viertel):", " ".join("%d:%s%d(%d)" % (w + 1, {4: "B", 5: "B", 6: "B", 9: "h", 10: "h", 11: "h", 12: "r", 7: "l", 8: "l"}.get(next(r["kinds"][w] for r in r0 if len(r["kinds"]) > w), ""), q(v, .5), q(v, .25)) for w in range(21) if (v := [r["low"][w] for r in r0 if len(r["low"]) > w])))
+print("Tiefster Stand des Kessels je Welle in %, Mitte aller Runs (unteres Viertel):", " ".join("%d:%s%d(%d)" % (w + 1, {4: "B", 5: "B", 6: "B", 9: "h", 10: "h", 11: "h", 12: "r", 7: "l", 8: "l"}.get(next(r["kinds"][w] for r in r0 if len(r["kinds"]) > w), ""), q(v, .5), q(v, .25)) for w in range(max(len(r["low"]) for r in r0)) if (v := [r["low"][w] for r in r0 if len(r["low"]) > w])))
 print("Siege, bei denen der Kessel mindestens einmal unter 50 %% war: %.0f%%" % (100 * sum(min(r["low"], default=100) < 50 for r in r0 if r["won"]) / max(1, sum(r["won"] for r in r0))))
 print("Runs gesamt:", len(rows))
 for n in sorted({z[1] for z in zug}):
     v = [z for z in zug if z[1] == n]
     print("Zug mit %d Waggons: %d Runs, %.0f%% Siege, im Schnitt %.1f Plätze belegt, %.1f Waggons kaputt, %.1f Zusammenstöße" % (n, len(v), *(100 * sum(z[0] for z in v) / len(v),), *(sum(z[i] for z in v) / len(v) for i in (2, 3, 4))))
+for n in sorted({z[1] for z in nacht}):
+    v = [z for z in nacht if z[1] == n]
+    print("Mehr Licht x%d: %d Runs, %.0f%% Siege, im Schnitt %.1f Laternen aus, Beute %.1f gerettet, %.1f weg, Boss %.1f-mal geblendet, %.0f%% der Gegner im Dunkeln" % (n, len(v), 100 * sum(z[0] for z in v) / len(v), *(sum(z[i] for z in v) / len(v) for i in range(2, 7))))

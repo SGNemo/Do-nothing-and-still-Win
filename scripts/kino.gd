@@ -195,7 +195,7 @@ func say() -> void:
 		text = "Leer hier. Koch was, dann kommt schon jemand."
 	elif tipp != "":
 		text = Einstieg.TEXT[tipp]
-	elif save.world_open(1) and save.data.zahlen.western == 0:
+	elif save.fresh_film() > 0:
 		text = "Wir haben einen neuen Film! Frag am Kartenschalter."
 	bubble.text = text
 
@@ -453,7 +453,7 @@ func _ticket() -> void:
 		var e := Ui.button(props, "Run beenden und Ruhm mitnehmen", 14, func() -> void: finish_pressed.emit())
 		e.position = Vector2(956, 566)
 		e.size = Vector2(262, 40)
-	elif int(save.data.stufe_frei) > 0:
+	elif int(save.data.stufe_frei) > 0 and Meta.WORLDS[save.world()].id != "krimi": # die Probe gibt es nur in einer Schwierigkeit
 		var e := _spot(Rect2(956, 540, 262, 70), "kessel", 0, Ui.PAPER)
 		spots.stufe = e
 		var w := _fill(e, 6, -2)
@@ -780,20 +780,21 @@ func _now_showing() -> void:
 	var i := save.world()
 	if running:
 		return
-	var fresh: bool = save.world_open(1) and save.data.zahlen.western == 0 and i == 0
-	_tag(Rect2(676, 496, 264, 36), tr("Neu im Programm: %s") % tr(Meta.WORLDS[1].genre) if fresh else tr("Heute läuft: %s") % tr(Meta.WORLDS[i].genre), "filme")
+	var neu := save.fresh_film()
+	var fresh := neu > 0 and i != neu
+	_tag(Rect2(676, 496, 264, 36), tr("Neu im Programm: %s") % tr(Meta.WORLDS[neu].genre) if fresh else tr("Heute läuft: %s") % tr(Meta.WORLDS[i].genre), "filme")
 	if fresh:
 		Ui.paint(props.get_child(props.get_child_count() - 1), Ui.GOLD, Color("fff0b0"), 6)
 
 func _film_page(p: Node) -> void:
 	Ui.push(p)
-	var g := _grid(p, 2, 20)
+	var g := _grid(p, 3, 14)
 	for i in Meta.WORLDS.size():
 		var film_: Dictionary = Meta.WORLDS[i]
 		var open_ := save.world_open(i)
 		var on := save.world() == i
 		var b := Button.new()
-		b.custom_minimum_size = Vector2(536, 500)
+		b.custom_minimum_size = Vector2(358, 500)
 		b.disabled = not open_
 		Ui.paint(b, Color("d5e8b4") if on else (Ui.PAPER if open_ else Color("cfc0a0")), Color.WHITE, 12, Ui.GOLD.darkened(0.15) if on else Ui.INK)
 		b.pressed.connect(func() -> void:
@@ -803,15 +804,15 @@ func _film_page(p: Node) -> void:
 		var v := _fill(b, 18, 8)
 		var pic := TextureRect.new()
 		pic.texture = load("res://stil/kino/plakat-%s.png" % film_.id)
-		pic.custom_minimum_size = Vector2(500, 320)
+		pic.custom_minimum_size = Vector2(326, 209)
 		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		pic.modulate = Color.WHITE if open_ else Color(0.16, 0.13, 0.16)
 		v.add_child(pic)
-		Ui.block(v, film_.name if open_ else "Demnächst", 30, Ui.INK, 480).add_theme_font_override("font", Ui.LOBSTER)
-		Ui.block(v, film_.text if open_ else tr("Läuft an, sobald du die Aufgabe „%s“ geschafft hast.") % tr(Meta.task("umruehrer").name), 17, Ui.INK, 480)
+		Ui.block(v, film_.name if open_ else "Demnächst", 27, Ui.INK, 322).add_theme_font_override("font", Ui.LOBSTER)
+		Ui.block(v, film_.text if open_ else tr("Läuft an, sobald du die Aufgabe „%s“ geschafft hast.") % tr(Meta.task("umruehrer").name), 16, Ui.INK, 322)
 		Ui.push(v)
 		if on:
-			Ui.block(v, "Läuft als Nächstes", 17, Color("3f7a22"), 480)
+			Ui.block(v, "Läuft als Nächstes", 17, Color("3f7a22"), 322)
 	Ui.push(p)

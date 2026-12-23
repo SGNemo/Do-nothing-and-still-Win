@@ -473,7 +473,7 @@ static func card_words(s: Sim, id: String) -> Array[String]:
 			return [Sim.T_NAMES[Sim.KNOCHEN + i], MIX_TEXT[i]]
 		"s":
 			return [Sim.S_NAMES[i], S_TEXT[i]]
-		"w":
+		"w", "h":
 			var own: Array[String] = []
 			own.assign(s.extra_card(id))
 			return own
@@ -518,7 +518,7 @@ static func card_mark(s: Sim, id: String) -> Array:
 
 func _add_card(id: String) -> void:
 	var i := Sim.num(id)
-	var own := id if id[0] in ["s", "f", "w"] else "t%d" % i
+	var own := id if id[0] in ["s", "f", "w", "h"] else "t%d" % i
 	var c: Color = Icon.COLOR[own]
 	var special := id[0] == "l" or id[0] == "f"
 	var b := Button.new()
