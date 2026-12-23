@@ -12,7 +12,7 @@ func _initialize() -> void:
 	for a in OS.get_cmdline_user_args():
 		o[a.split("=")[0]] = a.split("=")[1]
 	if o.was == "einzeln":
-		_singles(int(o.from), int(o.runs))
+		_singles(int(o.from), int(o.runs), o.get("nur", ""))
 	elif o.was == "baum":
 		_trees(int(o.from), int(o.runs))
 	else:
@@ -54,14 +54,17 @@ func _trees(from: int, runs: int) -> void:
 				print("B;%s;%s;%d;%d;%.0f;%d;%d" % [n, p[0] + ", " + p[1], int(sim.bosses >= 3), sim.bosses, sim.time / Sim.PACE, sim.glory(), sim.player_level])
 
 ## Der volle Baum und derselbe ohne je ein Relikt: Wie weit die Siegquote fällt, so viel ist es wert.
-func _singles(from: int, runs: int) -> void:
-	for k in range(-1, 15):
+## Mit nur=5,6 umgekehrt: leerer Baum und genau dieses eine Relikt.
+func _singles(from: int, runs: int, only: String) -> void:
+	for k in range(-1, 15) if only == "" else Array(only.split(",")).map(func(x: String) -> int: return int(x)):
 		var rel := range(15)
 		rel.erase(k)
+		if only != "":
+			rel = [k]
 		for p: Array in PLAYS:
 			for s in range(from, from + runs):
 				var sim := play(s, p[0], p[1], gear(range(8), range(12), rel))
-				print("B;%s;%s;%d;%d;%.0f;%d;%d" % ["Baum voll" if k < 0 else "ohne " + Meta.RELICS[k].name, p[0] + ", " + p[1], int(sim.bosses >= 3), sim.bosses, sim.time / Sim.PACE, sim.glory(), sim.player_level])
+				print("B;%s;%s;%d;%d;%.0f;%d;%d" % ["Baum voll" if k < 0 else ("ohne " if only == "" else "nur ") + Meta.RELICS[k].name, p[0] + ", " + p[1], int(sim.bosses >= 3), sim.bosses, sim.time / Sim.PACE, sim.glory(), sim.player_level])
 
 func _journey(from: int, n: int) -> void:
 	Save.old_file = "user://gibt-es-nicht.json"

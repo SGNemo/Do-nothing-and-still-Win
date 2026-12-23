@@ -362,7 +362,7 @@ func refresh_units() -> void:
 		if i >= Sim.KINDS:
 			label(h, Sim.T_NAMES[i], 17, GOLD)
 			continue
-		label(h, "x%d" % (sim.count[i] * Sim.BODIES[i]), 20)
+		label(h, "x%d" % sim.bodies(i, sim.count[i]), 20)
 		label(h, tr("St.%d") % sim.level[i], 14, DIM)
 		_needs(h, i, 17)
 		if _brewing(i): # kleiner Hinweis: Da lässt sich etwas mischen
@@ -460,7 +460,7 @@ func _add_card(id: String) -> void:
 			text = S_TEXT[i]
 		"t":
 			head = "%s +%d" % [tr(Sim.T_NAMES[i]), Sim.BODIES[i]] if sim.count[i] > 0 else Sim.T_NAMES[i]
-			text = NEW_TEXT[i] if sim.count[i] == 0 else "%d ► %d" % [sim.count[i] * Sim.BODIES[i], (sim.count[i] + 1) * Sim.BODIES[i]]
+			text = NEW_TEXT[i] if sim.count[i] == 0 else "%d ► %d" % [sim.bodies(i, sim.count[i]), sim.bodies(i, sim.count[i] + 1)]
 		"l":
 			var rage := sim.level[i] == Sim.MAX_LEVEL - 1
 			head = "%s" % Sim.T_NAMES[i]

@@ -352,8 +352,7 @@ func _init(s: int, with_events := false, load_out := {}) -> void:
 	spawn_acc = 3.0
 	_add_troop(SKELETT)
 	if relic(R_VORSPEISE):
-		count[SKELETT] += 1
-		_add_troop(SKELETT)
+		_add_body(SKELETT, MAX_COUNT * BODIES[SKELETT])
 	if relic(R_KISTE):
 		_open_chest(kp)
 	_offer()
@@ -655,15 +654,22 @@ func _dps_grow() -> float:
 ## Der Kessel lernt eine Art oder bekommt mehr davon: Die Neuen springen sofort heraus.
 func _add_troop(k: int) -> void:
 	for i in BODIES[k]:
-		var u := Unit.new()
-		u.id = next_id
-		next_id += 1
-		u.kind = k
-		u.slot = (count[k] - 1) * BODIES[k] + i
-		u.angle = u.slot * 2.4 + k * 0.8
-		u.max_hp = _troop_hp(k)
-		troops.append(u)
-		_arrive(u, i == 0)
+		_add_body(k, (count[k] - 1) * BODIES[k] + i, i == 0)
+
+func _add_body(k: int, slot: int, first := false) -> void:
+	var u := Unit.new()
+	u.id = next_id
+	next_id += 1
+	u.kind = k
+	u.slot = slot
+	u.angle = u.slot * 2.4 + k * 0.8
+	u.max_hp = _troop_hp(k)
+	troops.append(u)
+	_arrive(u, first)
+
+## So viele Figuren dieser Art gehören gerade zur Truppe, mit so vielen Karten.
+func bodies(k: int, cards: int) -> int:
+	return cards * BODIES[k] + (1 if k == SKELETT and relic(R_VORSPEISE) and cards > 0 else 0)
 
 func _arrive(u: Unit, first := false) -> void:
 	u.hp = u.max_hp
@@ -1141,7 +1147,7 @@ func _kettle() -> void:
 		return
 	kettle_cd = M_EVERY / (1.0 + 0.15 * stat[GLUTHITZE]) * _hurry()
 	squad += 1
-	_spit([M_BURST[0] + (2 if has(LOEFFEL) else 0), 0, 1 if relic(R_BROCKEN) and squad % 4 == 0 else 0, 0])
+	_spit([M_BURST[0] + (2 if has(LOEFFEL) else 0), 0, 1 if relic(R_BROCKEN) and squad % 6 == 0 else 0, 0])
 
 ## Der Schnellkochtopf spuckt alles schneller aus.
 func _hurry() -> float:
