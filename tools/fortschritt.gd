@@ -42,8 +42,8 @@ func play(s: int, keep: String, style: String, load_out: Dictionary, endless := 
 	return sim
 
 func _trees(from: int, runs: int) -> void:
-	var a8 := range(8)
-	var a12 := range(12)
+	var a8 := range(Sim.KINDS)
+	var a12 := range(Sim.FINDS.size())
 	var sets := {"Anfang": gear(Meta.START_TROOPS, Meta.START_FINDS, []), "alles frei, Baum leer": gear(a8, a12, []),
 		"nur Drehbuch": gear(a8, a12, range(0, 5)), "nur Besetzung": gear(a8, a12, range(5, 10)), "nur Requisite": gear(a8, a12, range(10, 15)),
 		"Baum voll": gear(a8, a12, range(15)), "Schnellkochtopf": gear(a8, a12, [], 1), "Suppentopf": gear(a8, a12, [], 2), "Fonduetopf": gear(a8, a12, [], 3)}
@@ -63,7 +63,7 @@ func _singles(from: int, runs: int, only: String) -> void:
 			rel = [k]
 		for p: Array in PLAYS:
 			for s in range(from, from + runs):
-				var sim := play(s, p[0], p[1], gear(range(8), range(12), rel))
+				var sim := play(s, p[0], p[1], gear(range(Sim.KINDS), range(Sim.FINDS.size()), rel))
 				print("B;%s;%s;%d;%d;%.0f;%d;%d" % ["Baum voll" if k < 0 else ("ohne " if only == "" else "nur ") + Meta.RELICS[k].name, p[0] + ", " + p[1], int(sim.bosses >= 3), sim.bosses, sim.time / Sim.PACE, sim.glory(), sim.player_level])
 
 func _journey(from: int, n: int) -> void:

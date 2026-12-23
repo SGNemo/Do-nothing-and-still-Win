@@ -6,9 +6,9 @@ extends RefCounted
 const START_TROOPS: Array[int] = [Sim.SKELETT, Sim.SCHLEIM, Sim.IRRLICHT, Sim.GOLEM]
 const START_FINDS: Array[int] = [Sim.ZAEHLER, Sim.FLICKEN, Sim.LOEFFEL, Sim.GLUT, Sim.SPAREN, Sim.RACHE]
 
-const T_IDS: Array[String] = ["skelett", "schleim", "irrlicht", "golem", "kraehen", "geist", "pilz", "feuer"]
-const M_IDS: Array[String] = ["knochen", "vulkan", "gewitter", "ritter", "sporen", "drache"]
-const F_IDS: Array[String] = ["zaehler", "ueberkochen", "flicken", "finger", "loeffel", "nachbeben", "glut", "dampf", "sparschwein", "rache", "unruhe", "seelen"]
+const T_IDS: Array[String] = ["skelett", "schleim", "irrlicht", "golem", "kraehen", "geist", "pilz", "feuer", "mops", "hase", "krake", "huhn"]
+const M_IDS: Array[String] = ["knochen", "vulkan", "gewitter", "ritter", "sporen", "drache", "abriss", "polter", "strudel", "phoenix", "disco", "schiff"]
+const F_IDS: Array[String] = ["zaehler", "ueberkochen", "flicken", "finger", "loeffel", "nachbeben", "glut", "dampf", "sparschwein", "rache", "unruhe", "seelen", "stoppuhr", "banane", "rabatt", "popcorn"]
 const B_IDS: Array[String] = ["umruehrer", "deckel", "feinschmecker"]
 const BOSS_KINDS: Array[int] = [Sim.BOSS, Sim.DECKEL, Sim.SCHLEMMER]
 
@@ -25,6 +25,10 @@ const TASKS: Array[Dictionary] = [
 	{"id": "masse", "art": 0, "name": "Massenszene", "text": "Besiege insgesamt 10.000 Gegner.", "lohn": ["fund", Sim.UEBERKOCHEN]},
 	{"id": "happyend", "art": 0, "name": "Happy End", "text": "Gewinne drei Runs.", "lohn": ["ruhm", 300]},
 	{"id": "ueberlaenge", "art": 0, "name": "Überlänge", "text": "Spiel nach dem dritten Boss noch %d Wellen weiter.", "ziel": 3, "lohn": ["fund", Sim.NACHBEBEN]},
+	{"id": "stammkunde", "art": 0, "name": "Stammplatz", "text": "Beende zehn Runs.", "lohn": ["fund", Sim.RABATT]},
+	{"id": "vollhaus", "art": 0, "name": "Ausverkauft", "text": "Hab %d Gegner gleichzeitig auf der Bühne.", "ziel": 45, "lohn": ["truppe", Sim.KRAKE]},
+	{"id": "takt", "art": 1, "name": "Taktgefühl", "text": "Bring Tempo auf vier.", "lohn": ["truppe", Sim.HASE]},
+	{"id": "kurzfilm", "art": 1, "name": "Kurzfilm", "text": "Besiege den Umrührer in %d Sekunden (bei Tempo x1).", "ziel": 20, "lohn": ["fund", Sim.STOPPUHR]},
 	{"id": "knochenjob", "art": 1, "name": "Knochenjob", "text": "Besiege den Umrührer nur mit Skeletten.", "lohn": ["fund", Sim.UNRUHE]},
 	{"id": "diaet", "art": 1, "name": "Nulldiät", "text": "Nimm in einem Run zehnmal nichts.", "lohn": ["kessel", Sim.K_SUPPE]},
 	{"id": "ensemble", "art": 1, "name": "Ensemble", "text": "Besiege einen Boss mit fünf verschiedenen Arten.", "lohn": ["kessel", Sim.K_FONDUE]},
@@ -33,6 +37,10 @@ const TASKS: Array[Dictionary] = [
 	{"id": "steinlos", "art": 1, "name": "Steinlos glücklich", "text": "Gewinne einen Run ganz ohne Golem.", "lohn": ["fund", Sim.SEELEN]},
 	{"id": "abgang", "art": 1, "name": "Rechtzeitiger Abgang", "text": "Hör nach dem ersten oder zweiten Boss freiwillig auf.", "lohn": ["ruhm", 100]},
 	{"id": "dreifach", "art": 1, "name": "Drei auf einmal", "text": "Lass drei Arten in einem Run ausrasten.", "lohn": ["ruhm", 200]},
+	{"id": "sieben", "art": 2, "name": "Sieben auf einen Streich", "text": "Besiege sieben Gegner mit einem einzigen Knall.", "lohn": ["truppe", Sim.MOPS]},
+	{"id": "ostern", "art": 2, "name": "Wer war zuerst da?", "text": "Öffne in einem Run %d Kisten.", "ziel": 6, "lohn": ["truppe", Sim.HUHN]},
+	{"id": "slapstick", "art": 2, "name": "Slapstick", "text": "Kegle mit einem Rollmops %d Gegner auf einmal um.", "ziel": 10, "lohn": ["fund", Sim.BANANE]},
+	{"id": "eiersalat", "art": 2, "name": "Eiersalat", "text": "Lass in einem Run %d Eier platzen.", "ziel": 100, "lohn": ["fund", Sim.POPCORN]},
 	{"id": "flop", "art": 2, "name": "Kassenflop", "text": "Verliere, bevor der erste Boss kommt.", "lohn": ["ruhm", 50]},
 	{"id": "hosentasche", "art": 2, "name": "Hände in den Taschen", "text": "Nimm fünfmal hintereinander nichts.", "lohn": ["ruhm", 100]},
 	{"id": "muskel", "art": 2, "name": "Muskelkater", "text": "Bring Kraft auf fünf.", "lohn": ["ruhm", 100]},
@@ -58,12 +66,30 @@ static func progress(id: String, sim: Sim, zahlen: Dictionary) -> Array[int]:
 				return [mini(10000, int(zahlen.get("gegner", 0))), 10000]
 			"happyend":
 				return [mini(3, int(zahlen.get("siege", 0))), 3]
+			"stammkunde":
+				return [mini(10, runs), 10]
 		return [0, 1]
 	match id:
 		"premiere":
 			return [1 if sim.over or runs > 0 else 0, 1]
 		"umruehrer", "deckel", "feinschmecker":
 			return [mini(1, sim.bosses / (1 + B_IDS.find(id))), 1]
+		"stammkunde":
+			return [mini(10, runs + (1 if sim.over else 0)), 10]
+		"vollhaus":
+			return [mini(45, sim.crowd_max), 45]
+		"takt":
+			return [mini(4, sim.stat[Sim.TEMPO]), 4]
+		"kurzfilm":
+			return [1 if sim.boss_times.size() > 1 and sim.boss_times[1] - sim.boss_times[0] <= 20.0 * Sim.PACE else 0, 1]
+		"sieben":
+			return [mini(7, sim.blast_best), 7]
+		"ostern":
+			return [mini(6, sim.chests), 6]
+		"slapstick":
+			return [mini(10, sim.roll_best), 10]
+		"eiersalat":
+			return [mini(100, sim.eggs_popped), 100]
 		"gluehen":
 			return [mini(sim.player_level, Sim.STAGE_LEVEL[3]), Sim.STAGE_LEVEL[3]]
 		"masse":
@@ -196,14 +222,24 @@ const T_JOKE: Array[String] = [
 	"Schreiben auf alles, was glänzt, eine Rechnung.",
 	"Erschrickt vor dem eigenen Bettlaken.",
 	"Steht. Riecht. Wächst.",
-	"Hat den Rauchmelder schon dreimal gefressen."]
+	"Hat den Rauchmelder schon dreimal gefressen.",
+	"Der Pulli war mal größer. Er auch.",
+	"Kennt genau ein Lied. Das aber laut.",
+	"Acht Arme, keine Manieren.",
+	"Weiß genau, was mit Hühnern in Kesseln passiert."]
 const M_JOKE: Array[String] = [
 	"Zwei Freunde, ein Wirbelsäulenproblem.",
 	"Bitte nicht umarmen. Bitte.",
 	"Wetterbericht: Vögel, örtlich Strom.",
 	"Das Pferd ist zu Hause geblieben.",
 	"Gesundheit! Und jetzt alle raus hier.",
-	"Behauptet, es sei Sodbrennen."]
+	"Behauptet, es sei Sodbrennen.",
+	"Kommt vorbei. Durch die Wand.",
+	"Wer räumt jetzt den Abwasch auf?",
+	"Schmeckt nicht nach Apfel.",
+	"War vorhin noch Suppe.",
+	"Nüchtern hat ihn noch keiner gesehen.",
+	"Die Segel wurden bei 60 Grad gewaschen."]
 ## Hinweise, ohne die Lösung zu verraten
 const M_HINT: Array[String] = [
 	"Wer nur aus Knochen besteht, braucht manchmal etwas Festes im Rücken.",
@@ -211,7 +247,13 @@ const M_HINT: Array[String] = [
 	"Was flattert, zieht Blitze an.",
 	"Selbst ein Gespenst hätte gern jemanden mit Schwert dabei.",
 	"Was knallt, verteilt auch, was stinkt.",
-	"Heiß trifft hell. Und der Kessel muss glühen."]
+	"Heiß trifft hell. Und der Kessel muss glühen.",
+	"Was rollt, wird mit ein paar Felsen nicht besser aufzuhalten.",
+	"Wer lange genug Lärm macht, weckt auch, was spukt.",
+	"Acht Arme rühren gut. Mit der falschen Zutat wird es giftig.",
+	"Wer Eier legt, sollte nicht zündeln. Eigentlich.",
+	"Rund und laut: Mehr braucht es nicht für eine Party.",
+	"Jede Seefahrt braucht viele Arme und ein altes Bettlaken."]
 const F_JOKE: Array[String] = [
 	"Er kann nur bis zehn. Das aber gut.",
 	"Wer putzt das jetzt weg?",
@@ -224,7 +266,11 @@ const F_JOKE: Array[String] = [
 	"Oink.",
 	"Der Kessel vergisst nie. Er ist aus Eisen.",
 	"Können nicht schlafen, wollen nicht liegen.",
-	"Schmeckt wie Kaugummi, sagt der Geist."]
+	"Schmeckt wie Kaugummi, sagt der Geist.",
+	"Geht zweimal am Tag richtig.",
+	"Der älteste Witz der Welt. Funktioniert.",
+	"Noch vier Stempel bis zur Bratpfanne.",
+	"Zu jedem Kampf gehört ein Snack."]
 const B_JOKE: Array[String] = [
 	"Drei Sterne, null Taktgefühl.",
 	"Passt auf jeden Topf. Leider.",
@@ -235,9 +281,12 @@ const B_HINT: Array[String] = [
 	"Ganz weit hinten knurrt ein Magen."]
 
 const BOOK: Array[String] = ["Truppen", "Mischungen", "Fundstücke", "Bosse"]
-const BOOK_SIZE: Array[int] = [8, 6, 12, 3]
+const BOOK_SIZE: Array[int] = [12, 12, 16, 3]
 const BOOK_KEYS: Array[String] = ["truppen", "mischungen", "fundstuecke", "bosse"]
 const BOOK_IDS: Array = [T_IDS, M_IDS, F_IDS, B_IDS]
+
+static func book_total() -> int:
+	return BOOK_SIZE.reduce(func(a: int, b: int) -> int: return a + b)
 
 ## Welche Aufgabe schaltet das frei? Leer = von Anfang an dabei.
 static func unlocked_by(sort: String, i: int) -> Dictionary:

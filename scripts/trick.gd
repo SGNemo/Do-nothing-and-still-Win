@@ -13,12 +13,14 @@ const STIL := {
 	"kraehen": "sturz", "mix-geisterritter": "sturz",
 	"irrlicht": "spuck", "diener-2-spucker": "spuck", "gegner-tintenfass": "spuck", "auferstanden-tintenfass": "spuck", "mix-drache": "spuck",
 	"gegner-western-revolver": "spuck", "gegner-western-reiter": "spuck",
+	"trommelhase": "stampf", "suppenhuhn": "stampf", "krake": "spuck", "mix-poltergeist": "stampf", "mix-geisterschiff": "spuck",
 	"diener-1-winzling": "biss", "boss-feinschmecker": "biss",
 	"diener-4-kracher": "knall", "boss-deckel-sitz": "stampf",
 }
 ## Zucken eines Gegners, je nachdem wovon er getroffen wird. Ohne Eintrag: "stoss".
 static var ZUCKEN := {
 	Sim.SRC_GOLEM: "platt", Sim.SRC_GEIST: "schreck", Sim.SRC_IRRLICHT: "zappel", Sim.SRC_SCHLEIM: "huepf", Sim.SRC_FEUER: "huepf", Sim.SRC_FUND: "huepf",
+	Sim.SRC_HASE: "huepf", Sim.SRC_HUHN: "huepf", Sim.SRC_KRAKE: "zappel",
 }
 ## Todes-Gags eines gewöhnlichen Gegners je Schadensquelle, einer davon wird ausgelost. Ohne Eintrag gilt TOD_SONST.
 static var TOD := {
@@ -31,6 +33,10 @@ static var TOD := {
 	Sim.SRC_GEIST: ["schreck"],
 	Sim.SRC_PILZ: ["ballon"],
 	Sim.SRC_FEUER: ["asche"],
+	Sim.SRC_MOPS: ["weg", "weg", "platt"],
+	Sim.SRC_HASE: ["weg", "puff"],
+	Sim.SRC_KRAKE: ["platt", "schreck"],
+	Sim.SRC_HUHN: ["asche", "weg"],
 	Sim.SRC_FUND: ["weg", "asche"],
 	Sim.SRC_MIX: ["weg", "asche", "platt", "strom"],
 }

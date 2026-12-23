@@ -36,8 +36,8 @@ static func run(args: PackedStringArray) -> void:
 ## Ausrüstung: ausr=start wie im allerersten Run, ausr=voll mit allen Relikten, sonst alles frei ohne Relikte.
 static func gear(n: String) -> Dictionary:
 	if n.begins_with("start"): # start, starttruppen (alle Funde), startfunde (alle Truppen)
-		return {"troops": Meta.START_TROOPS if n != "startfunde" else range(8), "finds": Meta.START_FINDS if n != "starttruppen" else range(12), "relics": [], "pot": 0}
-	return {"troops": range(8), "finds": range(12), "relics": range(15), "pot": 0} if n == "voll" else {}
+		return {"troops": Meta.START_TROOPS if n != "startfunde" else range(Sim.KINDS), "finds": Meta.START_FINDS if n != "starttruppen" else range(Sim.FINDS.size()), "relics": [], "pot": 0}
+	return {"troops": range(Sim.KINDS), "finds": range(Sim.FINDS.size()), "relics": range(15), "pot": 0} if n == "voll" else {}
 
 static func join(a: Array) -> String:
 	return "-".join(a.map(func(x: Variant) -> String: return str(int(x))))

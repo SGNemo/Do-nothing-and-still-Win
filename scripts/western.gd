@@ -51,6 +51,13 @@ var wrecks := 0
 
 func _init(s: int, with_events := false, load_out := {}) -> void:
 	_couple()
+	# Rollmops, Trommelhase, Krake, Suppenhuhn und die neuen Fundstücke kennen den Zug noch nicht.
+	open_troops.assign(range(MOPS))
+	open_finds.assign(range(STOPPUHR))
+	if not load_out.is_empty():
+		load_out = load_out.duplicate()
+		load_out.troops = load_out.troops.filter(func(k: int) -> bool: return k < MOPS)
+		load_out.finds = load_out.finds.filter(func(f: int) -> bool: return f < STOPPUHR)
 	super(s, with_events, load_out)
 	place = Vector2(100000, 0)
 	place_kind = ORT_BOSS

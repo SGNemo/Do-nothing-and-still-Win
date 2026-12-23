@@ -6,14 +6,16 @@ extends Node3D
 const STAGE_COLOR: Array[Color] = [Color("5d8f5a"), Color("79d24e"), Color("d8ec3e"), Color("fff6b0")]
 const STAGE_ANIM: Array[String] = ["glimmt", "brodelt", "kocht", "glueht"]
 const STAGE_SCALE: Array[float] = [0.86, 0.95, 1.06, 1.18]
-const TROOP_COLOR: Array[Color] = [Color("fff0b4"), Color("cdee2e"), Color("24e0f0"), Color("f09a44"), Color("3f6bff"), Color("ffbfe0"), Color("f0402c"), Color("ffd21e")]
+const TROOP_COLOR: Array[Color] = [Color("fff0b4"), Color("cdee2e"), Color("24e0f0"), Color("f09a44"), Color("3f6bff"), Color("ffbfe0"), Color("f0402c"), Color("ffd21e"),
+	Color("1b8296"), Color("a9d8ff"), Color("ff4fa8"), Color("b8703a")]
 const RARE_COLOR: Array[Color] = [Color("e9e5df"), Color("24c0f0"), Color("ff5fae"), Color("ffc21e")]
 const DROPS: Array[Color] = [Color("ffd21e"), Color("24e0f0"), Color("ff5fae"), Color("74e048"), Color("ff8a2e")]
 const GOLD := Color("ffc21e")
 const INK := Color("1a1218")
 
-const TROOP: Array[String] = ["skelett", "bombenschleim", "irrlicht", "golem", "kraehen", "geist", "pilz", "feuerteufel",
-	"mix-knochenkoloss", "mix-vulkanschleim", "mix-gewitterschwarm", "mix-geisterritter", "mix-sporenbombe", "mix-drache"]
+const TROOP: Array[String] = ["skelett", "bombenschleim", "irrlicht", "golem", "kraehen", "geist", "pilz", "feuerteufel", "rollmops", "trommelhase", "krake", "suppenhuhn",
+	"mix-knochenkoloss", "mix-vulkanschleim", "mix-gewitterschwarm", "mix-geisterritter", "mix-sporenbombe", "mix-drache",
+	"mix-abrissbirne", "mix-poltergeist", "mix-strudel", "mix-phoenix", "mix-discokugel", "mix-geisterschiff"]
 const SERVANT: Array[String] = ["diener-1-winzling", "diener-2-spucker", "diener-3-brocken", "diener-4-kracher"]
 const ENEMY: Array[String] = ["gegner-tintenteufel", "gegner-tintenfass", "gegner-koloss", "boss-umruehrer", "", "boss-deckel", "boss-feinschmecker"]
 const RISEN: Array[String] = ["auferstanden-tintenteufel", "auferstanden-tintenfass", "auferstanden-koloss"]
@@ -72,6 +74,7 @@ var ring_mm: MultiMesh
 var field_mm: MultiMesh
 var flame_mm: MultiMesh
 var drop_mm: MultiMesh
+var egg_mm: Array[MultiMesh] = [] # Eier vom Suppenhuhn, daneben die brennenden
 var shadows := 0
 var rings := 0
 var fields := 0
@@ -146,6 +149,8 @@ func _ready() -> void:
 	fq.size = Vector2(1.0, 1.15)
 	fq.center_offset = Vector3(0, 0.5, 0)
 	flame_mm = _multi(fq, _flat_mat(2, P_SCENE), 160, false)
+	for n: String in ["ei", "ei-feuer"]:
+		egg_mm.append(_egg_mesh(load("res://stil/landschaft/%s.png" % n)))
 	drop_mm = _multi(QuadMesh.new(), _flat_mat(3, P_DROP), 220, true)
 	# Ein Material für alle Blitze. Stirbt das letzte, wirft Godot den Shader weg und übersetzt ihn beim nächsten Blitz neu.
 	bolt_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -211,6 +216,21 @@ func _flat_mat(form: int, prio: int) -> ShaderMaterial:
 	m.set_shader_parameter("form", form)
 	m.render_priority = prio
 	return m
+
+func _egg_mesh(tx: Texture2D) -> MultiMesh:
+	var q := QuadMesh.new()
+	q.size = tx.get_size() * UNITS * 1.4
+	q.center_offset = Vector3(0, q.size.y * 0.3, 0)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_texture = tx
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.billboard_keep_scale = true
+	m.no_depth_test = true
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	m.render_priority = P_SCENE + 1
+	return _multi(q, m, 48, false)
 
 func _shadow(p: Vector3, wide: float) -> void:
 	if shadows < shadow_mm.instance_count:
@@ -577,6 +597,8 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 			_ring_at(p, 1.1 + 0.08 * sin(t * 5.0), GOLD)
 		if u.kind == Sim.PILZ:
 			_field_at(p, u.home, Color("e06ad0"))
+		elif u.kind == Sim.STRUDEL:
+			_field_at(p, 4.6 + 0.3 * sin(t * 4.0), Color("3fd0c8"))
 
 ## Eine deiner Truppen ist gefallen: Je nachdem, warum, schwebt sie heim in den Kessel, wird verschluckt oder taucht ab.
 func _fallen(u: Sim.Unit, s: Show) -> void:
@@ -677,6 +699,17 @@ func _draw_kettle(delta: float, moving: bool) -> void:
 func _draw_ground_marks() -> void:
 	for cl in sim.clouds:
 		_field_at(v3(cl.pos), cl.r * minf(1.0, cl.ttl * 0.7), Color("e06ad0"))
+	var laid: Array[int] = [0, 0]
+	for g in sim.eggs:
+		var k := 1 if g.hot else 0
+		if laid[k] < egg_mm[k].instance_count:
+			var wob := 1.0 + 0.09 * sin(t * (22.0 if g.ttl < 2.5 else 3.0) + g.id) # kurz vor dem Schlüpfen zittert es
+			var grow := minf(1.0, (16.0 - g.ttl) * 3.0 + 0.3)
+			egg_mm[k].set_instance_transform(laid[k], Transform3D(Basis.from_scale(Vector3(grow / wob, grow * wob, 1.0)), v3(g.pos)))
+			_shadow(v3(g.pos), 0.6)
+			laid[k] += 1
+	for k in 2:
+		egg_mm[k].visible_instance_count = laid[k]
 	var n := 0
 	for f in sim.flames:
 		if n < flame_mm.instance_count:
@@ -708,13 +741,15 @@ func play(ev: Dictionary) -> void:
 			if ev.src == Sim.SRC_IRRLICHT:
 				_bolt(v3(ev.from, 1.9), v3(ev.to, 0.8))
 				_fx("blitztreffer-tuerkis", v3(ev.to, 0.8), 0.7)
+			elif ev.src == Sim.SRC_MIX and ev.r > 0.0: # Kanonenkugel
+				_drop(v3(ev.from, 2.0), v3(ev.to, 0.5), Color("5a6478"), 1.0, ev.t, 2.4)
 			elif ev.src == Sim.SRC_MIX:
 				_bolt(v3(ev.from, 2.6), v3(ev.to, 0.6))
 				_fx("blitztreffer-tuerkis", v3(ev.to, 0.8), 1.0)
 			elif ev.src == Sim.SRC_KESSEL: # Spucker
 				_drop(v3(ev.from, 0.9), v3(ev.to, 0.7), Color("2ee6b0"), 0.5, ev.t, 1.0)
 			else:
-				_drop(v3(ev.from, 1.2), v3(ev.to, 0.7), kind_color(clampi(ev.src - 1, 0, 8)), 0.85, ev.t, 1.4)
+				_drop(v3(ev.from, 1.2), v3(ev.to, 0.7), kind_color(clampi(ev.src - 1, 0, Sim.KINDS)), 0.85, ev.t, 1.4)
 		"throw":
 			_drop(v3(ev.from, 1.8), v3(ev.to, 2.2), Color("3a343c"), 0.65, 0.5, 2.5)
 		"swing":
@@ -842,6 +877,46 @@ func play(ev: Dictionary) -> void:
 			if ev.dmg > 20.0:
 				shake = maxf(shake, 0.25 if not Sim.is_boss(ev.kind) else 0.9)
 				_fx("treffer-gegner", kpos + Vector3(randf_range(-1, 1), randf_range(1.5, 3.0), 0), 1.0 if not Sim.is_boss(ev.kind) else 2.2)
+		"roll": # Rollmops nimmt Anlauf
+			for i in 4:
+				_splat(v3(ev.pos, 0.3), Color("cdbfa8"), 1.4, 0.45)
+		"beat": # Trommelschlag
+			_fx("bodenring-gruen", v3(ev.pos, 0.1), ev.r * (0.5 if ev.roll else 0.36))
+			for i in (8 if ev.roll else 3):
+				_splat(v3(ev.pos, 2.0), DROPS[i % 5], ev.r * 0.6, 0.4)
+			if ev.roll:
+				shake = maxf(shake, 0.1)
+		"pull": # Fangarme
+			for from: Vector2 in ev.from:
+				_arm(v3(ev.pos, 1.6), v3(from, 0.7), Color("ff4fa8"))
+		"egg":
+			_splat(v3(ev.pos, 0.5), Color("fff6e0") if not ev.hot else DROPS[0], 0.6, 0.3)
+		"slip": # Bananenschale
+			for i in 3:
+				_splat(v3(ev.pos, 0.3), Color("ffe23c"), 1.6, 0.5)
+		"freeze": # Stoppuhr
+			_fx("welle-gruen", kpos + Vector3(0, 1.0, 0), 4.0)
+
+## Fangarm: dicker gebogener Schlauch mit Tuscherand
+func _arm(from: Vector3, to: Vector3, c: Color) -> void:
+	if fx_root.get_child_count() >= MAX_FX or from.distance_to(to) < 0.5:
+		return
+	var im := ImmediateMesh.new()
+	var side := (to - from).cross(cam.global_basis.z).normalized()
+	for pass_: Array in [[0.3, INK], [0.19, c]]:
+		im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+		for i in 11:
+			var q := i / 10.0
+			var p := from.lerp(to, q) + side * sin(q * TAU) * 0.35 + Vector3(0, sin(q * PI) * 0.8, 0)
+			for e: float in [-1.0, 1.0]:
+				im.surface_set_color(pass_[1])
+				im.surface_add_vertex(p + side * pass_[0] * (1.0 - 0.45 * q) * e)
+		im.surface_end()
+	var mi := MeshInstance3D.new()
+	mi.mesh = im
+	mi.material_override = bolt_mat
+	fx_root.add_child(mi)
+	_later(mi, 0.16)
 
 func _later(n: Node, sec: float) -> void:
 	var tw := n.create_tween()

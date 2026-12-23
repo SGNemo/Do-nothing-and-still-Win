@@ -270,6 +270,13 @@ func new_run(s: int) -> void:
 	save.store_run(run)
 	announced.clear()
 	print("Run gestartet, Seed ", s)
+	if opt.has("truppen"): # zum Ansehen: Start mit diesen Arten, "8:3" gleich auf Stufe 3
+		for part: String in opt.truppen.split(","):
+			var k := int(part.get_slice(":", 0))
+			sim.level[k] = maxi(1, int(part.get_slice(":", 1))) if part.contains(":") else 1
+			for i in 2:
+				sim.count[k] += 1
+				sim._add_troop(k)
 	if opt.has("mix"): # zum Ansehen: Start mit fertigen Mischungen
 		for m: String in opt.mix.split(","):
 			for k: int in Sim.MIX[int(m)]:
@@ -310,7 +317,7 @@ func chosen(id: String, took := id != "") -> void:
 		world.bring_colour()
 	waited = 0.0
 	_announce()
-	hud.close_shop(tr("%s rastet aus!") % tr(Sim.T_NAMES[int(id[1])]) if id != "" and id[0] == "l" and sim.raging(int(id[1])) else "")
+	hud.close_shop(tr("%s rastet aus!") % tr(Sim.T_NAMES[Sim.num(id)]) if id != "" and id[0] == "l" and sim.raging(Sim.num(id)) else "")
 
 func _process(delta: float) -> void:
 	if mess.active():

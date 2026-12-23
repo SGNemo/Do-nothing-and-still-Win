@@ -143,4 +143,4 @@ static func book_pic(chapter: int, i: int) -> String:
 	return ["t%d" % i, "f%d" % i, "kiste", BOSS_PIC[i % 3]][chapter]
 
 static func book_name(chapter: int, i: int) -> String:
-	return [Sim.T_NAMES[i % 8], Sim.T_NAMES[Sim.KNOCHEN + i % 6], Sim.FINDS[i][0], Sim.E_NAMES[Meta.BOSS_KINDS[i % 3]]][chapter]
+	return [Sim.T_NAMES[i % Sim.KINDS], Sim.T_NAMES[Sim.KNOCHEN + i % Sim.MIX.size()], Sim.FINDS[i][0], Sim.E_NAMES[Meta.BOSS_KINDS[i % 3]]][chapter]

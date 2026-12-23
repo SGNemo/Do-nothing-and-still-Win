@@ -240,15 +240,15 @@ func _kettle_and_crowd() -> void:
 	stage.move_child(kettle, at)
 	kettle.speed_scale = 0.6
 	Ui.clear(crowd)
-	# Wen man kennt, der sitzt im Publikum: erst die acht Truppen, dann die Mischungen, jede auf ihrem Platz.
-	var chairs: Array[int] = [3, 9, 2, 10, 4, 11, 1, 8, 12, 0, 13, 5, 7, 6]
-	for i in 14:
-		var chapter := 0 if i < 8 else 1
-		var k := i if i < 8 else i - 8
-		if save.in_book(chapter, k):
-			var s := _sprite("figuren/" + World.TROOP[i], crowd, Vector2(38 + chairs[i] * 92, 712 if chapter == 0 else 724), 0.72 if chapter == 0 else 0.5, "warten")
-			s.frame = (i * 5) % 12
-			s.flip_h = chairs[i] > 6
+	# Wen man kennt, der sitzt im Publikum, jede Art auf ihrem Platz: die Mischungen hinten, die Truppen vorn.
+	const CHAIRS: Array[int] = [3, 8, 2, 9, 4, 10, 1, 7, 11, 0, 5, 6]
+	for chapter: int in [1, 0]:
+		for k in CHAIRS.size():
+			if save.in_book(chapter, k):
+				var seat := CHAIRS[k]
+				var s := _sprite("figuren/" + World.TROOP[k + chapter * Sim.KINDS], crowd, Vector2(44 + seat * 106 + chapter * 46, 712 - chapter * 6), 0.72 - chapter * 0.34, "warten")
+				s.frame = (k * 5) % 12
+				s.flip_h = seat > 5
 
 func _spot(r: Rect2, panel: String, at_tab := 0, back := Color.TRANSPARENT) -> Button:
 	var b := Button.new()
@@ -355,7 +355,7 @@ func _counter() -> void:
 	pic.set_anchors_preset(Control.PRESET_FULL_RECT)
 	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(pic)
-	_tag(Rect2(986, 404, 270, 34), "%s  %d/%d" % [tr("Rezeptbuch"), save.book_count(), 29], "buch")
+	_tag(Rect2(986, 404, 270, 34), "%s  %d/%d" % [tr("Rezeptbuch"), save.book_count(), Meta.book_total()], "buch")
 	for i in Meta.POTS.size():
 		var open_ := save.pot_open(i)
 		var s := _spot(Rect2(986 + i * 69, 148, 67, 66), "kessel")
@@ -483,39 +483,44 @@ func _task_page(p: Node) -> void:
 		if task.art != tab:
 			continue
 		var done := save.done(task.id)
-		var pc := _card(g, Vector2(264, 256), Color("d5e8b4") if done else Ui.PAPER, Ui.GOLD.darkened(0.15) if hot.has(task.id) else Ui.INK)
-		var v := Ui.rows(pc, 6)
-		Ui.title(v, task.name, 25, Ui.INK).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		var pic := Icon.make("@z-haken" if done else Ui.reward_pic(task.lohn), 78)
+		var pc := _card(g, Vector2(264, 166), Color("d5e8b4") if done else Ui.PAPER, Ui.GOLD.darkened(0.15) if hot.has(task.id) else Ui.INK)
+		var v := Ui.rows(pc, 3)
+		Ui.title(v, task.name, 22, Ui.INK).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var h := Ui.line(v, 8)
+		h.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		var pic := Icon.make("@z-haken" if done else Ui.reward_pic(task.lohn), 58)
 		if not done:
 			pic.disc = Color("e8d8a8")
-		v.add_child(pic)
-		Ui.block(v, Ui.task_text(task), 17, Ui.INK, 230)
-		Ui.push(v)
+		h.add_child(pic)
+		var side := Ui.rows(h, 2)
+		side.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		Ui.block(side, Ui.task_text(task), 15, Ui.INK, 172, false)
 		var pr := Meta.progress(task.id, null, save.data.zahlen)
 		if not done and pr[1] > 1:
-			Ui.block(v, tr("%d von %d") % pr, 15, Color("b0301c"), 230)
-		Ui.block(v, Ui.reward_text(task.lohn), 15, Color("3f7a22") if done else Ui.PAPER_DIM, 230)
+			Ui.block(side, tr("%d von %d") % pr, 14, Color("b0301c"), 172, false)
+		Ui.block(v, Ui.reward_text(task.lohn), 14, Color("3f7a22") if done else Ui.PAPER_DIM, 236)
 	Ui.block(p, "Goldener Rand: ein Vorschlag für den nächsten Run. Es zählen aber immer alle.", 15, Ui.PAPER_DIM)
 
 func _book_page(p: Node) -> void:
 	var n := Meta.BOOK_SIZE[tab]
-	var cols := 3
+	var tight := n > 12 # vier Spalten
+	var cols := 4 if tight else 3
 	var g := _grid(p, cols)
+	var wide := 176.0 if tight else (236.0 if n > 9 else 220.0)
 	var high := 122.0 if n > 9 else 162.0
 	for i in n:
 		var known := save.in_book(tab, i)
-		var pc := _card(g, Vector2(356, high), Ui.PAPER if known else Color("cfc0a0"))
-		var h := Ui.line(pc, 12)
+		var pc := _card(g, Vector2(264 if tight else 356, high), Ui.PAPER if known else Color("cfc0a0"))
+		var h := Ui.line(pc, 8 if tight else 12)
 		var secret := not known and tab == 1 # bei Mischungen verriete schon der Umriss zu viel
-		var pic := Icon.make("@z-frage" if secret else Ui.book_pic(tab, i), 76 if n > 9 else 92)
+		var pic := Icon.make("@z-frage" if secret else Ui.book_pic(tab, i), (54 if tight else 76) if n > 9 else 92)
 		if known and tab == 0:
 			pic.disc = World.TROOP_COLOR[i]
 		pic.modulate = Color.WHITE if known or secret else Color(0.02, 0.01, 0.02, 0.7)
 		h.add_child(pic)
 		var v := Ui.rows(h, 3)
 		v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		Ui.title(v, Ui.book_name(tab, i) if known else "???", 23, Ui.INK)
+		Ui.title(v, Ui.book_name(tab, i) if known else "???", 19 if tight else 23, Ui.INK)
 		var text := ""
 		var sub := ""
 		if known:
@@ -535,8 +540,8 @@ func _book_page(p: Node) -> void:
 				3:
 					text = Meta.B_HINT[i]
 		if sub != "":
-			Ui.block(v, sub, 14, Ui.INK, 236, false)
-		Ui.block(v, text, 14 if n > 9 else 16, Ui.PAPER_DIM, 236 if n > 9 else 220, false)
+			Ui.block(v, sub, 13 if tight else 14, Ui.INK, wide, false)
+		Ui.block(v, text, (12 if tight else 14) if n > 9 else 16, Ui.PAPER_DIM, wide, false)
 
 func _pot_page(p: Node) -> void:
 	Ui.push(p)
