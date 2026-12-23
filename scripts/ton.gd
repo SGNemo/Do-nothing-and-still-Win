@@ -5,7 +5,8 @@ extends CanvasLayer
 
 signal changed # Lautstärke oder Ton an/aus, bitte sichern
 
-const RUNDEN := 2 # so oft läuft das Stück, dann ist Ruhe
+const STUECKE: Array[String] = ["schleich", "loeffel", "mitternacht", "tour"] # das erste eröffnet, danach gemischt
+const RUNDEN := 2 # so oft läuft ein Stück, dann ist Ruhe
 const RUHE := Vector2(25.0, 45.0) # Sekunden Pause zwischen zwei Durchgängen
 const LEISER := -9.0 # Musik, solange auf eine Entscheidung gewartet wird
 ## Geräusch: Mindestabstand in Sekunden, Streuung der Tonhöhe
@@ -26,7 +27,9 @@ var _klang := {}
 var _zuletzt := {}
 var _stimmen: Array[AudioStreamPlayer] = []
 var _band := AudioStreamPlayer.new()
-var _beide := AudioStreamSynchronized.new()
+var _stuecke: Array[AudioStreamSynchronized] = []
+var _folge: Array[int] = [] # was als Nächstes drankommt
+var _beide: AudioStreamSynchronized
 var _bunt := 0.0 # 0 Grammofon, 1 volle Band
 var _pegel := 0.0 # 0 still, 1 normal
 var _dauer := 1.0
@@ -45,13 +48,15 @@ func _ready() -> void:
 			AudioServer.set_bus_name(AudioServer.bus_count - 1, n)
 	for n in NAMEN:
 		_klang[n] = load("res://ton/%s.ogg" % n)
-	_beide.stream_count = 2
-	for i in 2:
-		var s: AudioStreamOggVorbis = load("res://ton/musik-%s.ogg" % ["alt", "voll"][i])
-		s.loop = true
-		_beide.set_sync_stream(i, s)
-		_dauer = s.get_length()
-	_band.stream = _beide
+	for n in STUECKE:
+		var beide := AudioStreamSynchronized.new()
+		beide.stream_count = 2
+		for i in 2:
+			var s: AudioStreamOggVorbis = load("res://ton/musik-%s-%s.ogg" % [n, ["alt", "voll"][i]])
+			s.loop = true
+			beide.set_sync_stream(i, s)
+		_stuecke.append(beide)
+	_folge.append(0)
 	_band.bus = "Musik"
 	add_child(_band)
 	for i in 8:
@@ -105,6 +110,18 @@ func ereignis(ev: Dictionary) -> void:
 			if not nebenbei:
 				spiel("kessel-getroffen")
 
+## Jedes Stück einmal, dann neu gemischt, nie zweimal dasselbe hintereinander
+func _naechstes() -> void:
+	var vorher := _stuecke.find(_beide)
+	if _folge.is_empty():
+		_folge.assign(range(_stuecke.size()))
+		_folge.shuffle()
+		if _folge[0] == vorher:
+			_folge.push_back(_folge.pop_front())
+	_beide = _stuecke[_folge.pop_front()]
+	_dauer = _beide.get_sync_stream(0).get_length()
+	_band.stream = _beide
+
 func _process(delta: float) -> void:
 	_uhr += delta
 	var ziel := 1.0
@@ -116,6 +133,7 @@ func _process(delta: float) -> void:
 		if ziel > 0.0:
 			_spielt = 0.0
 			_pegel = 0.0
+			_naechstes()
 			_band.play()
 	else:
 		_spielt += delta
