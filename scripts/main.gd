@@ -98,8 +98,8 @@ func _ready() -> void:
 			shots.append(float(s))
 	speed = float(opt.get("speed", "1"))
 	if opt.has("auto"):
-		if opt.has("topf") or opt.has("stufe"): # zum Ansehen: anderer Kessel, andere Vorstellung
-			opt.load = {"troops": range(Sim.KINDS), "finds": range(Sim.FINDS.size()), "relics": [], "pot": int(opt.get("topf", "0")), "stufe": int(opt.get("stufe", "0"))}
+		if opt.has("topf") or opt.has("stufe") or opt.has("relikte"): # zum Ansehen: anderer Kessel, andere Vorstellung
+			opt.load = {"troops": range(Sim.KINDS), "finds": range(Sim.FINDS.size()), "relics": range(Meta.RELICS.size()) if opt.has("relikte") else [], "pot": int(opt.get("topf", "0")), "stufe": int(opt.get("stufe", "0"))}
 		new_run(int(opt.get("seed", str(randi() % 1000000))))
 		waited = float(opt.get("waited", "0"))
 		if opt.has("klein"): # gleich im kleinen Fenster starten
@@ -371,6 +371,7 @@ func _process(delta: float) -> void:
 			save.store()
 		hud.klein.draw(delta)
 	hud.draw_grey(world.colour_hole())
+	hud.topf = world.cam.unproject_position(world.kpos + Vector3(0, 2.0, 0))
 	mess.add(Messung.ANZEIGE, before)
 	if not opt.has("auto"):
 		pacing(moving)
