@@ -79,12 +79,12 @@ func new_run(s: int) -> void:
 			sim._fuse(int(m))
 	if opt.has("wave"): # zum Ansehen: später einsteigen
 		sim.wave = int(opt.wave) - 1
-		sim.bosses = sim.wave / 4
+		sim.bosses = sim.wave / Sim.SECTION
 		while sim.wave_kinds.size() <= sim.wave + 1:
 			sim._plan_waves()
 		sim.wave_left = 1.0
-		sim.time = sim.wave * Sim.WAVE_TIME
-		sim.player_level = sim.wave * 3
+		sim.time = sim.wave * 95.0
+		sim.player_level = sim.wave * 3 / 2
 	acc = 0.0
 	waited = 0.0
 	nags = 0
@@ -172,6 +172,8 @@ func _advance(delta: float) -> void:
 				sound(snd_chest[3])
 			elif ev.e == "eat":
 				hud.show_banner("%s gefressen!" % Sim.T_NAMES[ev.kind])
+			elif ev.e == "burp":
+				hud.show_banner("Satt! Alle wieder draußen!")
 			elif ev.e == "lid":
 				hud.show_banner("Deckel drauf!")
 			elif ev.e == "patched":
