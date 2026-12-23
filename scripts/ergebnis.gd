@@ -74,12 +74,11 @@ func open(sim: Sim, news: Dictionary) -> void:
 			ic.mouse_filter = Control.MOUSE_FILTER_PASS
 			f.add_child(ic)
 	if news.tasks.is_empty() and news.book.is_empty():
-		Ui.block(right, news.get("text", "Diesmal nichts Neues. Im Kino hängen Vorschläge, was du ausprobieren kannst."), 17, Ui.PALE, 560, false)
+		Ui.block(right, "Diesmal nichts Neues. Im Kino hängen Vorschläge, was du ausprobieren kannst.", 17, Ui.PALE, 560, false)
 	Ui.block(body, _stats(sim), 15, Ui.DIM, 940, false)
 	var foot := Ui.line(body, 12)
 	var k := Ui.button(foot, "Ins Kino", 25, func() -> void: kino_pressed.emit())
 	Ui.paint(k, Ui.GOLD, Color("fff0b0"))
-	k.visible = not news.has("text") # Testwelten haben kein Kino
 	Ui.button(foot, "Gleich nochmal", 21, func() -> void: again_pressed.emit(false))
 	Ui.button(foot, "Dieselben Wellen nochmal", 21, func() -> void: again_pressed.emit(true))
 	for b in foot.get_children():

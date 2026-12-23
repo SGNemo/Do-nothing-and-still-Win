@@ -4,9 +4,10 @@ extends World
 
 const WAGON_SCALE := 1.22
 const LIFT := 1.6 # so hoch steht man auf der Ladefläche
+const ROT := Color("ff4a2e")
 const BAR := Vector2(3.4, 0.34)
-const FOE: Array[String] = ["gegner-western-kaktus", "gegner-western-revolver", "", "boss-western-gegenzug"]
-const FOE_RISEN: Array[String] = ["auferstanden-western-kaktus", "auferstanden-western-revolver"]
+const FOE: Array[String] = ["gegner-western-kaktus", "gegner-western-revolver", "gegner-western-pulverfass", "boss-western-gegenzug", "", "boss-western-abkuppler", "boss-western-duellant"]
+const FOE_RISEN: Array[String] = ["auferstanden-western-kaktus", "auferstanden-western-revolver", "auferstanden-western-pulverfass"]
 
 class Car: # ein Waggon auf dem Bildschirm
 	var body: Sprite3D
@@ -28,7 +29,7 @@ func _ready() -> void:
 	var im := Image.create(4, 4, false, Image.FORMAT_RGBA8)
 	im.fill(Color.WHITE)
 	white = ImageTexture.create_from_image(im)
-	for n: String in FOE + FOE_RISEN + ["gegner-western-reiter"]:
+	for n: String in FOE + FOE_RISEN + ["gegner-western-reiter", "gegner-western-gold"]:
 		if n != "" and not n.begins_with("boss"):
 			held[n] = load("res://stil/figuren/%s.tres" % n)
 
@@ -45,7 +46,10 @@ func _may_stand(at: Vector3) -> bool: # Das Gleis bleibt frei
 	return absf(at.z) > 4.5
 
 func _ahead() -> Vector3: # je länger der Zug, desto weiter nach hinten, beim Gegenzug wieder nach vorn
-	return Vector3(3.0 if west.boss != null else -3.0 * west.wagons.size() + 1.0, 0, 0)
+	var tail := -3.0 * west.wagons.size() + 1.0
+	if west.boss == null:
+		return Vector3(tail, 0, 0)
+	return Vector3(minf(tail, (west.boss.pos.x - west.kp.x) * 0.52) if west.boss.kind == Sim.DECKEL else (3.0 if west.boss.kind == Sim.BOSS else tail * 0.4 + 2.0), 0, 0)
 
 func start(s: Sim) -> void:
 	west = s
@@ -57,10 +61,12 @@ func start(s: Sim) -> void:
 	lifts.clear()
 
 func _name_of(u: Sim.Unit, enemy: bool) -> String:
-	if enemy and u.kind in [Sim.SCHLAEGER, Sim.WERFER, Sim.BOSS]:
-		return "figuren/" + ("gegner-western-reiter" if u.kind == Sim.SCHLAEGER and u.look == Western.REITER else FOE[u.kind])
+	if enemy and FOE[u.kind] != "":
+		if u.kind == Sim.SCHLAEGER and u.look == Western.REITER:
+			return "figuren/" + ("gegner-western-gold" if u.chest else "gegner-western-reiter")
+		return "figuren/" + FOE[u.kind]
 	if not enemy and u.kind == Sim.DIENER:
-		return "figuren/" + FOE_RISEN[clampi(u.look, 0, 1)]
+		return "figuren/" + FOE_RISEN[clampi(u.look, 0, 2)]
 	return super(u, enemy)
 
 func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) -> void:
@@ -81,6 +87,21 @@ func draw(delta: float, alpha: float, moving: bool) -> void:
 		cars.append(_car(cars.size()))
 	for i in cars.size():
 		_draw_car(cars[i], i, delta)
+	if cars.size() > 0: # abgekuppelt: das Seil ist ab
+		cars[0].rope.visible = west.loose > 0 or west.drag < 0.6
+
+## Beim Duell zeigen rote Ringe, wer gemeint ist. Der große zieht sich zu, bis es knallt.
+func _draw_ground_marks() -> void:
+	super()
+	if west == null or west.duel <= 0.0 or west.boss == null:
+		return
+	var s: Show = shows.get(west.boss.id)
+	if s != null:
+		_ring_at(s.feet, 1.8 + 5.0 * west.duel / Western.DRAW, ROT)
+		_ring_at(s.feet, 1.8, ROT)
+	for u in west.troops:
+		if u.kind == west.duel_kind and u.dead <= 0.0 and shows.has(u.id):
+			_ring_at(shows[u.id].feet, 1.1 + 0.15 * sin(t * 9.0), ROT)
 
 func _sprite(tx: Texture2D, prio: int) -> Sprite3D:
 	var s := Sprite3D.new()
@@ -108,7 +129,7 @@ func _car(i: int) -> Car:
 func _draw_car(c: Car, i: int, delta: float) -> void:
 	var w := west.wagons[i]
 	var broken := w.broken > 0.0
-	var p := kpos - Vector3(Western.FIRST + i * Western.GAP, 0, 0)
+	var p := kpos + v3(west.wagon_pos(i) - west.kp)
 	c.size = lerpf(c.size, 1.0, minf(1.0, delta * 6.0))
 	c.flash = maxf(0.0, c.flash - delta)
 	var bump := 0.0 if broken else 0.06 * absf(sin(p.x * 2.1))
@@ -157,6 +178,31 @@ func play(ev: Dictionary) -> void:
 			_fx("kraft-gold", p, 3.0)
 			for i in 10:
 				_splat(p, DROPS[i % 5], 3.0, 0.5)
+		"boom":
+			trick.knall = ev.pos
+			_fx("explosion-gegner", v3(ev.pos, 1.2), 3.4)
+			_fx("explosion-gold", v3(ev.pos, 1.0), 2.4)
+			trick.klecks(v3(ev.pos), 5.0, INK)
+			trick.staub(v3(ev.pos), 3.0, 6)
+			shake = maxf(shake, 0.6)
+		"duelwon":
+			_fx("explosion-gold", v3(ev.pos, 2.4), 3.6)
+			trick.staub(v3(ev.pos), 3.4, 6)
+			shake = 1.0
+		"duellost":
+			_fx("treffer-gegner", v3(ev.pos + Vector2(-2.4, 0), 2.6), 2.4)
+			shake = 1.0
+		"hook":
+			var p := v3(west.wagon_pos(ev.i) + Vector2(3.4, 0), 1.0)
+			_fx("treffer-gegner", p, 2.4)
+			_fx("welle-gegner", p, 2.4)
+			shake = 0.9
+		"unhook":
+			_fx("explosion-gold", v3(ev.pos, 1.6), 3.2)
+			trick.staub(v3(ev.pos), 3.4, 6)
+			shake = 0.9
+		"gold", "goldgone":
+			pass
 		"pushed":
 			_fx("explosion-gold", v3(ev.pos, 2.0), 3.6)
 			shake = 1.0

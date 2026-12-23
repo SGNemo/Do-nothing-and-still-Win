@@ -31,7 +31,7 @@ static func run(args: PackedStringArray) -> void:
 				var m := Bots.play(s, keep, style, o.endlos == "1", lows, gear(o.ausr), o.welt == "western")
 				print(line(m, s, keep, style) + ";" + join(lows))
 				if m is Western:
-					print("W;%d;%d;%d;%d;%d" % [int(m.won), m.wagons.size(), m.seats_taken(), m.wrecks, m.crashes])
+					print("W;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d" % [int(m.won), m.wagons.size(), m.seats_taken(), m.wrecks, m.crashes, m.duels[0], m.duels[1], m.torn, m.gold_got, m.booms, m.first_crashes])
 
 ## Ausrüstung: ausr=start wie im allerersten Run, ausr=voll mit allen Relikten, sonst alles frei ohne Relikte.
 static func gear(n: String) -> Dictionary:

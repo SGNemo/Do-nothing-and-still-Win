@@ -12,9 +12,9 @@ var note := "" # Meldung beim Laden, die das Kino zeigt
 var data := {}
 
 static func fresh() -> Dictionary:
-	return {"version": VERSION, "ruhm": 0, "aufgaben": [], "relikte": [], "kessel": "alt",
+	return {"version": VERSION, "ruhm": 0, "aufgaben": [], "relikte": [], "kessel": "alt", "welt": "suppe",
 		"buch": {"truppen": [], "mischungen": [], "fundstuecke": [], "bosse": []},
-		"zahlen": {"runs": 0, "siege": 0, "gegner": 0, "welle": 0},
+		"zahlen": {"runs": 0, "siege": 0, "gegner": 0, "welle": 0, "western": 0, "siege_western": 0},
 		"sprache": "", "ton": true, "musik": 60, "geraeusche": 80, "film": true,
 		"klein": {"groesse": 0, "schirm": -1, "x": 1.0, "y": 1.0}, # kleines Fenster, siehe fenster.gd
 		"letzter_lauf": ""}
@@ -85,6 +85,8 @@ func _clean(d: Dictionary) -> Dictionary:
 		d.relikte = []
 	if not pot_open(pot()):
 		d.kessel = "alt"
+	if not world_open(world()):
+		d.welt = Meta.WORLDS[0].id
 	return d
 
 static func _same_kind(a: Variant, b: Variant) -> bool:
@@ -167,6 +169,18 @@ func set_pot(i: int) -> void:
 		data.kessel = Meta.POTS[i].id
 		store()
 
+## Der zweite Film läuft, sobald der erste Boss von Welt 1 einmal besiegt war.
+func world_open(i: int) -> bool:
+	return i == 0 or done("umruehrer")
+
+func world() -> int:
+	return Meta.world_index(data.welt)
+
+func set_world(i: int) -> void:
+	if world_open(i):
+		data.welt = Meta.WORLDS[i].id
+		store()
+
 func troops() -> Array[int]:
 	var out := Meta.START_TROOPS.duplicate()
 	for t in Meta.TASKS:
@@ -221,7 +235,7 @@ func toggle_relic(i: int) -> bool:
 
 ## Was der nächste Run davon mitbekommt.
 func load_out() -> Dictionary:
-	return {"troops": troops(), "finds": finds(), "relics": relics(), "pot": pot()}
+	return {"troops": troops(), "finds": finds(), "relics": relics(), "pot": pot(), "welt": data.welt}
 
 func in_book(chapter: int, i: int) -> bool:
 	return data.buch[Meta.BOOK_KEYS[chapter]].has(Meta.BOOK_IDS[chapter][i])
@@ -242,8 +256,9 @@ func fulfilled(sim: Sim) -> Array[String]:
 ## Drei offene Aufgaben als Vorschlag, möglichst aus jeder Art eine.
 func suggested() -> Array[String]:
 	var out: Array[String] = []
+	var arts := [3, 0, 1, 2] if world() == 1 else [0, 1, 2]
 	for round_ in 3:
-		for art in 3:
+		for art: int in arts:
 			var open := Meta.TASKS.filter(func(t: Dictionary) -> bool: return t.art == art and not done(t.id) and not out.has(t.id))
 			if not open.is_empty() and out.size() < 3:
 				out.append(open[0].id)
@@ -268,6 +283,9 @@ func finish(sim: Sim, run_id := "") -> Dictionary:
 	var z: Dictionary = data.zahlen
 	z.runs = int(z.runs) + 1
 	z.siege = int(z.siege) + (1 if sim.bosses >= 3 else 0)
+	if sim is Western:
+		z.western = int(z.western) + 1
+		z.siege_western = int(z.siege_western) + (1 if sim.bosses >= 3 else 0)
 	z.gegner = int(z.gegner) + sim.kills
 	z.welle = maxi(int(z.welle), sim.wave + 1)
 	data.letzter_lauf = run_id
