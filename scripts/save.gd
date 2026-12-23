@@ -14,7 +14,8 @@ var data := {}
 static func fresh() -> Dictionary:
 	return {"version": VERSION, "ruhm": 0, "aufgaben": [], "relikte": [], "kessel": "alt", "welt": "suppe",
 		"buch": {"truppen": [], "mischungen": [], "fundstuecke": [], "bosse": []},
-		"zahlen": {"runs": 0, "siege": 0, "gegner": 0, "welle": 0, "western": 0, "siege_western": 0},
+		"stufe": 0, "stufe_frei": 0, # Schwierigkeit: gewählt und höchste offene, siehe Meta.STUFEN
+		"zahlen": {"runs": 0, "siege": 0, "gegner": 0, "welle": 0, "western": 0, "siege_western": 0, "stempel": {}},
 		"sprache": "", "ton": true, "musik": 60, "geraeusche": 80, "film": true,
 		"klein": {"groesse": 0, "schirm": -1, "x": 1.0, "y": 1.0}, # kleines Fenster, siehe fenster.gd
 		"letzter_lauf": ""}
@@ -83,6 +84,8 @@ func _clean(d: Dictionary) -> Dictionary:
 	set_relics(Meta.supported(relics()))
 	if glory_free() < 0: # Preise haben sich geändert: alles zurückgeben, neu verteilen kostet nichts
 		d.relikte = []
+	d.stufe_frei = clampi(int(d.stufe_frei), 1 if int(d.zahlen.siege) > 0 else 0, Meta.STUFEN.size() - 1)
+	d.stufe = clampi(int(d.stufe), 0, d.stufe_frei)
 	if not pot_open(pot()):
 		d.kessel = "alt"
 	if not world_open(world()):
@@ -181,6 +184,15 @@ func set_world(i: int) -> void:
 		data.welt = Meta.WORLDS[i].id
 		store()
 
+func set_stufe(i: int) -> void:
+	if i >= 0 and i <= int(data.stufe_frei):
+		data.stufe = i
+		store()
+
+## Höchste mit diesem Kessel gewonnene Vorstellung plus eins, 0 = noch keine.
+func stamps(i: int) -> int:
+	return int(data.zahlen.stempel.get(Meta.POTS[i].id, 0))
+
 func troops() -> Array[int]:
 	var out := Meta.START_TROOPS.duplicate()
 	for t in Meta.TASKS:
@@ -235,7 +247,7 @@ func toggle_relic(i: int) -> bool:
 
 ## Was der nächste Run davon mitbekommt.
 func load_out() -> Dictionary:
-	return {"troops": troops(), "finds": finds(), "relics": relics(), "pot": pot(), "welt": data.welt}
+	return {"troops": troops(), "finds": finds(), "relics": relics(), "pot": pot(), "welt": data.welt, "stufe": int(data.stufe)}
 
 func in_book(chapter: int, i: int) -> bool:
 	return data.buch[Meta.BOOK_KEYS[chapter]].has(Meta.BOOK_IDS[chapter][i])
@@ -288,6 +300,12 @@ func finish(sim: Sim, run_id := "") -> Dictionary:
 		z.siege_western = int(z.siege_western) + (1 if sim.bosses >= 3 else 0)
 	z.gegner = int(z.gegner) + sim.kills
 	z.welle = maxi(int(z.welle), sim.wave + 1)
+	if sim.bosses >= 3:
+		var id: String = Meta.POTS[sim.pot].id
+		z.stempel[id] = maxi(int(z.stempel.get(id, 0)), sim.stufe + 1)
+		if sim.stufe >= int(data.stufe_frei) and data.stufe_frei < Meta.STUFEN.size() - 1:
+			data.stufe_frei = sim.stufe + 1
+			news.stufe = data.stufe_frei
 	data.letzter_lauf = run_id
 	store()
 	drop_run()

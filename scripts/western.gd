@@ -17,13 +17,13 @@ static var RATE := 1.1 # Andrang im Vergleich zu Welt 1
 static var TOUGH := 0.52 # Leben der Gegner im Vergleich zu Welt 1
 static var HARM := 0.44 # Schaden der Gegner im Vergleich zu Welt 1, wächst etwas langsamer
 ## Leben von Duellant, Abkuppler und Gegenzug, in der Endlosrunde kommen sie stärker wieder
-static var BOSS_LIFE: Array[float] = [11000.0, 45000.0, 42000.0]
+static var BOSS_LIFE: Array[float] = [11000.0, 45000.0, 38000.0]
 static var DRAW := 6.0 # so lange hast du beim Duell Zeit
 static var NERVE := 0.07 # so viel seines Lebens musst du ihm dabei nehmen
 static var DOWN := 6.0 # so lange liegt der Verlierer
 static var DRAG := 11.0 # so weit zieht der Abkuppler die Waggons weg
 static var GRIP := 0.16 # nach so viel verlorenem Leben lässt er los
-static var GROW := 0.83 # unter 1: Gegner wachsen flacher als in Welt 1, dafür kommt hier alles auf engem Raum
+static var GROW := 0.79 # unter 1: Gegner wachsen flacher als in Welt 1, dafür kommt hier alles auf engem Raum
 static var BOOM := 3.0 # ein Pulverfass trifft so viel härter als ein Koloss
 static var GOLD_HP := 9.0
 static var TRAIN_SPEED := 0.24
@@ -136,14 +136,23 @@ func _weight(id: String) -> float:
 	return super(id)
 
 func take(id: String) -> bool:
+	var wagen := card_gain(id) if id[0] == "w" else 0 # vorher, danach ist der Suppentopf wieder kalt
 	if not super(id):
 		return false
-	if id[0] == "w":
+	for n in wagen:
 		_couple()
 		_couple_hp()
 		if record_events:
 			events.append({"e": "wagon", "i": wagons.size() - 1})
 	return true
+
+func card_gain(id: String) -> int:
+	match id[0]:
+		"w":
+			return clampi(MAX_WAGONS - wagons.size(), 1, card_times())
+		"t": # mehr als freie Plätze passt nicht drauf
+			return clampi(seats() - seats_taken(), 1, super(id))
+	return super(id)
 
 func _add_troop(k: int) -> void:
 	var free := benches.find(-1)
@@ -159,8 +168,8 @@ func _fuse(i: int) -> void: # zwei Truppen werden eine, ihre Plätze sind wieder
 			benches[b] = -1
 	super(i)
 
-func extra_card(_id: String) -> Array:
-	return ["Waggon anhängen", tr("Plätze %d ► %d. Ein Waggon mehr, den du verteidigen musst.") % [seats(), seats() + SEATS]]
+func extra_card(id: String) -> Array:
+	return ["Waggon anhängen", tr("Plätze %d ► %d. Mehr Platz, aber auch mehr zu verteidigen.") % [seats(), seats() + SEATS * card_gain(id)]]
 
 func extra_line() -> String:
 	if boss != null:
@@ -605,7 +614,7 @@ func _boss_place() -> void:
 	var nr: int = wave_kinds[wave] - W_BOSS1
 	var at: Vector2 = [kp + Vector2(14, 0), wagon_pos(wagons.size() - 1) - Vector2(15, 0), kp + Vector2(27, 0)][nr]
 	boss = _spawn(boss_kinds()[nr], at)
-	boss.max_hp = difficulty * BOSS_LIFE[nr] * (1.0 + bosses / 3)
+	boss.max_hp = difficulty * BOSS_LIFE[nr] * (1.0 + bosses / 3) * boss_mul()
 	boss.hp = boss.max_hp
 	boss.emerge = 0.1 if nr else 1.5
 	boss.hold = 9.0
@@ -613,6 +622,14 @@ func _boss_place() -> void:
 	hooked = -1
 	stolen = 0.0
 	boss_times.append(time)
+	_boss_guards()
+
+## Spätvorstellung: Reiter und Pulverfässer begleiten jeden Boss.
+func _boss_guards() -> void:
+	boss_mad = false
+	if stufe >= V_WACHEN:
+		_riders(4)
+		_barrels(2)
 
 ## Der Duellant geht vor dem Kessel her und fordert deine stärkste Truppe heraus. Dann zählt nur, wer schneller Schaden macht.
 func _duellist(e: Unit) -> void:

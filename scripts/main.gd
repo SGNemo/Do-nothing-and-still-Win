@@ -98,6 +98,8 @@ func _ready() -> void:
 			shots.append(float(s))
 	speed = float(opt.get("speed", "1"))
 	if opt.has("auto"):
+		if opt.has("topf") or opt.has("stufe"): # zum Ansehen: anderer Kessel, andere Vorstellung
+			opt.load = {"troops": range(Sim.KINDS), "finds": range(Sim.FINDS.size()), "relics": [], "pot": int(opt.get("topf", "0")), "stufe": int(opt.get("stufe", "0"))}
 		new_run(int(opt.get("seed", str(randi() % 1000000))))
 		waited = float(opt.get("waited", "0"))
 		if opt.has("klein"): # gleich im kleinen Fenster starten
@@ -265,7 +267,7 @@ func _announce() -> void:
 			return # die nächste beim nächsten Halt
 
 func new_run(s: int) -> void:
-	var load_out: Dictionary = {} if opt.has("auto") and not opt.has("save") else save.load_out()
+	var load_out: Dictionary = opt.load if opt.has("load") else {} if opt.has("auto") and not opt.has("save") else save.load_out()
 	if opt.has("welt"):
 		load_out = load_out.duplicate()
 		load_out.welt = opt.welt
@@ -472,6 +474,8 @@ func _advance(delta: float) -> void:
 				hud.show_banner("Geflickt!")
 			elif ev.e == "vent":
 				hud.show_banner("Überdruck!")
+			elif ev.e == "mad":
+				hud.show_banner(tr("%s ruft Verstärkung!") % tr(sim.enemy_name(ev.kind)))
 			var line := sim.headline(ev)
 			if not line.is_empty():
 				hud.show_banner(line[0])

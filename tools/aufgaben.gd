@@ -28,6 +28,10 @@ func _initialize() -> void:
 	quit()
 
 func play(id: String, s: int, load_out: Dictionary) -> Array[int]:
+	load_out = load_out.duplicate()
+	load_out.stufe = {"nachteule": Sim.V_ZUGABE, "abspann": Sim.V_FINALE}.get(id, 0)
+	if id in ["topfgucker", "buffet"]:
+		load_out.pot = Sim.K_FONDUE
 	var sim: Sim = Western.new(s, false, load_out) if Meta.task(id).art == 3 else Sim.new(s, false, load_out)
 	Western.bot_wagons = 2 if id == "kurzzug" else 4
 	r.seed = s * 7919 + 13
@@ -44,7 +48,7 @@ func play(id: String, s: int, load_out: Dictionary) -> Array[int]:
 			else:
 				wish(id, sim)
 		sim.step()
-	return Meta.progress(id, sim, {})
+	return Meta.progress(id, sim, {"stempel": {"alt": 1, "druck": 1, "suppe": 1}}) # der letzte Kessel fehlt noch
 
 ## Eine einfache Spielweise, die auf die Aufgabe hinarbeitet.
 func wish(id: String, sim: Sim) -> void:
@@ -71,7 +75,7 @@ func wish(id: String, sim: Sim) -> void:
 				v = -9.0 if fresh and sim.kinds() >= 2 and sim.bosses < 2 else v
 			"steinlos":
 				v = -9.0 if c == "t3" else v
-			"ensemble":
+			"ensemble", "buffet":
 				v = 20.0 if fresh else v
 			"geheimrezept":
 				v = Bots.score(sim, c, "Mischung 1", r)

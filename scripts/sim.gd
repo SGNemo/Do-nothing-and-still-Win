@@ -136,6 +136,28 @@ const FINDS: Array = [ # Name, Wirkung
 # --- Von außerhalb des Runs: Relikte und Kesselarten, siehe meta.gd. Ohne Angabe gilt nichts davon. ---
 enum { R_KARTEN, R_NEU, R_HUNGER, R_BEREIT, R_GOLD, R_VORSPEISE, R_KNALL, R_ZOMBIE, R_BROCKEN, R_APPLAUS, R_BODEN, R_KISTE, R_KUR, R_SNACK, R_DRUCK }
 enum { K_ALT, K_DRUCK, K_SUPPE, K_FONDUE }
+# Schnellkochtopf: jede Karte +1 Druck, Auslassen lässt Dampf ab, über MAX_DRUCK knallt es.
+const MAX_DRUCK := 3
+static var DRUCK_WAIT: Array[float] = [1.0, 0.86, 0.72, 0.58] # Pause zwischen zwei Schwällen je Druck
+static var DRUCK_HURT := 0.2 # so viel seines Lebens kostet ihn der Knall, umbringen kann er ihn nicht
+static var DRUCK_BLAST := 14.0
+# Suppentopf: nach dem Auslassen zählt die nächste Karte mehrfach.
+const SUD: Array[int] = [1, 2, 4]
+static var SUD_XP := 0.5
+# Fonduetopf: viele Arten, wenige von jeder. Jede Art über FONDUE_AB macht alle stärker.
+const FONDUE_KINDS := 7
+const FONDUE_COUNT := 2
+const FONDUE_AB := 3
+static var FONDUE_UP := 0.09
+# --- Schwierigkeitsstufen ("Vorstellungen"), jede behält die Regeln der vorigen. Namen und Texte: meta.gd ---
+enum { V_NORMAL, V_TRUPPS, V_WACHEN, V_ZUGABE, V_ZENSUR, V_FINALE }
+static var STUFE_HP := 0.09 # mehr Leben je Stufe
+static var STUFE_DMG := 0.04 # mehr Schaden je Stufe
+static var STUFE_RATE := 1.1 # mehr Gegner ab V_TRUPPS. Sie bringen zusammen nicht mehr XP, sonst würde es leichter statt schwerer.
+static var STUFE_BOSS := 0.1 # Bosse ab V_WACHEN noch einmal
+static var WUT := 1.3 # Schaden der Bosse ab V_FINALE unter halbem Leben
+static var ZUGABE := 7 # jeder wievielte Besiegte aufsteht
+static var STUFE_RUHM := 0.25
 
 # --- Gegner ---
 enum { SCHLAEGER, WERFER, KOLOSS, BOSS, NEST, DECKEL, SCHLEMMER }
@@ -247,6 +269,7 @@ class Unit:
 	var shove_t := 0.0 # wird gerade gestoßen oder gezogen, mit `vel`
 	var stun := 0.0
 	var slipped := false
+	var encore := false # steht schon zum zweiten Mal hier, bringt keine XP mehr
 	var boost := 0.0 # nur eigene: so lange feuert die Trommel noch an
 	var done: Variant = null # Rollmops: wen er in dieser Runde schon umgeworfen hat
 
@@ -347,6 +370,12 @@ var open_troops: Array[int] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
 var open_finds: Array[int] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
 var relics: Array[int] = []
 var pot := K_ALT
+var stufe := V_NORMAL
+var druck := 0 # nur Schnellkochtopf
+var sud := 0 # nur Suppentopf, wie oft es schon köchelt
+var kinds_max := 0
+var comeback: Array = [] # [Art, Ort] der Gegner, die gleich noch einmal aufstehen
+var boss_mad := false
 var max_hp := K_HP
 var skipped_last := false
 var redealt := false
@@ -381,8 +410,9 @@ func _init(s: int, with_events := false, load_out := {}) -> void:
 		open_troops.assign(load_out.troops)
 		open_finds.assign(load_out.finds)
 		relics.assign(load_out.relics)
-		pot = int(load_out.pot)
-		max_hp = K_HP * (1.1 if relic(R_BODEN) else 1.0) * (0.7 if pot == K_DRUCK else 1.0)
+		pot = int(load_out.get("pot", K_ALT))
+		stufe = int(load_out.get("stufe", V_NORMAL))
+		max_hp = K_HP * (1.1 if relic(R_BODEN) else 1.0)
 		hp = max_hp
 	_plan_waves()
 	wave_left = wave_len()
@@ -399,10 +429,45 @@ func relic(r: int) -> bool:
 	return relics.has(r)
 
 func max_kinds() -> int:
-	return MAX_KINDS + (1 if pot == K_FONDUE else 0)
+	return FONDUE_KINDS if pot == K_FONDUE else MAX_KINDS
 
 func max_count() -> int:
-	return MAX_COUNT - (1 if pot == K_FONDUE else 0)
+	return FONDUE_COUNT if pot == K_FONDUE else MAX_COUNT
+
+## Fonduetopf: so viel stärker sind alle durch die Vielfalt. Eine Mischung zählt als ihre beiden Zutaten.
+func variety() -> float:
+	return FONDUE_UP * maxi(0, kinds() + mixes.size() - FONDUE_AB) if pot == K_FONDUE else 0.0
+
+## Suppentopf: so oft zählt die nächste Karte.
+func card_times() -> int:
+	return SUD[sud] if pot == K_SUPPE else 1
+
+## So viel davon kommt bei dieser Karte wirklich an, der Rest passt nicht mehr hinein.
+func card_gain(id: String) -> int:
+	var i := num(id)
+	var times := card_times()
+	match id[0]:
+		"t":
+			return clampi(max_count() - count[i], 1, times)
+		"s":
+			return clampi(MAX_STAT - stat[i], 1, times)
+		"l":
+			var n := 1
+			while n < times and level[i] + n < MAX_LEVEL and range(3).all(func(k: int) -> bool: return stat[k] >= NEEDS[i][level[i] + n - 1][k]):
+				n += 1
+			return n
+	return 1
+
+## Schnellkochtopf: Nimmt man jetzt eine Karte, knallt es.
+func will_bang() -> bool:
+	return pot == K_DRUCK and druck >= MAX_DRUCK
+
+## So viel mehr hält ein Gegner auf dieser Stufe aus, Bosse etwas mehr.
+func tough() -> float:
+	return 1.0 + STUFE_HP * stufe
+
+func boss_mul() -> float:
+	return tough() + (STUFE_BOSS if stufe >= V_WACHEN else 0.0)
 
 ## Legt den nächsten Abschnitt fest, siehe SECTION.
 func _plan_waves() -> void:
@@ -435,12 +500,13 @@ func is_boss_wave() -> bool:
 static func is_boss(k: int) -> bool:
 	return k == BOSS or k == DECKEL or k == SCHLEMMER
 
-## Ruhm nach Leistung, aufgeteilt für die Anzeige: Wellen, Bosse, Gegner, Bonus fürs rechtzeitige Aufhören.
+## Ruhm nach Leistung, aufgeteilt für die Anzeige: Wellen, Bosse, Gegner, Bonus fürs rechtzeitige Aufhören, Zuschlag der Stufe.
 ## Eine Niederlage kostet nichts, ihr fehlt nur der Bonus.
 func glory_parts(stopping := false) -> Array[int]:
-	var out: Array[int] = [wave * 120 / WAVES, int([0, 100, 250, 500][mini(bosses, 3)]) + 200 * maxi(0, bosses - 3), kills / 20, 0]
+	var out: Array[int] = [wave * 120 / WAVES, int([0, 100, 250, 500][mini(bosses, 3)]) + 200 * maxi(0, bosses - 3), kills / 20, 0, 0]
 	if stopping and bosses < 3:
 		out[3] = (out[0] + out[1] + out[2]) / 2
+	out[4] = int((out[0] + out[1] + out[2] + out[3]) * STUFE_RUHM * stufe) # Zuschlag der späten Vorstellung
 	return out
 
 func glory(stopping := false) -> int:
@@ -478,7 +544,7 @@ func _gap(n: int) -> float:
 
 ## Was Auslassen dauerhaft an XP dazugibt.
 func skip_gain() -> float:
-	return snappedf(SKIP_XP + SKIP_UP * player_level, 0.01) * (2.0 if has(SPAREN) else 1.0) * (1.5 if pot == K_SUPPE else 1.0)
+	return snappedf(SKIP_XP + SKIP_UP * player_level, 0.01) * (2.0 if has(SPAREN) else 1.0) * (SUD_XP if pot == K_SUPPE else 1.0)
 
 func _earn(x: float) -> float:
 	var g := x * (1.0 + xp_bonus)
@@ -605,10 +671,10 @@ func redeal() -> bool:
 	return true
 
 func _hand_size() -> int:
-	var n := CARDS + (1 if has(KARTE5) else 0) - (1 if pot == K_SUPPE else 0)
+	var n := CARDS + (1 if has(KARTE5) else 0) - (1 if pot == K_SUPPE else 0) - (1 if stufe >= V_ZENSUR else 0)
 	if relic(R_KARTEN) and player_level <= 3 or relic(R_HUNGER) and skipped_last:
 		n += 1
-	return mini(n, CARDS + 1)
+	return clampi(n, 2, CARDS + 1)
 
 func _deal() -> void:
 	offer = []
@@ -653,13 +719,34 @@ func take(id: String) -> bool:
 	skip_row = 0
 	skipped_last = false
 	var i := num(id)
+	var times := card_times()
+	sud = 0
 	_learn(id[0], i)
+	for n in times - 1:
+		if id[0] != "f" and available(id): # was nicht mehr passt, verdampft
+			_learn(id[0], i)
 	if has(RABATT) and taken % 5 == 0 and id[0] != "f" and available(id):
 		_learn(id[0], i)
 	_refresh_hp()
+	kinds_max = maxi(kinds_max, kinds())
 	paused = false
 	_boil()
+	if will_bang():
+		_bang()
+	elif pot == K_DRUCK:
+		druck += 1
 	return true
+
+## Schnellkochtopf: Es fliegt alles weg, auch ein Stück von ihm.
+func _bang() -> void:
+	druck = 0
+	hp = maxf(minf(hp, max_hp * 0.05), hp - max_hp * DRUCK_HURT)
+	_spots()
+	_blast(kp, 9.0, M_DMG * _dps_grow() * DRUCK_BLAST, SRC_KESSEL)
+	if not lid_on():
+		_spit([8, 0, 0, 0])
+	if record_events:
+		events.append({"e": "vent"})
 
 func _learn(sort: String, i: int) -> void:
 	match sort:
@@ -716,6 +803,8 @@ func keep() -> void:
 		if relic(R_KUR):
 			hp = minf(max_hp, hp + max_hp * 0.1)
 		xp_bonus += skip_gain()
+		sud = mini(sud + 1, SUD.size() - 1)
+		druck = maxi(0, druck - 2)
 		paused = false
 		_boil()
 
@@ -723,10 +812,10 @@ func _might(k: int) -> float:
 	return 1.0 if k < KINDS else (0.9 if k == KNOCHEN else 0.6) + 0.4 * power[k - KNOCHEN]
 
 func _troop_hp(k: int) -> float:
-	return T_HP[k] * (1.0 + LEVEL_BONUS * (level[k] - 1)) * _might(k) * (1.0 + 0.25 * stat[ZAEH])
+	return T_HP[k] * (1.0 + LEVEL_BONUS * (level[k] - 1)) * _might(k) * (1.0 + 0.25 * stat[ZAEH]) * (1.0 + variety())
 
 func _troop_dmg(k: int) -> float:
-	return T_DMG[k] * (1.0 + LEVEL_BONUS * (level[k] - 1)) * _might(k) * POWER * (1.0 + 0.2 * stat[KRAFT])
+	return T_DMG[k] * (1.0 + LEVEL_BONUS * (level[k] - 1)) * _might(k) * POWER * (1.0 + 0.2 * stat[KRAFT]) * (1.0 + variety())
 
 ## Der Gegenwert zur schnelleren Musik: Kessel, Beschwören und Truppen ziehen mit an. Gegner nicht.
 func _drive() -> float:
@@ -841,6 +930,8 @@ func step() -> void:
 	for e in enemies:
 		e.prev = e.pos
 	kp_prev = kp
+	if stufe >= V_ZUGABE:
+		_late_show()
 	_walk()
 	_spawning()
 	_packs()
@@ -904,10 +995,35 @@ func _boss_place() -> void:
 	place = kp + dir * 13.0
 	place_kind = ORT_BOSS
 	boss = _spawn([BOSS, DECKEL, SCHLEMMER][wave_kinds[wave] - 4], place + dir * 8.0)
-	boss.max_hp = difficulty * BOSS_HP[wave_kinds[wave] - 4] * (1.0 + bosses / 3)
+	boss.max_hp = difficulty * BOSS_HP[wave_kinds[wave] - 4] * (1.0 + bosses / 3) * boss_mul()
 	boss.hp = boss.max_hp
+	_boss_guards()
 	stolen = 0.0
 	boss_times.append(time)
+
+## Ab der Spätvorstellung kommt kein Boss mehr allein.
+func _boss_guards() -> void:
+	boss_mad = false
+	if stufe >= V_WACHEN:
+		var p := _new_pack(boss.pos, 1)
+		p.patience = 6.0
+		for i in 6:
+			_spawn(KOLOSS if i < 2 else SCHLAEGER, p.pos, p)
+
+## Zugabe und die Wut der Bosse, siehe V_ZUGABE und V_FINALE.
+func _late_show() -> void:
+	for c: Array in comeback:
+		if enemies.size() < MAX_ENEMIES:
+			var e := _spawn(c[0], c[1])
+			e.max_hp *= 0.6
+			e.hp = e.max_hp
+			e.encore = true
+	comeback.clear()
+	if stufe >= V_FINALE and boss != null and not boss_mad and boss.hp < boss.max_hp * 0.5:
+		boss_mad = true
+		_from_sides(4)
+		if record_events:
+			events.append({"e": "mad", "kind": boss.kind})
 
 func _boss_down() -> void:
 	boss_log.append({"count": count.duplicate(), "merged": merged.duplicate(), "life": hp / max_hp})
@@ -1054,7 +1170,7 @@ func _late() -> int:
 func _spawning() -> void:
 	var k := wave_kinds[wave]
 	var progress := 1.0 - maxf(wave_left, 0.0) / wave_len()
-	var rate := (0.8 + 0.16 * _tier()) * W_RATE[k] * (0.7 + 0.6 * progress) * SPAWN_MUL
+	var rate := (STUFE_RATE if stufe >= V_TRUPPS else 1.0) * (0.8 + 0.16 * _tier()) * W_RATE[k] * (0.7 + 0.6 * progress) * SPAWN_MUL
 	rate *= clampf(0.62 + 0.38 * time / EASE_IN, 0.0, 1.0) # sanfter Einstieg
 	if W_SIDES.has(k):
 		sides_cd -= TICK
@@ -1070,7 +1186,7 @@ func _spawning() -> void:
 			return
 		spawn_acc -= pack_size
 		_encounter(k)
-		pack_size = rng.randi_range(3, 5) + int(_tier() * 0.6) + (2 if k == 1 else 0)
+		pack_size = rng.randi_range(3, 5) + int(_tier() * 0.6) + (2 if k == 1 else 0) + (2 if stufe >= V_TRUPPS else 0)
 		if next_kind == HINTERHALT:
 			pack_size += 4
 
@@ -1171,7 +1287,7 @@ func _spawn(k: int, at: Vector2, p: Pack = null) -> Unit:
 	e.pos = at + e.off
 	e.prev = e.pos
 	e.emerge = 1.0 + rng.randf() * 0.5
-	e.max_hp = difficulty * E_HP[k] * _hp_grow()
+	e.max_hp = difficulty * E_HP[k] * _hp_grow() * tough()
 	e.hp = e.max_hp
 	e.cd = rng.randf() * 0.5
 	enemies.append(e)
@@ -1250,9 +1366,9 @@ func _kettle() -> void:
 	squad += 1
 	_spit([M_BURST[0] + (2 if has(LOEFFEL) else 0), 0, 1 if relic(R_BROCKEN) and squad % 6 == 0 else 0, 0])
 
-## Der Schnellkochtopf spuckt alles schneller aus.
+## Der Schnellkochtopf spuckt unter Druck alles schneller aus.
 func _hurry() -> float:
-	return 0.65 if pot == K_DRUCK else 1.0
+	return DRUCK_WAIT[druck] if pot == K_DRUCK else 1.0
 
 func _spit(mix: Array) -> void:
 	# Abwechselnd: ein Schwall stürmt los, der nächste schließt sich einem Anführer an.
@@ -1468,13 +1584,18 @@ func _hurt(e: Unit, dmg: float, src: int) -> void:
 		var gain := E_ESS[e.kind] + (1 if src == SRC_SCHLEIM else 0)
 		if has(ZAEHLER) and kills % 10 == 0:
 			gain *= 5
-		_earn(gain)
+		if stufe == V_NORMAL:
+			_earn(gain)
+		elif not e.encore:
+			_earn(gain / STUFE_RATE)
 		if e.pack != null:
 			e.pack.n -= 1
 			e.pack.lost += 1
 		if record_events:
 			events.append({"e": "die", "id": e.id, "pos": e.pos, "kind": e.kind, "gain": gain})
 		_on_death(e, src)
+		if stufe >= V_ZUGABE and kills % ZUGABE == 0 and (e.kind == SCHLAEGER or e.kind == WERFER) and not e.chest and not e.encore:
+			comeback.append([e.kind, e.pos])
 		if has(POPCORN) and kills % 8 == 0:
 			_blast(e.pos, 2.2, M_DMG * _dps_grow() * 3.0, SRC_FUND)
 
@@ -2595,7 +2716,7 @@ func _strike(e: Unit) -> void:
 					return
 
 func _enemy_dmg(e: Unit) -> float:
-	return E_DMG[e.kind] * (1.0 + 0.5 * (bosses / 3) if is_boss(e.kind) else (1.0 + E_DMG_UP * _tier()) * pow(ENDLESS_DMG, _late()))
+	return E_DMG[e.kind] * (1.0 + 0.5 * (bosses / 3) if is_boss(e.kind) else (1.0 + E_DMG_UP * _tier()) * pow(ENDLESS_DMG, _late())) * (WUT if boss_mad and is_boss(e.kind) else 1.0) * (1.0 + STUFE_DMG * stufe)
 
 func _swing(e: Unit, to: Vector2) -> void:
 	if record_events:

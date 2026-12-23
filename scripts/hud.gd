@@ -384,9 +384,19 @@ func refresh_units() -> void:
 		if i >= Sim.KINDS:
 			label(h, Sim.T_NAMES[i], 17, GOLD)
 			continue
-		label(h, "x%d" % sim.bodies(i, sim.count[i]), 20)
-		label(h, tr("St.%d") % sim.level[i], 14, DIM)
-		_needs(h, i, 17)
+		if sim.max_kinds() > Sim.MAX_KINDS: # Fonduetopf: sieben Arten, sonst wird die Zeile breiter als das Bild
+			var two := VBoxContainer.new()
+			two.add_theme_constant_override("separation", -2)
+			two.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			h.add_child(two)
+			var up := _icons(two, 5)
+			label(up, "x%d" % sim.bodies(i, sim.count[i]), 17)
+			label(up, tr("St.%d") % sim.level[i], 13, DIM)
+			_needs(_icons(two, 1), i, 13)
+		else:
+			label(h, "x%d" % sim.bodies(i, sim.count[i]), 20)
+			label(h, tr("St.%d") % sim.level[i], 14, DIM)
+			_needs(h, i, 17)
 		if _brewing(i): # kleiner Hinweis: Da lässt sich etwas mischen
 			label(h, "?", 22, GOLD)
 	for i in sim.max_kinds() - sim.kinds(): # freie Plätze
@@ -462,10 +472,41 @@ static func card_words(s: Sim, id: String) -> Array[String]:
 		"t":
 			if s.count[i] == 0:
 				return [Sim.T_NAMES[i], NEW_TEXT[i]]
-			return ["%s +%d" % [ts.translate(Sim.T_NAMES[i]), Sim.BODIES[i]], "%d ► %d" % [s.bodies(i, s.count[i]), s.bodies(i, s.count[i] + 1)]]
-	if s.level[i] == Sim.MAX_LEVEL - 1:
+			return ["%s +%d" % [ts.translate(Sim.T_NAMES[i]), Sim.BODIES[i] * s.card_gain(id)], "%d ► %d" % [s.bodies(i, s.count[i]), s.bodies(i, s.count[i] + s.card_gain(id))]]
+	if s.level[i] + s.card_gain(id) == Sim.MAX_LEVEL:
 		return [Sim.T_NAMES[i], ts.translate("Rastet aus! %s") % ts.translate(RAGE_TEXT[i])]
-	return [Sim.T_NAMES[i], ts.translate("Stufe %d ► %d") % [s.level[i], s.level[i] + 1]]
+	return [Sim.T_NAMES[i], ts.translate("Stufe %d ► %d") % [s.level[i], s.level[i] + s.card_gain(id)]]
+
+## Was der Kessel gerade treibt, leer beim alten Kessel. Auch für das kleine Fenster.
+static func pot_words(s: Sim) -> String:
+	var ts := TranslationServer
+	match s.pot:
+		Sim.K_DRUCK:
+			return ts.translate("Druck: voll! Die nächste Karte knallt") if s.will_bang() else ts.translate("Druck: %d von %d") % [s.druck, Sim.MAX_DRUCK]
+		Sim.K_SUPPE:
+			return ts.translate("Es köchelt: Die nächste Karte zählt %d-fach") % s.card_times() if s.sud > 0 else ""
+		Sim.K_FONDUE:
+			return ts.translate("Vielfalt: alle %d %% stärker") % roundi(s.variety() * 100.0)
+	return ""
+
+## Aufschrift für "Nichts nehmen", in drei Längen
+static func keep_words(s: Sim, brief := false) -> String:
+	var ts := TranslationServer
+	var gain := roundi(s.skip_gain() * 100.0)
+	if s.pot == Sim.K_SUPPE and s.sud < Sim.SUD.size() - 1:
+		var next: int = Sim.SUD[s.sud + 1]
+		return ts.translate("Nächste Karte x%d, +%d %% XP") % [next, gain] if brief else ts.translate("Köcheln lassen: Die nächste Karte zählt %d-fach, +%d %% XP") % [next, gain]
+	if s.pot == Sim.K_DRUCK and s.druck > 0:
+		return ts.translate("Dampf ablassen, +%d %% XP") % gain if brief else ts.translate("Nichts nehmen: Dampf ablassen und +%d %% XP bis zum Ende des Runs") % gain
+	return ts.translate("+%d %% XP bis zum Ende") % gain if brief else ts.translate("Nichts nehmen: +%d %% XP bis zum Ende des Runs") % gain
+
+## Schild an einer Karte: zählt mehrfach oder lässt den Topf knallen. [Text, Farbe] oder leer
+static func card_mark(s: Sim, id: String) -> Array:
+	if s.will_bang():
+		return ["KNALL!", RED]
+	if s.card_times() > 1 and id[0] != "f":
+		return ["x%d" % s.card_gain(id), Color("cdee9a")]
+	return []
 
 func _add_card(id: String) -> void:
 	var i := Sim.num(id)
@@ -516,6 +557,14 @@ func _add_card(id: String) -> void:
 		var neu := label(b, "NEU", 15, INK)
 		neu.add_theme_stylebox_override("normal", box(c, INK, 8, 4))
 		neu.position = Vector2(8, 8)
+	var mark := card_mark(sim, id)
+	if not mark.is_empty():
+		var m := label(b, mark[0], 19, INK if mark[1] != RED else Color.WHITE)
+		m.add_theme_stylebox_override("normal", box(mark[1], INK, 8, 4))
+		m.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+		m.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		m.offset_right = -8
+		m.offset_top = 8
 	if id[0] == "f":
 		var gold := label(b, "GEHEIME MISCHUNG", 14, INK)
 		gold.add_theme_stylebox_override("normal", box(PAPER, INK, 8, 4))
@@ -611,10 +660,10 @@ func open_shop() -> void:
 	redeal_btn.visible = sim.can_redeal()
 	keep_btn.add_theme_stylebox_override("normal", box(Color("b9b5ae") if grau.visible else Color("cdee9a"), INK, 14, 8)) # am Anfang sind nur die Karten bunt
 	shop_title.text = tr("Level %d") % sim.player_level
-	shop_wave.text = _wave_hint()
+	shop_wave.text = _wave_hint() + ("\n" + pot_words(sim) if pot_words(sim) != "" else "")
 	keep_icon.tint = World.STAGE_COLOR[sim.stage()] if not grau.visible else Color("8d8a86")
 	keep_icon.queue_redraw()
-	keep_label.text = tr("Nichts nehmen: +%d %% XP bis zum Ende des Runs") % roundi(sim.skip_gain() * 100.0)
+	keep_label.text = keep_words(sim)
 	if sim.xp_bonus > 0.0:
 		keep_label.text += "\n" + tr("Bisher: +%d %%") % roundi(sim.xp_bonus * 100.0)
 	keep_label.add_theme_font_size_override("font_size", 20)
@@ -697,8 +746,9 @@ func draw(delta: float) -> void:
 	if fill.bg_color != c:
 		fill.bg_color = c
 	hp_label.text = tr("Kessel hält zu %d %%") % ceili(life * 100.0)
-	if sim.extra_line() != "":
-		hp_label.text += "\n" + sim.extra_line()
+	for more: String in [sim.extra_line(), pot_words(sim), Meta.STUFEN[sim.stufe].name if sim.stufe > 0 else ""]:
+		if more != "":
+			hp_label.text += "\n" + tr(more)
 	var k := sim.wave_kinds[sim.wave]
 	var head: String = (tr("Welle %d von %d: %s") % [sim.wave + 1, sim.last_wave(), tr(sim.wave_name(k))]) if sim.wave < sim.last_wave() else tr("Endlos, Welle %d: %s") % [sim.wave + 1, tr(sim.wave_name(k))]
 	var room := maxf(240.0, (corner.position.x - 14.0 - root.size.x * 0.5) * 2.0)
