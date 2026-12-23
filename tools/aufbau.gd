@@ -11,6 +11,8 @@ func _initialize() -> void:
 		elif a.begins_with("bilder="):
 			for b in a.get_slice("=", 1).split(","):
 				bilder.append(int(b))
+		elif a.begins_with("art="): # jeder Treffer wirkt so, Nummern wie das enum in reaktion.gd
+			Reaktion.zwang = int(a.get_slice("=", 1))
 	change_scene_to_file("res://main.tscn")
 	process_frame.connect(_bild)
 
