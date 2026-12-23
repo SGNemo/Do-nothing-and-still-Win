@@ -53,6 +53,7 @@ class Stand: # was mit einem Gegner gerade los ist
 	var taumelt := false
 	var rutscht := 0.0 # wird gestoßen, in diese Richtung
 	var dunkel := false
+	var besessen := false # ein Geist steckt in ihm, er kämpft gerade für dich
 	var frei := true # Haltung ist wieder die übliche
 
 class Zeichen:
@@ -109,6 +110,11 @@ func als(id: int, art: int) -> void:
 	s.rea.als = art
 	s.rea.als_bis = t + 0.4
 
+## Skills der Truppen, die anders treffen als die Truppe sonst
+func skill(ev: Dictionary) -> void:
+	if ev.get("skill", -1) == Sim.KRAKE: # Ohrfeige, da dreht es einen im Kreis
+		als(ev.id, HIEB)
+
 func _art(s: World.Show, src: int) -> int:
 	var st := s.rea
 	var a: int = VON.get(src, HIEB)
@@ -116,8 +122,10 @@ func _art(s: World.Show, src: int) -> int:
 		return zwang
 	if st == null:
 		return a
-	if st.als >= 0 and t < st.als_bis:
-		return st.als
+	if st.als >= 0:
+		if t < st.als_bis:
+			return st.als
+		st.als = -1
 	if src == Sim.SRC_MIX or src == Sim.SRC_FUND: # daher kommen auch Feuer und Gift ohne eigene Truppe
 		return FEUER if st.brennt else GIFT if st.giftig else SCHLEIM if st.klebt else a
 	if src == Sim.SRC_PILZ and st.klebt and not st.giftig: # Schleim ätzt
@@ -135,12 +143,12 @@ func treffer(s: World.Show, src: int) -> bool:
 	var st := s.rea
 	if st.art >= 0:
 		return true
-	if st.dunkel or st.taumelt:
+	if st.dunkel or st.taumelt or st.besessen:
 		return false
 	var a := _art(s, src)
 	if _schwer(s) and a != STROM: # Große wackeln nur
 		return false
-	st.art = DROHT if a == HIEB and randf() < 0.45 else a
+	st.art = DROHT if a == HIEB and randf() < 0.45 and st.als < 0 else a
 	st.t = 0.0
 	st.dur = DAUER[st.art]
 	st.stufe = 0
@@ -185,21 +193,22 @@ func _hoch(s: World.Show) -> float:
 func lauf(s: World.Show, u: Sim.Unit, delta: float) -> Vector3:
 	var st := s.rea
 	if st == null:
-		if u.burn_t <= 0.0 and u.slow_t <= 0.0 and u.poison_t <= 0.0 and u.stun <= 0.0 and u.shove_t <= 0.0 and u.lit or s.boss or u.kind == Sim.NEST:
+		if u.fall <= 0.0 and u.spuk <= 0.0 and u.burn_t <= 0.0 and u.slow_t <= 0.0 and u.poison_t <= 0.0 and u.stun <= 0.0 and u.shove_t <= 0.0 and u.lit or s.boss or u.kind == Sim.NEST:
 			return Vector3.ZERO
 		st = Stand.new()
 		s.rea = st
 	st.brennt = u.burn_t > 0.0
 	st.klebt = u.slow_t > 0.0
 	st.giftig = u.poison_t > 0.0
-	st.taumelt = u.stun > 0.0
+	st.taumelt = u.stun > 0.0 or u.fall > 0.0
+	st.besessen = u.spuk > 0.0
 	st.rutscht = u.vel.x if u.shove_t > 0.0 else 0.0
 	st.dunkel = not u.lit
 	var ziel := Vector2.ZERO
 	if st.art >= 0:
 		spielen += 1
 		st.t += delta * w.trick._tempo()
-		if st.t >= st.dur or u.air > 0.0 or s.z.schlag_in > 0.0 or s.f.animation == &"angriff" or st.dunkel: # zuschlagen geht vor
+		if st.t >= st.dur or u.air > 0.0 or u.fall > 0.0 or st.besessen or s.z.schlag_in > 0.0 or s.f.animation == &"angriff" or st.dunkel: # zuschlagen geht vor
 			st.art = -1
 		else:
 			ziel = _flucht(s, st)

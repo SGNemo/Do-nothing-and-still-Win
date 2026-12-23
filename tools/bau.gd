@@ -22,7 +22,7 @@ static func run(o: Dictionary) -> void:
 			weh += (1e9 - last.hp) / 1000.0 / int(o.seeds)
 			for q in d.size():
 				d[q] += last.dealt[q]
-		print("B;%s;%s;%s;%.2f;%s" % [name, "-".join(t.map(func(x: int) -> String: return str(x))), "-".join(d.map(func(x: float) -> String: return str(int(x / 1000.0)))), weh, "-".join(last.duo_dmg.map(func(x: float) -> String: return str(int(x / 1000.0))))])
+		print("B;%s;%s;%s;%.2f;%s" % [name, "-".join(t.map(func(x: int) -> String: return str(x))), "-".join(d.map(func(x: float) -> String: return str(int(x / 1000.0)))), weh, "-".join(last.duo_dmg.map(func(x: float) -> String: return str(int(x / 1000.0))))] + ";S " + "-".join(last.skill_dmg.map(func(x: float) -> String: return str(int(x / 1000.0)))) + " mal " + "-".join(last.skill_mal.map(func(x: int) -> String: return str(x))))
 
 static func halten(teile: String, w: int, s: int, welt := "", kraft := false) -> Sim:
 	var pot := 0

@@ -26,8 +26,8 @@ const RED := Color("e8402c")
 const LOBSTER: FontFile = preload("res://stil/lobster.ttf")
 const RAGE_TEXT: Array[String] = ["Kommt fast sofort zurück", "Wirft drei Mini-Schleime", "Blitz springt fünfmal", "Zerbricht in Brocken", "Stiehlt XP", "Jeder Tote steht auf", "Gift springt weiter", "Brennende explodieren",
 	"Prallt ab und rollt weiter", "Trommelwirbel: alle schlagen zu", "Packt alle, bis ihnen schwindlig ist", "Aus jedem Ei schlüpft einer"]
-const NEW_TEXT: Array[String] = ["Geht als Vorhut", "Springt in Gruppen", "Beschützt den Kessel", "Steht wie eine Mauer", "Jagen weit draußen", "Weckt Besiegte auf", "Giftfeld am Weg", "Legt Feuerspuren",
-	"Kegelt Gruppen um", "Trommelt alle schneller", "Zieht Gegner auf einen Haufen", "Legt Eier, die platzen"]
+const NEW_TEXT: Array[String] = ["Geht als Vorhut und wirft seinen Kopf", "Springt in Gruppen und hüpft weiter", "Blitzt am Kessel, jeder fünfte donnert", "Steht wie eine Mauer und zahlt es heim", "Jagen weit draußen und lassen Gegner fallen", "Weckt Besiegte auf und fährt in Gegner", "Giftfeld am Weg, und er muss niesen", "Legt Feuerspuren und eine Stichflamme",
+	"Kegelt Gruppen um, am Ende kracht es", "Trommelt alle schneller und macht Skills bereit", "Zieht Gegner heran und ohrfeigt sie", "Legt Eier, jedes fünfte ist ein Riesenei"]
 const MIX_TEXT: Array[String] = ["Mauer, die Skelette abwirft", "Springt und hinterlässt Feuer", "Wolke voller Blitze", "Reitet durch, Tote folgen ihm", "Lässt Giftwolken stehen", "Speit Feuer von oben",
 	"Hört nie auf zu rollen", "Lärm schubst alle weg", "Saugt alle an und vergiftet sie", "Wirft brennende Eier ab", "Wer sie sieht, muss tanzen", "Feuert nach beiden Seiten"]
 const S_TEXT: Array[String] = ["Alle: +20 % Schaden", "Alle: +15 % Tempo", "Alle: +25 % Leben", "Nachschub kommt 35 % schneller"]
@@ -71,6 +71,8 @@ var keep_btn: Requisite.Karte
 var keep_icon: Icon
 var keep_label: Label
 var xp_bar: Requisite.Rohr
+var leiste: Array[Control] = [] # Truppen, Werte und Level am unteren Rand, jedes scheint für sich durch
+var durch: Array[float] = [0.0, 0.0, 0.0] # so lange noch
 var xp_label: Label
 var unten := VBoxContainer.new() # Truppen, Combos, Level
 var unit_row: HBoxContainer
@@ -253,6 +255,7 @@ func _build_units() -> void:
 	h.add_child(stat_sign)
 	stat_row = _icons(stat_sign, 4)
 	xp_bar = bar(v, GOLD, Vector2(0, 24), "stern")
+	leiste = [film, stat_sign, xp_bar]
 	xp_label = title(xp_bar, "", 21, Color.WHITE)
 	_shadow(xp_label)
 	xp_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -408,6 +411,9 @@ func refresh_units() -> void:
 		pc.heiss = sim.raging(i) or i >= Sim.KINDS
 		pc.hell = i < Sim.KINDS and sim.ready(i)
 		unit_row.add_child(pc)
+		if i < Sim.KINDS:
+			pc.tooltip_text = Skill.erklaert(i, sim.level[i])
+			pc.mouse_filter = Control.MOUSE_FILTER_PASS
 		var h := _icons(pc, 6)
 		h.add_child(Icon.make(Icon.of(i), 46))
 		if i >= Sim.KINDS:
@@ -514,6 +520,8 @@ static func card_words(s: Sim, id: String) -> Array[String]:
 			return ["%s +%d" % [ts.translate(Sim.T_NAMES[i]), Sim.BODIES[i] * s.card_gain(id)], "%d ► %d" % [s.bodies(i, s.count[i]), s.bodies(i, s.count[i] + s.card_gain(id))]]
 	if s.level[i] + s.card_gain(id) == Sim.MAX_LEVEL:
 		return [Sim.T_NAMES[i], ts.translate("Rastet aus! %s") % ts.translate(RAGE_TEXT[i])]
+	if s.level[i] < Skill.GROSS and s.level[i] + s.card_gain(id) >= Skill.GROSS: # der Skill kann jetzt mehr
+		return [Sim.T_NAMES[i], "%s: %s" % [ts.translate(Skill.NAMES[i]), ts.translate(Skill.MEHR[i])]]
 	return [Sim.T_NAMES[i], ts.translate("Stufe %d ► %d") % [s.level[i], s.level[i] + s.card_gain(id)]]
 
 ## Was die Karte kostet, leer bei allen ohne Haken
@@ -618,6 +626,8 @@ func _add_card(id: String) -> void:
 		face.custom_minimum_size = Vector2.ONE * 98.0
 	x.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	x.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if id[0] in ["t", "l"]:
+		b.tooltip_text = Skill.erklaert(i, sim.level[i])
 	var taste := sim.new_taste(id) if einstieg.zeigt("combo") else []
 	var hits := combo_hits(sim, taste)
 	var rules := hits.map(func(g: int) -> String: return tr(Geschmack.REGEL[g][Geschmack.stufe(sim.aroma[g] + 1) - 1]))
@@ -629,11 +639,21 @@ func _add_card(id: String) -> void:
 		hold.custom_minimum_size.y = 96
 		face.custom_minimum_size = Vector2.ONE * 92.0
 	for n in rules.size(): # diese Karte macht eine Combo voll: sagen, was dann gilt
-		x.hide()
+		if rules.size() > 1 or tall > 48.0: # sonst passt beides: was die Truppe kann und was die Combo bringt
+			x.hide()
+		else:
+			x.add_theme_font_size_override("font_size", 14)
+			x.add_theme_constant_override("line_spacing", -3)
+			b.bildhoch = 92.0
+			hold.custom_minimum_size.y = 84
+			face.custom_minimum_size = Vector2.ONE * 82.0
 		var r := label(v, rules[n], 13 if tall > 85.0 else 15, Geschmack.COLOR[hits[n]].darkened(0.5))
 		r.add_theme_constant_override("line_spacing", -3)
 		r.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		r.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if id[0] == "l" and x.text.length() > 34: # der Skill kann mehr
+		x.add_theme_font_size_override("font_size", 15)
+		x.add_theme_constant_override("line_spacing", -2)
 	if card_catch(sim, id) != "": # Tauschgeschäft oder Meisterkarte: rot darunter, was es kostet
 		x.add_theme_font_size_override("font_size", 15)
 		x.add_theme_constant_override("line_spacing", -2)
@@ -951,6 +971,16 @@ func _grau_ordnen() -> void:
 	p.move_child(grau, -1)
 	if not farblos:
 		p.move_child(grau, (klein.veil if p == klein else shop).get_index())
+
+## Steht jemand hinter einem Teil der Leiste, scheint der durch (nur im Krimi, siehe KrimiWelt.dahinter).
+func durchscheinen(world: World, delta: float) -> void:
+	var frei := sim.paused or sim.over
+	for i in leiste.size():
+		var c := leiste[i]
+		durch[i] = maxf(0.0, durch[i] - delta)
+		if not frei and c.is_visible_in_tree() and world.dahinter(c.get_global_rect()):
+			durch[i] = 0.5
+		c.modulate.a = move_toward(c.modulate.a, 0.5 if durch[i] > 0.0 else 1.0, delta * 2.5)
 
 ## Die Anzeigen bekommen ihre Farbe bis Level 10 zurück, früher, wenn der Kessel in Gefahr ist.
 func draw_grey(world: World) -> void:

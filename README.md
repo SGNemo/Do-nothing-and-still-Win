@@ -114,7 +114,7 @@ Welche Welt läuft, steht im Spielstand unter `welt` und in der Ausrüstung des 
 - Einstellen: `tools/schnell.sh 40 welt=krimi "styles=zufällig,ein Favorit" "keep=jedes 4." set=Krimi/TOUGH:1.5`. `Krimi/bot_licht:0` verzichtet auf die Karte "Mehr Licht".
 - Zeichnungen: `tools/werkstatt/krimi.py`.
 - Gegenden: Altstadt, Kinoviertel, Hafen. Jede hat ihren eigenen Straßenbelag in `boden_strasse.gdshader` (`gebiet`: wo gewechselt wird, was links und rechts liegt). Im Hafen wiederholt sich alles nach 36 m: 18 m Lagerhäuser, 18 m Wasser mit einem Schiff, Shader (`bucht`) und `Umgebung._krimi` müssen dabei zusammenpassen.
-- Die Kamera schaut 2,5 m über den Kessel hinweg (`KrimiWelt._ahead`), damit die Häuser unter der Wellentafel zu sehen sind. Neonschein auf der Straße besteht aus Schlieren am Bordstein, nie aus runden Flecken: Rund und hell heißt im Krimi "hier kann man treffen".
+- Die Kamera schaut 1 m über den Kessel hinweg (`KrimiWelt._ahead`) und hat einen etwas weiteren Ausschnitt (`near`), damit die Häuser unter der Wellentafel zu sehen sind. Steht ein Gegner hinter der Truppenleiste, scheint sie durch (`Hud.durchscheinen`, `KrimiWelt.dahinter`). Neonschein auf der Straße besteht aus Schlieren am Bordstein, nie aus runden Flecken: Rund und hell heißt im Krimi "hier kann man treffen".
 ## Musik und Geräusche
 - `scripts/ton.gd`: spielt alles ab, hört auf die Ereignisse der Sim (`ereignis`) und zeigt die Regler. Musik und Geräusche haben eigene Busse, gespeichert unter `ton`, `musik`, `geraeusche`. Mindestabstände häufiger Geräusche: `REGELN`.
 - Musik: je Stück `ton/musik-<name>-alt.ogg` (Grammofon, graues Spiel) und `-voll1.ogg` bis `-voll4.ogg` (Band, ab der ersten Farbe). Jedes Stück hat eigene Tempi (`TEMPO`). Von Grau zu Farbe beginnt die neue Fassung bei Schlag 1, zwischen den Stufen geht es beim nächsten Takt an derselben Stelle weiter.
@@ -208,3 +208,10 @@ Alles nur im Bild, die Orte in `sim.gd` bleiben gleich.
 - Alles liegt auf einer Bildtafel und braucht zusammen drei Zeichenaufrufe. Gezeichnet mit `tools/werkstatt/geschmack.py [Vorschauordner]` (braucht dasselbe wie `effekte.py`), danach `--import`. Neues Zeichen: Funktion schreiben, hinten an `ZEILEN` hängen, gleicher Platz im `enum` von `wuerze.gd`.
 - Zusammenspiele: `scripts/gespann.gd` erbt von `wuerze.gd` und gibt jedem der zwölf Paare einen eigenen gemeinsamen Moment, ausgelöst von `duo_trifft` und den Würfen, dazu ein paar Zeichen, die bleiben, solange das Paar wirkt. Jedes Paar höchstens etwa einmal je Sekunde, höchstens neun Momente zugleich. Bildtafel `gespann.png` aus `tools/werkstatt/gespann.py`, weitere drei Zeichenaufrufe. Neues Paar: Bild an `ZEILEN` hängen, gleicher Platz im `enum`, Fall in `_trifft`.
 - Einen Aufbau ansehen: `tools/aufbau.sh /tmp/scharf 860 90,150,210 truppen=2:3,7:3,9:3,10:3 wave=9 nah=0.6 hat=g0,m4` macht in gut zehn Sekunden Bilder aus dem laufenden Kampf.
+
+## Skills der Truppen
+Jede der zwölf Truppen hat einen Skill, der von selbst auslöst, siehe `scripts/skill.gd` (Namen, Texte, Zahlen, Wirkung). `sim.gd` ruft ihn nur aus der Funktion der Truppe auf. Ab Stufe 3 (`GROSS`) kann er spürbar mehr, auf Stufe 4 rastet die Truppe zusätzlich aus wie bisher. Mischungen haben keinen.
+- `Unit.skill` zählt je Figur, ab `VOLL` ist der Skill bereit und wartet, bis er wirklich jemanden trifft. Verspätete Treffer (`Hit.skill`) suchen sich ein neues Ziel, falls das alte schon weg ist.
+- Gemessen wird in `skill_dmg` und `skill_mal`, beides druckt `tools/bau.sh`. `set=SKILL/AN:0` schaltet alle Skills ab, `set=SKILL/KOPF_MAL:2` ändert einen Wert.
+- Gezeichnet werden sie in `scripts/skillbild.gd` aus dem Ereignis `skill` (`k` Art, `gross`). Bilder: `tools/werkstatt/skills.py [Vorschauordner]`, danach `--import`. Beim ersten Mal im Run steht der Name über der Truppe.
+- Ansehen: `tools/aufbau.sh /tmp/x 600 60,90,120 truppen=2:3,4:3 wave=9 nah=0.6`.
