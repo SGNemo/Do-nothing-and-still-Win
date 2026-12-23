@@ -26,7 +26,7 @@ const MAX_STUFE := 3
 ## Was ab Stufe 1, 2 und 3 gilt, jede behält die vorigen. Werte: sim.gd, "Combos"
 const REGEL: Array = [
 	["Scharfe Treffer zünden an", "Feuer springt über, wenn einer fällt", "Feuer geht nie mehr aus"],
-	["Jeder zehnte Besiegte platzt", "Jeder Knall wirft alle um", "Wer im Knall fällt, platzt auch"],
+	["Jeder achte Besiegte platzt", "Jeder Knall wirft alle um", "Wer im Knall fällt, platzt auch"],
 	["Spukige holen Besiegte auf deine Seite", "Auferstandene schlagen viel härter zu", "Auferstandene bleiben für immer"],
 	["Schleimige Treffer bremsen", "Gebremste stecken mehr ein", "Gebremste verlieren ständig Leben"],
 	["Herzhafte fangen Würfe ab", "Herzhafte halten viel mehr aus", "Herzhafte halbieren den Schaden am Kessel"],

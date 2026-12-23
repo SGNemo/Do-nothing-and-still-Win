@@ -644,6 +644,8 @@ func _add_card(id: String) -> void:
 		stub.add_child(Requisite.Sterne.new(mini(sim.level[i] + sim.card_gain(id), Sim.MAX_LEVEL), Sim.MAX_LEVEL, 24.0))
 	elif Karten.eigen(id): # wem hilft das?
 		var wer := Karten.wer(sim, id)
+		if id[0] == "g": # erst der Geschmack, dann wer ihn hat
+			stub.add_child(Icon.make("a%d" % (i / 2), 28, not wer.is_empty()))
 		for k in wer:
 			stub.add_child(Icon.make(Icon.of(k), 34))
 		if wer.is_empty() and id[0] == "g":

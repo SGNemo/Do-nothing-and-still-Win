@@ -394,8 +394,8 @@ func _card(g: Node, id: String) -> void:
 		var h := _corner(b)
 		for k in Karten.wer(sim, id).slice(0, 4):
 			h.add_child(Icon.make(Icon.of(k), 20))
-		if h.get_child_count() == 0:
-			hud.label(h, "✕", 13, Hud.PAPER_DIM)
+		if h.get_child_count() == 0: # grau: hilft gerade niemandem
+			h.add_child(Icon.make("a%d" % (i / 2), 19, false))
 	var corner: HBoxContainer = null
 	for c in b.get_children():
 		corner = c as HBoxContainer if c is HBoxContainer else corner
