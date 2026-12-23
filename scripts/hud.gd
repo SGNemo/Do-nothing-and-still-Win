@@ -623,6 +623,8 @@ func _add_card(id: String) -> void:
 		face.custom_minimum_size = Vector2.ONE * 98.0
 	x.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	x.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if id[0] in ["t", "l"]:
+		b.tooltip_text = Skill.erklaert(i, sim.level[i])
 	var taste := sim.new_taste(id) if einstieg.zeigt("combo") else []
 	var hits := combo_hits(sim, taste)
 	var rules := hits.map(func(g: int) -> String: return tr(Geschmack.REGEL[g][Geschmack.stufe(sim.aroma[g] + 1) - 1]))
@@ -634,11 +636,21 @@ func _add_card(id: String) -> void:
 		hold.custom_minimum_size.y = 96
 		face.custom_minimum_size = Vector2.ONE * 92.0
 	for n in rules.size(): # diese Karte macht eine Combo voll: sagen, was dann gilt
-		x.hide()
+		if rules.size() > 1 or tall > 48.0: # sonst passt beides: was die Truppe kann und was die Combo bringt
+			x.hide()
+		else:
+			x.add_theme_font_size_override("font_size", 14)
+			x.add_theme_constant_override("line_spacing", -3)
+			b.bildhoch = 92.0
+			hold.custom_minimum_size.y = 84
+			face.custom_minimum_size = Vector2.ONE * 82.0
 		var r := label(v, rules[n], 13 if tall > 85.0 else 15, Geschmack.COLOR[hits[n]].darkened(0.5))
 		r.add_theme_constant_override("line_spacing", -3)
 		r.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		r.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if id[0] == "l" and x.text.length() > 34: # der Skill kann mehr
+		x.add_theme_font_size_override("font_size", 15)
+		x.add_theme_constant_override("line_spacing", -2)
 	if card_catch(sim, id) != "": # Tauschgeschäft oder Meisterkarte: rot darunter, was es kostet
 		x.add_theme_font_size_override("font_size", 15)
 		x.add_theme_constant_override("line_spacing", -2)

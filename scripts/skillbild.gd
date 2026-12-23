@@ -11,8 +11,10 @@ var genannt := {} # Skill -> schon beim Namen genannt
 var ruhe := 0.0 # nie zwei Namen auf einmal
 var hand := false
 
-func bereit() -> void:
-	_lagen(load("res://stil/effekte/skills.png"), S_FORMEN)
+func _init(world: World) -> void:
+	super(world)
+	datei = "skills"
+	formen = S_FORMEN
 
 func start() -> void:
 	super()
@@ -108,7 +110,7 @@ func _flug(form: int, von: Vector3, nach: Vector3, size: float, dur: float, hoch
 		z.schleife = true
 		z.spiegel = 0.0
 		z.bogen = hoch
-		z.wirbelt = true
+		z.steif = true
 
 func laufen(delta: float, moving: bool) -> void:
 	var s := w.sim

@@ -31,9 +31,11 @@ class Zeichen:
 	var zu := Vector3.INF # springt dorthin
 	var schleife := false
 	var bogen := 2.2 # so hoch fliegt es dorthin
-	var wirbelt := false # und dreht sich dabei nicht in Flugrichtung
+	var steif := false # neigt sich im Sprung nicht in Flugrichtung
 
 var w: World
+var datei := "geschmack" # Bildtafel, siehe auch gespann.gd
+var formen: int = FORMEN
 var lagen: Array[MultiMesh] = []
 var voll: Array[int] = [0, 0, 0]
 var zeichen: Array[Zeichen] = []
@@ -63,9 +65,7 @@ func _init(world: World) -> void:
 	w = world
 
 func bereit() -> void:
-	_lagen(load("res://stil/effekte/geschmack.png"), FORMEN)
-
-func _lagen(tafel: Texture2D, formen: int) -> void:
+	var tafel: Texture2D = load("res://stil/effekte/%s.png" % datei)
 	for i in 3:
 		var m := ShaderMaterial.new()
 		m.shader = load("res://scripts/wuerze.gdshader")
@@ -469,5 +469,6 @@ func _einmalige(delta: float) -> void:
 		if z.zu != Vector3.INF:
 			p = z.pos.lerp(z.zu, k) + w.trick.by * sin(k * PI) * z.bogen
 			var v := (z.zu - z.pos) + w.trick.by * cos(k * PI) * PI * z.bogen
-			dreh = 0.0 if z.wirbelt else Vector2(v.dot(w.trick.bx), v.dot(w.trick.by)).angle()
+			if not z.steif:
+				dreh = Vector2(v.dot(w.trick.bx), v.dot(w.trick.by)).angle()
 		_setz(z.lage, z.form, int(t * 14.0) % 8 if z.schleife else mini(7, int(k * 8.0)), p, z.size, z.size * z.flach, dreh, z.spiegel)
