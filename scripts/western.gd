@@ -17,13 +17,13 @@ static var RATE := 1.1 # Andrang im Vergleich zu Welt 1
 static var TOUGH := 0.52 # Leben der Gegner im Vergleich zu Welt 1
 static var HARM := 0.44 # Schaden der Gegner im Vergleich zu Welt 1, wächst etwas langsamer
 ## Leben von Duellant, Abkuppler und Gegenzug, in der Endlosrunde kommen sie stärker wieder
-static var BOSS_LIFE: Array[float] = [11000.0, 45000.0, 38000.0]
+static var BOSS_LIFE: Array[float] = [11000.0, 45000.0, 39500.0]
 static var DRAW := 6.0 # so lange hast du beim Duell Zeit
 static var NERVE := 0.07 # so viel seines Lebens musst du ihm dabei nehmen
 static var DOWN := 6.0 # so lange liegt der Verlierer
 static var DRAG := 11.0 # so weit zieht der Abkuppler die Waggons weg
 static var GRIP := 0.16 # nach so viel verlorenem Leben lässt er los
-static var GROW := 0.79 # unter 1: Gegner wachsen flacher als in Welt 1, dafür kommt hier alles auf engem Raum
+static var GROW := 0.8 # unter 1: Gegner wachsen flacher als in Welt 1, dafür kommt hier alles auf engem Raum
 static var BOOM := 3.0 # ein Pulverfass trifft so viel härter als ein Koloss
 static var GOLD_HP := 9.0
 static var TRAIN_SPEED := 0.24
