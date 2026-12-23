@@ -33,7 +33,7 @@ class Tracht: # alles, was eine Figur trägt
 	var anim := ""
 	var stellen: Array = []
 
-static var tafel: Texture2D
+var tafel: Texture2D
 static var maske: Dictionary # Name -> [Ausschnitt, Aufsetzpunkt]
 static var koepfe: Dictionary # Truppe -> Bewegung -> je Bild PackedFloat32Array (x, y, Neigung je Kopf)
 
@@ -46,10 +46,12 @@ var kraenze := 0
 func _init(world: World) -> void:
 	w = world
 
-static func laden() -> void:
+func laden() -> void:
 	if tafel != null:
 		return
 	tafel = load("res://stil/rang/huete.png")
+	if not maske.is_empty():
+		return
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://stil/rang/rang.json"))
 	for k: String in d.huete:
 		var a: Array = d.huete[k]
@@ -253,7 +255,7 @@ func _kranz(t: Tracht, s: World.Show, dt: float) -> void:
 	if t.hute.is_empty() or not t.hute[0].faellt: # springt auf, sobald der Hut sitzt
 		t.gv += ((1.0 - t.gross) * 260.0 - t.gv * 13.0) * dt
 		t.gross = clampf(t.gross + t.gv * dt, 0.0, 1.7)
-	if kraenze >= boden.instance_count or t.gross < 0.02:
+	if kraenze >= boden.instance_count or t.gross < 0.02 or s.f.position.y - s.z.hop > 0.7: # wer auf einem Wagen steht, hat unter sich keinen Boden
 		return
 	var g := t.gross * clampf(s.wide * 1.7, 2.8, 3.8) * (1.0 + 0.05 * absf(sin(w.trick.wipp * PI)))
 	boden.set_instance_transform(kraenze, Transform3D(Basis(Vector3.UP, w.t * 0.35).scaled(Vector3.ONE * g), Vector3(s.feet.x, 0.045, s.feet.z)))
