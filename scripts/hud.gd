@@ -80,6 +80,7 @@ var nag_label: Label
 var speed_btn: Button
 var sound_btn: Button
 var t := 0.0
+var shown_stage := -1
 
 func _ready() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -629,7 +630,9 @@ func draw(delta: float) -> void:
 	t += delta
 	var s := sim.stage()
 	stage_label.text = tr("Kessel %s") % tr(Sim.STAGE_NAMES[s])
-	stage_label.add_theme_color_override("font_color", World.STAGE_COLOR[s].lightened(0.3))
+	if s != shown_stage: # nur bei Änderung, sonst wird die Anzeige jedes Bild neu aufgebaut
+		shown_stage = s
+		stage_label.add_theme_color_override("font_color", World.STAGE_COLOR[s].lightened(0.3))
 	ess_label.text = tr("+%d %% XP") % roundi(sim.xp_bonus * 100.0)
 	ess_label.visible = sim.xp_bonus > 0.0
 	next_label.text = tr("voller geht es nicht") if s == 3 else tr("ab Level %d: %s") % [Sim.STAGE_LEVEL[s + 1], tr(Sim.STAGE_NAMES[s + 1])]
@@ -637,7 +640,8 @@ func draw(delta: float) -> void:
 	hp_bar.value = life
 	var c := Color("74e048") if life > 0.6 else (GOLD if life > 0.3 else RED)
 	var fill: StyleBoxFlat = hp_bar.get_theme_stylebox("fill")
-	fill.bg_color = c
+	if fill.bg_color != c:
+		fill.bg_color = c
 	hp_label.text = tr("Kessel hält zu %d %%") % ceili(life * 100.0)
 	var k := sim.wave_kinds[sim.wave]
 	wave_label.text = (tr("Welle %d von %d: %s") % [sim.wave + 1, Sim.WAVES, tr(Sim.W_NAMES[k])]) if sim.wave < Sim.WAVES else tr("Endlos, Welle %d: %s") % [sim.wave + 1, tr(Sim.W_NAMES[k])]
