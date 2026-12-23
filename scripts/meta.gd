@@ -40,7 +40,7 @@ const TASKS: Array[Dictionary] = [
 	{"id": "klassentreffen", "art": 2, "name": "Klassentreffen", "text": "Hab %d Auferstandene gleichzeitig auf der Bühne.", "ziel": 12, "lohn": ["ruhm", 150]},
 	{"id": "pfand", "art": 2, "name": "Pfandsammler", "text": "Öffne in einem Run %d Kisten.", "ziel": 10, "lohn": ["ruhm", 150]},
 	{"id": "menue", "art": 2, "name": "Zehn-Gänge-Menü", "text": "Lass den Feinschmecker in einem Run zehn Truppen fressen.", "lohn": ["ruhm", 150]},
-	{"id": "tropfen", "art": 2, "name": "Auf dem letzten Tropfen", "text": "Besiege einen Boss, während der Kessel unter 30 % hält.", "lohn": ["ruhm", 200]}]
+	{"id": "tropfen", "art": 2, "name": "Halb so wild", "text": "Besiege einen Boss, während der Kessel unter 50 % hält.", "lohn": ["ruhm", 200]}]
 
 static func task(id: String) -> Dictionary:
 	for t in TASKS:
@@ -110,7 +110,7 @@ static func progress(id: String, sim: Sim, zahlen: Dictionary) -> Array[int]:
 			return [mini(10, sim.eaten), 10]
 		"tropfen":
 			for b in sim.boss_log:
-				if b.life < 0.3:
+				if b.life < 0.5:
 					return [1, 1]
 	return [0, 1]
 
