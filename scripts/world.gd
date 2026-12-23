@@ -4,7 +4,8 @@ extends Node3D
 
 const STAGE_COLOR: Array[Color] = [Color(0.25, 0.5, 0.35), Color(0.25, 0.85, 0.3), Color(1.0, 0.5, 0.1), Color(1.0, 0.82, 0.3)]
 const STAGE_SCALE: Array[float] = [1.0, 1.18, 1.38, 1.6]
-const SRC_COLOR: Array[Color] = [Color(0.6, 1.0, 0.5), Color(0.95, 0.95, 0.85), Color(0.45, 1.0, 0.35), Color(0.4, 0.85, 1.0), Color(0.75, 0.72, 0.68), Color(0.6, 0.65, 0.95), Color(0.75, 0.85, 1.0), Color(0.75, 0.45, 1.0), Color(1.0, 0.5, 0.2), Color(1.0, 0.85, 0.4)]
+const SRC_COLOR: Array[Color] = [Color(0.6, 1.0, 0.5), Color(0.85, 0.7, 0.4), Color(0.45, 1.0, 0.35), Color(0.4, 0.85, 1.0), Color(0.75, 0.72, 0.68), Color(0.35, 0.42, 1.0), Color(0.15, 0.85, 0.78), Color(0.75, 0.45, 1.0), Color(1.0, 0.5, 0.2), Color(1.0, 0.85, 0.4), Color(1.0, 0.75, 0.2)]
+const FORM_COLOR: Array[Color] = [Color(0.55, 0.95, 0.45), Color(0.95, 0.9, 0.35), Color(0.2, 0.62, 0.42), Color(1.0, 0.35, 0.85)] # Winzling, Spucker, Brocken, Kracher
 const RARE_COLOR: Array[Color] = [Color(0.85, 0.85, 0.9), Color(0.4, 0.7, 1.0), Color(0.8, 0.45, 1.0), Color(1.0, 0.75, 0.2)]
 const MAX_FX := 200
 
@@ -33,8 +34,9 @@ var legs: Array[Node3D] = []
 var walk := 0.0
 var props := {} # Sorte -> MultiMesh der Landschaft
 var prop_cell := Vector2i(99999, 0)
-var swarm: MultiMesh
-var swarm_eyes: MultiMesh
+var swarm: Array[MultiMesh] = []
+var swarm_eyes: Array[MultiMesh] = []
+var cloud_mm: MultiMesh
 var flame_mm: MultiMesh
 var faces := {} # Diener -> Blickrichtung
 var sites := {} # Friedhöfe und Lagerfeuer
@@ -81,6 +83,9 @@ func _ready() -> void:
 
 # ---------------------------------------------------------------- Bausteine
 
+static func kind_color(k: int) -> Color:
+	return SRC_COLOR[k + 1] if k < Sim.KINDS else SRC_COLOR[Sim.SRC_MIX]
+
 func mat(c: Color, glow := 0.0) -> StandardMaterial3D:
 	return Figures.mat(c, glow)
 
@@ -110,8 +115,10 @@ func _color_mat(glow: bool) -> StandardMaterial3D:
 	return m
 
 func _build_swarm() -> void:
-	swarm = _multi(Figures.blubb(), _color_mat(false), Sim.MAX_MINIONS, true)
-	swarm_eyes = _multi(Figures.blubb_eyes(), _color_mat(true), Sim.MAX_MINIONS, true)
+	for f in 4:
+		swarm.append(_multi(Figures.blubb(f), _color_mat(false), Sim.MAX_MINIONS, true))
+		swarm_eyes.append(_multi(Figures.blubb_eyes(f), _color_mat(true), Sim.MAX_MINIONS, true))
+	cloud_mm = _multi(Figures.shape("cyl", Vector3(1, 0.04, 1)), Figures.field(), 12, false)
 	flame_mm = _multi(Figures.shape("cyl", Vector3(0.24, 1.0, 0.0)), mat(Color(1.0, 0.2, 0.04), 0.9), 160, false)
 
 ## Landschaft: Flecken, Steine, Gras und tote Bäume. Ort und Größe hängen nur vom Feld ab.
@@ -281,11 +288,10 @@ func draw(delta: float, alpha: float, moving: bool) -> void:
 
 ## Die kleinen Diener aus dem Kessel: ein Netz, viele Kopien.
 func _draw_swarm(delta: float, alpha: float) -> void:
-	var n := 0
+	var n := [0, 0, 0, 0]
 	var seen := {}
-	var base := STAGE_COLOR[sim.stage()].lightened(0.15)
 	for u in sim.minions:
-		if u.kind != Sim.BLUBB or n >= swarm.instance_count:
+		if u.kind != Sim.BLUBB:
 			continue
 		var p := v3(u.prev.lerp(u.pos, alpha))
 		var d := u.pos - u.prev
@@ -311,21 +317,31 @@ func _draw_swarm(delta: float, alpha: float) -> void:
 				p += Vector3(sin(face), 0.15, cos(face)) * 0.3
 			s = minf(1.0, u.ttl / 1.2 + 0.25)
 		var b := Basis.from_euler(Vector3(spin, face, 0)).scaled_local(Vector3(s / sqrt(sq), s * sq, s / sqrt(sq)) * 0.98)
-		swarm.set_instance_transform(n, Transform3D(b, p))
-		swarm_eyes.set_instance_transform(n, Transform3D(b, p))
-		swarm.set_instance_color(n, base if u.lead == null else SRC_COLOR[u.lead.kind + 1].darkened(0.3).lerp(base, 0.3))
-		swarm_eyes.set_instance_color(n, Color(1, 1, 0.9))
-		n += 1
+		var f := u.look
+		var j: int = n[f]
+		swarm[f].set_instance_transform(j, Transform3D(b, p))
+		swarm_eyes[f].set_instance_transform(j, Transform3D(b, p))
+		swarm[f].set_instance_color(j, FORM_COLOR[f] if u.lead == null else FORM_COLOR[f].lerp(kind_color(u.lead.kind).darkened(0.2), 0.35))
+		swarm_eyes[f].set_instance_color(j, Color(1, 1, 0.9))
+		n[f] += 1
 	faces = seen
-	swarm.visible_instance_count = n
-	swarm_eyes.visible_instance_count = n
-	n = 0
+	for f in 4:
+		swarm[f].visible_instance_count = n[f]
+		swarm_eyes[f].visible_instance_count = n[f]
+	var c := 0
+	for cl in sim.clouds:
+		if c < cloud_mm.instance_count:
+			var q := cl.r * minf(1.0, cl.ttl * 0.7) * (1.0 + 0.04 * sin(t * 3.0 + cl.id))
+			cloud_mm.set_instance_transform(c, Transform3D(Basis.from_scale(Vector3(q, 1.0, q)), v3(cl.pos, 0.05)))
+			c += 1
+	cloud_mm.visible_instance_count = c
+	var k_fl := 0
 	for f in sim.flames:
-		if n < flame_mm.instance_count:
+		if k_fl < flame_mm.instance_count:
 			var q := minf(1.0, f.ttl * 0.5) * (0.85 + 0.3 * sin(t * 12.0 + f.id))
-			flame_mm.set_instance_transform(n, Transform3D(Basis.from_scale(Vector3(1.0, q, 1.0)), v3(f.pos, 0.5 * q)))
-			n += 1
-	flame_mm.visible_instance_count = n
+			flame_mm.set_instance_transform(k_fl, Transform3D(Basis.from_scale(Vector3(1.0, q, 1.0)), v3(f.pos, 0.5 * q)))
+			k_fl += 1
+	flame_mm.visible_instance_count = k_fl
 
 func _draw_sites() -> void:
 	for g in sim.graves:
@@ -358,15 +374,20 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 		if u.kind != Sim.DIENER:
 			goal = 1.25 + 0.08 * (sim.level[u.kind] - 1)
 			var aura: MeshInstance3D = n.get_node("Aura")
-			aura.material_override = mat(Color(1.0, 0.7, 0.12), 0.9) if sim.raging(u.kind) else mat(SRC_COLOR[u.kind + 1], 0.35)
+			aura.material_override = mat(Color(1.0, 0.7, 0.12), 0.9) if sim.raging(u.kind) else mat(kind_color(u.kind), 0.35)
 			aura.scale = Vector3.ONE * ((1.5 + 0.12 * sin(t * 5.0)) if sim.raging(u.kind) else 1.0)
 			aura.visible = u.air <= 0.0
 		if u.kind == Sim.PILZ:
 			var f: Node3D = n.get_node("Field")
 			var r := u.home / n.scale.x
 			f.scale = Vector3(r, 1.0, r)
+			f.visible = u.air <= 0.0 and n.scale.x > 0.7
 	elif u.kind == Sim.BOSS:
 		goal = 1.25
+	elif u.kind == Sim.DECKEL:
+		goal = 1.0 if u.look != 1 else shown_scale
+	elif u.kind == Sim.SCHLEMMER:
+		goal = 1.0 + minf(0.7, 0.07 * u.look)
 	elif u.chest:
 		goal = 1.35
 	n.scale = n.scale.lerp(Vector3.ONE * goal, minf(1.0, delta * 9.0))
@@ -398,6 +419,14 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 	if not enemy and Sim.FLYING[u.kind]:
 		body.position.y = sin(t * 2.5 + u.id) * 0.2
 	body.position.y += body_y
+	if enemy and u.kind == Sim.DECKEL:
+		body.rotation.z = 0.0
+		if u.look == 1 and u.air <= 0.0: # sitzt oben auf dem Kessel und wackelt
+			body.position.y = kettle.position.y / n.scale.x + 1.3 + 0.12 * absf(sin(t * 7.0))
+			body.rotation.z = 0.08 * sin(t * 7.0)
+		elif u.look == 2 and u.air <= 0.0: # liegt benommen auf dem Rücken
+			body.position.y = 1.5
+			body.rotation.z = PI + 0.12 * sin(t * 5.0)
 	if not enemy and u.kind == Sim.KRAEHEN: # drei Vögel kreisen und flattern
 		for i in 3:
 			var bird: Node3D = body.get_child(i)
@@ -411,7 +440,7 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 		body.scale = Vector3(1.0 - q, 1.0 + q, 1.0 - q)
 	var sw: float = n.get_meta("swing")
 	if sw > 0.0:
-		sw = maxf(0.0, sw - delta * sqrt(pace) * (4.0 if u.kind != Sim.BOSS or not enemy else 1.6))
+		sw = maxf(0.0, sw - delta * sqrt(pace) * (4.0 if not (enemy and Sim.is_boss(u.kind)) else 1.6))
 		n.set_meta("swing", sw)
 	body.rotation.x = sin(sw * PI) * 0.6
 	body.position.z = sin(sw * PI) * 0.3
@@ -481,9 +510,13 @@ func play(ev: Dictionary) -> void:
 			var from := v3(ev.from, 1.9 if ev.src == Sim.SRC_IRRLICHT else 0.6)
 			if ev.src == Sim.SRC_IRRLICHT:
 				_bolt(from, v3(ev.to, 0.8))
+			elif ev.src == Sim.SRC_MIX:
+				_bolt(v3(ev.from, 2.6), v3(ev.to, 0.6))
 			else:
 				var big := 0.45
-				var c := SRC_COLOR[ev.src]
+				var c := SRC_COLOR[ev.src] if ev.src != Sim.SRC_KESSEL else FORM_COLOR[1]
+				if ev.src == Sim.SRC_KESSEL:
+					big = 0.25
 				_fly(from, v3(ev.to, 0.7), c, big, ev.t, 1.2)
 		"throw":
 			_fly(v3(ev.from, 1.8), v3(ev.to, 1.5), Color(1.0, 0.7, 0.2), 0.32, 0.5, 2.5)
@@ -497,9 +530,9 @@ func play(ev: Dictionary) -> void:
 				_overlay(nodes[ev.id].get_child(0), flash_mat)
 		"die":
 			var c := Color(1.0, 0.5, 0.12) if ev.kind == Sim.WERFER else Color(0.85, 0.22, 0.2)
-			var big := 1.0 if ev.kind < Sim.KOLOSS else (1.8 if ev.kind == Sim.KOLOSS else 4.0)
+			var big := 1.0 if ev.kind < Sim.KOLOSS else (1.8 if ev.kind == Sim.KOLOSS or ev.kind == Sim.NEST else 4.0)
 			_shards(v3(ev.pos, 0.6), c, 4 if ev.kind < Sim.KOLOSS else 9, big)
-			if ev.kind != Sim.BOSS:
+			if not Sim.is_boss(ev.kind):
 				_fly(v3(ev.pos, 0.6), Vector3.INF, Color(0.5, 1.0, 0.75), 0.2 + 0.03 * ev.gain, 0.8, 3.0)
 			if ev.kind >= Sim.KOLOSS:
 				shake = maxf(shake, 0.4)
@@ -520,14 +553,14 @@ func play(ev: Dictionary) -> void:
 			kettle_kick = 1.0
 			_ring(kpos + Vector3(0, 2.3 * shown_scale, 0), 1.6, STAGE_COLOR[maxi(1, sim.stage())])
 		"hero": # neuer Anführer: Lichtsäule, Stoßwelle, Beben
-			var c := SRC_COLOR[ev.kind + 1]
+			var c := kind_color(ev.kind)
 			_pillar(v3(ev.pos), c, 1.5, 9.0, 1.9)
 			_ring(v3(ev.pos, 0.2), 5.0, c)
 			_shards(v3(ev.pos, 0.6), c, 10, 1.8)
 			kettle_kick = 2.0
 			shake = maxf(shake, 0.5)
 		"rise":
-			_pillar(v3(ev.pos), SRC_COLOR[ev.kind + 1], 0.5, 4.0, 1.1)
+			_pillar(v3(ev.pos), kind_color(ev.kind), 0.5, 4.0, 1.1)
 		"raise":
 			_pillar(v3(ev.pos), Color(0.4, 0.75, 1.0), 0.45, 3.5, 1.1)
 		"grave":
@@ -538,8 +571,34 @@ func play(ev: Dictionary) -> void:
 			_shards(v3(ev.pos, 0.1), Color(0.3, 0.22, 0.32), 3 if ev.kind < Sim.KOLOSS else 8, 0.7 if ev.kind < Sim.KOLOSS else 1.6)
 		"pop":
 			_shards(v3(ev.pos, 0.3), STAGE_COLOR[sim.stage()] if ev.kind == Sim.BLUBB else Color(0.5, 0.75, 1.0), 2, 0.6)
+		"fuse": # Mischung: großes goldenes Schauspiel
+			_ring(kpos + Vector3(0, 0.4, 0), 11.0, Color(1.0, 0.8, 0.25))
+			_pillar(kpos, Color(1.0, 0.8, 0.25), 3.0, 14.0, 3.0)
+			_shards(kpos + Vector3(0, 2, 0), Color(1.0, 0.8, 0.25), 18, 3.0)
+			shake = 1.2
+		"stir":
+			for i in 3:
+				var a := randf() * TAU
+				_fly(kpos + Vector3(0, 2.4, 0), kpos + Vector3(cos(a), 0, sin(a)) * 3.5, STAGE_COLOR[maxi(1, sim.stage())], 0.4, 0.8, 2.5)
+			shake = maxf(shake, 0.5)
+		"lid":
+			_ring(kpos + Vector3(0, 0.3, 0), 5.0, Color(0.9, 0.3, 0.3))
+			shake = 0.9
+		"lidoff":
+			_ring(kpos + Vector3(0, 2.0, 0), 6.0, STAGE_COLOR[maxi(1, sim.stage())])
+			_shards(kpos + Vector3(0, 2, 0), STAGE_COLOR[maxi(1, sim.stage())], 12, 2.0)
+			kettle_kick = 2.5
+			shake = 0.9
+		"eat":
+			_shards(v3(ev.pos, 1.0), kind_color(ev.kind), 10, 1.4)
+			_ring(v3(ev.pos, 0.3), 2.5, Color(0.9, 0.2, 0.35))
+			shake = maxf(shake, 0.5)
+		"breath":
+			var from := v3(ev.from, 3.0)
+			for i in 3:
+				_fly(from, v3(ev.to, 0.4) + Vector3(randf_range(-0.8, 0.8), 0, randf_range(-0.8, 0.8)), Color(1.0, 0.5 + 0.15 * i, 0.1), 0.55, 0.3 + 0.06 * i, 0.3)
 		"slam":
-			_ring(v3(ev.pos, 0.1), 2.6, SRC_COLOR[Sim.SRC_GOLEM])
+			_ring(v3(ev.pos, 0.1), ev.r, SRC_COLOR[Sim.SRC_GOLEM])
 			shake = maxf(shake, 0.08)
 		"alarm":
 			_shout(v3(ev.pos, 2.6))
@@ -556,7 +615,7 @@ func play(ev: Dictionary) -> void:
 			shake = 0.8
 		"kettle":
 			if ev.dmg > 20.0:
-				shake = maxf(shake, 0.25 if ev.kind != Sim.BOSS else 0.9)
+				shake = maxf(shake, 0.25 if not Sim.is_boss(ev.kind) else 0.9)
 
 ## Effekte laufen im Tempo des Spiels mit.
 func _tween(m: Node) -> Tween:

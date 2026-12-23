@@ -17,9 +17,9 @@ const STOP_AT := 5.5 # so weit vor einem Ort bleibt der Kessel stehen
 const WALK_SPEED := 1.25
 static var SPAWN_MUL := 1.25
 ## Orte, an denen der Kessel eine Zeit lang stehen bleibt. Der Weg dorthin steht fest, er weicht nichts aus.
-enum { ORT_NEST, ORT_GOLD, ORT_FRIEDHOF, ORT_UMZINGELT }
-const O_NAMES: Array[String] = ["Ein Nest!", "Goldener Wächter!", "Die Toten erwachen!", "Umzingelt!"]
-const O_STAY: Array[float] = [34.0, 30.0, 20.0, 24.0] # höchstens so lange
+enum { ORT_NEST, ORT_GOLD, ORT_FRIEDHOF, ORT_UMZINGELT, ORT_BOSS }
+const O_NAMES: Array[String] = ["Ein Nest!", "Goldener Wächter!", "Die Toten erwachen!", "Umzingelt!", ""]
+const O_STAY: Array[float] = [34.0, 30.0, 20.0, 24.0, 9999.0] # höchstens so lange
 ## Begegnungen unterwegs
 enum { RUDEL, KOLONNE, HINTERHALT, LAGER }
 
@@ -27,7 +27,13 @@ enum { RUDEL, KOLONNE, HINTERHALT, LAGER }
 const STAGE_NAMES: Array[String] = ["glimmt", "brodelt", "kocht", "glüht"]
 static var STAGE_AT: Array[int] = [0, 140, 290, 490]
 # --- Diener: klein, kurzlebig, viele. Der Kessel spuckt alle M_EVERY Sekunden einen Schwall aus.
-const M_BURST: Array[int] = [3, 4, 7, 10]
+## Jede Kesselstufe bringt eine neue Dienerart dazu.
+enum { WINZLING, SPUCKER, BROCKEN, KRACHER }
+const F_NAMES: Array[String] = ["Winzlinge", "Spucker", "Brocken", "Kracher"]
+const M_BURST: Array = [[3, 0, 0, 0], [3, 2, 0, 0], [3, 3, 1, 0], [3, 3, 2, 2]]
+const F_HP: Array[float] = [0.75, 0.8, 4.0, 0.8]
+static var F_DMG: Array[float] = [0.7, 1.4, 3.0, 7.0]
+const F_SPEED: Array[float] = [3.6, 3.0, 2.3, 4.8]
 const M_EVERY := 2.6
 const M_LIFE := 10.0
 static var M_HP := 26.0
@@ -43,15 +49,21 @@ const K_HP := 1000.0
 const START_ESSENCE := 60
 
 # --- Truppen ---
-enum { SKELETT, SCHLEIM, IRRLICHT, GOLEM, KRAEHEN, GEIST, PILZ, FEUER, DIENER, BLUBB }
-const KINDS := 8 # DIENER (Auferstandene) und BLUBB (aus dem Kessel) sind keine Karten
+enum { SKELETT, SCHLEIM, IRRLICHT, GOLEM, KRAEHEN, GEIST, PILZ, FEUER,
+	KNOCHEN, VULKAN, GEWITTER, RITTER, SPOREN, DRACHE, DIENER, BLUBB }
+const KINDS := 8 # normale Truppen, für die es Karten gibt
+const ALL_KINDS := 14 # dazu sechs geheime Mischungen. DIENER (Auferstandene) und BLUBB (aus dem Kessel) sind keine Karten.
 const MAX_KINDS := 5
-const T_NAMES: Array[String] = ["Skelett", "Bombenschleim", "Irrlicht", "Golem", "Krähen", "Geist", "Pilz", "Feuerteufel"]
-const T_HP: Array[float] = [130.0, 40.0, 40.0, 360.0, 40.0, 40.0, 150.0, 90.0]
-const T_DMG: Array[float] = [21.0, 36.0, 17.0, 33.0, 14.0, 8.5, 48.0, 14.0]
-const T_SPEED: Array[float] = [3.8, 3.2, 1.0, 1.9, 7.5, 4.2, 0.0, 4.6, 2.6, 3.4]
+const T_NAMES: Array[String] = ["Skelett", "Bombenschleim", "Irrlicht", "Golem", "Krähen", "Geist", "Pilz", "Feuerteufel",
+	"Knochenkoloss", "Vulkanschleim", "Gewitterschwarm", "Geisterritter", "Sporenbombe", "Drache"]
+## Zwei ausgerastete Truppen verschmelzen zu einer. Der Drache braucht zusätzlich einen glühenden Kessel.
+const MIX: Array = [[SKELETT, GOLEM], [SCHLEIM, FEUER], [IRRLICHT, KRAEHEN], [GEIST, SKELETT], [PILZ, SCHLEIM], [FEUER, IRRLICHT]]
+const MIX_WEIGHT := 4.0
+const T_HP: Array[float] = [130.0, 40.0, 40.0, 360.0, 40.0, 40.0, 150.0, 90.0, 500.0, 60.0, 60.0, 60.0, 60.0, 60.0]
+const T_DMG: Array[float] = [21.0, 36.0, 17.0, 33.0, 22.0, 8.5, 48.0, 14.0, 26.0, 46.0, 15.0, 16.0, 30.0, 13.0]
+const T_SPEED: Array[float] = [3.8, 3.2, 1.0, 1.9, 7.5, 4.2, 0.0, 4.6, 2.2, 3.2, 7.0, 6.0, 3.2, 5.0, 2.6, 3.4]
 ## Fliegt oder schwebt: Gegner können es weder schlagen noch werden sie aufgehalten.
-const FLYING: Array[bool] = [false, false, true, false, true, true, false, false, false, false]
+const FLYING: Array[bool] = [false, false, true, false, true, true, false, false, false, false, true, true, false, true, false, false]
 const MAX_COUNT := 4
 const MAX_LEVEL := 4
 const LEVEL_BONUS := 0.75
@@ -73,7 +85,7 @@ const NEEDS: Array = [
 const CARDS := 4
 static var GAP_START := 31.0 # Essenz bis zum nächsten Level-up
 static var GAP_STEP := 4.5
-static var PRICE_SHARE := 0.93 # Preis einer Karte, gemessen am Abstand zum vorigen Level-up
+static var PRICE_SHARE := 1.0 # Preis einer Karte, gemessen am Abstand zum vorigen Level-up
 static var KEEP_BONUS := 0.5 # Behalten gibt zusätzlich diesen Anteil des Preises
 const LEVEL_WEIGHT := 2.0 # Stufenkarten kommen öfter, sobald die Werte passen
 
@@ -98,24 +110,24 @@ const FINDS: Array = [ # Name, Wirkung
 	["Seelenfänger", "Jeder tote Werfer heilt den Kessel"]]
 
 # --- Gegner ---
-enum { SCHLAEGER, WERFER, KOLOSS, BOSS, NEST }
-const E_NAMES: Array[String] = ["Schläger", "Werfer", "Kolosse", "Der Umrührer", "Nest"]
-const E_HP: Array[float] = [15.0, 11.5, 78.0, 0.0, 170.0] # Boss: siehe BOSS_HP
-static var BOSS_HP := 95000.0
+enum { SCHLAEGER, WERFER, KOLOSS, BOSS, NEST, DECKEL, SCHLEMMER }
+const E_NAMES: Array[String] = ["Schläger", "Werfer", "Kolosse", "Der Umrührer", "Nest", "Der Deckel", "Der Feinschmecker"]
+const E_HP: Array[float] = [15.0, 11.5, 78.0, 0.0, 170.0, 0.0, 0.0] # Boss: siehe BOSS_HP
+## Leben von Umrührer, Deckel und Feinschmecker. In der Endlosrunde kommen sie stärker wieder.
+static var BOSS_HP: Array[float] = [14000.0, 17000.0, 60000.0]
 static var E_DMG_UP := 0.4
 static var HP_A := 1.5 # Zuwachs an Leben je Härtestufe
 static var HP_B := 1.08
-const E_DMG: Array[float] = [9.0, 2.8, 36.0, 90.0, 0.0]
-const E_INTERVAL: Array[float] = [1.0, 2.2, 1.8, 2.0, 1.0]
-const E_SPEED: Array[float] = [1.5, 1.3, 0.8, 1.15, 0.0]
-const E_REACH: Array[float] = [0.6, 7.0, 0.9, 1.3, 0.0]
-const E_SIZE: Array[float] = [0.48, 0.48, 0.85, 1.6, 1.3, 0.3]
-const E_ESS: Array[int] = [1, 2, 5, 0, 12]
-const BOSS_VS_KETTLE := 0.5
+const E_DMG: Array[float] = [9.0, 2.8, 36.0, 60.0, 0.0, 26.0, 70.0]
+const E_INTERVAL: Array[float] = [1.0, 2.2, 1.8, 2.0, 1.0, 2.0, 1.6]
+const E_SPEED: Array[float] = [1.5, 1.3, 0.8, 1.3, 0.0, 2.6, 1.7]
+const E_REACH: Array[float] = [0.6, 7.0, 0.9, 1.3, 0.0, 0.0, 1.3]
+const E_SIZE: Array[float] = [0.48, 0.48, 0.85, 1.6, 1.3, 1.9, 1.7]
+const E_ESS: Array[int] = [1, 2, 5, 0, 12, 0, 0]
 ## Wellenarten: Anteil Schläger, Werfer, Kolosse
-const W_NAMES: Array[String] = ["Gemischt", "Ansturm", "Werferhagel", "Kolosse", "Der Umrührer"]
-const W_MIX: Array = [[0.82, 0.15, 0.03], [0.93, 0.03, 0.04], [0.53, 0.42, 0.05], [0.52, 0.10, 0.38], [0.70, 0.16, 0.14]]
-const W_RATE: Array[float] = [1.0, 1.4, 1.0, 0.72, 0.6]
+const W_NAMES: Array[String] = ["Gemischt", "Ansturm", "Werferhagel", "Kolosse", "Der Umrührer", "Der Deckel", "Der Feinschmecker"]
+const W_MIX: Array = [[0.82, 0.15, 0.03], [0.93, 0.03, 0.04], [0.53, 0.42, 0.05], [0.52, 0.10, 0.38], [0.75, 0.2, 0.05], [0.8, 0.1, 0.1], [0.75, 0.15, 0.1]]
+const W_RATE: Array[float] = [1.0, 1.4, 1.0, 0.72, 0.55, 0.4, 0.6]
 
 ## Gruppe von Gegnern: streift umher, bis sie die Geduld verliert, dann greift sie auf ihre Art an.
 class Pack:
@@ -135,6 +147,12 @@ class Grave:
 	var id: int
 	var pos: Vector2
 	var wake := 0.0 # wann der Kessel vorbeikam
+
+class Cloud: # Giftwolke der Sporenbombe
+	var id: int
+	var pos: Vector2
+	var r: float
+	var ttl: float
 
 class Flame:
 	var id: int
@@ -167,7 +185,7 @@ class Unit:
 	var hold := 0.0
 	var home := 0.0 # Pilz: Größe des Giftfelds
 	var ttl := 0.0 # Diener: Restzeit
-	var look := 0 # Diener: war dieser Gegner
+	var look := 0 # Auferstandene: war dieser Gegner. Diener: Art. Deckel: 0 läuft, 1 sitzt, 2 liegt. Feinschmecker: gefressen
 	var chest := false
 	# Zustände auf Gegnern
 	var burn := 0.0
@@ -186,8 +204,8 @@ class Hit:
 	var echo := false
 
 # Quellen für die Statistik
-## 0 Kessel, 1 bis 8 die Truppen (Art + 1), 9 Fundstücke
-enum { SRC_KESSEL, SRC_SKELETT, SRC_SCHLEIM, SRC_IRRLICHT, SRC_GOLEM, SRC_KRAEHEN, SRC_GEIST, SRC_PILZ, SRC_FEUER, SRC_FUND }
+## 0 Kessel, 1 bis 8 die Truppen (Art + 1), 9 Fundstücke, 10 Mischungen
+enum { SRC_KESSEL, SRC_SKELETT, SRC_SCHLEIM, SRC_IRRLICHT, SRC_GOLEM, SRC_KRAEHEN, SRC_GEIST, SRC_PILZ, SRC_FEUER, SRC_FUND, SRC_MIX }
 
 var rng := RandomNumberGenerator.new()
 var card_rng := RandomNumberGenerator.new()
@@ -210,8 +228,12 @@ var won := false
 var essence := START_ESSENCE
 var hp := K_HP
 var kettle_cd := 0.0
-var count: Array[int] = [1, 0, 0, 0, 0, 0, 0, 0]
-var level: Array[int] = [1, 1, 1, 1, 1, 1, 1, 1]
+var count: Array[int] = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+var level: Array[int] = [1, 1, 1, 1, 1, 1, 1, 1, 4, 4, 4, 4, 4, 4]
+var merged: Array[int] = [] # in einer Mischung aufgegangen
+var mixes: Array[int] = []
+var power: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0] # Mischungen sind so stark wie alles, was in ihnen steckt
+var clouds: Array[Cloud] = []
 var finds: Array[int] = []
 var chests := 0
 var top_stage := 0
@@ -241,14 +263,18 @@ var pack_size := 4
 var next_kind := RUDEL
 var hits: Array[Hit] = []
 var boss: Unit
+var bosses := 0 # so viele sind besiegt
+var decision := false # nach einem Boss: aufhören oder weiter?
+var stopped := false
+var stolen := 0 # Essenz, die der Umrührer verschüttet hat
 var spawn_acc := 0.0
 var next_id := 1
 var events: Array = []
 var record_events := false
 # Statistik
-var hurt_by: Array[float] = [0.0, 0.0, 0.0, 0.0]
-var recent_hurt: Array[float] = [0.0, 0.0, 0.0, 0.0]
-var dealt: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+var hurt_by: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+var recent_hurt: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+var dealt: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 var kills := 0
 var earned := 0
 var spent := 0
@@ -257,22 +283,48 @@ func _init(s: int, with_events := false) -> void:
 	seed_value = s
 	rng.seed = s
 	record_events = with_events
-	# Erste Welle gemischt, dann je eine Besonderheit in zufälliger Folge, zuletzt der Boss.
-	wave_kinds = [0]
-	while wave_kinds.size() < WAVES - 1:
-		var mid: Array[int] = [1, 2, 3]
-		while not mid.is_empty() and wave_kinds.size() < WAVES - 1:
-			var j := rng.randi_range(0, mid.size() - 1)
-			if mid[j] == wave_kinds[-1]: # nie zweimal dieselbe Welle hintereinander
-				j = (j + 1) % mid.size()
-			wave_kinds.append(mid[j])
-			mid.remove_at(j)
-	wave_kinds.append(4)
+	_plan_waves()
 	wave_left = WAVE_TIME
 	card_rng.seed = s * 31 + 7
 	spawn_acc = 3.0
 	_add_troop(SKELETT)
 	_offer()
+
+## Vier Wellen je Abschnitt: drei gewöhnliche in zufälliger Folge, dann ein Boss.
+func _plan_waves() -> void:
+	var mid: Array[int] = [1, 2, 3]
+	for i in 3:
+		if wave_kinds.is_empty():
+			wave_kinds.append(0) # die allererste ist gemischt
+			continue
+		var j := rng.randi_range(0, mid.size() - 1)
+		wave_kinds.append(mid[j])
+		mid.remove_at(j)
+	wave_kinds.append(4 + (wave_kinds.size() / 4) % 3)
+
+static func is_boss(k: int) -> bool:
+	return k == BOSS or k == DECKEL or k == SCHLEMMER
+
+## Punkte für spätere Freischaltungen. Aufhören gibt ein Viertel mehr, eine Niederlage vor dem dritten Boss halbiert.
+func glory(stopping := false) -> int:
+	var g: float = [0.0, 100.0, 250.0, 600.0][mini(bosses, 3)] + 300.0 * maxi(0, bosses - 3) + kills / 20
+	if stopping:
+		g *= 1.25
+	elif over and not won:
+		g *= 0.5
+	return int(g)
+
+func go_on() -> void:
+	if decision:
+		decision = false
+		paused = false
+
+func stop() -> void:
+	if decision:
+		decision = false
+		stopped = true
+		over = true
+		won = true
 
 # ---------------------------------------------------------------- Käufe
 
@@ -299,7 +351,11 @@ func available(id: String) -> bool:
 	var i := int(id[1])
 	match id[0]:
 		"t":
-			return count[i] < MAX_COUNT if count[i] > 0 else kinds() < MAX_KINDS
+			return count[i] < MAX_COUNT if count[i] > 0 else kinds() < MAX_KINDS and not merged.has(i)
+		"f":
+			var a: int = MIX[i][0]
+			var b: int = MIX[i][1]
+			return count[a] > 0 and count[b] > 0 and raging(a) and raging(b) and (i != 5 or stage() == 3)
 		"l":
 			return count[i] > 0 and level[i] < MAX_LEVEL and ready(i)
 	return stat[i] < MAX_STAT
@@ -316,8 +372,10 @@ func kinds() -> int:
 func _weight(id: String) -> float:
 	if id[0] == "l":
 		return LEVEL_WEIGHT
+	if id[0] == "f":
+		return MIX_WEIGHT
 	if id[0] == "t" and count[int(id[1])] == 0:
-		return NEW_WEIGHT / (KINDS - kinds())
+		return NEW_WEIGHT / maxi(1, count.slice(0, KINDS).count(0) - merged.size())
 	return 1.0
 
 ## Fehlende Werte für die nächste Stufe, [0, 0, 0] = bereit.
@@ -341,6 +399,8 @@ static func all_cards() -> Array[String]:
 		out.append("l%d" % i)
 	for i in 3:
 		out.append("s%d" % i)
+	for i in MIX.size():
+		out.append("f%d" % i)
 	return out
 
 ## Level-up: hält an und zieht vier verschiedene Karten.
@@ -370,7 +430,7 @@ func _offer() -> void:
 	paused = not offer.is_empty()
 
 func can_take(id: String) -> bool:
-	return paused and not over and offer.has(id) and price() <= essence
+	return paused and not over and not decision and offer.has(id) and price() <= essence
 
 func take(id: String) -> bool:
 	if not can_take(id):
@@ -387,9 +447,30 @@ func take(id: String) -> bool:
 			level[i] += 1
 		"s":
 			stat[i] += 1
+		"f":
+			_fuse(i)
 	_refresh_hp()
 	paused = false
 	return true
+
+## Beide Truppen springen in den Kessel, heraus kommt eine einzige, viel stärkere.
+func _fuse(i: int) -> void:
+	var might := 0.0
+	var k := KNOCHEN + i
+	for part: int in MIX[i]:
+		might += count[part]
+		count[part] = 0
+		merged.append(part)
+		for u in troops:
+			if u.kind == part:
+				u.gone = true
+	power[i] = might
+	troops = _living(troops)
+	count[k] = 1
+	mixes.append(i)
+	_add_troop(k)
+	if record_events:
+		events.append({"e": "fuse", "kind": k})
 
 func _refresh_hp() -> void:
 	for u in troops:
@@ -400,16 +481,19 @@ func _refresh_hp() -> void:
 
 ## Nichts nehmen: Die Essenz bleibt im Kessel.
 func keep() -> void:
-	if paused and not over:
+	if paused and not over and not decision:
 		kept += 1
 		essence += keep_bonus()
 		paused = false
 
+func _might(k: int) -> float:
+	return 1.0 if k < KINDS else 0.6 + 0.4 * power[k - KNOCHEN]
+
 func _troop_hp(k: int) -> float:
-	return T_HP[k] * (1.0 + LEVEL_BONUS * (level[k] - 1)) * (1.0 + 0.25 * stat[ZAEH])
+	return T_HP[k] * (1.0 + LEVEL_BONUS * (level[k] - 1)) * _might(k) * (1.0 + 0.25 * stat[ZAEH])
 
 func _troop_dmg(k: int) -> float:
-	return T_DMG[k] * (1.0 + LEVEL_BONUS * (level[k] - 1)) * (1.0 + 0.2 * stat[KRAFT])
+	return T_DMG[k] * (1.0 + LEVEL_BONUS * (level[k] - 1)) * _might(k) * (1.0 + 0.2 * stat[KRAFT])
 
 func _haste() -> float:
 	return 1.0 + 0.15 * stat[TEMPO]
@@ -418,7 +502,7 @@ func _respawn(base: float) -> float:
 	return base * (1.0 - 0.12 * stat[ZAEH]) * (0.55 if has(UNRUHE) else 1.0)
 
 func _dps_grow() -> float:
-	return 1.0 + K_GROW * (player_level - 1)
+	return (1.0 + K_GROW * (player_level - 1))
 
 ## Neuer Anführer: springt aus dem Kessel an seinen Platz.
 func _add_troop(k: int) -> void:
@@ -440,7 +524,7 @@ func _arrive(u: Unit, first := false) -> void:
 	u.home = 2.2
 	u.hold = 0.0
 	u.goal = _post(u)
-	if u.kind == SCHLEIM:
+	if u.kind in [SCHLEIM, VULKAN, SPOREN]:
 		u.cd = 1.2 + 0.4 * u.slot
 	u.vel = (u.goal - kp).normalized() * T_SPEED[u.kind]
 	_fling(u, kp, u.goal, 0.9)
@@ -466,11 +550,15 @@ func _post(u: Unit) -> Vector2:
 					return kp + d.normalized() * maxf(4.0, d.length() - 2.0)
 				return kp + Vector2.from_angle(heading + 0.5 * sin(time * 0.3)) * 9.0
 			return kp + Vector2.from_angle(heading + [0.0, 1.5, -1.5, PI][u.slot] + 0.3 * sin(time * 0.21 + u.slot)) * 7.5
-		SCHLEIM:
+		SCHLEIM, VULKAN, SPOREN:
 			return kp + Vector2.from_angle(heading + PI + u.slot * 1.3 - 0.6) * 3.2
-		GOLEM:
+		GOLEM, KNOCHEN:
+			if lid_on():
+				return kp + Vector2.from_angle(u.slot * 1.6 + 0.8) * 2.5
 			return u.goal if u.hold > 0.0 else _threat_point(5.5 + 1.2 * (u.slot % 2), u.slot * 1.7)
 		PILZ:
+			if lid_on():
+				return kp + Vector2.from_angle(u.slot * 1.6) * 3.6
 			return kp + Vector2.from_angle(heading + (0.55 if u.slot % 2 else -0.55) + rng.randf_range(-0.25, 0.25)) * (10.0 + 2.5 * (u.slot / 2))
 	return kp + Vector2.from_angle(u.angle) * 4.5
 
@@ -515,7 +603,7 @@ func step() -> void:
 		_grid()
 	golems.clear()
 	for u in troops:
-		if u.kind == GOLEM and u.dead <= 0.0 and u.air <= 0.0:
+		if (u.kind == GOLEM or u.kind == KNOCHEN) and u.dead <= 0.0 and u.air <= 0.0:
 			golems.append(u)
 	for e in enemies:
 		if not e.gone:
@@ -529,22 +617,52 @@ func step() -> void:
 	enemies = _living(enemies)
 	minions = _living(minions)
 	hp = minf(K_HP, hp + K_REGEN[stage()] * TICK)
-	for i in 4:
+	for i in recent_hurt.size():
 		recent_hurt[i] *= 0.997
 	if boss != null and boss.gone:
-		over = true
-		won = true
+		_boss_down()
 		return
 	wave_left -= TICK
-	if wave_left <= 0.0 and wave < WAVES - 1:
+	if wave_left <= 0.0 and boss == null:
 		wave += 1
 		wave_left = WAVE_TIME
+		if wave >= wave_kinds.size() - 1:
+			_plan_waves()
 		if record_events:
 			events.append({"e": "wave"})
-		if wave_kinds[wave] == 4:
-			boss = _spawn(BOSS, kp + Vector2.from_angle(heading) * 15.0)
+		if wave_kinds[wave] >= 4:
+			_boss_place()
 	if earned >= next_at:
 		_offer()
+
+## Der Boss wartet an einem eigenen Ort, dort bleibt der Kessel bis zum Ende des Kampfs.
+func _boss_place() -> void:
+	var dir := Vector2.from_angle(heading)
+	prize = null
+	halt = 0.0
+	place = kp + dir * 13.0
+	place_kind = ORT_BOSS
+	boss = _spawn([BOSS, DECKEL, SCHLEMMER][wave_kinds[wave] - 4], place + dir * 8.0)
+	boss.max_hp = difficulty * BOSS_HP[wave_kinds[wave] - 4] * (1.0 + bosses / 3)
+	boss.hp = boss.max_hp
+	stolen = 0
+
+func _boss_down() -> void:
+	bosses += 1
+	essence += int(stolen * 0.6)
+	for u in troops: # Gefressene kommen zurück
+		if u.dead > 1000.0:
+			u.dead = 0.3
+	_open_chest(boss.pos, 2)
+	boss = null
+	wave_left = 6.0
+	halt = 3.0
+	decision = true
+	paused = true
+
+## Sitzt der Deckel gerade auf dem Kessel?
+func lid_on() -> bool:
+	return boss != null and not boss.gone and boss.kind == DECKEL and boss.look == 1
 
 ## Räumt Gefallene weg und löst ihre Verweise, sonst halten sie sich gegenseitig im Speicher.
 static func _living(list: Array[Unit]) -> Array[Unit]:
@@ -573,7 +691,7 @@ func _walk() -> void:
 	var d := place.distance_to(kp)
 	var want := 0.0
 	if halt <= 0.0:
-		want = (1.0 + 0.45 * sin(time * 0.13 + seed_value)) * (0.45 if boss != null else 1.0)
+		want = (1.0 + 0.45 * sin(time * 0.13 + seed_value))
 		if d < STOP_AT + 3.0:
 			want = minf(want, 0.35 + (d - STOP_AT) * 0.2)
 	pace_now = move_toward(pace_now, want, 0.6 * TICK)
@@ -588,8 +706,6 @@ func _next_place() -> void:
 	if bag.is_empty():
 		bag = [ORT_NEST, ORT_GOLD, ORT_FRIEDHOF, ORT_UMZINGELT]
 	place_kind = bag.pop_at(rng.randi_range(0, bag.size() - 1)) if time > 1.0 else bag.pop_at(ORT_FRIEDHOF) # der erste Halt hilft dir
-	if boss != null and place_kind != ORT_FRIEDHOF:
-		place_kind = ORT_UMZINGELT
 	# Neue Richtung: deutlich anders als bisher, aber nie genau zurück
 	place = kp + Vector2.from_angle(heading + rng.randf_range(0.35, 1.7) * (1.0 if rng.randf() < 0.5 else -1.0)) * rng.randf_range(20.0, 30.0)
 	match place_kind:
@@ -658,14 +774,14 @@ func _from_sides(sides: int) -> void:
 
 ## Härte der Welle, 0 am Anfang bis 5 beim Boss.
 func _tier() -> float:
-	return wave * 5.0 / (WAVES - 1)
+	return wave * 5.0 / (WAVES - 1.0)
 
 func _spawning() -> void:
 	var k := wave_kinds[wave]
 	var progress := 1.0 - maxf(wave_left, 0.0) / WAVE_TIME
 	var rate := (0.8 + 0.16 * _tier()) * W_RATE[k] * (0.7 + 0.6 * progress) * SPAWN_MUL
 	rate *= clampf(0.62 + 0.38 * time / 330.0, 0.0, 1.0) # sanfter Einstieg in den ersten drei Wellen
-	if k == 4 and wave_left < 0.0: # Boss lebt noch: Es wird immer enger.
+	if k >= 4 and wave_left < 0.0: # Boss lebt noch: Es wird immer enger.
 		rate *= 1.0 - wave_left / 60.0
 	spawn_acc += rate * TICK
 	if spawn_acc >= pack_size: # Gegner kommen in Begegnungen, nicht einzeln
@@ -719,7 +835,7 @@ func _encounter(w: int) -> void:
 			e.prev = e.pos
 	if record_events:
 		if kind == HINTERHALT:
-			events.append({"e": "ambush"})
+			events.append({"e": "alarm", "pos": p.pos})
 		elif kind == LAGER:
 			events.append({"e": "camp", "pos": p.pos})
 
@@ -756,7 +872,7 @@ func _packs() -> void:
 		packs = packs.filter(func(p: Pack) -> bool: return p.n > 0)
 		graves = graves.filter(func(g: Grave) -> bool: return g.pos.distance_squared_to(kp) < 2500.0)
 		for e in enemies: # Was weit zurückliegt, bleibt zurück
-			if e.kind != BOSS and e != prize and e.pos.distance_squared_to(kp) > 44.0 * 44.0:
+			if not is_boss(e.kind) and e != prize and e.pos.distance_squared_to(kp) > 44.0 * 44.0:
 				e.gone = true
 				if e.pack != null:
 					e.pack.n -= 1
@@ -775,7 +891,7 @@ func _spawn(k: int, at: Vector2, p: Pack = null) -> Unit:
 	e.pos = at + e.off
 	e.prev = e.pos
 	e.emerge = 1.0 + rng.randf() * 0.5
-	e.max_hp = difficulty * (BOSS_HP if k == BOSS else E_HP[k] * (1.0 + HP_A * _tier() + HP_B * _tier() * _tier()))
+	e.max_hp = difficulty * E_HP[k] * (1.0 + HP_A * _tier() + HP_B * _tier() * _tier())
 	e.hp = e.max_hp
 	e.cd = rng.randf() * 0.5
 	enemies.append(e)
@@ -804,6 +920,8 @@ func _crowd(p: Vector2, r: float) -> int:
 
 ## Gegner mit den meisten Nachbarn, höchstens r vom Punkt entfernt.
 func _densest(p: Vector2, r: float, not_this: Unit = null) -> Unit:
+	if lid_on():
+		return boss
 	var best: Unit = null
 	var bs := 0.0
 	var step_by := maxi(1, enemies.size() / 9)
@@ -824,13 +942,13 @@ func _densest(p: Vector2, r: float, not_this: Unit = null) -> Unit:
 ## Der Kessel kämpft nicht selbst, er spuckt laufend Diener aus. Die Stufe bestimmt, wie viele.
 func _kettle() -> void:
 	kettle_cd -= TICK
-	if kettle_cd > 0.0:
+	if kettle_cd > 0.0 or lid_on(): # Deckel drauf, nichts kommt heraus
 		return
 	kettle_cd = M_EVERY
 	squad += 1
 	_spit(M_BURST[stage()])
 
-func _spit(n: int) -> void:
+func _spit(mix: Array) -> void:
 	# Abwechselnd: ein Schwall stürmt los, der nächste schließt sich einem Anführer an.
 	var lead: Unit = null
 	if squad % 2 == 0:
@@ -842,7 +960,9 @@ func _spit(n: int) -> void:
 			lead = c[(squad / 2) % c.size()]
 	var tg: Unit = null
 	if lead == null:
-		if halt > 0.0 and prize != null and not prize.gone and squad % 4 == 1:
+		if boss != null and halt > 0.0 and squad % 4 == 1:
+			tg = boss
+		elif halt > 0.0 and prize != null and not prize.gone and squad % 4 == 1:
 			tg = prize
 		else:
 			tg = _densest(kp, 17.0) if squad % 4 == 1 else _nearest(kp, 17.0)
@@ -851,27 +971,32 @@ func _spit(n: int) -> void:
 		dir = (lead.pos - kp).angle()
 	elif tg != null:
 		dir = (tg.pos - kp).angle()
-	for i in n:
-		if minions.size() >= MAX_MINIONS:
-			return
-		var u := _new_minion(BLUBB, SRC_KESSEL)
-		u.ttl = M_LIFE * (1.6 if has(LOEFFEL) else 1.0) * rng.randf_range(0.85, 1.15)
-		u.lead = lead
-		u.target = tg
-		u.slot = i
-		var spread := (i - (n - 1) * 0.5) * 0.28
-		_fling(u, kp, kp + Vector2.from_angle(dir + spread) * rng.randf_range(3.2, 5.0), 0.55 + 0.07 * i)
+	var n: int = mix.reduce(func(x: int, y: int) -> int: return x + y)
+	var i := 0
+	for form in 4:
+		for j: int in mix[form]:
+			if minions.size() >= MAX_MINIONS:
+				return
+			var u := _new_minion(BLUBB, SRC_KESSEL, form)
+			u.ttl = M_LIFE * (1.6 if has(LOEFFEL) else 1.0) * rng.randf_range(0.85, 1.15) * (1.4 if form == BROCKEN else 1.0)
+			u.lead = lead if form != KRACHER else null
+			u.target = tg
+			u.slot = i
+			var spread := (i - (n - 1) * 0.5) * 0.28
+			_fling(u, kp, kp + Vector2.from_angle(dir + spread) * rng.randf_range(3.2, 5.0), 0.55 + 0.05 * i)
+			i += 1
 	if record_events:
 		events.append({"e": "spit", "n": n})
 
-func _new_minion(k: int, src: int) -> Unit:
+func _new_minion(k: int, src: int, form := WINZLING) -> Unit:
 	var u := Unit.new()
 	u.id = next_id
 	next_id += 1
 	u.kind = k
 	u.src = src
 	u.angle = rng.randf() * TAU
-	u.max_hp = M_HP * _dps_grow() * (1.8 if k == DIENER else 1.0)
+	u.look = form
+	u.max_hp = M_HP * _dps_grow() * (1.8 if k == DIENER else F_HP[form])
 	u.hp = u.max_hp
 	minions.append(u)
 	return u
@@ -905,7 +1030,8 @@ func _minion(u: Unit) -> void:
 		u.emerge -= TICK
 		return
 	u.cd -= TICK
-	var sp := T_SPEED[u.kind] * (1.0 + 0.5 * (_haste() - 1.0))
+	var form := u.look if u.kind == BLUBB else -1
+	var sp := (T_SPEED[u.kind] if form < 0 else F_SPEED[form]) * (1.0 + 0.5 * (_haste() - 1.0))
 	var leading := u.lead != null and u.lead.dead <= 0.0
 	if (tick + u.id) % 6 == 0 or u.target == null or u.target.gone:
 		if leading: # Gefolge bleibt bei seinem Anführer und beißt nur, was nahe kommt
@@ -916,20 +1042,31 @@ func _minion(u: Unit) -> void:
 			u.target = _nearest(u.pos, 9.0)
 	var tg := u.target
 	if tg != null and not tg.gone:
-		var reach := E_SIZE[tg.kind] + 0.65
+		var reach := E_SIZE[tg.kind] + (5.2 if form == SPUCKER else (1.0 if form == BROCKEN else 0.65))
 		var to := tg.pos - u.pos
 		if to.length_squared() > reach * reach:
 			# Schwärme laufen in Schlangenlinien und von der Seite an
 			var weave := sin(time * 2.2 + u.angle) * (0.75 if to.length() > 3.0 else 0.2)
 			_go(u, u.pos + to.rotated(weave), sp)
 		elif u.cd <= 0.0:
-			u.cd = 0.8
-			var d := M_DMG * _dps_grow() * (1.8 if u.kind == DIENER else 1.0)
+			u.cd = 1.3 if form == BROCKEN else (1.0 if form == SPUCKER else 0.8)
+			var d := M_DMG * _dps_grow() * (1.8 if form < 0 else F_DMG[form])
 			if record_events:
 				events.append({"e": "swing", "id": u.id})
 			if has(GLUT):
 				_ignite(tg, d * 0.4)
-			_hurt(tg, d, u.src)
+			match form:
+				SPUCKER:
+					_shoot(u.pos, tg, d, u.src, 0.35)
+				BROCKEN: # Faustschlag auf alles vor ihm
+					for e in enemies:
+						if not e.gone and e.pos.distance_squared_to(tg.pos) < 3.2:
+							_hurt(e, d, u.src)
+				KRACHER:
+					_blast(u.pos, 2.2, d, u.src)
+					u.gone = true
+				_:
+					_hurt(tg, d, u.src)
 		return
 	if leading: # Ring um den Anführer
 		var a := u.slot * 2.4 + time * 0.5
@@ -993,8 +1130,11 @@ func _hits() -> void:
 func _hurt(e: Unit, dmg: float, src: int) -> void:
 	if e.gone:
 		return
-	if e.kind == BOSS and src == SRC_KESSEL:
-		dmg *= BOSS_VS_KETTLE
+	match e.kind:
+		DECKEL: # sitzt er, prallen Diener ab. Liegt er benommen da, tut alles mehr weh.
+			dmg *= (0.12 if src == SRC_KESSEL else 1.0) if e.look == 1 else (1.6 if e.look == 2 else 1.0)
+		SCHLEMMER: # Anführer findet er lecker, gegen die Horde hilft ihm das nichts
+			dmg *= 1.0 if src == SRC_KESSEL else 0.35
 	if src == SRC_KRAEHEN and e.poison_t > 0.0: # Krähen picken Vergiftete härter
 		dmg *= 1.5
 	dealt[src] += minf(dmg, e.hp)
@@ -1048,9 +1188,9 @@ func _on_death(e: Unit, src: int) -> void:
 	if e.kind == NEST: # Aus einem zerstörten Nest kriecht gleich ein ganzer Trupp
 		for i in 3:
 			_raise(e.pos + Vector2.from_angle(i * 2.1), SCHLAEGER, SRC_KESSEL, i * 0.15)
-	elif e.kind != BOSS:
+	elif not is_boss(e.kind):
 		var chance := RAISE_CHANCE
-		if src == SRC_GEIST:
+		if src == SRC_GEIST or src == SRC_MIX and count[RITTER] > 0:
 			chance = 1.0 if raging(GEIST) else 0.5
 		if rng.randf() < chance:
 			_raise(e.pos, e.kind, SRC_GEIST if src == SRC_GEIST else SRC_KESSEL)
@@ -1084,10 +1224,21 @@ func _status() -> void:
 	for f in flames:
 		f.ttl -= dt
 	flames = flames.filter(func(f: Flame) -> bool: return f.ttl > 0.0)
+	for c in clouds:
+		c.ttl -= dt
+	clouds = clouds.filter(func(c: Cloud) -> bool: return c.ttl > 0.0)
+	var fire_src := SRC_FEUER if count[FEUER] > 0 else (SRC_MIX if not mixes.is_empty() else SRC_FUND)
+	var poison_src := SRC_PILZ if count[PILZ] > 0 else (SRC_MIX if not mixes.is_empty() else SRC_FUND)
+	if count[FEUER] == 0: # Feuer aus einer Mischung
+		fire = maxf(_troop_dmg(VULKAN) if count[VULKAN] else 0.0, _troop_dmg(DRACHE) * 2.0 if count[DRACHE] else 0.0) * 0.6
 	for e in enemies:
 		if e.gone:
 			continue
 		e.slow_t -= dt
+		for c in clouds:
+			if c.pos.distance_squared_to(e.pos) < c.r * c.r:
+				_poison(e, _troop_dmg(SPOREN) * 1.2)
+				break
 		if e.burn_t < 3.0:
 			for f in flames:
 				if f.pos.distance_squared_to(e.pos) < 1.7:
@@ -1096,10 +1247,10 @@ func _status() -> void:
 		if has(DAMPF) and e.pos.distance_squared_to(kp) < 14.0:
 			_poison(e, 5.0 * _dps_grow())
 		if e.burn_t > 0.0:
-			_hurt(e, e.burn * dt, SRC_FEUER if count[FEUER] > 0 else SRC_FUND)
+			_hurt(e, e.burn * dt, fire_src)
 			e.burn_t -= dt
 		if e.poison_t > 0.0 and not e.gone:
-			_hurt(e, e.poison * dt, SRC_PILZ if count[PILZ] > 0 else SRC_FUND)
+			_hurt(e, e.poison * dt, poison_src)
 			e.poison_t -= dt
 
 ## Fundstück "Überkochen"
@@ -1109,16 +1260,17 @@ func _boil() -> void:
 	if s > top_stage and has(UEBERKOCHEN) and boil_cd <= 0.0:
 		boil_cd = 12.0
 		_blast(kp, 7.5, M_DMG * _dps_grow() * 6.0, SRC_FUND)
-		_spit(8)
+		_spit([8, 0, 0, 0])
 	top_stage = s
 
-func _open_chest(p: Vector2) -> void:
+func _open_chest(p: Vector2, at_least := 0) -> void:
 	chests += 1
 	var r := card_rng.randf()
 	var rare := 0
 	while rare < 3 and r >= RARITY_CHANCE[rare]:
 		r -= RARITY_CHANCE[rare]
 		rare += 1
+	rare = maxi(rare, at_least)
 	var text: Array[String] = []
 	var up := rare == 3 or (rare == 2 and card_rng.randf() < 0.5)
 	var find := rare == 3 or (rare == 2 and not up) or (rare == 1 and card_rng.randf() < 0.5)
@@ -1177,21 +1329,27 @@ func _troop(u: Unit) -> void:
 		return
 	if u.air > 0.0:
 		_glide(u)
-		if u.air <= 0.0 and u.kind == SCHLEIM and u.hold > 0.0:
+		if u.air <= 0.0 and u.kind in [SCHLEIM, VULKAN, SPOREN] and u.hold > 0.0:
 			_burst(u) # Sprung zu Ende
 		return
 	u.cd -= TICK
 	match u.kind:
 		SKELETT:
 			_guard(u)
-		SCHLEIM:
+		SCHLEIM, VULKAN, SPOREN:
 			_leaper(u)
 		IRRLICHT:
 			_wisp(u)
-		GOLEM:
+		GOLEM, KNOCHEN:
 			_wall(u)
 		KRAEHEN:
 			_crows(u)
+		GEWITTER:
+			_storm(u)
+		RITTER:
+			_knight(u)
+		DRACHE:
+			_dragon(u)
 		GEIST:
 			_ghost(u)
 		PILZ:
@@ -1207,7 +1365,7 @@ func _swinging(u: Unit) -> void:
 func _guard(u: Unit) -> void:
 	var post := _post(u)
 	if u.target == null or u.target.gone or (tick + u.id) % 5 == 0:
-		u.target = _nearest(post, 5.0)
+		u.target = boss if lid_on() else _nearest(post, 5.0)
 	var tg := u.target
 	if tg == null:
 		_go(u, post, T_SPEED[SKELETT] * (0.6 if u.pos.distance_to(post) < 3.0 else 1.0))
@@ -1271,7 +1429,7 @@ func _wisp(u: Unit) -> void:
 ## Golem, die Mauer: stellt sich zwischen Kessel und Andrang, pflanzt sich auf und bleibt stehen.
 func _wall(u: Unit) -> void:
 	u.hold -= TICK
-	if u.hold <= 0.0 or u.goal.distance_squared_to(kp) > 80.0:
+	if u.hold <= 0.0 or u.goal.distance_squared_to(kp) > 80.0 or (lid_on() and u.goal.distance_squared_to(kp) > 9.0):
 		u.hold = 0.0
 		u.goal = _post(u)
 		u.hold = 11.0
@@ -1280,15 +1438,19 @@ func _wall(u: Unit) -> void:
 	if u.cd > 0.0:
 		return
 	var any := false
+	var big := u.kind == KNOCHEN
+	var src := SRC_MIX if big else SRC_GOLEM
 	for e in enemies:
-		if not e.gone and e.emerge <= 0.0 and e.pos.distance_squared_to(u.pos) < 6.8:
+		if not e.gone and e.emerge <= 0.0 and e.pos.distance_squared_to(u.pos) < (14.0 if big else 6.8):
 			if not any:
 				any = true
 				u.cd = 1.4 / _haste()
 				_swinging(u)
 				if record_events:
-					events.append({"e": "slam", "pos": u.pos})
-			_hurt(e, _troop_dmg(GOLEM), SRC_GOLEM)
+					events.append({"e": "slam", "pos": u.pos, "r": 3.7 if big else 2.6})
+				if big: # jeder Schlag schüttelt Skelette aus ihm heraus
+					_raise(u.pos + Vector2.from_angle(rng.randf() * TAU) * 1.8, SCHLAEGER, SRC_MIX)
+			_hurt(e, _troop_dmg(u.kind), src)
 
 ## Fliegende lenken wie Vögel: Sie schießen über ihr Ziel hinaus und kommen im Bogen zurück.
 func _steer(u: Unit, to: Vector2, speed: float, turn_rate: float) -> void:
@@ -1322,7 +1484,13 @@ func _crows(u: Unit) -> void:
 		u.cd = 0.3 / _haste()
 		var tg := u.target
 		_swinging(u)
-		_hurt(tg, _troop_dmg(KRAEHEN), SRC_KRAEHEN)
+		var n := 0
+		for e in enemies: # der Schwarm pickt im Vorbeifliegen bis zu drei Gegner
+			if not e.gone and e.emerge <= 0.0 and e.pos.distance_squared_to(u.pos) < 4.0:
+				_hurt(e, _troop_dmg(KRAEHEN), SRC_KRAEHEN)
+				n += 1
+				if n >= 3:
+					break
 		if raging(KRAEHEN):
 			steal += 0.12
 			if steal >= 1.0:
@@ -1330,6 +1498,59 @@ func _crows(u: Unit) -> void:
 				essence += 1
 				if record_events:
 					events.append({"e": "steal", "pos": tg.pos})
+
+## Gewitterschwarm: eine Wolke aus Vögeln, unter der es ständig blitzt.
+func _storm(u: Unit) -> void:
+	var t := _densest(kp, 20.0)
+	_steer(u, t.pos if t != null else kp + Vector2.from_angle(time * 0.5) * 9.0, T_SPEED[GEWITTER], 2.2)
+	if u.cd > 0.0:
+		return
+	u.cd = 0.7 / _haste()
+	var n := 0
+	for e in enemies:
+		if not e.gone and e.emerge <= 0.0 and e.pos.distance_squared_to(u.pos) < 36.0:
+			_shoot(u.pos, e, _troop_dmg(GEWITTER) * 1.3, SRC_MIX, 0.1)
+			n += 1
+			if n >= 7:
+				return
+
+## Geisterritter: reitet in weiten Bögen durch die Reihen, die Gefallenen folgen ihm.
+func _knight(u: Unit) -> void:
+	if u.target == null or u.target.gone or u.pos.distance_squared_to(u.target.pos) < 1.5:
+		u.target = _densest(kp, 18.0, u.target)
+	_steer(u, u.target.pos if u.target != null else kp + Vector2.from_angle(time * 0.4) * 8.0, T_SPEED[RITTER], 2.0)
+	if u.cd > 0.0:
+		return
+	u.cd = 0.35 / _haste()
+	for e in enemies:
+		if not e.gone and e.emerge <= 0.0 and e.pos.distance_squared_to(u.pos) < 6.5:
+			e.slow_t = 2.0
+			_hurt(e, _troop_dmg(RITTER), SRC_MIX)
+
+## Drache: kreist weit um den Kessel und speit Feuer auf das, was unter ihm ist.
+func _dragon(u: Unit) -> void:
+	u.angle += 0.62 * TICK
+	var t := boss if boss != null else _densest(kp, 16.0)
+	_steer(u, kp + Vector2.from_angle(u.angle) * 9.5 if t == null else t.pos + Vector2.from_angle(u.angle * 1.5) * 4.0, T_SPEED[DRACHE], 1.7)
+	if t == null or u.cd > 0.0 or t.pos.distance_squared_to(u.pos) > 64.0:
+		return
+	u.cd = 0.4 / _haste()
+	var hit := t.pos
+	if record_events:
+		events.append({"e": "breath", "from": u.pos, "to": hit})
+	_flame(hit + Vector2(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0)))
+	for e in enemies:
+		if not e.gone and e.pos.distance_squared_to(hit) < 5.0:
+			_ignite(e, _troop_dmg(DRACHE))
+			_hurt(e, _troop_dmg(DRACHE), SRC_MIX)
+
+func _flame(p: Vector2) -> void:
+	var f := Flame.new()
+	f.pos = p
+	f.ttl = 6.0
+	f.id = next_id
+	next_id += 1
+	flames.append(f)
 
 ## Geist: gleitet in langen Bögen durch die Gruppen. Wer dabei stirbt, steht oft für dich wieder auf.
 func _ghost(u: Unit) -> void:
@@ -1348,7 +1569,7 @@ func _ghost(u: Unit) -> void:
 ## Pilz: steht fest, sein Feld wächst. Unterwegs wächst er weiter vorn neu, sobald der Kessel vorbei ist.
 func _mushroom(u: Unit) -> void:
 	u.home = minf(5.2, u.home + 0.16 * TICK)
-	if u.pos.distance_squared_to(kp) > 484.0 or u.pos.distance_squared_to(kp) > 169.0 and (u.pos - kp).dot(Vector2.from_angle(heading)) < 0.0:
+	if lid_on() and u.pos.distance_squared_to(kp) > 25.0 or u.pos.distance_squared_to(kp) > 484.0 or u.pos.distance_squared_to(kp) > 169.0 and (u.pos - kp).dot(Vector2.from_angle(heading)) < 0.0:
 		_pop(u)
 		u.gone = false
 		u.dead = 0.5
@@ -1368,18 +1589,15 @@ func _runner(u: Unit) -> void:
 			u.hold = 5.0
 		u.target = _densest(kp, 12.0)
 	var center := u.target.pos if u.target != null else kp
-	var r := 2.0 if u.target != null else 5.5
+	var r := 5.5 if u.target == null else (2.7 if lid_on() else 2.0)
 	var d := u.pos - center
 	var a := d.angle() + 0.6
 	_go(u, center + Vector2.from_angle(a) * r, T_SPEED[FEUER] * _haste())
 	if u.cd <= 0.0:
 		u.cd = 0.35 / _haste()
-		var f := Flame.new()
-		f.pos = u.pos
-		f.ttl = 6.0
-		f.id = next_id
-		next_id += 1
-		flames.append(f)
+		_flame(u.pos)
+		if lid_on():
+			_ignite(boss, _troop_dmg(FEUER))
 
 func _burst(u: Unit) -> void:
 	u.dead = _respawn(4.0) / _haste()
@@ -1387,6 +1605,21 @@ func _burst(u: Unit) -> void:
 	for o in troops: # Schleimpfützen düngen Pilze
 		if o.kind == PILZ and o.dead <= 0.0 and o.pos.distance_squared_to(u.pos) < 16.0:
 			o.home = minf(5.2, o.home + 0.4)
+	if u.kind == VULKAN: # Krater mit einem Ring aus Feuer
+		_blast(u.pos, 4.3, _troop_dmg(VULKAN), SRC_MIX)
+		for i in 10:
+			_flame(u.pos + Vector2.from_angle(i * TAU / 10.0) * (1.4 if i % 2 else 3.2))
+		return
+	if u.kind == SPOREN: # Knall, danach bleibt eine Giftwolke stehen
+		_blast(u.pos, 3.6, _troop_dmg(SPOREN), SRC_MIX)
+		var c := Cloud.new()
+		c.id = next_id
+		next_id += 1
+		c.pos = u.pos
+		c.r = 4.6
+		c.ttl = 11.0
+		clouds.append(c)
+		return
 	var d := _troop_dmg(SCHLEIM)
 	_blast(u.pos, 2.8, d, SRC_SCHLEIM)
 	if raging(SCHLEIM): # drei Mini-Schleime fliegen zu weiteren Gegnern
@@ -1399,7 +1632,7 @@ func _burst(u: Unit) -> void:
 					break
 
 func _hurt_friend(u: Unit, dmg: float) -> void:
-	if u.dead > 0.0 or u.gone:
+	if u.dead > 0.0 or u.gone or FLYING[u.kind]:
 		return
 	u.hp -= dmg
 	if u.hp > 0.0:
@@ -1408,8 +1641,14 @@ func _hurt_friend(u: Unit, dmg: float) -> void:
 		_pop(u)
 		return
 	match u.kind:
-		SCHLEIM:
+		SCHLEIM, VULKAN, SPOREN:
 			_burst(u)
+			return
+		KNOCHEN: # zerfällt und setzt sich gleich wieder zusammen
+			u.dead = 3.0
+			_blast(u.pos, 4.0, _troop_dmg(KNOCHEN) * 2.0, SRC_MIX)
+			for i in 4:
+				_raise(u.pos + Vector2.from_angle(i * 1.6) * 1.5, SCHLAEGER, SRC_MIX, i * 0.1)
 			return
 		PILZ, FEUER:
 			u.dead = _respawn(6.0)
@@ -1489,6 +1728,12 @@ func _enemy(e: Unit) -> void:
 				b.pos = e.pos + Vector2.from_angle(rng.randf() * TAU) * 1.5
 				b.prev = b.pos
 		return
+	if k == DECKEL:
+		_lid(e)
+		return
+	if k == SCHLEMMER:
+		_gourmet(e)
+		return
 	var sp := E_SPEED[k] * TICK * ((0.8 if k == BOSS else 0.5) if slow else 1.0)
 	var to_k := kp - e.pos
 	var dist := to_k.length()
@@ -1543,8 +1788,90 @@ func _enemy(e: Unit) -> void:
 			e.cd = E_INTERVAL[k]
 			_swing(e, kp)
 			_hurt_kettle(k, _enemy_dmg(e))
+			if k == BOSS: # rührt Essenz heraus
+				var loot := mini(essence, 5 + int(essence * 0.07))
+				essence -= loot
+				stolen += loot
+				if record_events:
+					events.append({"e": "stir", "n": loot})
 			if has(RACHE) and not over:
 				_hurt(e, M_DMG * _dps_grow() * 2.5, SRC_FUND)
+
+## Der Deckel springt auf den Kessel und bleibt sitzen, bis die Anführer ihn herunterprügeln.
+func _lid(e: Unit) -> void:
+	if e.air > 0.0:
+		_glide(e)
+		if e.air <= 0.0 and e.look == 1:
+			e.home = e.hp
+			e.cd = 1.0
+			if record_events:
+				events.append({"e": "lid", "pos": kp})
+		return
+	match e.look:
+		0:
+			var d := e.pos.distance_to(kp)
+			if d > 5.0:
+				e.pos = e.pos.move_toward(kp, E_SPEED[DECKEL] * TICK)
+			else:
+				e.look = 1
+				_fling(e, e.pos, kp, 0.7)
+		1:
+			if e.cd <= 0.0:
+				e.cd = E_INTERVAL[DECKEL]
+				_swing(e, kp)
+				_hurt_kettle(DECKEL, _enemy_dmg(e))
+			if e.home - e.hp > e.max_hp * 0.2:
+				e.look = 2
+				e.hold = 7.0
+				_fling(e, kp, kp + Vector2.from_angle(heading + rng.randf_range(-1.2, 1.2)) * 8.5, 0.9)
+				_spit(M_BURST[stage()]) # aufgestaut
+				if record_events:
+					events.append({"e": "lidoff"})
+		2:
+			e.hold -= TICK
+			if e.hold <= 0.0:
+				e.look = 0
+
+## Der Feinschmecker frisst einen Anführer nach dem anderen und wird davon größer.
+func _gourmet(e: Unit) -> void:
+	e.hold -= TICK
+	var prey: Unit = null
+	var bd := 260.0
+	for u in troops:
+		if u.dead <= 0.0 and u.air <= 0.0:
+			var d := u.pos.distance_squared_to(e.pos)
+			if d < bd:
+				bd = d
+				prey = u
+	var goal := prey.pos if prey != null else kp
+	if prey != null and bd < 4.4:
+		if e.hold <= 0.0:
+			e.hold = 4.0
+			e.look += 1
+			e.hp = minf(e.max_hp, e.hp + e.max_hp * 0.03)
+			prey.dead = 9999.0
+			_swing(e, prey.pos)
+			if record_events:
+				events.append({"e": "eat", "pos": prey.pos, "kind": prey.kind})
+	elif e.pos.distance_to(goal) > (KETTLE_R + 1.4 if prey == null else 0.5):
+		var to := (goal - e.pos).normalized()
+		if e.pos.distance_to(kp) < KETTLE_R + 1.6 and to.dot(kp - e.pos) > 0.0:
+			to = to.rotated(1.4)
+		e.pos += to * E_SPEED[SCHLEMMER] * TICK * (0.85 if e.slow_t > 0.0 else 1.0)
+	if e.cd <= 0.0:
+		var n := 0
+		for u in minions:
+			if not u.gone and u.air <= 0.0 and u.pos.distance_squared_to(e.pos) < 6.5:
+				_hurt_friend(u, _enemy_dmg(e))
+				n += 1
+				if n >= 6:
+					break
+		if e.pos.distance_to(kp) < KETTLE_R + 2.0:
+			_hurt_kettle(SCHLEMMER, _enemy_dmg(e) * (1.0 + 0.08 * e.look))
+			n += 1
+		if n > 0:
+			e.cd = E_INTERVAL[SCHLEMMER]
+			_swing(e, e.pos)
 
 ## Schläger treffen einen, Kolosse und der Boss alle in der Nähe.
 func _strike(e: Unit) -> void:
@@ -1562,7 +1889,7 @@ func _strike(e: Unit) -> void:
 					return
 
 func _enemy_dmg(e: Unit) -> float:
-	return E_DMG[e.kind] * (1.0 if e.kind == BOSS else 1.0 + E_DMG_UP * _tier())
+	return E_DMG[e.kind] * (1.0 + 0.5 * (bosses / 3) if is_boss(e.kind) else 1.0 + E_DMG_UP * _tier())
 
 func _swing(e: Unit, to: Vector2) -> void:
 	if record_events:
@@ -1572,6 +1899,8 @@ func _swing(e: Unit, to: Vector2) -> void:
 
 func _hurt_kettle(k: int, dmg: float) -> void:
 	dmg *= (1.0 - K_ARMOR[stage()]) * clampf(0.15 + 0.85 * time / 500.0, 0.0, 1.0) # Schonfrist am Anfang
+	if lid_on() and k != DECKEL: # unter dem Deckel ist der Kessel auch ein wenig geschützt
+		dmg *= 0.5
 	hurt_by[k] += dmg
 	recent_hurt[k] += dmg
 	hp -= dmg
@@ -1585,7 +1914,7 @@ func _hurt_kettle(k: int, dmg: float) -> void:
 	if hp <= 0.0 and not over:
 		hp = 0.0
 		over = true
-		won = false
+		won = bosses >= 3 # in der Endlosrunde ist der Sieg schon sicher
 
 
 ## Schiebt Figuren auseinander, die im selben Feld stehen.
@@ -1606,9 +1935,9 @@ func _separate(list: Array[Unit]) -> void:
 			if l < need * need and l > 0.0001:
 				l = sqrt(l)
 				var push := d / l * (need - l) * 0.5
-				if a.kind != NEST and a.kind != BOSS or a.src >= 0:
+				if a.kind != NEST and not is_boss(a.kind) or a.src >= 0:
 					a.pos += push
-				if b.kind != NEST and b.kind != BOSS or b.src >= 0:
+				if b.kind != NEST and not is_boss(b.kind) or b.src >= 0:
 					b.pos -= push
 		here.append(a)
 
@@ -1618,7 +1947,7 @@ func _separate(list: Array[Unit]) -> void:
 func defeat_reason() -> Dictionary:
 	var top := 0
 	var sum := 0.0
-	for i in 4:
+	for i in recent_hurt.size():
 		sum += recent_hurt[i]
 		if recent_hurt[i] > recent_hurt[top]:
 			top = i
@@ -1636,11 +1965,15 @@ func defeat_reason() -> Dictionary:
 		KOLOSS:
 			tip = "Kolosse halten viel aus. " + ("Es fehlte Schaden: Truppenstufen oder Kraft." if n > 4 else "Mehr Truppen hätten sie vor dem Kessel aufgehalten.")
 		BOSS:
-			tip = "Kleine Diener kratzen den Umrührer kaum. " + ("Truppen auf höherer Stufe machen ihm am meisten Schaden." if n > 4 else "Gegen ihn brauchst du mehr Truppen.")
+			tip = "Er rührt Essenz aus dem Kessel, je länger er steht, desto weniger Diener kommen. Schnelle, starke Truppen vertreiben ihn."
+		DECKEL:
+			tip = "Solange er auf dem Kessel sitzt, kommen keine Diener heraus. Nur Anführer bekommen ihn herunter, hier fehlten Truppen oder Stufen."
+		SCHLEMMER:
+			tip = "Er frisst deine Anführer. Gegen ihn hilft die Horde: Ein voller Kessel hätte geholfen."
 	return {"kind": top, "share": share, "tip": tip}
 
 func fingerprint() -> String:
-	var a := [tick, essence, hp, kills, earned, dealt, hurt_by, won, finds, level]
+	var a: Array = [tick, essence, mixes, bosses, hp, kills, earned, dealt, hurt_by, won, finds, level]
 	for e in enemies:
 		a.append(e.pos)
 	return str(a).md5_text()

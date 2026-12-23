@@ -4,6 +4,8 @@ extends CanvasLayer
 
 signal take_pressed(id: String)
 signal keep_pressed
+signal go_on_pressed
+signal stop_pressed
 signal restart_pressed(same: bool)
 signal speed_pressed
 signal sound_pressed
@@ -14,8 +16,9 @@ const PALE := Color(0.93, 0.92, 1.0)
 const DIM := Color(0.68, 0.66, 0.8)
 const RAGE_TEXT: Array[String] = ["Steht sofort wieder auf", "Wirft drei Mini-Schleime", "Blitz springt fünfmal", "Zerbricht in Brocken", "Stiehlt Essenz", "Jeder Tote steht auf", "Gift springt weiter", "Brennende explodieren"]
 const NEW_TEXT: Array[String] = ["Geht als Vorhut", "Springt in Gruppen", "Beschützt den Kessel", "Steht wie eine Mauer", "Jagen weit draußen", "Weckt Besiegte auf", "Giftfeld am Weg", "Legt Feuerspuren"]
+const MIX_TEXT: Array[String] = ["Mauer, die Skelette abwirft", "Springt und hinterlässt Feuer", "Wolke voller Blitze", "Reitet durch, Tote folgen ihm", "Lässt Giftwolken stehen", "Speit Feuer von oben"]
 const S_TEXT: Array[String] = ["+20 % Schaden", "+15 % Tempo", "+25 % Leben"]
-const W_TEXT: Array[String] = ["", "viele Diener helfen", "Jäger helfen", "starke Anführer helfen", "starke Anführer helfen"]
+const W_TEXT: Array[String] = ["", "viele Diener helfen", "Jäger helfen", "starke Anführer helfen", "rührt Essenz aus dem Kessel", "nur Anführer vertreiben ihn", "frisst Anführer, Diener helfen"]
 const NAGS: Array[String] = [
 	"Blubb. Ich koche hier nicht zum Spaß.",
 	"Nimm dir Zeit. Ich bin nur ein Kessel mit Gefühlen.",
@@ -62,6 +65,11 @@ var end_box: PanelContainer
 var end_title: Label
 var end_text: Label
 var end_stats: Label
+var ask: PanelContainer
+var ask_title: Label
+var ask_text: Label
+var ask_go: Button
+var ask_stop: Button
 var nag: PanelContainer
 var nag_label: Label
 var speed_btn: Button
@@ -90,6 +98,7 @@ func _ready() -> void:
 	_build_finds()
 	_build_shop()
 	_build_end()
+	_build_decision()
 	_build_corner()
 
 static func box(bg: Color, border: Color, radius: int, pad: int) -> StyleBoxFlat:
@@ -306,7 +315,7 @@ func refresh_units() -> void:
 	for c in unit_row.get_children():
 		unit_row.remove_child(c)
 		c.queue_free()
-	for i in Sim.KINDS:
+	for i in Sim.ALL_KINDS:
 		if sim.count[i] == 0:
 			continue
 		var pc := PanelContainer.new()
@@ -316,10 +325,15 @@ func refresh_units() -> void:
 		pc.modulate.a = 1.0 if on else 0.5
 		unit_row.add_child(pc)
 		var h := _icons(pc, 8)
-		h.add_child(Icon.make("t%d" % i, 34))
+		h.add_child(Icon.make(Icon.of(i), 34))
+		if i >= Sim.KINDS:
+			label(h, Sim.T_NAMES[i], 17, GOLD)
+			continue
 		label(h, "x%d" % sim.count[i], 20)
 		label(h, "St.%d" % sim.level[i], 14, DIM)
 		_needs(h, i, 17)
+		if _brewing(i): # kleiner Hinweis: Da lässt sich etwas mischen
+			label(h, "?", 22, GOLD)
 	for i in Sim.MAX_KINDS - sim.kinds(): # freie Plätze
 		var pc := PanelContainer.new()
 		pc.add_theme_stylebox_override("panel", box(Color(0.1, 0.08, 0.18, 0.4), Color(0.35, 0.3, 0.55, 0.5), 10, 6))
@@ -330,6 +344,15 @@ func refresh_units() -> void:
 	for k in 3:
 		st.add_child(Icon.make("s%d" % k, 24))
 		label(st, "%d " % sim.stat[k], 20)
+
+## Ist diese Truppe ausgerastet und ein möglicher Partner schon dabei? Verrät nicht, was herauskommt.
+func _brewing(i: int) -> bool:
+	for m: Array in Sim.MIX:
+		if m.has(i):
+			var other: int = m[0] if m[1] == i else m[1]
+			if sim.count[other] > 0 and (sim.raging(i) or sim.raging(other)):
+				return true
+	return false
 
 func _build_shop() -> void:
 	shop = VBoxContainer.new()
@@ -365,8 +388,9 @@ func _build_shop() -> void:
 
 func _add_card(id: String) -> void:
 	var i := int(id[1])
-	var c: Color = Icon.COLOR[id if id[0] == "s" else "t%d" % i]
-	var special := id[0] == "l"
+	var own := id if id[0] == "s" or id[0] == "f" else "t%d" % i
+	var c: Color = Icon.COLOR[own]
+	var special := id[0] == "l" or id[0] == "f"
 	var b := Button.new()
 	b.custom_minimum_size = Vector2(218 if sim.offer.size() < 5 else 200, 262)
 	b.add_theme_stylebox_override("normal", box(Color(0.13, 0.1, 0.23, 0.97), GOLD if special else c.darkened(0.35), 14, 10))
@@ -383,10 +407,14 @@ func _add_card(id: String) -> void:
 	v.add_theme_constant_override("separation", 7)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(v)
-	v.add_child(Icon.make(id if id[0] == "s" else "t%d" % i, 84))
+	v.add_child(Icon.make(own, 84))
 	var title := ""
 	var text := ""
 	match id[0]:
+		"f":
+			title = Sim.T_NAMES[Sim.KNOCHEN + i]
+			text = MIX_TEXT[i]
+			b.add_theme_stylebox_override("normal", box(Color(0.32, 0.22, 0.05, 0.98), GOLD, 14, 10))
 		"s":
 			title = Sim.S_NAMES[i]
 			text = S_TEXT[i]
@@ -419,6 +447,10 @@ func _add_card(id: String) -> void:
 		var neu := label(b, "NEU", 15, Color(0.1, 0.08, 0.16))
 		neu.add_theme_stylebox_override("normal", box(c, c, 6, 3))
 		neu.position = Vector2(8, 8)
+	if id[0] == "f":
+		var gold := label(b, "GEHEIME MISCHUNG", 14, Color(0.1, 0.08, 0.16))
+		gold.add_theme_stylebox_override("normal", box(GOLD, GOLD, 6, 3))
+		gold.position = Vector2(12, -14)
 	var cost := label(v, "%d Essenz" % sim.price(), 15, DIM)
 	cost.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
@@ -449,6 +481,45 @@ func _build_end() -> void:
 		b.pressed.connect(func() -> void: restart_pressed.emit(same))
 		h.add_child(b)
 
+func _build_decision() -> void:
+	ask = PanelContainer.new()
+	_center(ask)
+	var v := VBoxContainer.new()
+	v.custom_minimum_size.x = 680
+	v.add_theme_constant_override("separation", 14)
+	ask.add_child(v)
+	ask_title = label(v, "", 38, GOLD)
+	ask_text = _wrap(label(v, "", 20), 60)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 12)
+	v.add_child(h)
+	for go: bool in [true, false]:
+		var b := Button.new()
+		b.add_theme_font_size_override("font_size", 21)
+		b.custom_minimum_size = Vector2(334, 84)
+		b.pressed.connect(func() -> void:
+			ask.hide()
+			(go_on_pressed if go else stop_pressed).emit())
+		h.add_child(b)
+		if go:
+			ask_go = b
+		else:
+			ask_stop = b
+
+## Nach einem Boss: aufhören oder weiter?
+func show_decision() -> void:
+	shop.hide()
+	ask_title.text = "%s ist besiegt!" % Sim.E_NAMES[[Sim.BOSS, Sim.DECKEL, Sim.SCHLEMMER][(sim.bosses - 1) % 3]]
+	if sim.bosses < 3:
+		var nxt: String = ["", "Der Deckel", "Der Feinschmecker"][sim.bosses]
+		ask_text.text = "Als nächster Boss kommt: %s.\nZerbricht der Kessel vorher, bleibt dir nur die Hälfte vom Ruhm." % nxt
+		ask_go.text = "Weiter"
+	else:
+		ask_text.text = "Der Run ist gewonnen. Endlos wird es immer schwerer, dein Ruhm ist dabei sicher."
+		ask_go.text = "Endlos weiter"
+	ask_stop.text = "Aufhören\n%d Ruhm" % sim.glory(true)
+	ask.show()
+
 func _build_corner() -> void:
 	var h := HBoxContainer.new()
 	h.set_anchors_preset(Control.PRESET_TOP_RIGHT)
@@ -474,6 +545,7 @@ func _small(p: Node, text: String, f: Callable) -> Button:
 func start(s: Sim) -> void:
 	sim = s
 	end_box.hide()
+	ask.hide()
 	nag.hide()
 	unit_state = ""
 	toast.modulate.a = 0.0
@@ -498,10 +570,16 @@ func open_shop() -> void:
 	var low := Sim.stage_for(sim.essence - sim.price())
 	if low < s:
 		keep_label.text += "\nMit Karte: Kessel %s" % Sim.STAGE_NAMES[low]
-	keep_label.add_theme_font_size_override("font_size", 20 if low < s else 24)
+	else:
+		keep_label.text += "\nDiener: " + _crew(s)
+	keep_label.add_theme_font_size_override("font_size", 20)
 	# Karten kurz aufploppen lassen
 	card_row.modulate.a = 0.0
 	create_tween().tween_property(card_row, "modulate:a", 1.0, 0.25)
+
+## Welche Diener ein Kessel dieser Stufe ausspuckt
+func _crew(s: int) -> String:
+	return ", ".join(Sim.F_NAMES.slice(0, s + 1))
 
 func close_shop(extra := "") -> void:
 	shop.hide()
@@ -510,8 +588,8 @@ func close_shop(extra := "") -> void:
 		show_banner(extra)
 
 func _wave_hint() -> String:
-	if sim.wave >= Sim.WAVES - 1:
-		return "Der Umrührer ist da!"
+	if sim.boss != null:
+		return "%s ist da!" % Sim.E_NAMES[sim.boss.kind]
 	var k := sim.wave_kinds[sim.wave + 1]
 	var tip := W_TEXT[k]
 	return "Als Nächstes: %s%s" % [Sim.W_NAMES[k], " (%s)" % tip if tip != "" else ""]
@@ -538,20 +616,24 @@ func show_end() -> void:
 	for d in sim.dealt:
 		sum += d
 	var parts: Array[String] = ["Kessel-Diener %d %%" % roundi(100 * sim.dealt[0] / sum)]
+	if sim.dealt[Sim.SRC_MIX] > 0.0:
+		parts.append("Mischungen %d %%" % roundi(100 * sim.dealt[Sim.SRC_MIX] / sum))
 	for i in Sim.KINDS:
-		if sim.count[i] > 0:
+		if sim.dealt[i + 1] > 0.0:
 			parts.append("%s %d %%" % [Sim.T_NAMES[i], roundi(100 * sim.dealt[i + 1] / sum)])
 	if sim.dealt[Sim.SRC_FUND] > 0.0:
 		parts.append("Fundstücke %d %%" % roundi(100 * sim.dealt[Sim.SRC_FUND] / sum))
 	if sim.won:
-		end_title.text = "Geschafft! Der Umrührer ist weg."
-		end_text.text = "Der Kessel steht noch, mit %d %% Leben und %d Essenz." % [ceili(100.0 * sim.hp / Sim.K_HP), sim.essence]
+		end_title.text = "Geschafft! Alle drei Bosse sind weg." if sim.bosses >= 3 else "Rechtzeitig aufgehört."
+		end_text.text = "%d Bosse besiegt. Ruhm: %d%s" % [sim.bosses, sim.glory(sim.stopped), " (ein Viertel mehr fürs Aufhören)" if sim.stopped else ""]
 	else:
 		end_title.text = "Der Kessel ist zerbrochen."
 		end_text.text = "Zerstört von: %s (%d %% des Schadens am Ende).\n%s" % [Sim.E_NAMES[r.kind], r.share, r.tip]
+		if sim.bosses > 0:
+			end_text.text += "\nRuhm: %d (halbiert, weil der Kessel zerbrochen ist)" % sim.glory()
 	end_title.add_theme_color_override("font_color", GOLD if sim.won else Color(1.0, 0.45, 0.4))
-	end_stats.text = "Welle %d von %d, %s Minuten, %d Gegner besiegt, Level %d, %d-mal im Kessel gelassen, %d Kisten\nSchaden: %s" % [
-		sim.wave + 1, Sim.WAVES, clock(sim.time / Sim.PACE), sim.kills, sim.player_level, sim.kept, sim.chests, ", ".join(parts)]
+	end_stats.text = "Welle %d, %s Minuten, %d Gegner besiegt, Level %d, %d-mal im Kessel gelassen, %d Kisten\nSchaden: %s" % [
+		sim.wave + 1, clock(sim.time / Sim.PACE), sim.kills, sim.player_level, sim.kept, sim.chests, ", ".join(parts)]
 	end_box.show()
 
 static func clock(s: float) -> String:
@@ -565,7 +647,7 @@ func draw(delta: float) -> void:
 	stage_label.text = "Kessel " + Sim.STAGE_NAMES[s]
 	stage_label.add_theme_color_override("font_color", World.STAGE_COLOR[s].lightened(0.3))
 	ess_label.text = "%d Essenz" % sim.essence
-	next_label.text = "höchste Stufe" if s == 3 else "noch %d bis „%s“" % [Sim.STAGE_AT[s + 1] - sim.essence, Sim.STAGE_NAMES[s + 1]]
+	next_label.text = "höchste Stufe" if s == 3 else "noch %d bis „%s“: dazu %s" % [Sim.STAGE_AT[s + 1] - sim.essence, Sim.STAGE_NAMES[s + 1], Sim.F_NAMES[s + 1]]
 	var life := sim.hp / Sim.K_HP
 	hp_bar.value = life
 	var c := Color(0.35, 0.85, 0.4) if life > 0.6 else (Color(0.95, 0.75, 0.2) if life > 0.3 else Color(0.95, 0.2, 0.15))
@@ -574,11 +656,12 @@ func draw(delta: float) -> void:
 	fill.border_color = c.lightened(0.25)
 	hp_label.text = "Kessel hält zu %d %%" % ceili(life * 100.0)
 	var k := sim.wave_kinds[sim.wave]
-	wave_label.text = "Welle %d von %d: %s" % [sim.wave + 1, Sim.WAVES, Sim.W_NAMES[k]]
+	wave_label.text = ("Welle %d von %d: %s" % [sim.wave + 1, Sim.WAVES, Sim.W_NAMES[k]]) if sim.wave < Sim.WAVES else "Endlos, Welle %d: %s" % [sim.wave + 1, Sim.W_NAMES[k]]
 	wave_bar.visible = k != 4
 	wave_bar.value = 1.0 - sim.wave_left / Sim.WAVE_TIME
-	next_wave.visible = k != 4 and not sim.paused
-	next_wave.text = "" if k == 4 else "danach: " + Sim.W_NAMES[sim.wave_kinds[sim.wave + 1]]
+	wave_bar.visible = k < 4
+	next_wave.visible = k < 4 and not sim.paused
+	next_wave.text = "" if k >= 4 else "danach: " + Sim.W_NAMES[sim.wave_kinds[sim.wave + 1]]
 	xp_bar.value = clampf((sim.earned - sim.last_at) / maxf(1.0, sim.next_at - sim.last_at), 0.0, 1.0) if not sim.paused else 1.0
 	xp_label.text = "Level %d" % sim.player_level
 	refresh_units()

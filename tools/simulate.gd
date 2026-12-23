@@ -12,8 +12,15 @@ func _initialize() -> void:
 	if o.has("grow"):
 		Sim.HP_A = float(o.grow.split(",")[0])
 		Sim.HP_B = float(o.grow.split(",")[1])
+	if o.has("price"):
+		Sim.PRICE_SHARE = float(o.price)
+	if o.has("mdmg"):
+		Sim.M_DMG = float(o.mdmg)
+	if o.has("mhp"):
+		Sim.M_HP = float(o.mhp)
 	if o.has("boss"):
-		Sim.BOSS_HP = float(o.boss)
+		for i in 3:
+			Sim.BOSS_HP[i] = float(o.boss.split(",")[i])
 	if o.has("kgrow"):
 		Sim.K_GROW = float(o.kgrow)
 	if o.has("edmg"):
@@ -33,7 +40,7 @@ func _initialize() -> void:
 			for s in range(int(o.from), int(o.from) + int(o.runs)):
 				var m := Bots.play(s, keep, style)
 				var top := m.defeat_reason()
-				print("R;%s;%s;%d;%d;%.0f;%.0f;%d;%d;%d;%s;%s;%.2f;%d;%d;%d;%d;%s;%s;%s" % [style, keep, s, int(m.won), m.time, m.hp, m.earned, m.spent, m.wave, "-".join(m.wave_kinds.map(str)), str(top.kind), m.dealt[0] / maxf(1.0, m.dealt.reduce(func(a: float, b: float) -> float: return a + b)), m.player_level, m.kept, int(m.level.max() >= 4), m.chests, "-".join(m.dealt.map(func(x: float) -> String: return str(int(x)))), "-".join(m.count.map(str)), "-".join(m.finds.map(str))])
+				print("R;%s;%s;%d;%d;%.0f;%.0f;%d;%d;%d;%s;%s;%.2f;%d;%d;%d;%d;%s;%s;%s;%d;%s" % [style, keep, s, int(m.won), m.time, m.hp, m.earned, m.spent, m.wave, "-".join(m.wave_kinds.map(str)), str(top.kind), m.dealt[0] / maxf(1.0, m.dealt.reduce(func(a: float, b: float) -> float: return a + b)), m.player_level, m.kept, int(m.level.max() >= 4), m.chests, "-".join(m.dealt.map(func(x: float) -> String: return str(int(x)))), "-".join(m.count.map(str)), "-".join(m.finds.map(str)), m.bosses, "-".join(m.mixes.map(str))])
 	quit()
 
 func check() -> void:

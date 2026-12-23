@@ -4,9 +4,10 @@ extends Control
 
 const COLOR := {
 	"s0": Color(1.0, 0.45, 0.3), "s1": Color(1.0, 0.85, 0.25), "s2": Color(0.45, 0.7, 1.0),
-	"t0": Color(0.95, 0.95, 0.88), "t1": Color(0.4, 0.95, 0.4), "t2": Color(0.45, 0.88, 1.0),
-	"t3": Color(0.72, 0.74, 0.8), "t4": Color(0.6, 0.65, 1.0), "t5": Color(0.8, 0.9, 1.0),
+	"t0": Color(0.92, 0.8, 0.55), "t1": Color(0.4, 0.95, 0.4), "t2": Color(0.45, 0.88, 1.0),
+	"t3": Color(0.72, 0.74, 0.8), "t4": Color(0.45, 0.52, 1.0), "t5": Color(0.2, 0.88, 0.8),
 	"t6": Color(0.78, 0.45, 1.0), "t7": Color(1.0, 0.58, 0.2),
+	"f0": Color(1.0, 0.8, 0.3), "f1": Color(1.0, 0.8, 0.3), "f2": Color(1.0, 0.8, 0.3), "f3": Color(1.0, 0.8, 0.3), "f4": Color(1.0, 0.8, 0.3), "f5": Color(1.0, 0.8, 0.3),
 	"kiste": Color(0.75, 0.48, 0.22),
 	"kessel": Color(0.45, 0.42, 0.6)}
 
@@ -43,6 +44,21 @@ func _dot(x: float, y: float, r: float, c: Color) -> void:
 	draw_circle(Vector2(x, y) * size, r * size.x, c, true, -1.0, true)
 
 func _draw() -> void:
+	if kind[0] == "f": # Mischung: beide Zutaten ineinander, dahinter ein goldener Schein
+		draw_circle(size * 0.5, size.x * 0.5, Color(1.0, 0.75, 0.2, 0.28), true, -1.0, true)
+		var m: Array = Sim.MIX[int(kind[1])]
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * 0.66)
+		_paint("t%d" % m[0])
+		draw_set_transform(size * 0.34, 0.0, Vector2.ONE * 0.66)
+		_paint("t%d" % m[1])
+		return
+	_paint(kind)
+
+## Symbol einer Truppe, normal oder Mischung
+static func of(k: int) -> String:
+	return "t%d" % k if k < Sim.KINDS else "f%d" % (k - Sim.KNOCHEN)
+
+func _paint(kind: String) -> void:
 	var c: Color = COLOR[kind]
 	var dark := Color(0.1, 0.08, 0.16)
 	match kind:

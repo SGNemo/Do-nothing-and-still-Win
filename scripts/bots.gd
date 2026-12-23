@@ -3,7 +3,7 @@ extends RefCounted
 ## Spielweisen für die Simulation: wie oft behalten (KEEP) und welche Karte nehmen (STYLES).
 
 const KEEP: Array[String] = ["nie behalten", "mind. brodelt", "mind. kocht", "mind. glüht", "jedes 4. behalten", "jedes 2. behalten", "schwache Karten", "immer behalten"]
-const STYLES: Array[String] = ["gleichmäßig", "ein Favorit", "zufällig", "Skelett", "Schleim", "Irrlicht", "Golem", "Krähen", "Geist", "Pilz", "Feuer"]
+const STYLES: Array[String] = ["gleichmäßig", "ein Favorit", "zufällig", "Skelett", "Schleim", "Irrlicht", "Golem", "Krähen", "Geist", "Pilz", "Feuer", "Mischung 1", "Mischung 2", "Mischung 3", "Mischung 4", "Mischung 5", "Mischung 6"]
 
 ## Wert einer Karte für eine Truppe im Mittelpunkt: ausrasten, dafür nötige Werte, mehr davon.
 static func _focus(sim: Sim, id: String, f: int) -> float:
@@ -22,6 +22,8 @@ static func _focus(sim: Sim, id: String, f: int) -> float:
 
 static func score(sim: Sim, id: String, style: String, r: RandomNumberGenerator) -> float:
 	var i := int(id[1])
+	if id[0] == "f": # Goldkarten nimmt fast jeder
+		return 11.0 if style != "zufällig" else 5.0 + r.randf() * 5.0
 	match style:
 		"zufällig":
 			return r.randf() * 10.0
@@ -34,9 +36,21 @@ static func score(sim: Sim, id: String, style: String, r: RandomNumberGenerator)
 				if sim.count[k] + 2 * sim.level[k] > sim.count[f] + 2 * sim.level[f]:
 					f = k
 			return _focus(sim, id, f)
+	if style.begins_with("Mischung"): # zwei Truppen gemeinsam ausrasten lassen
+		var best := 0.0
+		for f: int in Sim.MIX[int(style[-1]) - 1]:
+			if not sim.merged.has(f) and not sim.raging(f):
+				best = maxf(best, _focus(sim, id, f) + (2.0 if id == "t%d" % f and sim.count[f] == 0 else 0.0))
+		return best if best > 0.0 else 9.0 - ({"t": sim.count, "l": sim.level, "s": sim.stat}[id[0]][i] as int)
 	return _focus(sim, id, STYLES.find(style) - 3)
 
 static func choose(sim: Sim, keep: String, style: String, r: RandomNumberGenerator) -> void:
+	if sim.decision: # nach dem dritten Boss ist Schluss
+		if sim.bosses >= 3:
+			sim.stop()
+		else:
+			sim.go_on()
+		return
 	var best := ""
 	var bs := -1.0
 	for id in sim.offer:
@@ -68,7 +82,7 @@ static func play(seed_value: int, keep: String, style: String) -> Sim:
 	var sim := Sim.new(seed_value)
 	var r := RandomNumberGenerator.new()
 	r.seed = seed_value * 7919 + 13
-	while not sim.over and sim.time < 2400.0:
+	while not sim.over and sim.time < 3600.0:
 		if sim.paused:
 			choose(sim, keep, style, r)
 		sim.step()

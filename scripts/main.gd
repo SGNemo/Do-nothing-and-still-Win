@@ -49,6 +49,10 @@ func _ready() -> void:
 	hud.keep_pressed.connect(func() -> void:
 		sim.keep()
 		chosen(""))
+	hud.go_on_pressed.connect(func() -> void:
+		sim.go_on()
+		waited = 0.0)
+	hud.stop_pressed.connect(func() -> void: sim.stop())
 	hud.restart_pressed.connect(func(same: bool) -> void: new_run(sim.seed_value if same else randi() % 1000000))
 	hud.speed_pressed.connect(func() -> void:
 		speed = SPEEDS[(SPEEDS.find(speed) + 1) % SPEEDS.size()]
@@ -68,6 +72,20 @@ func _ready() -> void:
 func new_run(s: int) -> void:
 	sim = Sim.new(s, true)
 	print("Run gestartet, Seed ", s)
+	if opt.has("mix"): # zum Ansehen: Start mit fertigen Mischungen
+		for m: String in opt.mix.split(","):
+			for k: int in Sim.MIX[int(m)]:
+				sim.count[k] = 3
+			sim._fuse(int(m))
+	if opt.has("wave"): # zum Ansehen: später einsteigen
+		sim.wave = int(opt.wave) - 1
+		sim.bosses = sim.wave / 4
+		while sim.wave_kinds.size() <= sim.wave + 1:
+			sim._plan_waves()
+		sim.wave_left = 1.0
+		sim.time = sim.wave * Sim.WAVE_TIME
+		sim.player_level = sim.wave * 3
+		sim.essence = 500
 	acc = 0.0
 	waited = 0.0
 	nags = 0
@@ -114,7 +132,8 @@ func _advance(delta: float) -> void:
 		return
 	if sim.paused:
 		if opt.has("auto"):
-			await snap("level%02d" % sim.player_level)
+			await snap(("level%02d" % sim.player_level) if not sim.decision else "boss%d" % sim.bosses)
+			hud.ask.hide()
 			var had := sim.level.duplicate()
 			Bots.choose(sim, opt.get("keep", "mind. brodelt"), opt.auto, auto_rng)
 			var up := ""
@@ -144,12 +163,18 @@ func _advance(delta: float) -> void:
 			if ev.e == "chest":
 				hud.show_chest(ev.rare, ev.text)
 				sound(snd_chest[ev.rare])
-			elif ev.e == "ambush":
-				hud.show_banner("Hinterhalt!")
 			elif ev.e == "place":
-				hud.show_banner(Sim.O_NAMES[ev.kind])
+				if ev.kind != Sim.ORT_BOSS:
+					hud.show_banner(Sim.O_NAMES[ev.kind])
 				if ev.kind == Sim.ORT_FRIEDHOF:
 					sound(snd_chest[1])
+			elif ev.e == "fuse":
+				hud.show_banner("%s!" % Sim.T_NAMES[ev.kind])
+				sound(snd_chest[3])
+			elif ev.e == "eat":
+				hud.show_banner("%s gefressen!" % Sim.T_NAMES[ev.kind])
+			elif ev.e == "lid":
+				hud.show_banner("Deckel drauf!")
 			elif ev.e == "patched":
 				hud.show_banner("Geflickt!")
 			if ev.e == "wave":
@@ -166,7 +191,11 @@ func _advance(delta: float) -> void:
 				waited = 0.0
 				nags = 0
 				sound(snd_pause)
-				hud.open_shop()
+				if sim.decision:
+					sound(snd_win)
+					hud.show_decision()
+				else:
+					hud.open_shop()
 			return
 
 ## Zählt mit, was in Runs passiert ist. Grundlage für spätere Freischaltungen.
@@ -182,8 +211,11 @@ func remember() -> void:
 			d[group] = {}
 		d[group][key] = int(d[group].get(key, 0)) + 1
 	add.call("runs", "gewonnen" if sim.won else "verloren")
-	if sim.won:
-		add.call("bosse", Sim.E_NAMES[Sim.BOSS])
+	for i in sim.bosses:
+		add.call("bosse", Sim.E_NAMES[[Sim.BOSS, Sim.DECKEL, Sim.SCHLEMMER][i % 3]])
+	for m in sim.mixes:
+		add.call("mischungen", Sim.T_NAMES[Sim.KNOCHEN + m])
+	d["ruhm"] = int(d.get("ruhm", 0)) + sim.glory(sim.stopped)
 	for i in Sim.KINDS:
 		if sim.count[i] > 0:
 			add.call("truppen", Sim.T_NAMES[i])
