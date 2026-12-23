@@ -329,6 +329,10 @@ class Unit:
 	var done: Variant = null # Rollmops: wen er in dieser Runde schon umgeworfen hat
 	var lit := true # steht im Licht, nur in Welt 3 von Belang
 	var glow := 0.0 # so lange verrät ihn sein eigener Angriff
+	# Skills der Kessel, siehe kesselkunst.gd. Alles Zeitpunkte, bis zu denen es gilt
+	var dampf := 0.0 # verbrüht
+	var satt := 0.0 # nur eigene: hatte Omas Nachschlag
+	var faden := 0.0 # hängt am Käsefaden
 
 class Hit:
 	var t: float
@@ -447,6 +451,12 @@ var pot := K_ALT
 var stufe := V_NORMAL
 var druck := 0 # nur Schnellkochtopf
 var sud := 0 # nur Suppentopf, wie oft es schon köchelt
+var kunst_cd := 4.0 # bis zum nächsten Skill des Kessels, siehe kesselkunst.gd
+var kunst_zahl := 0
+var faden: Array[Unit] = [] # wer am Käsefaden hängt
+var faden_bis := 0.0
+var satt_art: Array[float] = [] # je Art, bis wann sie nach Omas Nachschlag härter zuschlägt
+var am_faden := false # der Treffer kommt gerade über den Faden
 var kinds_max := 0
 var comeback: Array = [] # [Art, Ort] der Gegner, die gleich noch einmal aufstehen
 var boss_mad := false
@@ -492,6 +502,7 @@ func _init(s: int, with_events := false, load_out := {}) -> void:
 	count[SKELETT] = 1
 	for k in ALL_KINDS:
 		level.append(1 if k < KINDS else MAX_LEVEL)
+	satt_art.resize(ALL_KINDS)
 	power.resize(MIX.size())
 	duos.resize(Duo.ANZAHL)
 	duo_dmg.resize(Duo.ANZAHL)
@@ -1118,7 +1129,7 @@ func _troop_hp(k: int) -> float:
 	return T_HP[k] * (1.0 + LEVEL_BONUS * (level[k] - 1)) * _might(k) * (1.0 + 0.25 * stat[ZAEH]) * (1.0 + variety()) * _all_up() * (2.0 if handel_[Karten.KOST] else 1.0) * (0.5 if handel_[Karten.GEPAECK] else 1.0) * (HERZ_LEBEN if combo(Geschmack.HERZHAFT) >= 2 and schmeckt(k, Geschmack.HERZHAFT) else 1.0)
 
 func _troop_dmg(k: int) -> float:
-	return T_DMG[k] * (1.0 + LEVEL_BONUS * (level[k] - 1)) * _might(k) * POWER * (1.0 + 0.2 * _kraft()) * (1.0 + variety()) * _all_up() * _dmg_up(k)
+	return T_DMG[k] * (1.0 + LEVEL_BONUS * (level[k] - 1)) * _might(k) * POWER * (1.0 + 0.2 * _kraft()) * (1.0 + variety()) * _all_up() * _dmg_up(k) * (Kesselkunst.satt(self) if satt_art[k] > time else 1.0)
 
 func _kraft() -> int:
 	return stat[KRAFT] + (stat[ZAEH] if meister == Karten.DICKSCHAEDEL else 0)
@@ -1742,6 +1753,7 @@ func _kettle() -> void:
 	summon_cd -= TICK
 	if lid_on(): # Deckel drauf, nichts kommt heraus
 		return
+	Kesselkunst.takt(self)
 	if summon_cd <= 0.0 and not troops.is_empty():
 		for i in troops.size(): # reihum, damit keine Art zu kurz kommt
 			var j := (summon_turn + i) % troops.size()
@@ -1993,6 +2005,8 @@ func _hurt(e: Unit, dmg: float, src: int) -> void:
 	if in_blast and duos[Duo.HAUFEN] and e.griff > time:
 		dmg *= HAUFEN_MAL
 		_gut(Duo.HAUFEN, e, dmg, 1.0 - 1.0 / HAUFEN_MAL)
+	if in_blast and e.dampf > time:
+		dmg *= Kesselkunst.DAMPF_KNALL
 	dmg = _season(e, dmg, src)
 	if e.gone: # ein Folgetreffer war schneller
 		return
@@ -2027,6 +2041,8 @@ func _hurt(e: Unit, dmg: float, src: int) -> void:
 			comeback.append([e.kind, e.pos])
 		if has(POPCORN) and kills % 8 == 0:
 			_blast(e.pos, 2.2, M_DMG * _dps_grow() * 3.0, SRC_FUND)
+	if e.faden > time and not am_faden and not in_blast and not in_dot:
+		Kesselkunst.ziehen(self, e, dmg, src)
 
 ## Gewürze und Meisterkarten: Faktor für diesen Treffer, dazu was er am Gegner auslöst
 func _wuerzen(e: Unit, src: int) -> float:
@@ -2231,6 +2247,8 @@ func _blast(p: Vector2, r: float, dmg: float, src: int, echo := false) -> void:
 		h.echo = true
 		hits.append(h)
 	var before := kills
+	if pot == K_DRUCK and Kesselkunst.AN > 0.0:
+		dmg *= 1.0 + Kesselkunst.DRUCK_KNALL * druck
 	var big := combo(Geschmack.KNALLIG) >= 2
 	if big:
 		r *= KNALL_WEIT
@@ -2955,6 +2973,8 @@ func _hurt_friend(u: Unit, dmg: float) -> void:
 		return
 	if gewuerze[Karten.PANIERMEHL] and Karten.schmeckt(u.kind, Geschmack.HERZHAFT):
 		dmg *= 0.5
+	if u.satt > time:
+		dmg *= Kesselkunst.SUPPE_SATT
 	u.hp -= dmg
 	if u.hp > 0.0:
 		return

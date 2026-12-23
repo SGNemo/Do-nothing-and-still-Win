@@ -71,6 +71,7 @@ var rang := Rang.new(self) # Hüte je Stufe und Strahlenkranz
 var platz := Platz.new(self) # Abstände im Getümmel
 var kleider := {} # Bilddatei -> Material der Gegner
 var wuerze := Wuerze.new(self) # Geschmäcker, Gewürze und Meisterkarten im Kampf
+var kunstbild := Kunstbild.new(self) # Skills der Kessel
 var schau := 0.0 # so lange läuft noch ein Bosstod oder Schlussbild, erst danach kommt eine Tafel
 var drops: Array[Drop] = []
 var unit_root := Node3D.new()
@@ -146,6 +147,8 @@ func _ready() -> void:
 	grau.material.set_shader_parameter("truppen", 1.0)
 	add_child(wuerze)
 	wuerze.bereit()
+	add_child(kunstbild)
+	kunstbild.bereit()
 	kulisse = Umgebung.new(_kulisse(), cam.basis)
 	add_child(kulisse)
 	var flat := PlaneMesh.new()
@@ -371,6 +374,7 @@ func start(s: Sim) -> void:
 	shows.clear()
 	trick.start()
 	wuerze.start()
+	kunstbild.start()
 	bosse.start()
 	rang.start(s)
 	schau = 0.0
@@ -499,6 +503,7 @@ func draw(delta: float, alpha: float, moving: bool) -> void:
 	rang.lauf(delta)
 	uhr = Messung.teil("Hüte", uhr)
 	wuerze.laufen(delta, moving)
+	kunstbild.laufen(delta if moving else 0.0)
 	uhr = Messung.teil("Geschmack", uhr)
 	schau = maxf(0.0, schau - delta)
 	_draw_ground_marks()
@@ -1057,6 +1062,7 @@ func _draw_drops(delta: float) -> void:
 func play(ev: Dictionary) -> void:
 	if ev.get("warten", 0.0) <= 0.0 or ev.e == "die": # was wartet, kommt gleich noch einmal
 		wuerze.ereignis(ev)
+		kunstbild.ereignis(ev)
 	match ev.e:
 		"shot":
 			if ev.src == Sim.SRC_IRRLICHT:

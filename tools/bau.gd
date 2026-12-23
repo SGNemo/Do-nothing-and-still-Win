@@ -2,7 +2,7 @@ extends RefCounted
 ## Prüfstand für Builds: Ein fertiger Aufbau startet mitten im Run und bekommt keine Karten mehr. Gemessen wird, wie lange er durchhält.
 ## Oder mit kraft=1: vier Wellen, jede stellt eine andere Frage, der Kessel hält alles aus. Gemessen werden Schaden an Gegnern und am Kessel.
 ## tools/bau.sh datei [seeds=6] [welle=9] [set=…]. Je Zeile der Datei ein Aufbau: "Name|t1:3:2 t7:3:3 s0:2 g4 p2 m3 x11"
-## t = Art:Karten:Stufe, s = Wert, g/p/m = Gewürz, Tauschgeschäft, Meisterkarte, x = Fundstück, k = Kessel.
+## t = Art:Karten:Stufe, s = Wert, g/p/m = Gewürz, Tauschgeschäft, Meisterkarte, x = Fundstück, k = Kessel, d = sein Druck oder Köcheln.
 
 const KURZ := 50.0 # so lange dauert jede der vier Wellen
 
@@ -56,6 +56,9 @@ static func halten(teile: String, w: int, s: int, welt := "", kraft := false) ->
 				sim._fuse(i)
 			"x":
 				sim.finds.append(i)
+			"d": # so viel Druck hat der Schnellkochtopf, so lange köchelt die Suppe schon
+				sim.druck = i if pot == Sim.K_DRUCK else 0
+				sim.sud = mini(i, 1) if pot == Sim.K_SUPPE else 0
 	sim._taste()
 	sim._refresh_hp()
 	sim.xp_bonus = 0.0
