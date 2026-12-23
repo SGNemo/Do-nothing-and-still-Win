@@ -250,6 +250,8 @@ func chosen(id: String) -> void:
 	hud.close_shop(tr("%s rastet aus!") % tr(Sim.T_NAMES[int(id[1])]) if id != "" and id[0] == "l" and sim.raging(int(id[1])) else "")
 
 func _process(delta: float) -> void:
+	if opt.has("woerter") and Engine.get_process_frames() % 15 == 0:
+		Texte.hunt(self)
 	if in_kino:
 		Engine.max_fps = 30
 		kino.draw(delta)

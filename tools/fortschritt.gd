@@ -19,12 +19,15 @@ func _initialize() -> void:
 static func gear(troops: Array, finds: Array, relics: Array, pot := 0) -> Dictionary:
 	return {"troops": troops, "finds": finds, "relics": relics, "pot": pot}
 
-func play(s: int, keep: String, style: String, load_out: Dictionary) -> Sim:
+func play(s: int, keep: String, style: String, load_out: Dictionary, endless := false) -> Sim:
 	var sim := Sim.new(s, false, load_out)
 	var r := RandomNumberGenerator.new()
 	r.seed = s * 7919 + 13
 	while not sim.over and sim.time < 5400.0:
 		if sim.paused:
+			if sim.decision and sim.bosses >= 3 and not endless:
+				sim.stop()
+				break
 			if sim.can_redeal() and sim.player_level > 6 and not sim.decision: # schwache Hand: neu ziehen
 				var top := 0.0
 				for id in sim.offer:

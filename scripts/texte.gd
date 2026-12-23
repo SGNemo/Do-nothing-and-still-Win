@@ -30,3 +30,41 @@ static func use(lang: String) -> String:
 		lang = "de" if OS.get_locale_language() == "de" else "en"
 	TranslationServer.set_locale(lang)
 	return lang
+
+## Für Tests: sucht auf dem Bildschirm nach Wörtern, die nur im Deutschen vorkommen (Startoption woerter=1).
+static var _only_de := {}
+static var _seen := {}
+
+static func hunt(n: Node) -> void:
+	if _only_de.is_empty():
+		var all := table("en")
+		var en := {}
+		for k: String in all:
+			for w in _words(all[k]):
+				en[w] = true
+		for k: String in all:
+			for w in _words(k):
+				if not en.has(w):
+					_only_de[w] = true
+	if n is CanvasItem and not n.visible or n is CanvasLayer and not n.visible:
+		return
+	if n is Label or n is Button:
+		var shown: String = n.atr(n.text) if n.can_auto_translate() else n.text
+		for w in _words(shown):
+			if _only_de.has(w) and not _seen.has(shown):
+				_seen[shown] = true
+				print("DEUTSCH: ", shown)
+	for c in n.get_children():
+		hunt(c)
+
+static func _words(s: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	var w := ""
+	for c in s.to_lower() + " ":
+		if c != c.to_upper() or c == "ß":
+			w += c
+		elif w != "":
+			if w.length() > 2:
+				out.append(w)
+			w = ""
+	return out

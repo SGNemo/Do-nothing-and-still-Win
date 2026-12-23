@@ -10,7 +10,7 @@ var total: Label
 var tween: Tween
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_CENTER)
+	set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	grow_horizontal = Control.GROW_DIRECTION_BOTH
 	grow_vertical = Control.GROW_DIRECTION_BOTH
 	body = Ui.rows(self, 10)

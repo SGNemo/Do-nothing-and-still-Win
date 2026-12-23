@@ -4,7 +4,7 @@
 if [ -z "$INNEN" ]; then
 	cd "$(dirname "$0")/.."; mkdir -p "$1"; export INNEN=1 R=${RES:-1280x720}
 	xvfb-run -a -s "-screen 0 ${R}x24" bash tools/maus.sh "$@"
-	grep -E "ERROR|SCRIPT|WARNING: .*script|at: .*gd|Seed" "$1/spiel.log" | sort | uniq -c | head -20; exit
+	grep -E "ERROR|SCRIPT|WARNING: .*script|at: .*gd|Seed|DEUTSCH" "$1/spiel.log" | sort | uniq -c | head -20; exit
 fi
 OUT=$1; SAVE=$2; STEPS=$3; shift 3
 godot --path . --audio-driver Dummy --resolution $R -- save="$SAVE" "$@" > "$OUT/spiel.log" 2>&1 & G=$!

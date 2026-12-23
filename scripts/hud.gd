@@ -630,7 +630,7 @@ func draw(delta: float) -> void:
 	var s := sim.stage()
 	stage_label.text = tr("Kessel %s") % tr(Sim.STAGE_NAMES[s])
 	stage_label.add_theme_color_override("font_color", World.STAGE_COLOR[s].lightened(0.3))
-	ess_label.text = "+%d %% XP" % roundi(sim.xp_bonus * 100.0)
+	ess_label.text = tr("+%d %% XP") % roundi(sim.xp_bonus * 100.0)
 	ess_label.visible = sim.xp_bonus > 0.0
 	next_label.text = tr("voller geht es nicht") if s == 3 else tr("ab Level %d: %s") % [Sim.STAGE_LEVEL[s + 1], tr(Sim.STAGE_NAMES[s + 1])]
 	var life := sim.hp / sim.max_hp
@@ -650,7 +650,8 @@ func draw(delta: float) -> void:
 	xp_label.text = tr("Level %d") % sim.player_level
 	refresh_units()
 	refresh_finds()
-	toast.visible = not sim.paused # im Level-up warten und danach weiterzeigen
+	toast_glow.visible = not sim.over
+	toast.visible = not sim.paused and not sim.over # im Level-up warten und danach weiterzeigen
 	if toast_tween != null and toast_tween.is_valid():
 		if sim.paused:
 			toast_tween.pause()
@@ -660,7 +661,7 @@ func draw(delta: float) -> void:
 	if sim.boss != null:
 		boss_bar.value = sim.boss.hp / sim.boss.max_hp
 	danger.modulate.a = clampf((0.45 - life) / 0.35, 0.0, 1.0) * (0.45 + 0.2 * sin(t * 4.0)) if not sim.over else 0.0
-	left.visible = not sim.paused
+	left.visible = not sim.paused and not sim.over
 	banner.visible = not sim.paused and not sim.over
 	veil.visible = sim.paused or sim.over
 	glow.visible = sim.paused and not sim.over

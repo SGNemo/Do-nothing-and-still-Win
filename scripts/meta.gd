@@ -27,7 +27,7 @@ const TASKS: Array[Dictionary] = [
 	{"id": "ueberlaenge", "art": 0, "name": "Überlänge", "text": "Besiege vier Bosse in einem Run.", "lohn": ["fund", Sim.NACHBEBEN]},
 	{"id": "knochenjob", "art": 1, "name": "Knochenjob", "text": "Besiege den Umrührer nur mit Skeletten.", "lohn": ["fund", Sim.UNRUHE]},
 	{"id": "diaet", "art": 1, "name": "Nulldiät", "text": "Nimm in einem Run zehnmal nichts.", "lohn": ["kessel", Sim.K_SUPPE]},
-	{"id": "ensemble", "art": 1, "name": "Großes Ensemble", "text": "Besiege einen Boss mit fünf verschiedenen Arten.", "lohn": ["kessel", Sim.K_FONDUE]},
+	{"id": "ensemble", "art": 1, "name": "Ensemble", "text": "Besiege einen Boss mit fünf verschiedenen Arten.", "lohn": ["kessel", Sim.K_FONDUE]},
 	{"id": "geheimrezept", "art": 1, "name": "Geheimrezept", "text": "Entdecke eine geheime Mischung.", "lohn": ["fund", Sim.DAMPF]},
 	{"id": "kammerspiel", "art": 1, "name": "Kammerspiel", "text": "Besiege den Deckel mit höchstens zwei Arten.", "lohn": ["fund", Sim.KARTE5]},
 	{"id": "steinlos", "art": 1, "name": "Steinlos glücklich", "text": "Gewinne einen Run ganz ohne Golem.", "lohn": ["fund", Sim.SEELEN]},
