@@ -110,8 +110,7 @@ Ich warte. Aber nicht umrühren!	I'll wait. But no stirring!
 %s: Gratis-Stufe %d	%s: free rank %d
 ausgerastet!	berserk!
 bereit	ready
-St.%d	Rk.%d
-Andere Karten ziehen (einmal pro Run)	Draw other cards (once per run)
+Andere Karten\n(einmal pro Run)	Other cards\n(once per run)
 Rastet aus! %s	Goes berserk! %s
 Stufe %d ► %d	Rank %d ► %d
 Aufstieg:	Rank-up:
@@ -141,7 +140,6 @@ Kessel %s	Cauldron %s
 +%d %% XP	+%d%% XP
 voller geht es nicht	full to the brim
 ab Level %d: %s	from level %d: %s
-Kessel hält zu %d %%	Cauldron at %d%%
 Welle %d von %d: %s	Wave %d of %d: %s
 Endlos, Welle %d: %s	Endless, wave %d: %s
 danach: %s	then: %s
@@ -318,7 +316,7 @@ Run beenden und Ruhm mitnehmen	End the run and keep the Fame
 Aufgaben	Tasks
 Welcher Kessel läuft los?	Which pot goes for a walk?
 Zurück	Back
-Goldener Rand: ein Vorschlag für den nächsten Run. Es zählen aber immer alle.	Golden frame: a suggestion for your next run. All of them always count.
+Gelber Zettel: ein Vorschlag für den nächsten Run. Es zählen aber immer alle.	Yellow note: a suggestion for your next run. But all of them always count.
 Gibt es für die Aufgabe „%s“.	Comes with the task “%s”.
 Lern es dem Kessel mit einer Karte.	Teach it to the cauldron with a card.
 Steckt irgendwo in einer Kiste.	Hidden in a chest somewhere.
@@ -369,7 +367,6 @@ der Kessel erholt sich	the cauldron recovers
 Satt! Alle wieder draußen!	Full! Everybody out again!
 # Kleines Fenster
 Klein	Mini
-Kleines Fenster in der Bildschirmecke (F9)	Mini window in the corner of the screen (F9)
 Größe	Size
 Groß	Expand
 Nichts nehmen	Take nothing
@@ -627,7 +624,7 @@ Besiegte Gegner füllen die goldene Leiste. Ist sie voll, darfst du wieder wähl
 Nichts dabei? Dann nimm nichts. Ab jetzt füllt sich die Leiste dafür schneller. Ab und zu lohnt sich das, ständig nicht.	Nothing you like? Take nothing. From now on the bar fills faster. Worth it now and then, but not every time.
 Die kleinen Zeichen verraten, welche Werte eine Art noch braucht, um aufzusteigen.	The little symbols show which stats a kind still needs to rank up.
 Eine gelbe Karte! Damit steigt eine Art auf. Auf Stufe 4 rastet sie aus.	A yellow card! It ranks up one kind. At rank 4 they go berserk.
-Hast du nebenbei zu tun? „Klein“ schiebt mich in die Ecke. Ich melde mich, wenn es Karten gibt.	Got other things to do? “Mini” tucks me into the corner. I'll let you know when there are cards.
+Hast du nebenbei zu tun? Dieser Knopf schiebt mich in die Ecke. Ich melde mich, wenn es Karten gibt.	Got other things to do? This button tucks me into the corner. I'll let you know when there are cards.
 Ruhm gibst du später im Kino aus. Den gibt es auch, wenn ich zerbreche.	You spend fame later, in the cinema. You get it even if I break.
 Fertig! Jetzt lehn dich zurück und schau zu.	Done! Now lean back and enjoy the show.
 Kisten gehen von allein auf. Was drin ist, gilt sofort.	Chests open by themselves. Whatever is inside works right away.

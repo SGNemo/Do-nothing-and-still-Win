@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode unshaded, shadows_disabled, fog_disabled;
 // Friedhof: nasse Wiese, gewundene Wege mit Steinplatten, ziehender Bodennebel. Wo die Wege liegen, steht in karte-friedhof.png,
-// dort liest es auch kulisse.gd.
+// dort liest es auch umgebung.gd.
 #include "res://stil/shader/aquarell.gdshaderinc"
 uniform sampler2D karte : repeat_enable, filter_linear;
 

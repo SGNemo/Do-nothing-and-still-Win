@@ -65,7 +65,7 @@ const CAM := Vector3(0, 38, 28)
 var cam := Camera3D.new()
 var kettle := Kessel.new()
 var summoner: Figur
-var kulisse: Kulisse # Boden und Landschaft
+var kulisse: Umgebung # Boden und Landschaft
 var stab_ruhe := 8.0 # so lange noch, bis er beim Warten einnickt
 var film := Film.new()
 var farbe_t := -1.0 # Sekunden seit der ersten Karte, -1: noch alles grau
@@ -116,7 +116,7 @@ func _ready() -> void:
 	add_child(fx_root)
 	add_child(trick)
 	trick.bereit()
-	kulisse = Kulisse.new(_kulisse(), cam.basis)
+	kulisse = Umgebung.new(_kulisse(), cam.basis)
 	add_child(kulisse)
 	var flat := PlaneMesh.new()
 	flat.size = Vector2.ONE
@@ -230,7 +230,7 @@ func _field_at(p: Vector3, r: float, c: Color) -> void:
 		field_mm.set_instance_color(fields, c)
 		fields += 1
 
-## Was eine andere Welt anders zeichnet, siehe western_welt.gd: welche Kulisse aus kulisse.gd.
+## Was eine andere Welt anders zeichnet, siehe western_welt.gd: welche Kulisse aus umgebung.gd.
 func _kulisse() -> String:
 	return "friedhof"
 

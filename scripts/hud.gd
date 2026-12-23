@@ -40,48 +40,54 @@ const NAGS: Array[String] = [
 
 var sim: Sim
 var root := Control.new()
-var left: VBoxContainer
+var left := Control.new()
+var left_sign: Requisite.Tafel
 var wave_label: Label
-var wave_bar: ProgressBar
-var hp_bar: ProgressBar
+var mid := VBoxContainer.new()
+var wave_sign: Requisite.Tafel
+var wave_bar: Requisite.Rohr
+var hp_bar: Requisite.Topf
 var hp_label: Label
 var ess_label: Label
 var stage_label: Label
 var next_label: Label
 var next_wave: Label
-var boss_box: VBoxContainer
-var boss_bar: ProgressBar
+var boss_box: HBoxContainer
+var boss_face: Icon
+var boss_bar: Requisite.Rohr
 var banner: Label
 var banner_tween: Tween
-var danger: Panel
+var danger: Requisite.Zacken
 var veil: ColorRect
-var glow: Panel
+var glow: Requisite.Lampen
 var shop: VBoxContainer
 var shop_title: Label
 var shop_wave: Label
 var card_row: HBoxContainer
-var keep_btn: Button
+var keep_btn: Requisite.Karte
 var keep_icon: Icon
 var keep_label: Label
-var xp_bar: ProgressBar
+var xp_bar: Requisite.Rohr
 var xp_label: Label
 var unit_row: HBoxContainer
+var stat_sign: Requisite.Tafel
+var stat_row: HBoxContainer
 var unit_state := ""
+var find_sign: Requisite.Tafel
 var find_box: VBoxContainer
-var toast: PanelContainer
+var toast: Requisite.Tafel
 var toast_icon: Icon
 var toast_title: Label
 var toast_text: Label
-var toast_glow: Panel
 var toast_tween: Tween
 var result := Ergebnis.new()
-var redeal_btn: Button
-var ask: PanelContainer
+var redeal_btn: Requisite.Karte
+var ask: Requisite.Tafel
 var ask_title: Label
 var ask_text: Label
 var ask_go: Button
 var ask_stop: Button
-var nag: PanelContainer
+var nag: Requisite.Tafel
 var nag_label: Label
 var speed_btn: Button
 var sound_btn: Button
@@ -96,25 +102,13 @@ var news := {} # Auswertung des letzten Runs
 var szene := false # ein Boss fällt um oder das Schlussbild läuft: noch keine Tafel und kein Schleier, siehe main.gd
 var grau := ColorRect.new() # nimmt am Anfang eines Runs die Farbe weg
 var t := 0.0
+var topf := Vector2(640, 320) # wo der Kessel gerade im Bild steht, setzt main.gd
 var shown_stage := -1
 
 func _ready() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var th := Theme.new()
-	th.default_font_size = 18
-	th.set_color("font_color", "Label", PALE)
-	th.set_stylebox("panel", "PanelContainer", box(Color(PANEL, 0.97), PAPER, 16, 16))
-	th.set_stylebox("normal", "Button", box(PAPER, INK, 10, 8))
-	th.set_stylebox("hover", "Button", box(GOLD, INK, 10, 8))
-	th.set_stylebox("pressed", "Button", box(GOLD.darkened(0.2), INK, 10, 8))
-	th.set_stylebox("disabled", "Button", box(Color("a89c8a"), INK, 10, 8))
-	th.set_stylebox("focus", "Button", StyleBoxEmpty.new())
-	for st: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
-		th.set_color(st, "Button", INK)
-	th.set_color("font_disabled_color", "Button", Color("5c5048"))
-	th.set_stylebox("background", "ProgressBar", box(Color(PANEL, 0.95), INK, 8, 0))
-	root.theme = th
+	root.theme = Ui.theme()
 	add_child(root)
 	_build_danger()
 	_build_top()
@@ -134,14 +128,7 @@ func _ready() -> void:
 	klein.hud = self
 	add_child(klein)
 
-static func box(bg: Color, border: Color, radius: int, pad: int) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
-	s.bg_color = bg
-	s.border_color = border
-	s.set_border_width_all(3)
-	s.set_corner_radius_all(radius)
-	s.set_content_margin_all(pad)
-	return s
+
 
 func label(p: Node, text := "", size := 18, c := PALE) -> Label:
 	var l := Label.new()
@@ -157,13 +144,9 @@ func title(p: Node, text := "", size := 34, c := PALE) -> Label:
 	l.add_theme_font_override("font", LOBSTER)
 	return l
 
-func bar(p: Node, c: Color, size: Vector2) -> ProgressBar:
-	var b := ProgressBar.new()
-	b.show_percentage = false
-	b.custom_minimum_size = size
-	b.max_value = 1.0
-	b.step = 0.001
-	b.add_theme_stylebox_override("fill", box(c, INK, 8, 0))
+func bar(p: Node, c: Color, size: Vector2, kopf := "") -> Requisite.Rohr:
+	var b := Requisite.Rohr.new(c, size)
+	b.kopf = kopf
 	p.add_child(b)
 	return b
 
@@ -172,63 +155,65 @@ func _shadow(l: Label) -> void:
 	l.add_theme_constant_override("outline_size", 8)
 
 func _build_danger() -> void:
-	danger = _frame(Color(1.0, 0.08, 0.05), 90)
+	danger = Requisite.Zacken.new(38.0)
+	root.add_child(danger)
 	veil = ColorRect.new()
 	veil.color = Color(0.1, 0.07, 0.09, 0.62)
 	veil.set_anchors_preset(Control.PRESET_FULL_RECT)
 	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(veil)
-	glow = _frame(GOLD, 34)
+	glow = Requisite.Lampen.new(18.0, 42.0)
+	root.add_child(glow)
 
-func _frame(c: Color, w: int) -> Panel:
-	var p := Panel.new()
-	var s := StyleBoxFlat.new()
-	s.draw_center = false
-	s.border_color = c
-	s.set_border_width_all(w)
-	s.border_blend = true
-	s.bg_color = Color(c, 0.0)
-	p.add_theme_stylebox_override("panel", s)
-	p.set_anchors_preset(Control.PRESET_FULL_RECT)
-	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(p)
-	return p
+
 
 func _build_top() -> void:
-	left = VBoxContainer.new()
-	left.position = Vector2(22, 16)
-	left.add_theme_constant_override("separation", 3)
+	left.position = Vector2(20, 18)
 	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(left)
-	stage_label = title(left, "", 40, GOLD)
-	_shadow(stage_label)
-	ess_label = title(left, "", 27)
-	_shadow(ess_label)
-	next_label = label(left, "", 16, DIM)
-	_shadow(next_label)
-	hp_bar = bar(left, Color("74e048"), Vector2(270, 20))
-	hp_label = label(left, "", 16, DIM)
-	_shadow(hp_label)
-	var mid := VBoxContainer.new()
+	left_sign = Requisite.Tafel.new(Vector4(56, 6, 16, 8))
+	left_sign.position = Vector2(62, 14)
+	left.add_child(left_sign)
+	var v := Ui.rows(left_sign, -2)
+	stage_label = title(v, "", 27, INK)
+	next_label = label(v, "", 14, Color("5a4a40"))
+	ess_label = title(v, "", 21, Color("2f7a1c"))
+	hp_label = label(v, "", 15, INK)
+	hp_bar = Requisite.Topf.new(108.0)
+	left.add_child(hp_bar)
 	mid.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	mid.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	mid.offset_top = 16
+	mid.offset_top = 22
+	mid.add_theme_constant_override("separation", 8)
 	mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(mid)
-	wave_label = title(mid, "", 29)
-	_shadow(wave_label)
+	wave_sign = Requisite.Tafel.new(Vector4(38, 4, 38, 8))
+	wave_sign.schnur = 40.0
+	wave_sign.hohl = true
+	wave_sign.rad = 9.0
+	wave_sign.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	mid.add_child(wave_sign)
+	var w := Ui.rows(wave_sign, 4)
+	wave_label = title(w, "", 26, INK)
 	wave_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	wave_bar = bar(mid, PAPER, Vector2(340, 13))
-	next_wave = label(mid, "", 15, DIM)
-	_shadow(next_wave)
+	wave_bar = bar(w, Color("ee8a2c"), Vector2(330, 13), "rolle")
+	next_wave = label(w, "", 14, Color("5a4a40"))
 	next_wave.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	boss_box = VBoxContainer.new()
-	mid.add_child(boss_box)
-	boss_bar = bar(boss_box, RED, Vector2(520, 24))
-	banner = title(root, "", 76, PALE)
+	boss_box = Ui.line(mid, 0)
+	boss_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	boss_box.custom_minimum_size.y = 62
+	boss_bar = bar(boss_box, RED, Vector2(500, 26))
+	boss_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	boss_face = Icon.make("kiste", 62)
+	boss_face.disc = RED
+	boss_face.size = boss_face.custom_minimum_size
+	boss_face.position = Vector2(-38, -18)
+	boss_bar.add_child(boss_face)
+	banner = title(root, "", 58, PALE)
 	_shadow(banner)
+	banner.add_child(Requisite.Band.new())
 	banner.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	banner.offset_top = 110
+	banner.offset_top = 142
 	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	banner.modulate.a = 0.0
 
@@ -242,51 +227,53 @@ func _build_units() -> void:
 	var v := VBoxContainer.new()
 	v.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	v.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	v.offset_left = 14
-	v.offset_right = -14
-	v.offset_bottom = -8
+	v.offset_left = 28
+	v.offset_right = -28
+	v.offset_bottom = -23
 	v.add_theme_constant_override("separation", 6)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(v)
-	unit_row = HBoxContainer.new()
-	unit_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	unit_row.add_theme_constant_override("separation", 6)
-	unit_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_child(unit_row)
-	xp_bar = bar(v, GOLD.darkened(0.1), Vector2(0, 20))
-	xp_label = label(xp_bar, "", 14, Color.WHITE)
+	var h := _icons(v, 10)
+	var film := Requisite.Streifen.new()
+	h.add_child(film)
+	unit_row = _icons(film, 5)
+	stat_sign = Requisite.Tafel.new(Vector4(12, 6, 8, 6))
+	stat_sign.hohl = true
+	stat_sign.rad = 7.0
+	stat_sign.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(stat_sign)
+	stat_row = _icons(stat_sign, 4)
+	xp_bar = bar(v, GOLD, Vector2(0, 24), "stern")
+	xp_label = title(xp_bar, "", 21, Color.WHITE)
 	_shadow(xp_label)
 	xp_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	xp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	xp_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 
 func _build_finds() -> void:
-	find_box = VBoxContainer.new()
-	find_box.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	find_box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	find_box.offset_right = -18
-	find_box.offset_top = 62
-	find_box.add_theme_constant_override("separation", 1)
-	find_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(find_box)
-	toast_glow = _frame(GOLD, 46)
-	toast_glow.modulate.a = 0.0
-	toast = PanelContainer.new()
+	find_sign = Requisite.Tafel.new(Vector4(12, 5, 12, 6)) # Zettel mit allem, was gefunden wurde
+	find_sign.rad = 4.0
+	find_sign.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	find_sign.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	find_sign.offset_right = -26
+	find_sign.offset_top = 72
+	find_sign.hide()
+	root.add_child(find_sign)
+	find_box = Ui.rows(find_sign, -1)
+	toast = Requisite.Tafel.new(Vector4(16, 10, 26, 10))
+	toast.hand = true
 	toast.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
 	toast.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	toast.grow_vertical = Control.GROW_DIRECTION_BOTH
-	toast.offset_right = -20
+	toast.offset_right = -66
 	toast.modulate.a = 0.0
-	toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(toast)
 	var h := _icons(toast, 12)
 	toast_icon = Icon.make("kiste", 64)
 	h.add_child(toast_icon)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 0)
-	h.add_child(v)
-	toast_title = title(v, "", 30)
-	toast_text = label(v, "", 16)
+	var v := Ui.rows(h, 0)
+	toast_title = title(v, "", 28, INK)
+	toast_text = label(v, "", 16, INK)
 	toast_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	toast_text.custom_minimum_size.x = 230
 
@@ -310,21 +297,27 @@ func show_task(id: String) -> void:
 func show_toast(pic: String, head: String, text: String, c: Color, rare: int) -> void:
 	toast_title.text = head
 	toast_icon.kind = pic
-	toast_title.add_theme_color_override("font_color", c)
 	toast_text.text = text
 	toast_icon.tint = c
 	toast_icon.queue_redraw()
-	toast.add_theme_stylebox_override("panel", box(Color(PANEL, 0.97), c, 14, 12))
-	(toast_glow.get_theme_stylebox("panel") as StyleBoxFlat).border_color = c
+	toast.farbe = PAPER.lerp(c, 0.38) # die Farbe sagt, wie selten es ist
+	toast.kranz = c if rare > 1 else Color.TRANSPARENT
+	if rare > 1:
+		toast.add_to_group(Requisite.LEBT)
+	elif toast.is_in_group(Requisite.LEBT):
+		toast.remove_from_group(Requisite.LEBT)
 	if toast_tween != null:
 		toast_tween.kill()
 	toast_tween = create_tween()
-	toast.modulate.a = 0.0
-	toast_tween.tween_property(toast, "modulate:a", 1.0, 0.15)
-	toast_tween.parallel().tween_property(toast_glow, "modulate:a", 0.25 + 0.2 * rare, 0.15)
-	toast_tween.tween_property(toast_glow, "modulate:a", 0.0, 0.9)
+	toast.modulate.a = 1.0
+	toast.show()
+	toast.reset_size()
+	toast.pivot_offset = Vector2(toast.size.x + 130.0, toast.size.y * 0.5)
+	toast.rotation = 0.9 # der Arm schwingt die Tafel ins Bild
+	toast_tween.tween_property(toast, "rotation", -0.025, 0.7).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_ELASTIC)
 	toast_tween.tween_interval(2.4 + 0.6 * rare)
-	toast_tween.tween_property(toast, "modulate:a", 0.0, 0.5)
+	toast_tween.tween_property(toast, "rotation", 1.1, 0.35).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_BACK)
+	toast_tween.tween_property(toast, "modulate:a", 0.0, 0.05)
 	toast_tween.finished.connect(func() -> void: toast_tween = null)
 
 func refresh_finds() -> void:
@@ -333,10 +326,9 @@ func refresh_finds() -> void:
 	for c in find_box.get_children():
 		find_box.remove_child(c)
 		c.queue_free()
+	find_sign.visible = not sim.finds.is_empty()
 	for f in sim.finds:
-		var l := label(find_box, Sim.FINDS[f][0], 15, GOLD)
-		_shadow(l)
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		var l := label(find_box, Sim.FINDS[f][0], 14, INK)
 		l.tooltip_text = Sim.FINDS[f][1]
 		l.mouse_filter = Control.MOUSE_FILTER_PASS
 
@@ -353,7 +345,7 @@ func _needs(p: Node, i: int, size: float, paper := false) -> void:
 	var h := _icons(p)
 	var c := Color("b0301c") if paper else GOLD
 	if sim.raging(i):
-		label(h, "ausgerastet!", int(size * 0.8), c)
+		title(h, "ausgerastet!", int(size), c)
 		return
 	var miss := sim.missing(i)
 	for k in 3: # nur was fehlt, damit fünf Einheiten nebeneinander passen
@@ -362,61 +354,49 @@ func _needs(p: Node, i: int, size: float, paper := false) -> void:
 			ic.rim = INK if paper else Icon.COLOR["s%d" % k]
 			h.add_child(ic)
 	if miss.max() == 0:
-		label(h, "bereit", int(size * 0.8), c)
+		title(h, "bereit", int(size * 1.05), c)
 
-## Leiste unten: je Einheit Anzahl, Stufe und was ihr zum Aufstieg fehlt.
+## Leiste unten: je Einheit ein Bild auf dem Filmstreifen mit Anzahl, Stufe als Sternen und was ihr zum Aufstieg fehlt.
 func refresh_units() -> void:
 	var signs := einstieg.zeigt("zeichen")
 	var state := str(sim.count, sim.level, sim.stat, signs)
 	if state == unit_state:
 		return
 	unit_state = state
-	for c in unit_row.get_children():
-		unit_row.remove_child(c)
-		c.queue_free()
+	Ui.clear(unit_row)
+	Ui.clear(stat_row)
 	for i in Sim.ALL_KINDS:
 		if sim.count[i] == 0:
 			continue
-		var pc := PanelContainer.new()
-		var on := true
-		pc.add_theme_stylebox_override("panel", box(Color(PANEL, 0.92), GOLD if sim.raging(i) or (on and sim.ready(i)) else Color("8a7a6a"), 12, 6))
-		pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		pc.modulate.a = 1.0 if on else 0.5
+		var pc := Requisite.Filmbild.new()
+		pc.heiss = sim.raging(i) or i >= Sim.KINDS
+		pc.hell = i < Sim.KINDS and sim.ready(i)
 		unit_row.add_child(pc)
-		var h := _icons(pc, 8)
-		h.add_child(Icon.make(Icon.of(i), 44))
+		var h := _icons(pc, 6)
+		h.add_child(Icon.make(Icon.of(i), 46))
 		if i >= Sim.KINDS:
-			label(h, Sim.T_NAMES[i], 17, GOLD)
+			title(h, Sim.T_NAMES[i], 19, INK)
 			continue
-		if sim.max_kinds() > Sim.MAX_KINDS: # Fonduetopf: sieben Arten, sonst wird die Zeile breiter als das Bild
-			var two := VBoxContainer.new()
-			two.add_theme_constant_override("separation", -2)
-			two.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			h.add_child(two)
-			var up := _icons(two, 5)
-			label(up, "x%d" % sim.bodies(i, sim.count[i]), 17)
-			label(up, tr("St.%d") % sim.level[i], 13, DIM)
-			if signs:
-				_needs(_icons(two, 1), i, 13)
-		else:
-			label(h, "x%d" % sim.bodies(i, sim.count[i]), 20)
-			label(h, tr("St.%d") % sim.level[i], 14, DIM)
-			if signs:
-				_needs(h, i, 17)
+		var two := Ui.rows(h, -3)
+		two.alignment = BoxContainer.ALIGNMENT_CENTER
+		var up := _icons(two, 5)
+		up.alignment = BoxContainer.ALIGNMENT_BEGIN
+		title(up, "x%d" % sim.bodies(i, sim.count[i]), 22, INK)
+		if signs and not sim.raging(i):
+			_needs(up, i, 16, true)
 		if _brewing(i): # kleiner Hinweis: Da lässt sich etwas mischen
-			label(h, "?", 22, GOLD)
+			title(up, "?", 24, RED)
+		var stars := Requisite.Sterne.new(sim.level[i], Sim.MAX_LEVEL, 15.0)
+		two.add_child(stars)
 	for i in sim.max_kinds() - sim.kinds(): # freie Plätze
-		var pc := PanelContainer.new()
-		pc.add_theme_stylebox_override("panel", box(Color(PANEL, 0.35), Color("8a7a6a", 0.5), 12, 6))
-		pc.custom_minimum_size = Vector2(56, 56)
-		pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var pc := Requisite.Filmbild.new()
+		pc.leer = true
+		pc.custom_minimum_size = Vector2(54, 54)
 		unit_row.add_child(pc)
-	if not signs:
-		return
-	var st := _icons(unit_row, 4)
+	stat_sign.visible = signs
 	for k in 4:
-		st.add_child(Icon.make("s%d" % k, 24))
-		label(st, "%d " % sim.stat[k], 20)
+		stat_row.add_child(Icon.make("s%d" % k, 24))
+		title(stat_row, "%d " % sim.stat[k], 22, INK)
 
 ## Ist diese Truppe ausgerastet und ein möglicher Partner schon dabei? Verrät nicht, was herauskommt.
 func _brewing(i: int) -> bool:
@@ -433,34 +413,39 @@ func _build_shop() -> void:
 	shop.offset_top = -40
 	shop.offset_bottom = -40
 	shop.add_theme_constant_override("separation", 12)
-	shop_title = title(shop, "", 54, PALE)
+	shop_title = title(shop, "", 46, PALE)
 	_shadow(shop_title)
+	shop_title.add_child(Requisite.Band.new())
 	shop_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	shop_wave = label(shop, "", 19)
 	_shadow(shop_wave)
 	shop_wave.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	card_row = _icons(shop, 16)
-	keep_btn = Button.new()
-	keep_btn.custom_minimum_size = Vector2(0, 74)
-	keep_btn.add_theme_stylebox_override("normal", box(Color("cdee9a"), INK, 14, 8))
-	keep_btn.add_theme_stylebox_override("hover", box(Color("e6ffb8"), GOLD, 14, 8))
+	card_row = _icons(shop, 18)
+	keep_btn = Requisite.Karte.new()
+	keep_btn.kerben = true
+	keep_btn.stolz = 1.02
+	keep_btn.neigung = 0.0
+	keep_btn.custom_minimum_size = Vector2(0, 76)
 	keep_btn.pressed.connect(func() -> void: keep_pressed.emit())
-	shop.add_child(keep_btn)
+	keep_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var low := Ui.line(shop, 14)
+	low.add_child(keep_btn)
 	var h := _icons(keep_btn, 14)
 	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	keep_icon = Icon.make("kessel", 64)
+	keep_icon = Icon.make("@topf-alt", 62)
 	h.add_child(keep_icon)
 	keep_label = label(h, "", 24, INK)
-	redeal_btn = Button.new() # nur mit dem Relikt "Klappe, die zweite!"
-	redeal_btn.text = "Andere Karten ziehen (einmal pro Run)"
-	redeal_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	redeal_btn = Requisite.Karte.new() # nur mit dem Relikt "Klappe, die zweite!"
+	redeal_btn.text = "Andere Karten\n(einmal pro Run)"
+	redeal_btn.custom_minimum_size = Vector2(210, 76)
+	redeal_btn.kerben = true
 	redeal_btn.pressed.connect(func() -> void: redeal_pressed.emit())
-	shop.add_child(redeal_btn)
-	nag = PanelContainer.new()
+	low.add_child(redeal_btn)
+	nag = Requisite.Tafel.new(Vector4(20, 10, 20, 10))
+	nag.rad = 20.0
 	nag.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	nag.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	nag.offset_top = 574
-	nag.add_theme_stylebox_override("panel", box(PAPER, INK, 18, 10))
+	nag.offset_top = 582
 	root.add_child(nag)
 	nag_label = label(nag, "", 19, INK)
 
@@ -520,83 +505,106 @@ func _add_card(id: String) -> void:
 	var i := Sim.num(id)
 	var own := id if id[0] in ["s", "f", "w", "h"] else "t%d" % i
 	var c: Color = Icon.COLOR[own]
-	var special := id[0] == "l" or id[0] == "f"
-	var b := Button.new()
-	b.custom_minimum_size = Vector2(218 if sim.offer.size() < 5 else 200, 262)
-	b.add_theme_stylebox_override("normal", box(Color("ffe9a8") if special else PAPER, INK, 16, 10))
-	b.add_theme_stylebox_override("hover", box(Color("fffaf0"), GOLD, 16, 10))
+	var b := Requisite.Karte.new()
+	b.custom_minimum_size = Vector2(218 if sim.offer.size() < 5 else 200, 288)
+	b.farbe = GOLD if id[0] == "f" else Color("ffdf8a") if id[0] == "l" else PAPER
+	b.bildfarbe = c
+	b.abriss = 46.0
 	b.disabled = not sim.can_take(id)
-	b.pressed.connect(func() -> void: take_pressed.emit(id))
+	b.pressed.connect(func() -> void:
+		if root.visible:
+			b.reparent(root)
+			b.hinein(topf)
+		take_pressed.emit(id))
 	card_row.add_child(b)
 	var v := VBoxContainer.new()
 	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	v.offset_top = 12
-	v.offset_left = 10
-	v.offset_right = -10
-	v.offset_bottom = -12
-	v.add_theme_constant_override("separation", 4)
+	v.offset_top = 15
+	v.offset_left = 13
+	v.offset_right = -13
+	v.offset_bottom = -b.abriss
+	v.add_theme_constant_override("separation", 2)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(v)
-	var face := Icon.make(own, 104)
-	face.disc = c
-	v.add_child(face)
-	if id[0] == "f":
-		b.add_theme_stylebox_override("normal", box(GOLD, INK, 16, 10))
+	var face := Icon.make(own, 122 if own[0] != "s" else 96)
+	var hold := CenterContainer.new()
+	hold.custom_minimum_size.y = 124
+	hold.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hold.add_child(face)
+	v.add_child(hold)
 	var words := card_words(sim, id)
-	var tl := title(v, words[0], 25, INK)
+	var tl := title(v, words[0], 26, INK)
 	tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	Requisite.passend(tl, 26, b.custom_minimum_size.x - 28.0)
 	var x := label(v, words[1], 17, INK)
+	if Ui.TEXT.get_multiline_string_size(tr(words[1]), HORIZONTAL_ALIGNMENT_CENTER, b.custom_minimum_size.x - 28.0, 17).y > Ui.TEXT.get_height(17) * 2.5: # drei Zeilen: kleineres Bild
+		x.add_theme_font_size_override("font_size", 15)
+		x.add_theme_constant_override("line_spacing", -2)
+		b.bildhoch = 110.0
+		hold.custom_minimum_size.y = 102
+		face.custom_minimum_size = Vector2.ONE * 98.0
 	x.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	x.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var gap := Control.new()
-	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_child(gap)
+	var stub := _icons(b, 5) # Abschnitt unten
+	stub.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	stub.offset_top = -b.abriss + 3.0
+	stub.offset_bottom = -5.0
 	var signs := einstieg.zeigt("zeichen")
 	if signs and id[0] == "s" and i < 3: # Wem fehlt dieser Wert für den Aufstieg?
-		var h := _icons(v, 5)
 		for k in Sim.KINDS:
 			if sim.count[k] > 0 and sim.missing(k)[i] > 0:
-				if h.get_child_count() == 0:
-					label(h, "Aufstieg:", 15, PAPER_DIM)
-				h.add_child(Icon.make("t%d" % k, 36))
+				if stub.get_child_count() == 0:
+					label(stub, "Aufstieg:", 15, PAPER_DIM)
+				stub.add_child(Icon.make("t%d" % k, 34))
 	elif signs and id[0] == "t":
-		_needs(v, i, 22, true)
+		_needs(stub, i, 24, true)
+	elif id[0] == "l":
+		stub.add_child(Requisite.Sterne.new(mini(sim.level[i] + sim.card_gain(id), Sim.MAX_LEVEL), Sim.MAX_LEVEL, 24.0))
+	if stub.get_child_count() == 0: # Aufdruck, damit der Abschnitt nicht leer ist
+		stub.add_child(Requisite.Schnoerkel.new())
 	if id[0] == "t" and sim.count[i] == 0:
-		var neu := label(b, "NEU", 15, INK)
-		neu.add_theme_stylebox_override("normal", box(c, INK, 8, 4))
-		neu.position = Vector2(8, 8)
+		_sticker(b, "NEU", c.lightened(0.2), 17, 0.0)
 	var mark := card_mark(sim, id)
 	if not mark.is_empty():
-		var m := label(b, mark[0], 19, INK if mark[1] != RED else Color.WHITE)
-		m.add_theme_stylebox_override("normal", box(mark[1], INK, 8, 4))
-		m.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-		m.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-		m.offset_right = -8
-		m.offset_top = 8
+		_sticker(b, mark[0], mark[1], 21, 1.0)
 	if id[0] == "f":
-		var gold := label(b, "GEHEIME MISCHUNG", 14, INK)
-		gold.add_theme_stylebox_override("normal", box(PAPER, INK, 8, 4))
-		gold.position = Vector2(12, -14)
+		_sticker(b, "GEHEIME MISCHUNG", PAPER, 16, 0.5)
+
+## Aufkleber am oberen Rand einer Karte. wo: 0 links, 0.5 Mitte, 1 rechts
+func _sticker(b: Requisite.Karte, text: String, c: Color, size: int, wo: float) -> void:
+	var m := Requisite.Marke.new(tr(text), c, size)
+	b.add_child(m)
+	m.position = Vector2((b.custom_minimum_size.x + 24.0) * wo - 12.0 - m.size.x * wo, -14.0)
+	if wo > 0.0:
+		m.rotation = 0.12 if wo == 1.0 else -0.03
+
 func _wrap(l: Label, h: int) -> Label:
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size = Vector2(250, h)
 	return l
 
 func _build_decision() -> void:
-	ask = PanelContainer.new()
+	ask = Requisite.Tafel.new(Vector4(40, 26, 40, 34)) # Schrifttafel wie im Stummfilm
+	ask.farbe = PANEL
+	ask.hohl = true
+	ask.rad = 18.0
+	ask.zier = PAPER
 	_center(ask)
 	var v := VBoxContainer.new()
 	v.custom_minimum_size.x = 680
 	v.add_theme_constant_override("separation", 14)
 	ask.add_child(v)
 	ask_title = title(v, "", 46, GOLD)
+	ask_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ask_text = _wrap(label(v, "", 20), 60)
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 12)
 	v.add_child(h)
 	for go: bool in [true, false]:
-		var b := Button.new()
+		var b := Requisite.Karte.new()
+		b.farbe = Color("cdee9a") if go else PAPER
+		b.kerben = true
+		b.stolz = 1.04
 		b.add_theme_font_size_override("font_size", 21)
 		b.custom_minimum_size = Vector2(334, 84)
 		b.pressed.connect(func() -> void:
@@ -621,6 +629,13 @@ func show_decision() -> void:
 		ask_go.text = "Endlos weiter"
 	ask_stop.text = tr("Aufhören\n%d Ruhm") % sim.glory(true)
 	ask.show()
+	ask.reset_size()
+	ask.modulate.a = 0.0
+	await get_tree().process_frame # erst jetzt steht fest, wie hoch der umbrochene Text wird
+	ask.reset_size()
+	ask.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_KEEP_SIZE)
+	ask.modulate.a = 1.0
+	Requisite.plopp(ask, Vector2(0.7, 1.2))
 	einstieg.boss_frage()
 
 func _build_corner() -> void:
@@ -628,22 +643,22 @@ func _build_corner() -> void:
 	corner = h
 	h.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	h.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	h.offset_right = -16
-	h.offset_top = 14
+	h.offset_right = -24
+	h.offset_top = 22
+	h.add_theme_constant_override("separation", 5)
 	root.add_child(h)
-	speed_btn = _small(h, tr("Tempo x%d") % 1, func() -> void: speed_pressed.emit())
-	speed_btn.tooltip_text = "Nur zum Testen"
-	sound_btn = _small(h, "Ton an", func() -> void: sound_pressed.emit())
-	film_btn = _small(h, "Film an", func() -> void: film_pressed.emit())
-	_small(h, "Vollbild", func() -> void: fullscreen_pressed.emit()).tooltip_text = "F11"
-	small_btn = _small(h, "Klein", func() -> void: small_pressed.emit())
-	small_btn.tooltip_text = "Kleines Fenster in der Bildschirmecke (F9)"
-	kino_btn = _small(h, "Ins Kino", func() -> void: kino_pressed.emit())
+	speed_btn = _small(h, tr("Tempo x%d") % 1, "tempo", speed_pressed.emit, "Nur zum Testen")
+	sound_btn = _small(h, "Ton an", "ton", sound_pressed.emit)
+	film_btn = _small(h, "Film an", "film", film_pressed.emit)
+	_small(h, "Vollbild", "voll", fullscreen_pressed.emit, "F11")
+	small_btn = _small(h, "Klein", "klein", small_pressed.emit, "F9")
+	kino_btn = _small(h, "Ins Kino", "kino", kino_pressed.emit)
 
-func _small(p: Node, text: String, f: Callable) -> Button:
-	var b := Button.new()
+## Runder Knopf mit Zeichen, der Text erscheint unter der Maus
+func _small(p: Node, text: String, zeichen: String, f: Callable, taste := "", size := 42.0) -> Button:
+	var b := Requisite.Knopf.new(zeichen, size)
 	b.text = text
-	b.add_theme_font_size_override("font_size", 14)
+	b.tooltip_text = taste
 	b.pressed.connect(f)
 	p.add_child(b)
 	return b
@@ -657,7 +672,6 @@ func start(s: Sim) -> void:
 	nag.hide()
 	unit_state = ""
 	toast.modulate.a = 0.0
-	toast_glow.modulate.a = 0.0
 	open_shop()
 
 func open_shop() -> void:
@@ -674,18 +688,18 @@ func open_shop() -> void:
 	small_btn.visible = einstieg.zeigt("klein")
 	speed_btn.visible = not Einstieg.erster_run(einstieg.save)
 	film_btn.visible = speed_btn.visible
-	keep_btn.add_theme_stylebox_override("normal", box(Color("b9b5ae") if grau.visible else Color("cdee9a"), INK, 14, 8)) # am Anfang sind nur die Karten bunt
+	keep_btn.farbe = Color("b9b5ae") if grau.visible else Color("cdee9a") # am Anfang sind nur die Karten bunt
 	shop_title.text = tr("Level %d") % sim.player_level
 	shop_wave.text = _wave_hint() + ("\n" + pot_words(sim) if pot_words(sim) != "" else "")
-	keep_icon.tint = World.STAGE_COLOR[sim.stage()] if not grau.visible else Color("8d8a86")
+	keep_icon.kind = "@topf-" + Meta.POTS[sim.pot].id
 	keep_icon.queue_redraw()
 	keep_label.text = keep_words(sim)
 	if sim.xp_bonus > 0.0:
 		keep_label.text += "\n" + tr("Bisher: +%d %%") % roundi(sim.xp_bonus * 100.0)
 	keep_label.add_theme_font_size_override("font_size", 20)
-	# Karten kurz aufploppen lassen
-	card_row.modulate.a = 0.0
-	create_tween().tween_property(card_row, "modulate:a", 1.0, 0.25)
+	Requisite.plopp(shop_title, Vector2(0.5, 1.4))
+	for i in card_row.get_child_count(): # austeilen
+		(card_row.get_child(i) as Requisite.Karte).geben(0.07 * i)
 	einstieg.karten()
 
 func close_shop(extra := "") -> void:
@@ -703,13 +717,17 @@ func _wave_hint() -> String:
 
 func show_banner(text: String) -> void:
 	banner.text = text
+	(banner.get_child(0) as Control).queue_redraw()
 	if banner_tween != null:
 		banner_tween.kill()
 	banner_tween = create_tween()
 	var tw := banner_tween
-	tw.tween_property(banner, "modulate:a", 1.0, 0.2)
+	Requisite.plopp(banner, Vector2(0.3, 1.5), 0.6)
+	banner.rotation = -0.025
+	tw.tween_property(banner, "modulate:a", 1.0, 0.08)
 	tw.tween_interval(1.2)
-	tw.tween_property(banner, "modulate:a", 0.0, 0.7)
+	tw.tween_property(banner, "modulate:a", 0.0, 0.25)
+	tw.parallel().tween_property(banner, "scale", Vector2(1.25, 0.0), 0.25).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_BACK)
 
 func show_nag(i: int) -> void:
 	nag_label.text = NAGS[i % NAGS.size()]
@@ -749,31 +767,39 @@ func draw(delta: float) -> void:
 	if sim == null:
 		return
 	t += delta
+	if int(t * 8.0) != Requisite.bild:
+		Requisite.bild = int(t * 8.0)
+		get_tree().call_group(Requisite.LEBT, "queue_redraw")
 	var s := sim.stage()
 	stage_label.text = tr("Kessel %s") % tr(Sim.STAGE_NAMES[s])
 	if s != shown_stage: # nur bei Änderung, sonst wird die Anzeige jedes Bild neu aufgebaut
 		shown_stage = s
-		stage_label.add_theme_color_override("font_color", World.STAGE_COLOR[s].lightened(0.3))
+		left_sign.farbe = PAPER.lerp(World.STAGE_COLOR[s], 0.35)
 	ess_label.text = tr("+%d %% XP") % roundi(sim.xp_bonus * 100.0)
 	ess_label.visible = sim.xp_bonus > 0.0
 	next_label.text = tr("voller geht es nicht") if s == 3 else tr("ab Level %d: %s") % [Sim.STAGE_LEVEL[s + 1], tr(Sim.STAGE_NAMES[s + 1])]
 	var life := sim.hp / sim.max_hp
-	hp_bar.value = life
-	var c := Color("74e048") if life > 0.6 else (GOLD if life > 0.3 else RED)
-	var fill: StyleBoxFlat = hp_bar.get_theme_stylebox("fill")
-	if fill.bg_color != c:
-		fill.bg_color = c
-	hp_label.text = tr("Kessel hält zu %d %%") % ceili(life * 100.0)
+	hp_bar.lauf(life, delta)
+	var lines: Array[String] = []
 	for more: String in [sim.extra_line(), pot_words(sim), Meta.STUFEN[sim.stufe].name if sim.stufe > 0 else ""]:
 		if more != "":
-			hp_label.text += "\n" + tr(more)
+			lines.append(tr(more))
+	var more_text := "\n".join(lines)
+	if hp_label.text != more_text: # Langes umbrechen, sonst reicht die Tafel bis ans Bild des Bosses
+		hp_label.text = more_text
+		var wide := Ui.TEXT.get_multiline_string_size(more_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x > 190.0
+		hp_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wide else TextServer.AUTOWRAP_OFF
+		hp_label.custom_minimum_size.x = 190.0 if wide else 0.0
+	hp_label.visible = not lines.is_empty()
+	if left_sign.size.y > left_sign.get_combined_minimum_size().y or left_sign.size.x > left_sign.get_combined_minimum_size().x:
+		left_sign.reset_size()
 	var k := sim.wave_kinds[sim.wave]
 	var head: String = (tr("Welle %d von %d: %s") % [sim.wave + 1, sim.last_wave(), tr(sim.wave_name(k))]) if sim.wave < sim.last_wave() else tr("Endlos, Welle %d: %s") % [sim.wave + 1, tr(sim.wave_name(k))]
 	var room := maxf(240.0, (corner.position.x - 14.0 - root.size.x * 0.5) * 2.0)
 	if wave_label.text != head or room != wave_room: # lange Namen kleiner, sonst stoßen sie an die Knöpfe
 		wave_label.text = head
 		wave_room = room
-		wave_label.add_theme_font_size_override("font_size", mini(29, int(29 * room / LOBSTER.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 29).x)))
+		wave_label.add_theme_font_size_override("font_size", mini(26, int(26 * (room - 90.0) / LOBSTER.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x)))
 	wave_bar.value = 1.0 - sim.wave_left / sim.wave_len()
 	wave_bar.visible = not sim.is_boss_wave()
 	next_wave.visible = not sim.is_boss_wave() and not sim.paused and einstieg.zeigt("wellen")
@@ -783,8 +809,7 @@ func draw(delta: float) -> void:
 	refresh_units()
 	refresh_finds()
 	einstieg.draw(delta)
-	toast_glow.visible = not sim.over
-	toast.visible = not sim.paused and not sim.over # im Level-up warten und danach weiterzeigen
+	toast.visible = not sim.paused and not sim.over and toast.modulate.a > 0.0 # im Level-up warten und danach weiterzeigen
 	if toast_tween != null and toast_tween.is_valid():
 		if sim.paused:
 			toast_tween.pause()
@@ -792,10 +817,15 @@ func draw(delta: float) -> void:
 			toast_tween.play()
 	boss_box.visible = sim.boss != null
 	if sim.boss != null:
+		var face := Ui.BOSS_PIC[clampi((3 if sim is Western else 6 if sim is Krimi else 0) + sim.boss_kinds().find(sim.boss.kind), 0, Ui.BOSS_PIC.size() - 1)]
+		if boss_face.kind != face:
+			boss_face.kind = face
+			boss_face.queue_redraw()
 		boss_bar.value = sim.boss.hp / sim.boss.max_hp
-	danger.modulate.a = clampf((0.45 - life) / 0.35, 0.0, 1.0) * (0.45 + 0.2 * sin(t * 4.0)) if not sim.over else 0.0
+	danger.visible = life < 0.45 and not sim.over
+	danger.modulate.a = clampf((0.45 - life) / 0.25, 0.0, 1.0) * (0.8 + 0.2 * sin(t * 4.0))
+	mid.visible = (not sim.paused or szene) and not sim.over # neben den Karten steht schon, was als Nächstes kommt
 	left.visible = not sim.paused and not sim.over
 	banner.visible = not sim.paused and not sim.over
 	veil.visible = (sim.paused or sim.over) and not szene
 	glow.visible = sim.paused and not szene and not sim.over and not grau.visible
-	glow.modulate.a = 0.4 + 0.2 * sin(t * 1.5)
