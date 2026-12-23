@@ -60,6 +60,10 @@ func _name_of(u: Sim.Unit, enemy: bool) -> String:
 		return "figuren/" + FOE_RISEN[clampi(u.look, 0, 2)]
 	return super(u, enemy)
 
+## Wer auf der Ladefläche sitzt, bleibt auf seinem Platz.
+func sitzt_fest(u: Sim.Unit, enemy: bool) -> bool:
+	return super(u, enemy) or not enemy and lifts.get(u.id, 0.0) > 0.0
+
 func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) -> void:
 	super(u, enemy, delta, alpha, moving)
 	if enemy or u.kind >= Sim.ALL_KINDS or u.dead > 0.0:
