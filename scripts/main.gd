@@ -1,0 +1,190 @@
+extends Node
+## Spielschleife. Ohne Eingabe läuft alles von selbst, nur Kaufpausen warten.
+## Für Agenten: -- auto=breit keep="nach Vorschau" seed=3 speed=8 shots=/pfad shotat=5,60 skip=1
+
+const SPEEDS: Array[float] = [1.0, 2.0, 4.0]
+const NAG_AT: Array[float] = [45.0, 180.0]
+
+var sim: Sim
+var world := World.new()
+var hud := Hud.new()
+var acc := 0.0
+var speed := 1.0
+var waited := 0.0
+var nags := 0
+var end_shown := false
+var focused := true
+var muted := false
+var player := AudioStreamPlayer.new()
+var snd_pause: AudioStreamWAV
+var snd_nag: AudioStreamWAV
+var snd_win: AudioStreamWAV
+var snd_lose: AudioStreamWAV
+# Automatik für Tests
+var opt := {}
+var auto_rng := RandomNumberGenerator.new()
+var auto_memo := {}
+var shots: Array[float] = []
+var busy := false
+
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		var kv := a.split("=", true, 1)
+		if kv.size() == 2:
+			opt[kv[0]] = kv[1]
+	add_child(world)
+	add_child(hud)
+	add_child(player)
+	player.volume_db = -14.0
+	snd_pause = tone([523.0, 659.0, 784.0], 0.16, 0.9)
+	snd_nag = tone([180.0, 240.0, 200.0], 0.09, 0.25)
+	snd_win = tone([523.0, 659.0, 784.0, 1047.0], 0.18, 1.0)
+	snd_lose = tone([330.0, 262.0, 196.0], 0.25, 1.0)
+	hud.buy_pressed.connect(func(id: String) -> void:
+		if sim.buy(id):
+			waited = 0.0
+			hud.nag.hide()
+			if id[0] == "l" and sim.raging(int(id[1])):
+				hud.show_banner("%s rastet aus!" % Sim.T_NAMES[int(id[1])])
+		hud.refresh_shop())
+	hud.go_pressed.connect(go)
+	hud.restart_pressed.connect(func(same: bool) -> void: new_run(sim.seed_value if same else randi() % 1000000))
+	hud.speed_pressed.connect(func() -> void:
+		speed = SPEEDS[(SPEEDS.find(speed) + 1) % SPEEDS.size()]
+		hud.speed_btn.text = "Tempo x%d" % int(speed))
+	hud.sound_pressed.connect(func() -> void:
+		muted = not muted
+		hud.sound_btn.text = "Ton aus" if muted else "Ton an")
+	hud.fullscreen_pressed.connect(toggle_fullscreen)
+	randomize()
+	if opt.has("shotat"):
+		for s: String in opt.shotat.split(","):
+			shots.append(float(s))
+	speed = float(opt.get("speed", "1"))
+	new_run(int(opt.get("seed", str(randi() % 1000000))))
+
+func new_run(s: int) -> void:
+	sim = Sim.new(s, true)
+	print("Run gestartet, Seed ", s)
+	acc = 0.0
+	waited = 0.0
+	nags = 0
+	end_shown = false
+	auto_rng.seed = s * 7919 + 13
+	auto_memo = {}
+	world.start(sim)
+	hud.start(sim)
+
+func go() -> void:
+	if not sim.paused:
+		return
+	sim.resume()
+	hud.close_shop()
+
+func _process(delta: float) -> void:
+	if not busy:
+		_advance(delta)
+	var moving := not sim.paused and not sim.over
+	world.draw(delta, clampf(acc / Sim.TICK, 0.0, 1.0), moving)
+	hud.draw(delta)
+	# Bildrate gedeckelt: im Vordergrund 60, im Hintergrund oder in der Pause 30.
+	if not opt.has("auto"):
+		Engine.max_fps = 60 if focused and moving else 30
+
+func _advance(delta: float) -> void:
+	if sim.over:
+		if not end_shown:
+			end_shown = true
+			sound(snd_win if sim.won else snd_lose)
+			hud.show_end()
+			if opt.has("auto"):
+				print("Ende: Sieg=%s Zeit=%.1f Leben=%.1f Prüfwert=%s" % [sim.won, sim.time, sim.hp, sim.fingerprint()])
+				await snap("ende")
+				get_tree().quit()
+		return
+	if sim.paused:
+		if opt.has("auto"):
+			await snap("pause%d" % (sim.wave + 1))
+			Bots.shop(sim, opt.get("keep", "nach Vorschau"), opt.auto, auto_rng, auto_memo)
+			go()
+			return
+		waited += delta
+		if nags < NAG_AT.size() and waited > NAG_AT[nags]:
+			hud.show_nag(randi())
+			sound(snd_nag)
+			nags += 1
+		return
+	if opt.has("skip"): # Für Screenshots: bis kurz vor das nächste Bild ohne Zeichnen vorspulen
+		while not sim.paused and not sim.over and (shots.is_empty() or sim.time < shots[0] - 2.0):
+			sim.step()
+			sim.events.clear()
+		if sim.paused or sim.over:
+			acc = Sim.TICK
+	acc += minf(delta, 0.25) * speed
+	while acc >= Sim.TICK:
+		acc -= Sim.TICK
+		if not sim.paused and not sim.over:
+			sim.step()
+		for ev: Dictionary in sim.events:
+			world.play(ev)
+		sim.events.clear()
+		if not shots.is_empty() and sim.time >= shots[0]:
+			var at: float = shots.pop_front()
+			await snap("t%03d" % int(at))
+		if sim.paused or sim.over:
+			acc = 0.0
+			if sim.paused:
+				waited = 0.0
+				nags = 0
+				sound(snd_pause)
+				hud.open_shop()
+			return
+
+func snap(label: String) -> void:
+	if not opt.has("shots"):
+		return
+	busy = true
+	for i in 3:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [opt.shots, label])
+	busy = false
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		focused = false
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		focused = true
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event.is_pressed() and not event.is_echo() and event.keycode == KEY_F11:
+		toggle_fullscreen()
+
+func toggle_fullscreen() -> void:
+	var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
+
+func sound(s: AudioStreamWAV) -> void:
+	if muted:
+		return
+	player.stream = s
+	player.play()
+
+## Kleine weiche Tonfolge, selbst erzeugt. Kenney-Sounds folgen später.
+static func tone(freqs: Array, gap: float, tail: float) -> AudioStreamWAV:
+	var rate := 22050
+	var n := int((gap * freqs.size() + tail) * rate)
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	for i in n:
+		var x := 0.0
+		for k in freqs.size():
+			var tt := float(i) / rate - k * gap
+			if tt > 0.0:
+				x += sin(TAU * freqs[k] * tt) * exp(-tt * 5.0) * minf(1.0, tt * 80.0)
+		data.encode_s16(i * 2, int(clampf(x * 0.35, -1.0, 1.0) * 32000))
+	var w := AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = rate
+	w.data = data
+	return w
