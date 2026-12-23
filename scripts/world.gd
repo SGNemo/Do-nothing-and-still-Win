@@ -36,6 +36,7 @@ class Show: # was zu einer Figur auf dem Bildschirm gehört
 	var act := 0.0 # so lange läuft noch ein Schlag oder Zucken
 	var flash := 0.0
 	var ouch := 0.0
+	var ruhe := randf_range(1.5, 9.0) # so lange noch bis zu den nächsten Faxen
 	var feet := Vector3.ZERO
 	var wide := 1.0
 	var mitte := 1.0 # halbe Höhe der Zeichnung in Metern
@@ -59,11 +60,13 @@ var drops: Array[Drop] = []
 var unit_root := Node3D.new()
 var fx_root := Node3D.new()
 var rig := Node3D.new() # Kamera und Boden wandern mit dem Kessel
+var dolly := Node3D.new() # für das Heranfahren in großen Momenten, siehe Trick.fahrt
 const CAM := Vector3(0, 38, 28)
 var cam := Camera3D.new()
 var kettle := Kessel.new()
 var summoner: Figur
 var kulisse: Kulisse # Boden und Landschaft
+var stab_ruhe := 8.0 # so lange noch, bis er beim Warten einnickt
 var film := Film.new()
 var farbe_t := -1.0 # Sekunden seit der ersten Karte, -1: noch alles grau
 var shadow_mm: MultiMesh
@@ -106,7 +109,8 @@ func _ready() -> void:
 	add_child(rig)
 	cam.fov = 40.5
 	cam.position = CAM
-	rig.add_child(cam)
+	rig.add_child(dolly)
+	dolly.add_child(cam)
 	cam.look_at(Vector3(0, 0, 0.6))
 	add_child(unit_root)
 	add_child(fx_root)
@@ -343,8 +347,8 @@ func draw(delta: float, alpha: float, moving: bool) -> void:
 	film.kraft = move_toward(film.kraft, 1.0 if farbe_t < DROP_T else 0.6, delta * 0.5)
 	film.lauf(delta)
 	shake = maxf(0.0, shake - delta * 1.6)
-	cam.h_offset = sin(t * 47.0) * shake * 0.35 + film.wackeln.x * 35.0
-	cam.v_offset = cos(t * 39.0) * shake * 0.35 + film.wackeln.y * 35.0
+	cam.h_offset = sin(t * 47.0) * shake * shake * 0.35 + trick.ruck.x + film.wackeln.x * 35.0
+	cam.v_offset = cos(t * 39.0) * shake * shake * 0.35 + trick.ruck.y + film.wackeln.y * 35.0
 
 # ---------------------------------------------------------------- Farbe kommt in die Welt
 
@@ -355,6 +359,8 @@ const BURST_T := 1.5 # dann läuft die Farbe über das ganze Bild
 func bring_colour(sofort := false) -> void:
 	if farbe_t < 0.0:
 		farbe_t = 99.0 if sofort else 0.0
+		if not sofort:
+			trick.fahrt(kpos + Vector3(0, 3.0, 0), 0.12, DROP_T + 0.9)
 		film.offen()
 
 func _draw_colour(delta: float) -> void:
@@ -364,7 +370,9 @@ func _draw_colour(delta: float) -> void:
 	farbe_t += delta
 	if before < DROP_T and farbe_t >= DROP_T: # Platsch
 		kettle.jolt(2.4)
-		shake = 1.0
+		shake = 0.8
+		trick.einschlag(kpos + Vector3(0, 3.6, 0), 15.0)
+		trick.stoss(Vector2.DOWN, 1.0)
 		_fx("explosion-gold", kpos + Vector3(0, 3.6, 0), 3.2)
 		for i in 34:
 			_splat(kpos + Vector3(0, 3.8 * shown_scale, 0), DROPS[i % 5], 6.0, 1.0)
@@ -438,8 +446,8 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 		s.name = n
 		s.f = _figure(n)
 		s.feet = p
-		s.wide = maxf(1.1, float(s.f.masse.bild[0]) * s.f.pixel_size * 0.55)
-		s.mitte = float(s.f.masse.fuss[1]) * s.f.pixel_size * 0.42
+		s.wide = maxf(1.1, float(s.f.masse.get("breit", s.f.masse.bild[0])) * s.f.pixel_size * 0.55) # Bilder mit Platz für Wischer sind breiter als die Figur
+		s.mitte = float(s.f.masse.get("hoch", s.f.masse.fuss[1])) * s.f.pixel_size * 0.42
 		s.freund = not enemy
 		s.z.eigen = (fposmod(u.id * 0.618, 1.0) - 0.5) * 0.12
 		held[n.get_file()] = s.f.sprite_frames
@@ -467,6 +475,12 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 			s.z.art = ""
 			s.z.tod = ""
 		return
+	if trick.steht(s, u): # großer Moment, gleich geht es weiter
+		trick.starr(s, delta)
+		_marks(u, s.feet, not enemy and u.kind < Sim.ALL_KINDS)
+		_shadow(s.feet, 1.1 if s.wide < 1.3 else s.wide * minf(s.size, 1.2))
+		return
+	p = trick.aufholen(s, p, delta)
 	trick.fuehren(s, u, enemy, delta, moving)
 	f.visible = s.z.art == "" or trick.auftritt(s, p, delta)
 	var goal := 1.0
@@ -524,13 +538,20 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 	s.ouch = maxf(0.0, s.ouch - delta)
 	if not enemy and u.kind == Sim.BLUBB and u.air <= 0.0 and u.cd > 0.55 and s.act <= 0.0:
 		_act(s, "angriff", 0.35)
+	var fr := f.sprite_frames
 	if s.act > 0.0:
 		f.speed_scale = (sqrt(pace) if moving else 0.6) * 1.4
+	elif u.air > 0.0 and fr.has_animation("flug"):
+		_play(f, "flug")
+		f.speed_scale = 1.0
+	elif (s.z.holt or s.z.schlag_in > 0.0) and fr.has_animation("ausholen"): # zittert vor Spannung, bis der Schlag kommt
+		_play(f, "ausholen")
+		f.speed_scale = sqrt(pace) if moving else 0.6
 	elif (s.z.holt or s.z.schlag_in > 0.0) and f.sprite_frames.has_animation("angriff"): # ausgeholt, wartet auf den Schlag
 		_play(f, "angriff")
 		f.speed_scale = 0.0
 		f.frame = 3
-	else:
+	elif walking or not _faxen(s, delta):
 		_play(f, "laufen" if walking else "warten")
 		trick.bild(f, s.name, u.id, walking, s.z.eigen)
 	# Treffer und Zustände
@@ -546,7 +567,12 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 		elif u.slow_t > 0.0:
 			c = Color(0.7, 1.0, 1.25)
 	f.modulate = c
-	if leader and u.air <= 0.0 and f.visible:
+	if f.visible:
+		_marks(u, p, leader)
+
+## Was einer Truppe am Boden folgt: Ring und Kreise
+func _marks(u: Sim.Unit, p: Vector3, leader: bool) -> void:
+	if leader and u.air <= 0.0:
 		if sim.raging(u.kind) or u.kind >= Sim.KINDS: # nur Ausgerastete stehen auf einem Ring
 			_ring_at(p, 1.1 + 0.08 * sin(t * 5.0), GOLD)
 		if u.kind == Sim.PILZ:
@@ -586,9 +612,26 @@ func _play(f: Figur, anim: String) -> void:
 func _act(s: Show, anim: String, dur: float) -> void:
 	if not s.f.sprite_frames.has_animation(anim):
 		return
-	s.act = dur
+	var fr := s.f.sprite_frames
+	var neu := anim == "angriff" and fr.has_animation("ausholen") # beginnt mit dem Wischbild, das Ausholen lief schon
+	s.act = maxf(dur, fr.get_frame_count(anim) / fr.get_animation_speed(anim) / 1.4 / sqrt(maxf(pace, 1.0))) if neu else dur
 	s.f.play(anim)
-	s.f.frame = 6 if anim == "angriff" else 0
+	s.f.frame = 6 if anim == "angriff" and not neu else 0
+
+## Wer eine Weile herumsteht, macht ab und zu Faxen. Reine Darstellung, deshalb eigener Zufall. true: spielt gerade
+func _faxen(s: Show, delta: float) -> bool:
+	var f := s.f
+	if not f.sprite_frames.has_animation("faxen"):
+		return false
+	if f.animation == "faxen":
+		return f.is_playing()
+	s.ruhe -= delta
+	if s.ruhe > 0.0:
+		return false
+	s.ruhe = randf_range(5.0, 12.0)
+	f.play("faxen")
+	f.speed_scale = 1.0
+	return true
 
 ## Ein Treffer wird sichtbar, siehe trick.gd
 func _getroffen(s: Show) -> void:
@@ -618,6 +661,8 @@ func _spaeter(ev: Dictionary) -> bool:
 ## Wer stirbt, lässt die Farbe zurück
 func _platzt(ev: Dictionary, s: Show) -> void:
 	var big: bool = ev.kind >= Sim.KOLOSS
+	if s != null and s.z.tod != "geklaut" and randf() < 0.4:
+		trick.platsch(s.feet, 1.9 if not big else 3.6, DROPS[randi() % 5])
 	if s != null and s.z.tod != "geklaut" and (big or randf() < 0.5):
 		trick.klecks(s.feet, 2.6 if not big else 5.0, INK)
 	for i in (5 if not big else 10): # die Farbe kommt zurück
@@ -626,7 +671,7 @@ func _platzt(ev: Dictionary, s: Show) -> void:
 		_drop(v3(ev.pos, 0.8), Vector3.INF, DROPS[randi() % 5], 0.45 + 0.05 * ev.gain, 1.5, 3.0)
 	if big:
 		_fx("explosion-gegner", v3(ev.pos, 1.0), 1.4 if not Sim.is_boss(ev.kind) else 4.0)
-		shake = maxf(shake, 0.4)
+		trick.stoss(Vector2(signf(ev.pos.x - kpos.x), 0.5), 0.3 if not Sim.is_boss(ev.kind) else 0.8)
 
 func _draw_sites() -> void:
 	for g in sim.graves:
@@ -657,6 +702,21 @@ func _site_mat(f: Figur) -> ShaderMaterial:
 	m.render_priority = P_SCENE
 	return m
 
+## Der Beschwörer schwingt den Stab, wenn ein neuer Anführer kommt, und nickt beim Herumstehen auch mal ein.
+func _summoner(delta: float, moving: bool) -> void:
+	var f := summoner
+	if f.animation in ["angriff", "faxen"] and f.is_playing():
+		return
+	var geht := moving and sim.pace_now > 0.15
+	stab_ruhe = randf_range(6.0, 14.0) if geht else stab_ruhe - delta
+	if not geht and stab_ruhe <= 0.0:
+		stab_ruhe = randf_range(9.0, 18.0)
+		f.speed_scale = 0.8
+		f.play("faxen")
+		return
+	_play(f, "laufen" if geht else "warten")
+	trick.bild(f, "beschwoerer", 0, geht)
+
 func _draw_kettle(delta: float, moving: bool) -> void:
 	var s := sim.stage()
 	shown_scale = lerpf(shown_scale, STAGE_SCALE[s], minf(1.0, delta * 4.0))
@@ -677,7 +737,7 @@ func _draw_kettle(delta: float, moving: bool) -> void:
 	if moving:
 		walk += delta * pace * (2.4 * sim.pace_now + 0.25)
 	summoner.position = kpos + v3(Vector2.from_angle(sim.heading + PI - 0.5)) * (2.2 + 1.2 * shown_scale)
-	trick.bild(summoner, "beschwoerer", 0, moving)
+	_summoner(delta, moving)
 	_shadow(summoner.position, 1.6)
 	kulisse.boden.set_shader_parameter("gc", Vector3(brew.r, brew.g, brew.b))
 	kulisse.boden.set_shader_parameter("glow", 0.4 + 0.35 * s)
@@ -706,6 +766,13 @@ func _draw_ground_marks() -> void:
 			n += 1
 	flame_mm.visible_instance_count = n
 
+## Beute hüpft hoch, bleibt kurz in der Luft und saust dann in den Kessel.
+func _drop_at(d: Drop, q: float) -> Vector3:
+	if d.to == Vector3.INF:
+		var k := pow(q, 2.2)
+		return d.from.lerp(kpos + Vector3(0, 4.0 * shown_scale, 0), k) + Vector3(0, sin(pow(q, 0.7) * PI) * d.arc, 0)
+	return d.from.lerp(d.to, q) + Vector3(0, sin(q * PI) * d.arc, 0)
+
 func _draw_drops(delta: float) -> void:
 	var n := 0
 	for i in range(drops.size() - 1, -1, -1):
@@ -713,10 +780,20 @@ func _draw_drops(delta: float) -> void:
 		d.t += delta * pace / d.dur
 		if d.t >= 1.0:
 			drops.remove_at(i)
+			if d.to == Vector3.INF: # im Kessel angekommen
+				if trick.frei > 4.0 and not trick.klein:
+					trick.frei -= 1.0
+					trick.marke(Trick.GLANZ, kpos + Vector3(randf_range(-0.8, 0.8), 4.0 * shown_scale + 0.4, 0), 1.3, d.color, 0.28, Vector3.ZERO, 0.0)
+			elif d.size > 0.55 and d.to.y < 0.2 and randf() < 0.3:
+				trick.klecks(d.to, d.size * 1.7, d.color, 1.0)
 			continue
-		var to := d.to if d.to != Vector3.INF else kpos + Vector3(0, 4.0 * shown_scale, 0)
-		var p := d.from.lerp(to, d.t) + Vector3(0, sin(d.t * PI) * d.arc, 0)
-		drop_mm.set_instance_transform(n, Transform3D(Basis.from_scale(Vector3.ONE * d.size * minf(1.0, (1.0 - d.t) * 4.0 + 0.35)), p))
+		var p := _drop_at(d, d.t)
+		var v := (_drop_at(d, d.t + 0.02) - p) / (0.02 * d.dur)
+		var im := Vector2(v.dot(trick.bx), v.dot(trick.by)) # Flug im Bild: Tropfen ziehen sich in die Länge
+		var lang := clampf(0.85 + im.length() * 0.055, 1.0, 2.3)
+		var a := im.angle()
+		var g := d.size * minf(1.0, (1.0 - d.t) * 4.0 + 0.35) / sqrt(lang)
+		drop_mm.set_instance_transform(n, Transform3D(Basis(Vector3(cos(a), sin(a), 0) * g * lang, Vector3(-sin(a), cos(a), 0) * g, Vector3(0, 0, 1)), p))
 		drop_mm.set_instance_color(n, d.color)
 		n += 1
 	drop_mm.visible_instance_count = n
@@ -756,17 +833,29 @@ func play(ev: Dictionary) -> void:
 					trick.spaeter(Trick.BOSS_ENDE, trick.boss_weg.bind(s.feet))
 					return
 				s.z.wart = ev.get("warten", 0.0)
+				if ev.kind == Sim.KOLOSS and s.z.wart <= 0.0 and s.f.visible: # der Große steht erst noch einen Augenblick da
+					trick.halt(s.feet, 0.08, 4.5)
+					if trick.halt_t > 0.0:
+						s.z.wart = trick.halt_t
+						trick.einschlag(s.feet + trick.by * s.mitte, 6.5)
 				if s.z.wart > 0.0: # die Farbe spritzt mit dem Schlag
 					trick.spaeter(s.z.wart, _platzt.bind(ev, s))
 					return
 			_platzt(ev, s)
 		"blast":
 			var big := maxf(0.7, ev.r * 0.5)
+			var rauch := 0 # knallt es überall, bleiben die Wolken kleiner, sonst sieht man die Horde nicht mehr
+			for f in fx_root.get_children():
+				rauch += 1 if f.has_meta("rauch") else 0
+			big *= clampf(1.12 - 0.08 * rauch, 0.6, 1.0)
 			trick.knall = ev.pos
 			var gold: bool = ev.src in [Sim.SRC_FEUER, Sim.SRC_FUND, Sim.SRC_MIX]
 			_fx("explosion-gold" if gold else "explosion-gruen", v3(ev.pos, 0.6), big)
 			if ev.src in [Sim.SRC_SCHLEIM, Sim.SRC_GOLEM, Sim.SRC_FEUER, Sim.SRC_FUND]:
-				shake = maxf(shake, 0.12)
+				trick.stoss(Vector2.UP, 0.1 + 0.03 * ev.r)
+				trick.klecks(v3(ev.pos), ev.r * 1.3, INK if gold else Color("9fbf2e"), 1.3)
+			if big > 1.4:
+				trick.marke(Trick.RING, v3(ev.pos, 0.6), big * 5.0, INK, 0.4)
 		"chest":
 			if (sim.decision or sim.over) and not ev.has("spaet"): # Beute eines Bosses, erst wenn er umgefallen ist
 				ev.spaet = true
@@ -779,7 +868,9 @@ func play(ev: Dictionary) -> void:
 			_later(box, 1.4)
 			for i in 8:
 				_splat(v3(ev.pos, 1.0), RARE_COLOR[ev.rare], 2.2, 0.5)
-			shake = maxf(shake, 0.15 + 0.15 * ev.rare)
+			trick.stoss(Vector2.UP, 0.2 + 0.15 * ev.rare)
+			for i in 1 + ev.rare: # es funkelt nach
+				trick.spaeter(0.35 + 0.16 * i, trick.marke.bind(Trick.GLANZ, v3(ev.pos, randf_range(0.8, 3.0)) + Vector3(randf_range(-1.3, 1.3), 0, 0), 1.8, RARE_COLOR[ev.rare], 0.4, Vector3.ZERO, 0.0))
 		"spit":
 			kick = 1.0
 			for i in 3:
@@ -787,6 +878,8 @@ func play(ev: Dictionary) -> void:
 		"hero": # neuer Anführer, die Landung spielt trick.gd
 			if ev.kind < Sim.KINDS:
 				heroes[ev.id] = true
+				summoner.speed_scale = 1.0
+				summoner.play("angriff")
 				kick = 2.0
 		"rise": # wieder aus dem Kessel
 			kick = maxf(kick, 0.6)
@@ -813,13 +906,16 @@ func play(ev: Dictionary) -> void:
 			kettle.jolt(3.0)
 			trick.staub(kpos, 3.0, 5)
 			trick.beben(kpos, 16.0, 7.0)
-			shake = 0.9
+			trick.halt(kpos, 0.12, 14.0)
+			trick.einschlag(kpos + Vector3(0, 4.0, 0), 12.0)
+			trick.stoss(Vector2.DOWN, 0.9)
 		"lidoff":
 			_fx("explosion-gruen", kpos + Vector3(0, 4.0, 0), 3.0)
 			for i in 14:
 				_splat(kpos + Vector3(0, 4, 0), brew, 4.0, 0.6)
 			kick = 2.5
-			shake = 0.9
+			trick.einschlag(kpos + Vector3(0, 4.0, 0), 11.0)
+			trick.stoss(Vector2.UP, 0.8)
 		"eat":
 			for u in sim.troops:
 				if u.kind == ev.kind and u.dead > 0.0 and u.pos == ev.pos and shows.has(u.id):
@@ -838,9 +934,10 @@ func play(ev: Dictionary) -> void:
 			for i in 3:
 				_drop(v3(ev.from, 3.0), v3(ev.to, 0.4) + Vector3(randf_range(-0.8, 0.8), 0, randf_range(-0.8, 0.8)), DROPS[4] if i % 2 else DROPS[0], 1.0, 0.6 + 0.12 * i, 0.3)
 		"slam":
-			_fx("bodenring-gruen", v3(ev.pos, 0.1), ev.r * 0.62)
+			trick.welle(v3(ev.pos), ev.r * 2.0)
+			trick.staub(v3(ev.pos), minf(1.9, ev.r * 0.5), 4)
 			trick.beben(v3(ev.pos), ev.r + 0.8, 5.0)
-			shake = maxf(shake, 0.08)
+			trick.stoss(Vector2.DOWN, 0.15)
 		"alarm":
 			_shout(v3(ev.pos, 3.0))
 		"camp":
@@ -863,7 +960,7 @@ func play(ev: Dictionary) -> void:
 		"beat": # Trommelschlag
 			if _spaeter(ev):
 				return
-			_fx("bodenring-gruen", v3(ev.pos, 0.1), ev.r * (0.5 if ev.roll else 0.36))
+			trick.welle(v3(ev.pos), ev.r * (2.0 if ev.roll else 1.5)) # kommt dauernd, deshalb nur ein dünner Pinselring
 			for i in (8 if ev.roll else 3):
 				_splat(v3(ev.pos, 2.0), DROPS[i % 5], ev.r * 0.6, 0.4)
 			if ev.roll:
@@ -879,21 +976,31 @@ func play(ev: Dictionary) -> void:
 		"freeze": # Stoppuhr
 			_fx("welle-gruen", kpos + Vector3(0, 1.0, 0), 4.0)
 
+## Dicker Strich mit Tuscherand. Beide Farben in einer Fläche, sonst liegt manchmal die Tusche oben.
+func _strich(im: ImmediateMesh, pts: Array[Vector3], dick: Array[float], side: Vector3, lagen: Array) -> void:
+	im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	for l: Array in lagen:
+		im.surface_set_color(l[1])
+		for i in pts.size() - 1:
+			var a: Vector3 = side * l[0] * dick[i]
+			var b: Vector3 = side * l[0] * dick[i + 1]
+			for p: Vector3 in [pts[i] - a, pts[i] + a, pts[i + 1] - b, pts[i + 1] - b, pts[i] + a, pts[i + 1] + b]:
+				im.surface_add_vertex(p)
+	im.surface_end()
+
 ## Fangarm: dicker gebogener Schlauch mit Tuscherand
 func _arm(from: Vector3, to: Vector3, c: Color) -> void:
 	if fx_root.get_child_count() >= MAX_FX or from.distance_to(to) < 0.5:
 		return
 	var im := ImmediateMesh.new()
 	var side := (to - from).cross(cam.global_basis.z).normalized()
-	for pass_: Array in [[0.3, INK], [0.19, c]]:
-		im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-		for i in 11:
-			var q := i / 10.0
-			var p := from.lerp(to, q) + side * sin(q * TAU) * 0.35 + Vector3(0, sin(q * PI) * 0.8, 0)
-			for e: float in [-1.0, 1.0]:
-				im.surface_set_color(pass_[1])
-				im.surface_add_vertex(p + side * pass_[0] * (1.0 - 0.45 * q) * e)
-		im.surface_end()
+	var pts: Array[Vector3] = []
+	var dick: Array[float] = []
+	for i in 11:
+		var q := i / 10.0
+		pts.append(from.lerp(to, q) + side * sin(q * TAU) * 0.35 + Vector3(0, sin(q * PI) * 0.8, 0))
+		dick.append(1.0 - 0.45 * q)
+	_strich(im, pts, dick, side, [[0.3, INK], [0.19, c]])
 	var mi := MeshInstance3D.new()
 	mi.mesh = im
 	mi.material_override = bolt_mat
@@ -912,10 +1019,18 @@ func _fx(n: String, pos: Vector3, size: float) -> void:
 	var f := _figure("effekte/" + n)
 	f.basis = cam.basis.scaled(Vector3.ONE * size)
 	f.sorting_offset = 2.0
+	f.flip_h = randf() < 0.5 # sonst sieht jeder Knall gleich aus
 	f.speed_scale = sqrt(pace)
+	if n.begins_with("explosion"):
+		f.set_meta("rauch", true)
 	fx_root.add_child(f)
 	f.position = pos
-	_later(f, f.sprite_frames.get_frame_count("spielen") / f.sprite_frames.get_animation_speed("spielen") / f.speed_scale)
+	var still := trick.halt_t if pos.distance_to(trick.halt_ort) < trick.halt_r else 0.0
+	if still > 0.0: # das Einschlagbild bleibt so lange stehen wie die Figuren
+		f.frame = 1
+		f.speed_scale = 0.0
+		f.create_tween().tween_property(f, "speed_scale", sqrt(pace), 0.0).set_delay(still)
+	_later(f, still + f.sprite_frames.get_frame_count("spielen") / f.sprite_frames.get_animation_speed("spielen") / sqrt(pace))
 
 func _drop(from: Vector3, to: Vector3, c: Color, size: float, dur: float, arc: float) -> void:
 	if drops.size() >= drop_mm.instance_count:
@@ -968,13 +1083,7 @@ func _bolt(from: Vector3, to: Vector3) -> void:
 	for i in range(1, 5):
 		pts.append(from.lerp(to, i / 5.0) + side * (0.45 if i % 2 else -0.45))
 	pts.append(to)
-	for pass_: Array in [[0.24, INK], [0.12, Color("9ff4ff")]]:
-		im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-		for p in pts:
-			for e: float in [-1.0, 1.0]:
-				im.surface_set_color(pass_[1])
-				im.surface_add_vertex(p + side * pass_[0] * e)
-		im.surface_end()
+	_strich(im, pts, [1.0, 1.0, 1.0, 1.0, 1.0, 1.0], side, [[0.24, INK], [0.12, Color("9ff4ff")]])
 	var mi := MeshInstance3D.new()
 	mi.mesh = im
 	mi.material_override = bolt_mat

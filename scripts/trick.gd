@@ -48,6 +48,7 @@ const BOSS_GEHT := {"boss-umruehrer": "kreisel", "boss-deckel": "scheppert", "bo
 
 const MAX_GAGS := 9 # so viele auffällige Tode zugleich, der Rest verpufft einfach
 const MAX_GAGS_KLEIN := 3 # im kleinen Fenster und bei Zeitraffer
+const WITZ := 0.4 # so oft spielt ein Gegner seinen eigenen Abgang statt eines Gags der Waffe, die ihn trifft
 const SCHNELL := 0.3 # kürzere Schläge (über 200 je Minute): gewippt wird nur auf jeden zweiten
 const NAHKAMPF := [Sim.SRC_KESSEL, Sim.SRC_SKELETT, Sim.SRC_KRAEHEN, Sim.SRC_GEIST, Sim.SRC_MOPS, Sim.SRC_HASE, Sim.SRC_KRAKE]
 const BOSS_ENDE := 2.1 # so lange dauert ein Bosstod, erst danach kommt die Frage
@@ -55,7 +56,7 @@ const BRAU := 1.15 # so lange brodelt eine Mischung im Kessel
 const CREME := Color("fff6d8")
 const STAUB := Color("e6dcc4")
 const FAHL := Color("e9e5df")
-enum { STERN, WOLKE, STRICHE, KLECKS, GLANZ, SCHEIN, PRUEGEL }
+enum { STERN, WOLKE, STRICHE, KLECKS, GLANZ, SCHEIN, PRUEGEL, SPRITZ, KRINGEL, RING, EINSCHLAG, PUFF } # Zeilen in stil/effekte/zeichen.png
 
 class Zug: # Haltung einer Figur, alles federt in die Ruhelage zurück
 	var stil := ""
@@ -88,6 +89,9 @@ class Zug: # Haltung einer Figur, alles federt in die Ruhelage zurück
 	var vorab := 0.0 # hat zum Schlag schon zugehauen, der nächste aus den Regeln ist damit gezeigt
 	var geht := 0.0 # weich zwischen Stehen (0) und Laufen (1)
 	var eigen := 0.0 # kleine Abweichung je Figur, sonst wirkt es wie Exerzieren
+	var nach := Vector3.ZERO # Rückstand aus dem Einfrieren, wird gleich aufgeholt
+	var eis := false
+	var fest := Vector3.ZERO
 
 class Akt: # eine Figur, die nur noch gespielt wird
 	var s: World.Show
@@ -132,6 +136,19 @@ var raster := 0.24 # Sekunden zwischen zwei Punkten, auf denen zugeschlagen wird
 var raster_ort := 0.0 # wie weit es zum nächsten ist, 0 bis 1
 var jetzt := false # in diesem Bild ist so ein Punkt
 var frei_tempo := false # Zeitraffer: nicht auf den Takt warten
+var halt_t := 0.0 # so lange stehen alle im Umkreis noch still
+var halt_ort := Vector3.ZERO
+var halt_r := 0.0
+var halt_ruhe := 0.0
+var ruck := Vector2.ZERO # Kamera: Auslenkung und Schwung, federt zurück
+var ruck_v := Vector2.ZERO
+var stoss_ruhe := 0.0
+var bild_ruhe := 0.0
+var fahrt_ort := Vector3.ZERO
+var fahrt_nah := 0.0
+var fahrt_t := 0.0
+var fahrt_dur := 0.0
+var fahrt_ruhe := 0.0
 var tief := {} # je Figur und Bewegung das Bild, in dem sie am tiefsten steht
 
 func _init(world: World) -> void:
@@ -142,12 +159,13 @@ func bereit() -> void:
 	bx = w.cam.global_basis.x
 	by = w.cam.global_basis.y
 	oben = _mm(110, World.P_DROP)
-	unten = _mm(36, World.P_FIELD)
+	unten = _mm(64, World.P_FIELD)
 
 func _mm(n: int, prio: int) -> MultiMesh:
 	var mt := ShaderMaterial.new()
 	mt.shader = load("res://scripts/trick.gdshader")
 	mt.render_priority = prio
+	mt.set_shader_parameter("tafel", preload("res://stil/effekte/zeichen.png"))
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
@@ -170,6 +188,11 @@ func start() -> void:
 	marken.clear()
 	flecken.clear()
 	plan.clear()
+	halt_t = 0.0
+	ruck = Vector2.ZERO
+	ruck_v = Vector2.ZERO
+	fahrt_dur = 0.0
+	w.dolly.position = Vector3.ZERO
 	knall = Vector2.INF
 	w.kettle.sorting_offset = 1.0
 	# einmal winzig zeigen, damit der Shader nicht erst im Kampf übersetzt wird
@@ -238,7 +261,101 @@ func _tiefstes(sf: SpriteFrames, anim: String, n: int) -> int:
 			best = i
 	return best
 
+# ---------------------------------------------------------------- Regie: Einfrieren, Kamerastoß, Heranfahren
+# Alles nur im Bild. Regeln, Kessel und Musik laufen dabei weiter, deshalb verrutscht der Takt nicht.
+# Jede Funktion bremst sich selbst, wer sie ruft, muss nichts drosseln.
+
+## Alle Figuren im Umkreis stehen kurz still, danach holen sie weich auf. 0.08 für harte Treffer, 0.16 für das Ende eines Bosses.
+func halt(wo: Vector3, sek: float, r := 7.0) -> void:
+	if frei_tempo or halt_ruhe > (0.0 if sek < 0.12 else 2.8) or sek <= halt_t:
+		return
+	halt_t = minf(sek, 0.25)
+	halt_ort = wo
+	halt_r = r
+	halt_ruhe = 3.5
+
+## Federnder Stoß in Bildrichtung (x nach rechts, y nach oben), kraft 0 bis 1.
+func stoss(richtung: Vector2, kraft: float) -> void:
+	if frei_tempo or kraft < 0.3 and stoss_ruhe > 0.0:
+		return
+	stoss_ruhe = 0.6
+	ruck_v += richtung.normalized() * kraft * (9.0 if klein else 17.0)
+	ruck_v = ruck_v.limit_length(20.0)
+
+## Kamera fährt heran und wieder zurück. Der Ort bleibt dabei an seiner Stelle im Bild. nah: 0.1 bis 0.2 der Strecke.
+func fahrt(wo: Vector3, nah: float, sek: float) -> void:
+	if frei_tempo or fahrt_ruhe > 0.0 and nah <= fahrt_nah:
+		return
+	if fahrt_dur > 0.0 and fahrt_t < fahrt_dur: # läuft noch eine, geht es von dort weiter
+		fahrt_t = sek * 0.12
+	else:
+		fahrt_t = 0.0
+	fahrt_ort = wo - w.rig.position
+	fahrt_nah = clampf(nah, 0.0, 0.25)
+	fahrt_dur = sek
+	fahrt_ruhe = sek + 3.0
+
+## Gezeichnetes Einschlagbild mit Tempostrichen rundherum, nur für ganz große Momente. groesse: Breite in Metern.
+func einschlag(wo: Vector3, groesse: float) -> void:
+	if bild_ruhe > 0.0:
+		return
+	bild_ruhe = 0.5
+	marke(EINSCHLAG, wo, groesse, CREME, 0.36)
+	marke(RING, wo, groesse * 0.8, World.INK, 0.42)
+
+func steht(s: World.Show, u: Sim.Unit) -> bool:
+	return halt_t > 0.0 and u.air <= 0.0 and s.z.art == "" and s.f.visible and s.feet.distance_to(halt_ort) < halt_r
+
+## Eingefrorene Figur: Bild und Ort bleiben, nur Getroffene zittern auf jedem Filmbild. Der Takt der Schläge läuft weiter.
+func starr(s: World.Show, delta: float) -> void:
+	var z := s.z
+	if not z.eis:
+		z.eis = true
+		z.fest = s.f.position
+		s.f.speed_scale = 0.0
+	if z.schlag_in > 0.0:
+		z.schlag_in = maxf(0.001, z.schlag_in - delta)
+	if z.treff_in > 0.0:
+		z.treff_in = maxf(0.001, z.treff_in - delta)
+	if s.flash > 0.0 or s.ouch > 1.2:
+		s.f.position = z.fest + bx * (0.16 if int(w.t * 24.0) % 2 else -0.16)
+
+## Wo steht die Figur im Bild? Nach dem Einfrieren gleitet sie in einem Augenblick an ihren richtigen Ort.
+func aufholen(s: World.Show, p: Vector3, delta: float) -> Vector3:
+	var z := s.z
+	if z.eis:
+		z.eis = false
+		z.nach = s.feet - p
+	if z.nach == Vector3.ZERO:
+		return p
+	z.nach *= exp(-14.0 * delta)
+	if z.nach.length_squared() < 0.0004:
+		z.nach = Vector3.ZERO
+	return p + z.nach
+
+func _kamera(delta: float) -> void:
+	halt_t -= delta
+	halt_ruhe -= delta
+	fahrt_ruhe -= delta
+	stoss_ruhe -= delta
+	bild_ruhe -= delta
+	var h := minf(delta, 0.05) * 0.5
+	for i in 2:
+		ruck_v += (ruck * -420.0 - ruck_v * 17.0) * h
+		ruck += ruck_v * h
+	if fahrt_dur <= 0.0:
+		return
+	fahrt_t += delta
+	var k := fahrt_t / fahrt_dur
+	if k >= 1.0:
+		fahrt_dur = 0.0
+		w.dolly.position = Vector3.ZERO
+		return
+	var ziel := (fahrt_ort - w.cam.position) * fahrt_nah * smoothstep(0.0, 0.22, k) * (1.0 - smoothstep(0.6, 1.0, k))
+	w.dolly.position = w.dolly.position.lerp(ziel, 1.0 - exp(-18.0 * delta))
+
 func laufen(delta: float) -> void:
+	_kamera(delta)
 	frei = minf(6.0, frei + delta * 14.0)
 	topf_ruhe -= delta
 	for i in range(plan.size() - 1, -1, -1):
@@ -306,7 +423,20 @@ func staub(pos: Vector3, size: float, n := 2) -> void:
 	for i in n:
 		var a := PI * (i + 0.5) / n
 		var d := Vector3(cos(a), 0.0, -sin(a) * 0.4)
-		marke(WOLKE, pos + d * size * 0.7 + by * size * 0.2, size * randf_range(0.8, 1.1), STAUB, 0.42, d * size * 3.0)
+		marke(PUFF, pos + d * size * 0.7 + by * size * 0.3, size * randf_range(0.8, 1.15), STAUB, randf_range(0.4, 0.5), d * size * 3.0, 0.0)
+
+## Druckwelle flach am Boden: ein Pinselring, der nach außen läuft und dünner wird
+func welle(pos: Vector3, breite: float) -> void:
+	var m := marke(RING, pos + by * 0.1, breite, World.INK, 0.36, Vector3.ZERO, 0.0)
+	if m != null:
+		m.flach = 0.55
+
+## Ein Farbklecks platscht als Krone auf den Boden. Höchstens ein paar zugleich.
+func platsch(pos: Vector3, size: float, c: Color) -> void:
+	if klein or frei < 2.0:
+		return
+	frei -= 1.0
+	marke(SPRITZ, pos + by * size * 0.3, size, c, 0.4, Vector3.ZERO, 0.0)
 
 func _zeichne(list: Array[Marke], mm: MultiMesh, delta: float) -> void:
 	for i in range(list.size() - 1, -1, -1):
@@ -335,6 +465,10 @@ func stil(s: World.Show) -> String:
 	if s.z.stil == "":
 		s.z.stil = STIL.get(s.name.get_file(), "hieb")
 	return s.z.stil
+
+## Hat sie eigene Bilder fürs Ausholen, dann federt trick.gd nur noch leicht mit.
+func _gezeichnet(s: World.Show) -> bool:
+	return s.f.sprite_frames.has_animation("ausholen")
 
 ## In jedem Bild, bevor die Figur gezeichnet wird.
 func fuehren(s: World.Show, u: Sim.Unit, enemy: bool, delta: float, moving: bool) -> void:
@@ -403,6 +537,10 @@ func fuehren(s: World.Show, u: Sim.Unit, enemy: bool, delta: float, moving: bool
 			"biss":
 				gq = 0.75
 				gt = 0.12 * f
+		if _gezeichnet(s): # die Haltung steckt schon in der Zeichnung
+			gq = lerpf(1.0, gq, 0.35)
+			gt *= 0.25
+			gh *= 0.6
 		if jetzt and not frei_tempo and moving and z.schlag_in < 0.0 and u.cd < raster * 0.6 * w.pace: # der Takt ist da, die Regeln folgen gleich
 			z.vorab = raster
 			z.holt = false
@@ -454,7 +592,9 @@ func _pauken(s: World.Show, c: Color) -> void:
 		w._splat(p + Vector3(0, 0.8, 0), c, 2.4, 0.5)
 	staub(p, 1.8, 4)
 	beben(p, 7.0, 5.0)
-	w.shake = maxf(w.shake, 0.5)
+	halt(p, 0.08, 5.0)
+	einschlag(p + by * 1.2, 7.0)
+	stoss(Vector2.DOWN, 0.4)
 
 ## Schlag einer lebenden Figur, ausgeholt hat sie schon
 func schlag(s: World.Show) -> void:
@@ -487,6 +627,10 @@ func schlag(s: World.Show) -> void:
 			z.qv = -6.0
 			z.tv = -7.0 * f
 			z.ov = Vector2(8.0 * f, 0)
+	if _gezeichnet(s):
+		z.q = lerpf(1.0, z.q, 0.4)
+		z.qv *= 0.4
+		z.tv *= 0.3
 
 ## Ein Gegner wurde getroffen. Diener lösen bewusst keinen Stern aus, sonst wird es unruhig.
 func treffer(s: World.Show, src: int, zuckt: bool) -> void:
@@ -569,6 +713,8 @@ func todesart(s: World.Show, kind: int) -> void:
 	else:
 		var wahl: Array = TOD.get(s.z.src, TOD_SONST)
 		s.z.tod = wahl[randi() % wahl.size()]
+		if randf() < WITZ and s.f.sprite_frames.has_animation("witz"): # sein eigener Abgang
+			s.z.tod = "witz"
 		if kind == Sim.KOLOSS and s.z.tod in ["geklaut", "weg"]: # dafür ist er zu schwer
 			s.z.tod = "platt"
 	if s.z.tod != "puff":
@@ -585,7 +731,7 @@ func abgang(s: World.Show, art: String) -> bool:
 	a.art = art
 	a.von = s.feet
 	a.dur = {"puff": 12.0 / maxf(1.0, s.f.sprite_frames.get_animation_speed("sterben")) / 1.3 if art == "puff" else 1.0, "weg": 0.85, "platt": 0.75, "strom": 0.7, "asche": 0.7,
-		"geklaut": 0.9, "schreck": 0.6, "ballon": 1.1, "seele": 0.85, "bissen": 0.35, "versinken": 0.35, "topf": 0.55,
+		"geklaut": 0.9, "schreck": 0.6, "ballon": 1.1, "seele": 0.85, "bissen": 0.35, "witz": 1.3, "versinken": 0.35, "topf": 0.55,
 		"kreisel": BOSS_ENDE, "scheppert": BOSS_ENDE, "luftballon": BOSS_ENDE}.get(art, 0.6)
 	s.z.spin = 0.0
 	a.wart = s.z.wart
@@ -598,8 +744,11 @@ func _beginnt(a: Akt) -> void:
 	var s := a.s
 	s.f.modulate = Color.WHITE
 	s.f.speed_scale = 1.3
-	w._play(s.f, "sterben" if a.art == "puff" else ("laufen" if a.art in ["topf", "geklaut", "versinken"] else "getroffen"))
-	if a.art == "puff":
+	var ruhe := "ko" if s.f.sprite_frames.has_animation("ko") else "getroffen" # alle viere von sich
+	w._play(s.f, a.art if a.art == "witz" else "sterben" if a.art == "puff" else ("laufen" if a.art in ["topf", "versinken"] or a.art == "geklaut" and ruhe != "ko" else ruhe))
+	if a.art == "witz":
+		s.f.speed_scale = 0.0 # das Bild folgt der Uhr des Abgangs
+	elif a.art == "puff":
 		s.z.q = 0.6
 	elif a.art in ["kreisel", "scheppert", "luftballon"]:
 		w.schau = BOSS_ENDE + 0.35
@@ -615,6 +764,10 @@ func _spiel(a: Akt, k: float, delta: float) -> void:
 		"puff":
 			s.z.q = lerpf(s.z.q, 1.0, minf(1.0, delta * 14.0))
 			_setz(f, p, g / sqrt(s.z.q), g * s.z.q)
+		"witz": # alles steckt in den Zeichnungen
+			f.frame = mini(int(k * f.sprite_frames.get_frame_count("witz")), f.sprite_frames.get_frame_count("witz") - 1)
+			_setz(f, p, g, g)
+			schatten = 1.0 - smoothstep(0.85, 1.0, k)
 		"weg": # fliegt sich überschlagend davon, oben blitzt es
 			var q := 1.0 - 0.8 * k * k
 			_setz(f, p + bx * d * 11.0 * k + by * (17.0 * k - 6.0 * k * k), g * q, g * q, 0.0, -d * 15.0 * k, s.mitte)
@@ -688,6 +841,8 @@ func _schluss(a: Akt) -> void:
 			marke(WOLKE, p + by * 0.3, 1.7 * a.s.size, FAHL, 0.4)
 		"strom", "asche":
 			marke(WOLKE, p + by * 0.3, 1.3 * a.s.size, Color("6a646c"), 0.45)
+			if not klein:
+				marke(KRINGEL, p + by * 1.1, 1.7 * a.s.size, FAHL, 0.75, by * 0.8, 0.0)
 		"seele", "topf":
 			w.kick = maxf(w.kick, 0.8 if a.art == "seele" else 1.6)
 			for i in (2 if a.art == "seele" else 7):
@@ -849,15 +1004,17 @@ func mischen(teile: Array) -> void:
 			var c: Vector3 = mitte.call()
 			marke(STERN, c + bx * randf_range(-2.6, 2.6) + by * randf_range(-0.6, 2.2), 1.6, World.DROPS[i], 0.28)
 			w._splat(c, World.DROPS[i], 4.0, 0.6))
+	fahrt(mitte.call(), 0.13, BRAU + 0.9)
 	spaeter(BRAU, func() -> void:
 		var c: Vector3 = mitte.call()
+		einschlag(c, 13.0)
+		stoss(Vector2.UP, 1.0)
 		w._fx("explosion-gold", c, 4.0)
 		w._fx("kraft-gold", c, 4.5)
-		marke(STRICHE, c, 13.0, World.INK, 0.4)
 		for i in 20:
 			w._splat(c, World.DROPS[i % 5], 5.0, 0.8)
 		w.kick += 2.0
-		w.shake = 1.0)
+		w.shake = 0.8)
 
 # ---------------------------------------------------------------- Kessel und Finale
 
@@ -872,6 +1029,7 @@ func finale(gewonnen: bool) -> void:
 	var oben_ := func() -> Vector3: return w.kpos + Vector3(0, 4.0 * w.shown_scale, 0)
 	if gewonnen:
 		w.schau = 2.6
+		fahrt(oben_.call() - Vector3(0, 1.6, 0), 0.16, 4.5)
 		for i in 5:
 			spaeter(0.1 + i * 0.45, func() -> void:
 				jubel()
@@ -881,6 +1039,7 @@ func finale(gewonnen: bool) -> void:
 		w.film.zu(w.cam.unproject_position(oben_.call() - Vector3(0, 1.6, 0)), 0.3, 1.0, 1.1)
 		return
 	w.schau = 1.9
+	fahrt(oben_.call() - Vector3(0, 1.6, 0), 0.2, 3.6)
 	for i in 6:
 		spaeter(i * 0.16, func() -> void:
 			w.kettle.jolt(1.6 - i * 0.2)

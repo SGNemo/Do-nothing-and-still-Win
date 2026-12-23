@@ -12,7 +12,7 @@ void fragment() {
 	vec3 t = OUTPUT_IS_SRGB ? a : pow(max(a, vec3(0.0)), vec3(1.0 / 2.2));
 	float rot = max(smoothstep(0.18, 0.4, s.r - max(s.g, s.b)), smoothstep(0.05, 0.16, t.r - max(t.g, t.b)));
 	float l = dot(s, vec3(0.3, 0.55, 0.15));
-	vec3 nacht = mix(vec3(0.035, 0.04, 0.075) + l * vec3(0.17, 0.19, 0.30), vec3(1.0, 0.22, 0.14), rot * augen);
+	vec3 nacht = mix(vec3(0.03, 0.035, 0.07) + l * l * vec3(0.30, 0.34, 0.54), vec3(1.0, 0.22, 0.14), rot * augen);
 	vec3 o = mix(nacht, s * COLOR.rgb, hell);
 	ALBEDO = OUTPUT_IS_SRGB ? o : pow(max(o, vec3(0.0)), vec3(2.2));
 	ALPHA = c.a * COLOR.a;

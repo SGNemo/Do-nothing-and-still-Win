@@ -37,7 +37,7 @@ void fragment() {
 	sand = mix(sand, min(sand * vec3(1.22, 1.24, 1.22), vec3(1.0)), s.g * 0.7);
 	float w = (ton - 0.56) * 26.0 + 1.6 * (p.b - 0.5) + 1.2 * (q.b - 0.5) + rau(p);
 	float rot = smoothstep(-0.16, 0.20, w);
-	vec3 lehm = mix(vec3(0.560, 0.335, 0.265), vec3(0.680, 0.430, 0.285), smoothstep(0.35, 0.65, q.b));
+	vec3 lehm = mix(vec3(0.610, 0.370, 0.265), vec3(0.735, 0.485, 0.295), smoothstep(0.35, 0.65, q.b));
 	float stein = s.b - 0.55;
 	lehm *= 1.0 + stein * (stein > 0.0 ? 0.55 : 1.15) * smoothstep(0.0, 2.5, w);
 	vec3 c = mix(sand, lehm, rot);

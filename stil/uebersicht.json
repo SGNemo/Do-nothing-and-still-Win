@@ -37,15 +37,17 @@
  },
  "figuren/mix-drache": {
   "bild": [
-   600,
-   336
+   640,
+   360
   ],
   "fuss": [
-   256,
-   304
+   276,
+   320
   ],
-  "speicher_kb": 17120,
-  "faktor": 1.1
+  "speicher_kb": 17568,
+  "faktor": 1.1,
+  "breit": 600,
+  "hoch": 304
  },
  "figuren/kessel": {
   "bild": [
@@ -60,135 +62,157 @@
  },
  "figuren/skelett": {
   "bild": [
-   216,
-   188
+   300,
+   248
   ],
   "fuss": [
-   84,
-   160
+   116,
+   208
   ],
-  "speicher_kb": 3555,
-  "faktor": 1.04
+  "speicher_kb": 6764,
+  "faktor": 1.04,
+  "breit": 216,
+  "hoch": 160
  },
  "figuren/bombenschleim": {
   "bild": [
-   260,
-   180
-  ],
-  "fuss": [
-   128,
-   144
-  ],
-  "speicher_kb": 3248,
-  "faktor": 1
- },
- "figuren/golem": {
-  "bild": [
-   284,
-   192
-  ],
-  "fuss": [
-   136,
-   172
-  ],
-  "speicher_kb": 5567,
-  "faktor": 1
- },
- "figuren/kraehen": {
-  "bild": [
-   312,
-   192
+   280,
+   224
   ],
   "fuss": [
    132,
-   172
+   188
   ],
-  "speicher_kb": 5681,
-  "faktor": 1
+  "speicher_kb": 5328,
+  "faktor": 1,
+  "breit": 260,
+  "hoch": 144
+ },
+ "figuren/golem": {
+  "bild": [
+   332,
+   248
+  ],
+  "fuss": [
+   144,
+   224
+  ],
+  "speicher_kb": 10608,
+  "faktor": 1,
+  "breit": 284,
+  "hoch": 172
+ },
+ "figuren/kraehen": {
+  "bild": [
+   360,
+   252
+  ],
+  "fuss": [
+   172,
+   196
+  ],
+  "speicher_kb": 10660,
+  "faktor": 1,
+  "breit": 312,
+  "hoch": 172
  },
  "figuren/geist": {
   "bild": [
-   240,
-   172
+   280,
+   212
   ],
   "fuss": [
-   100,
-   160
+   112,
+   192
   ],
-  "speicher_kb": 4048,
-  "faktor": 1
+  "speicher_kb": 7460,
+  "faktor": 1,
+  "breit": 240,
+  "hoch": 160
  },
  "figuren/feuerteufel": {
   "bild": [
-   224,
-   172
+   300,
+   228
   ],
   "fuss": [
-   92,
-   156
+   124,
+   204
   ],
-  "speicher_kb": 3630,
-  "faktor": 1
+  "speicher_kb": 7417,
+  "faktor": 1,
+  "breit": 224,
+  "hoch": 156
  },
  "figuren/pilz": {
   "bild": [
-   208,
-   148
+   252,
+   184
   ],
   "fuss": [
-   96,
-   124
+   120,
+   160
   ],
-  "speicher_kb": 3052,
-  "faktor": 1
+  "speicher_kb": 5587,
+  "faktor": 1,
+  "breit": 208,
+  "hoch": 124
  },
  "figuren/irrlicht": {
   "bild": [
-   128,
-   152
-  ],
-  "fuss": [
-   64,
-   136
-  ],
-  "speicher_kb": 2244,
-  "faktor": 1
- },
- "figuren/beschwoerer": {
-  "bild": [
-   176,
-   164
-  ],
-  "fuss": [
-   80,
-   148
-  ],
-  "speicher_kb": 2782,
-  "faktor": 1
- },
- "figuren/gegner-tintenteufel": {
-  "bild": [
-   184,
-   124
-  ],
-  "fuss": [
-   80,
-   108
-  ],
-  "speicher_kb": 2637,
-  "faktor": 1
- },
- "figuren/gegner-tintenfass": {
-  "bild": [
-   184,
-   124
+   216,
+   184
   ],
   "fuss": [
    84,
-   108
+   156
   ],
-  "speicher_kb": 2244,
-  "faktor": 1
+  "speicher_kb": 4290,
+  "faktor": 1,
+  "breit": 128,
+  "hoch": 136
+ },
+ "figuren/beschwoerer": {
+  "bild": [
+   256,
+   208
+  ],
+  "fuss": [
+   112,
+   180
+  ],
+  "speicher_kb": 5402,
+  "faktor": 1,
+  "breit": 176,
+  "hoch": 148
+ },
+ "figuren/gegner-tintenteufel": {
+  "bild": [
+   260,
+   244
+  ],
+  "fuss": [
+   120,
+   204
+  ],
+  "speicher_kb": 5161,
+  "faktor": 1.0,
+  "breit": 184,
+  "hoch": 108
+ },
+ "figuren/gegner-tintenfass": {
+  "bild": [
+   280,
+   208
+  ],
+  "fuss": [
+   132,
+   176
+  ],
+  "speicher_kb": 5325,
+  "faktor": 1.0,
+  "breit": 184,
+  "hoch": 108
  },
  "figuren/gegner-fliegeauge": {
   "bild": [
@@ -216,27 +240,31 @@
  },
  "figuren/gegner-koloss": {
   "bild": [
-   408,
-   244
+   480,
+   300
   ],
   "fuss": [
-   204,
-   220
+   216,
+   264
   ],
-  "speicher_kb": 7718,
-  "faktor": 1.25
+  "speicher_kb": 13149,
+  "faktor": 1.25,
+  "breit": 408,
+  "hoch": 220
  },
  "figuren/gegner-waechter": {
   "bild": [
-   280,
-   216
+   380,
+   320
   ],
   "fuss": [
-   132,
-   196
+   172,
+   284
   ],
-  "speicher_kb": 7241,
-  "faktor": 1
+  "speicher_kb": 12618,
+  "faktor": 1.0,
+  "breit": 280,
+  "hoch": 196
  },
  "figuren/boss-deckel-sitz": {
   "bild": [
@@ -264,147 +292,171 @@
  },
  "figuren/diener-1-winzling": {
   "bild": [
-   120,
-   100
+   152,
+   116
   ],
   "fuss": [
-   56,
-   78
+   72,
+   94
   ],
-  "speicher_kb": 937,
-  "faktor": 1.06
+  "speicher_kb": 1105,
+  "faktor": 1.06,
+  "breit": 120,
+  "hoch": 78
  },
  "figuren/diener-2-spucker": {
   "bild": [
-   160,
-   112
-  ],
-  "fuss": [
-   68,
-   92
-  ],
-  "speicher_kb": 1286,
-  "faktor": 1.09
- },
- "figuren/diener-3-brocken": {
-  "bild": [
-   248,
-   168
-  ],
-  "fuss": [
-   116,
-   140
-  ],
-  "speicher_kb": 3795,
-  "faktor": 1.17
- },
- "figuren/diener-4-kracher": {
-  "bild": [
-   160,
-   132
-  ],
-  "fuss": [
-   76,
-   112
-  ],
-  "speicher_kb": 1771,
-  "faktor": 0.87
- },
- "figuren/mix-knochenkoloss": {
-  "bild": [
-   376,
-   280
-  ],
-  "fuss": [
-   156,
-   256
-  ],
-  "speicher_kb": 10402,
-  "faktor": 1.07
- },
- "figuren/mix-vulkanschleim": {
-  "bild": [
-   292,
-   296
-  ],
-  "fuss": [
-   144,
-   264
-  ],
-  "speicher_kb": 6479,
-  "faktor": 1.33
- },
- "figuren/mix-gewitterschwarm": {
-  "bild": [
-   340,
-   224
-  ],
-  "fuss": [
-   160,
-   192
-  ],
-  "speicher_kb": 8416,
-  "faktor": 1.1
- },
- "figuren/mix-geisterritter": {
-  "bild": [
-   380,
-   260
-  ],
-  "fuss": [
-   144,
-   212
-  ],
-  "speicher_kb": 7675,
-  "faktor": 1.21
- },
- "figuren/mix-sporenbombe": {
-  "bild": [
-   248,
-   248
-  ],
-  "fuss": [
-   120,
-   216
-  ],
-  "speicher_kb": 6971,
-  "faktor": 1.15
- },
- "figuren/auferstanden-tintenteufel": {
-  "bild": [
-   184,
-   124
+   188,
+   128
   ],
   "fuss": [
    80,
-   108
+   106
   ],
-  "speicher_kb": 2663,
-  "faktor": 1
+  "speicher_kb": 1491,
+  "faktor": 1.09,
+  "breit": 160,
+  "hoch": 92
  },
- "figuren/auferstanden-tintenfass": {
+ "figuren/diener-3-brocken": {
   "bild": [
-   184,
-   124
+   280,
+   192
   ],
   "fuss": [
-   84,
-   108
+   128,
+   160
   ],
-  "speicher_kb": 2279,
-  "faktor": 1
+  "speicher_kb": 3984,
+  "faktor": 1.17,
+  "breit": 248,
+  "hoch": 140
  },
- "figuren/auferstanden-koloss": {
+ "figuren/diener-4-kracher": {
   "bild": [
-   408,
+   184,
+   156
+  ],
+  "fuss": [
+   88,
+   132
+  ],
+  "speicher_kb": 1879,
+  "faktor": 0.87,
+  "breit": 160,
+  "hoch": 112
+ },
+ "figuren/mix-knochenkoloss": {
+  "bild": [
+   432,
+   328
+  ],
+  "fuss": [
+   184,
+   300
+  ],
+  "speicher_kb": 10276,
+  "faktor": 1.07,
+  "breit": 376,
+  "hoch": 256
+ },
+ "figuren/mix-vulkanschleim": {
+  "bild": [
+   320,
+   308
+  ],
+  "fuss": [
+   158,
+   276
+  ],
+  "speicher_kb": 6336,
+  "faktor": 1.33,
+  "breit": 292,
+  "hoch": 264
+ },
+ "figuren/mix-gewitterschwarm": {
+  "bild": [
+   392,
+   240
+  ],
+  "fuss": [
+   184,
+   204
+  ],
+  "speicher_kb": 8436,
+  "faktor": 1.1,
+  "breit": 340,
+  "hoch": 192
+ },
+ "figuren/mix-geisterritter": {
+  "bild": [
+   428,
+   300
+  ],
+  "fuss": [
+   168,
+   236
+  ],
+  "speicher_kb": 7850,
+  "faktor": 1.21,
+  "breit": 380,
+  "hoch": 212
+ },
+ "figuren/mix-sporenbombe": {
+  "bild": [
+   280,
+   264
+  ],
+  "fuss": [
+   136,
+   228
+  ],
+  "speicher_kb": 7030,
+  "faktor": 1.15,
+  "breit": 248,
+  "hoch": 216
+ },
+ "figuren/auferstanden-tintenteufel": {
+  "bild": [
+   260,
    244
   ],
   "fuss": [
-   204,
-   220
+   120,
+   204
   ],
-  "speicher_kb": 7718,
-  "faktor": 1.25
+  "speicher_kb": 3218,
+  "faktor": 1.0,
+  "breit": 184,
+  "hoch": 108
+ },
+ "figuren/auferstanden-tintenfass": {
+  "bild": [
+   280,
+   208
+  ],
+  "fuss": [
+   132,
+   176
+  ],
+  "speicher_kb": 3744,
+  "faktor": 1.0,
+  "breit": 184,
+  "hoch": 108
+ },
+ "figuren/auferstanden-koloss": {
+  "bild": [
+   480,
+   300
+  ],
+  "fuss": [
+   216,
+   264
+  ],
+  "speicher_kb": 8234,
+  "faktor": 1.25,
+  "breit": 408,
+  "hoch": 220
  },
  "orte/ort-nest": {
   "bild": [
@@ -474,124 +526,135 @@
  },
  "effekte/explosion-gruen": {
   "bild": [
-   192,
-   168
+   468,
+   420
   ],
   "fuss": [
-   96,
-   84
+   234,
+   210
   ],
-  "speicher_kb": 682
+  "faktor": 0.6667,
+  "speicher_kb": 1703
  },
  "effekte/explosion-gold": {
   "bild": [
-   192,
-   168
+   468,
+   420
   ],
   "fuss": [
-   96,
-   84
+   234,
+   210
   ],
-  "speicher_kb": 682
+  "faktor": 0.6667,
+  "speicher_kb": 1703
  },
  "effekte/explosion-gegner": {
   "bild": [
-   192,
-   168
+   468,
+   420
   ],
   "fuss": [
-   96,
-   84
+   234,
+   210
   ],
-  "speicher_kb": 682
+  "faktor": 0.6667,
+  "speicher_kb": 1703
  },
  "effekte/auftritt-gruen": {
   "bild": [
-   128,
-   208
+   264,
+   384
   ],
   "fuss": [
-   64,
-   104
+   132,
+   192
   ],
-  "speicher_kb": 357
+  "faktor": 0.6667,
+  "speicher_kb": 424
  },
  "effekte/auftritt-gegner": {
   "bild": [
-   128,
-   208
+   264,
+   384
   ],
   "fuss": [
-   64,
-   104
+   132,
+   192
   ],
-  "speicher_kb": 357
+  "faktor": 0.6667,
+  "speicher_kb": 424
  },
  "effekte/bodenring-gruen": {
   "bild": [
-   272,
-   112
+   432,
+   216
   ],
   "fuss": [
-   136,
-   56
+   216,
+   108
   ],
-  "speicher_kb": 623
+  "faktor": 0.6667,
+  "speicher_kb": 843
  },
  "effekte/bodenring-gegner": {
   "bild": [
-   272,
-   112
+   432,
+   216
   ],
   "fuss": [
-   136,
-   56
+   216,
+   108
   ],
-  "speicher_kb": 623
+  "faktor": 0.6667,
+  "speicher_kb": 843
  },
  "effekte/welle-gruen": {
   "bild": [
-   272,
-   172
+   432,
+   312
   ],
   "fuss": [
-   136,
-   86
+   216,
+   156
   ],
-  "speicher_kb": 894
+  "faktor": 0.6667,
+  "speicher_kb": 1499
  },
  "effekte/welle-gegner": {
   "bild": [
-   272,
-   172
+   432,
+   312
   ],
   "fuss": [
-   136,
-   86
+   216,
+   156
   ],
-  "speicher_kb": 894
+  "faktor": 0.6667,
+  "speicher_kb": 1499
  },
  "effekte/treffer-gruen": {
   "bild": [
-   112,
-   112
+   276,
+   276
   ],
   "fuss": [
-   56,
-   56
+   138,
+   138
   ],
-  "speicher_kb": 248
+  "faktor": 0.6667,
+  "speicher_kb": 385
  },
  "effekte/treffer-gegner": {
   "bild": [
-   112,
-   112
+   276,
+   276
   ],
   "fuss": [
-   56,
-   56
+   138,
+   138
   ],
-  "speicher_kb": 248
+  "faktor": 0.6667,
+  "speicher_kb": 385
  },
  "effekte/schwung-gross-gruen": {
   "bild": [
@@ -661,25 +724,27 @@
  },
  "effekte/kraft-gold": {
   "bild": [
-   144,
-   144
+   336,
+   336
   ],
   "fuss": [
-   72,
-   72
+   168,
+   168
   ],
-  "speicher_kb": 575
+  "faktor": 0.6667,
+  "speicher_kb": 922
  },
  "effekte/blitztreffer-tuerkis": {
   "bild": [
-   112,
-   112
+   192,
+   192
   ],
   "fuss": [
-   56,
-   56
+   96,
+   96
   ],
-  "speicher_kb": 248
+  "faktor": 0.6667,
+  "speicher_kb": 313
  },
  "landschaft/baum-1": {
   "bild": [
@@ -796,39 +861,45 @@
  },
  "figuren/gegner-western-kaktus": {
   "bild": [
-   208,
-   200
+   300,
+   248
   ],
   "fuss": [
-   104,
-   176
+   140,
+   216
   ],
-  "speicher_kb": 4207,
-  "faktor": 1.05
+  "speicher_kb": 7567,
+  "faktor": 1.05,
+  "breit": 208,
+  "hoch": 176
  },
  "figuren/gegner-western-reiter": {
   "bild": [
-   360,
-   232
+   420,
+   260
   ],
   "fuss": [
-   144,
-   192
+   160,
+   224
   ],
-  "speicher_kb": 6991,
-  "faktor": 1.05
+  "speicher_kb": 11209,
+  "faktor": 1.05,
+  "breit": 360,
+  "hoch": 192
  },
  "figuren/gegner-western-revolver": {
   "bild": [
-   352,
-   224
+   400,
+   260
   ],
   "fuss": [
-   112,
-   192
+   148,
+   224
   ],
-  "speicher_kb": 6378,
-  "faktor": 1.1
+  "speicher_kb": 9934,
+  "faktor": 1.1,
+  "breit": 352,
+  "hoch": 192
  },
  "figuren/boss-western-gegenzug": {
   "bild": [
@@ -844,27 +915,31 @@
  },
  "figuren/auferstanden-western-kaktus": {
   "bild": [
-   208,
-   200
+   300,
+   248
   ],
   "fuss": [
-   104,
-   176
+   140,
+   216
   ],
-  "speicher_kb": 4207,
-  "faktor": 1.0
+  "speicher_kb": 5356,
+  "faktor": 1.0,
+  "breit": 208,
+  "hoch": 176
  },
  "figuren/auferstanden-western-revolver": {
   "bild": [
-   352,
-   224
+   400,
+   260
   ],
   "fuss": [
-   112,
-   192
+   148,
+   224
   ],
-  "speicher_kb": 6378,
-  "faktor": 1.0
+  "speicher_kb": 6477,
+  "faktor": 1.0,
+  "breit": 352,
+  "hoch": 192
  },
  "figuren/western-wagen": {
   "bild": [
@@ -879,123 +954,143 @@
  },
  "figuren/rollmops": {
   "bild": [
-   212,
-   152
+   292,
+   176
   ],
   "fuss": [
-   116,
-   132
+   140,
+   148
   ],
-  "speicher_kb": 2848,
-  "faktor": 1.1
+  "speicher_kb": 5130,
+  "faktor": 1.1,
+  "breit": 212,
+  "hoch": 132
  },
  "figuren/trommelhase": {
   "bild": [
-   192,
-   184
+   240,
+   228
   ],
   "fuss": [
-   84,
-   164
+   104,
+   204
   ],
-  "speicher_kb": 3766,
-  "faktor": 1.08
+  "speicher_kb": 7965,
+  "faktor": 1.08,
+  "breit": 192,
+  "hoch": 164
  },
  "figuren/krake": {
   "bild": [
-   292,
-   172
-  ],
-  "fuss": [
-   132,
-   152
-  ],
-  "speicher_kb": 4192,
-  "faktor": 1.08
- },
- "figuren/suppenhuhn": {
-  "bild": [
-   224,
-   148
-  ],
-  "fuss": [
-   108,
-   128
-  ],
-  "speicher_kb": 3704,
-  "faktor": 1.1
- },
- "figuren/mix-abrissbirne": {
-  "bild": [
-   344,
-   272
-  ],
-  "fuss": [
-   192,
-   224
-  ],
-  "speicher_kb": 10121,
-  "faktor": 1.15
- },
- "figuren/mix-poltergeist": {
-  "bild": [
-   248,
-   228
-  ],
-  "fuss": [
-   124,
-   208
-  ],
-  "speicher_kb": 8460,
-  "faktor": 1.15
- },
- "figuren/mix-strudel": {
-  "bild": [
-   300,
-   220
+   332,
+   204
   ],
   "fuss": [
    144,
-   196
+   180
   ],
-  "speicher_kb": 8077,
-  "faktor": 1.2
+  "speicher_kb": 8930,
+  "faktor": 1.08,
+  "breit": 292,
+  "hoch": 152
+ },
+ "figuren/suppenhuhn": {
+  "bild": [
+   272,
+   184
+  ],
+  "fuss": [
+   136,
+   160
+  ],
+  "speicher_kb": 6642,
+  "faktor": 1.1,
+  "breit": 224,
+  "hoch": 128
+ },
+ "figuren/mix-abrissbirne": {
+  "bild": [
+   392,
+   296
+  ],
+  "fuss": [
+   212,
+   240
+  ],
+  "speicher_kb": 10448,
+  "faktor": 1.15,
+  "breit": 344,
+  "hoch": 224
+ },
+ "figuren/mix-poltergeist": {
+  "bild": [
+   292,
+   264
+  ],
+  "fuss": [
+   146,
+   232
+  ],
+  "speicher_kb": 8188,
+  "faktor": 1.15,
+  "breit": 248,
+  "hoch": 208
+ },
+ "figuren/mix-strudel": {
+  "bild": [
+   344,
+   244
+  ],
+  "fuss": [
+   164,
+   208
+  ],
+  "speicher_kb": 8280,
+  "faktor": 1.2,
+  "breit": 300,
+  "hoch": 196
  },
  "figuren/mix-phoenix": {
   "bild": [
-   256,
-   228
+   300,
+   256
   ],
   "fuss": [
-   128,
-   200
+   150,
+   216
   ],
-  "speicher_kb": 7288,
-  "faktor": 1.15
+  "speicher_kb": 7182,
+  "faktor": 1.15,
+  "breit": 256,
+  "hoch": 200
  },
  "figuren/mix-discokugel": {
   "bild": [
-   260,
-   240
+   300,
+   260
   ],
   "fuss": [
-   130,
-   196
+   148,
+   208
   ],
-  "speicher_kb": 9335,
-  "faktor": 1.1
+  "speicher_kb": 9359,
+  "faktor": 1.1,
+  "breit": 260,
+  "hoch": 196
  },
  "figuren/mix-geisterschiff": {
   "bild": [
-   300,
-   268
+   344,
+   292
   ],
   "fuss": [
-   132,
-   232
+   152,
+   248
   ],
-  "speicher_kb": 14257,
-  "faktor": 1.2
+  "speicher_kb": 13475,
+  "faktor": 1.2,
+  "breit": 300,
+  "hoch": 232
  },
  "figuren/boss-western-duellant": {
   "bild": [
@@ -1023,75 +1118,87 @@
  },
  "figuren/gegner-western-pulverfass": {
   "bild": [
-   240,
-   224
-  ],
-  "fuss": [
-   116,
-   196
-  ],
-  "speicher_kb": 4932,
-  "faktor": 1.1
- },
- "figuren/gegner-western-gold": {
-  "bild": [
-   368,
-   244
+   300,
+   248
   ],
   "fuss": [
    148,
-   202
+   208
   ],
-  "speicher_kb": 7119,
-  "faktor": 1.15
+  "speicher_kb": 9844,
+  "faktor": 1.1,
+  "breit": 240,
+  "hoch": 196
+ },
+ "figuren/gegner-western-gold": {
+  "bild": [
+   420,
+   260
+  ],
+  "fuss": [
+   160,
+   224
+  ],
+  "speicher_kb": 12370,
+  "faktor": 1.15,
+  "breit": 368,
+  "hoch": 202
  },
  "figuren/auferstanden-western-pulverfass": {
   "bild": [
-   240,
-   224
+   300,
+   248
   ],
   "fuss": [
-   116,
-   196
+   148,
+   208
   ],
-  "speicher_kb": 4932,
-  "faktor": 1.0
+  "speicher_kb": 6375,
+  "faktor": 1.0,
+  "breit": 240,
+  "hoch": 196
  },
  "figuren/gegner-krimi-ganove": {
   "bild": [
-   300,
-   224
+   400,
+   248
   ],
   "fuss": [
-   108,
-   192
+   200,
+   212
   ],
-  "speicher_kb": 4865,
-  "faktor": 1.08
+  "speicher_kb": 8968,
+  "faktor": 1.08,
+  "breit": 300,
+  "hoch": 192
  },
  "figuren/gegner-krimi-langfinger": {
   "bild": [
-   300,
-   200
+   380,
+   320
   ],
   "fuss": [
-   108,
-   168
+   152,
+   276
   ],
-  "speicher_kb": 6393,
-  "faktor": 1.08
+  "speicher_kb": 9106,
+  "faktor": 1.08,
+  "breit": 300,
+  "hoch": 168
  },
  "figuren/gegner-krimi-motte": {
   "bild": [
-   240,
-   176
+   300,
+   220
   ],
   "fuss": [
-   120,
-   124
+   148,
+   164
   ],
-  "speicher_kb": 3781,
-  "faktor": 1.0
+  "speicher_kb": 9109,
+  "faktor": 1.0,
+  "breit": 240,
+  "hoch": 124
  },
  "figuren/boss-krimi-schattenmann": {
   "bild": [
@@ -1107,39 +1214,45 @@
  },
  "figuren/auferstanden-krimi-ganove": {
   "bild": [
-   300,
-   224
+   400,
+   248
   ],
   "fuss": [
-   108,
-   192
+   200,
+   212
   ],
-  "speicher_kb": 4865,
-  "faktor": 1.0
+  "speicher_kb": 5922,
+  "faktor": 1.0,
+  "breit": 300,
+  "hoch": 192
  },
  "figuren/auferstanden-krimi-langfinger": {
   "bild": [
-   300,
-   200
+   380,
+   320
   ],
   "fuss": [
-   108,
-   168
+   152,
+   276
   ],
-  "speicher_kb": 6393,
-  "faktor": 1.0
+  "speicher_kb": 6232,
+  "faktor": 1.0,
+  "breit": 300,
+  "hoch": 168
  },
  "figuren/auferstanden-krimi-motte": {
   "bild": [
-   240,
-   176
+   300,
+   220
   ],
   "fuss": [
-   120,
-   124
+   148,
+   164
   ],
-  "speicher_kb": 3781,
-  "faktor": 0.95
+  "speicher_kb": 5121,
+  "faktor": 0.95,
+  "breit": 240,
+  "hoch": 124
  },
  "figuren/krimi-laterne": {
   "bild": [

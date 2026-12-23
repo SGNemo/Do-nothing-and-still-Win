@@ -273,21 +273,21 @@ func _western(mx: float) -> void:
 			for i in r.randi_range(0, 1):
 				_hin("halme-%d" % r.randi_range(1, 2), (x + r.randf()) * F, pz + r.randf_range(-0.4, 0.4), r.randf_range(0.8, 1.2))
 			var q := r.randf()
-			if q < 0.07:
-				_hin("saguaro", px, pz, r.randf_range(0.85, 1.15))
-			elif q < 0.12:
-				_hin("kugel", px, pz)
-			elif q < 0.19:
-				_hin("agave", px, pz)
-			elif q < 0.27:
+			if q < 0.09:
+				_hin("saguaro", px, pz, r.randf_range(1.0, 1.4))
+			elif q < 0.15:
+				_hin("kugel", px, pz, 1.2)
+			elif q < 0.22:
+				_hin("agave", px, pz, 1.15)
+			elif q < 0.31:
 				_hin("duerr", px, pz, r.randf_range(0.9, 1.3))
-			elif q < 0.33:
-				_hin("fels-2", px, pz, r.randf_range(0.8, 1.2))
-			elif q < 0.35:
+			elif q < 0.38:
+				_hin("fels-2", px, pz, r.randf_range(0.9, 1.4))
+			elif q < 0.40:
 				_hin("schaedel", px, pz, 0.85)
-			elif q < 0.365:
+			elif q < 0.415:
 				_hin("rad", px, pz)
-			elif q < 0.38 and absf(pz) < 9.0:
+			elif q < 0.44 and absf(pz) < 9.0:
 				_hin("schild", px, pz)
 
 ## Krimi: Häuserzeile, Kleinkram auf dem Gehweg, Gullys und Zeitungen auch auf der Straße.
