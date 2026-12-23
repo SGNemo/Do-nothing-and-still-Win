@@ -48,6 +48,7 @@ const BOSS_GEHT := {"boss-umruehrer": "kreisel", "boss-deckel": "scheppert", "bo
 
 const MAX_GAGS := 9 # so viele auffällige Tode zugleich, der Rest verpufft einfach
 const MAX_GAGS_KLEIN := 3 # im kleinen Fenster und bei Zeitraffer
+const WITZ := 0.4 # so oft spielt ein Gegner seinen eigenen Abgang statt eines Gags der Waffe, die ihn trifft
 const SCHNELL := 0.3 # kürzere Schläge (über 200 je Minute): gewippt wird nur auf jeden zweiten
 const NAHKAMPF := [Sim.SRC_KESSEL, Sim.SRC_SKELETT, Sim.SRC_KRAEHEN, Sim.SRC_GEIST, Sim.SRC_MOPS, Sim.SRC_HASE, Sim.SRC_KRAKE]
 const BOSS_ENDE := 2.1 # so lange dauert ein Bosstod, erst danach kommt die Frage
@@ -465,6 +466,10 @@ func stil(s: World.Show) -> String:
 		s.z.stil = STIL.get(s.name.get_file(), "hieb")
 	return s.z.stil
 
+## Hat sie eigene Bilder fürs Ausholen, dann federt trick.gd nur noch leicht mit.
+func _gezeichnet(s: World.Show) -> bool:
+	return s.f.sprite_frames.has_animation("ausholen")
+
 ## In jedem Bild, bevor die Figur gezeichnet wird.
 func fuehren(s: World.Show, u: Sim.Unit, enemy: bool, delta: float, moving: bool) -> void:
 	var z := s.z
@@ -532,6 +537,10 @@ func fuehren(s: World.Show, u: Sim.Unit, enemy: bool, delta: float, moving: bool
 			"biss":
 				gq = 0.75
 				gt = 0.12 * f
+		if _gezeichnet(s): # die Haltung steckt schon in der Zeichnung
+			gq = lerpf(1.0, gq, 0.35)
+			gt *= 0.25
+			gh *= 0.6
 		if jetzt and not frei_tempo and moving and z.schlag_in < 0.0 and u.cd < raster * 0.6 * w.pace: # der Takt ist da, die Regeln folgen gleich
 			z.vorab = raster
 			z.holt = false
@@ -618,6 +627,10 @@ func schlag(s: World.Show) -> void:
 			z.qv = -6.0
 			z.tv = -7.0 * f
 			z.ov = Vector2(8.0 * f, 0)
+	if _gezeichnet(s):
+		z.q = lerpf(1.0, z.q, 0.4)
+		z.qv *= 0.4
+		z.tv *= 0.3
 
 ## Ein Gegner wurde getroffen. Diener lösen bewusst keinen Stern aus, sonst wird es unruhig.
 func treffer(s: World.Show, src: int, zuckt: bool) -> void:
@@ -700,6 +713,8 @@ func todesart(s: World.Show, kind: int) -> void:
 	else:
 		var wahl: Array = TOD.get(s.z.src, TOD_SONST)
 		s.z.tod = wahl[randi() % wahl.size()]
+		if randf() < WITZ and s.f.sprite_frames.has_animation("witz"): # sein eigener Abgang
+			s.z.tod = "witz"
 		if kind == Sim.KOLOSS and s.z.tod in ["geklaut", "weg"]: # dafür ist er zu schwer
 			s.z.tod = "platt"
 	if s.z.tod != "puff":
@@ -716,7 +731,7 @@ func abgang(s: World.Show, art: String) -> bool:
 	a.art = art
 	a.von = s.feet
 	a.dur = {"puff": 12.0 / maxf(1.0, s.f.sprite_frames.get_animation_speed("sterben")) / 1.3 if art == "puff" else 1.0, "weg": 0.85, "platt": 0.75, "strom": 0.7, "asche": 0.7,
-		"geklaut": 0.9, "schreck": 0.6, "ballon": 1.1, "seele": 0.85, "bissen": 0.35, "versinken": 0.35, "topf": 0.55,
+		"geklaut": 0.9, "schreck": 0.6, "ballon": 1.1, "seele": 0.85, "bissen": 0.35, "witz": 1.3, "versinken": 0.35, "topf": 0.55,
 		"kreisel": BOSS_ENDE, "scheppert": BOSS_ENDE, "luftballon": BOSS_ENDE}.get(art, 0.6)
 	s.z.spin = 0.0
 	a.wart = s.z.wart
@@ -729,8 +744,11 @@ func _beginnt(a: Akt) -> void:
 	var s := a.s
 	s.f.modulate = Color.WHITE
 	s.f.speed_scale = 1.3
-	w._play(s.f, "sterben" if a.art == "puff" else ("laufen" if a.art in ["topf", "geklaut", "versinken"] else "getroffen"))
-	if a.art == "puff":
+	var ruhe := "ko" if s.f.sprite_frames.has_animation("ko") else "getroffen" # alle viere von sich
+	w._play(s.f, a.art if a.art == "witz" else "sterben" if a.art == "puff" else ("laufen" if a.art in ["topf", "versinken"] or a.art == "geklaut" and ruhe != "ko" else ruhe))
+	if a.art == "witz":
+		s.f.speed_scale = 0.0 # das Bild folgt der Uhr des Abgangs
+	elif a.art == "puff":
 		s.z.q = 0.6
 	elif a.art in ["kreisel", "scheppert", "luftballon"]:
 		w.schau = BOSS_ENDE + 0.35
@@ -746,6 +764,10 @@ func _spiel(a: Akt, k: float, delta: float) -> void:
 		"puff":
 			s.z.q = lerpf(s.z.q, 1.0, minf(1.0, delta * 14.0))
 			_setz(f, p, g / sqrt(s.z.q), g * s.z.q)
+		"witz": # alles steckt in den Zeichnungen
+			f.frame = mini(int(k * f.sprite_frames.get_frame_count("witz")), f.sprite_frames.get_frame_count("witz") - 1)
+			_setz(f, p, g, g)
+			schatten = 1.0 - smoothstep(0.85, 1.0, k)
 		"weg": # fliegt sich überschlagend davon, oben blitzt es
 			var q := 1.0 - 0.8 * k * k
 			_setz(f, p + bx * d * 11.0 * k + by * (17.0 * k - 6.0 * k * k), g * q, g * q, 0.0, -d * 15.0 * k, s.mitte)
