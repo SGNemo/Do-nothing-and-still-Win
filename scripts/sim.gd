@@ -6,7 +6,7 @@ extends RefCounted
 
 const TICK := 0.1
 ## Lebenspunkte aller Gegner. 1.0 = Prototyp-Level.
-static var difficulty := 2.1
+static var difficulty := 2.05
 ## Ein Abschnitt: zwei gewöhnliche Wellen, eine leichte mit Beute oder Hilfe, noch eine gewöhnliche,
 ## ein Höhepunkt, eine kurze Ruhe und dann der Boss. Drei Abschnitte bis zum Sieg, danach endlos.
 const SECTION := 7
