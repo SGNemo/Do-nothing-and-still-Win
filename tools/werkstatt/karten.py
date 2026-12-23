@@ -1,8 +1,7 @@
 # Bilder für Gewürze (g), Tauschgeschäfte (p) und Meisterkarten (m), je 46x46 Einheiten. Nummern wie in scripts/karten.gd
-# PYTHONPATH=tools/werkstatt/figuren python3 tools/werkstatt/karten.py stil/karten
-import sys
+# python3 tools/werkstatt/karten.py stil/karten
+import sys, os; sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),"figuren"))
 from toon import *
-Z=sys.argv[1]
 def F(a): return H(a)
 GO,GD=F('ffd23c'),F('c98a14'); RO,RD=F('e0432f'),F('96292c'); PA,PD=F('fbf1d8'),F('d3c19a'); BL,BD=F('4aa8ff'),F('2a69b0'); SW,SD=F('4a4a63'),F('30304a')
 GR,GG=F('8ad24e'),F('4f9430'); BR,BB=F('b9763f'),F('83502a'); LI,LD=F('b79bff'),F('7a5cc8'); SI,SID=F('cfd6e6'),F('8a93a8'); WE=F('fffdf4')
@@ -65,5 +64,5 @@ def m6(c):
 def m7(c):
     dose(c,LI,LD); c.push(0,-4); c.shape([(-2,-6.5),(-2,-2),(-6.5,-2),(-6.5,2),(-2,2),(-2,6.5),(2,6.5),(2,2),(6.5,2),(6.5,-2),(2,-2),(2,-6.5)],GO,1,GD,(-.7,1)); c.pop()
     [c.ell(x,y,2.4,2.4,k,0,.8) for x,y,k in((-15,12,RO),(-9,18,F('ff5fae')),(0,20,LI),(9,18,GR),(15,12,GO))]
-for n,k in(('g',12),('p',8),('m',8)):
-    for i in range(k): c=T(46,46,23,23,1.1); globals()[f'{n}{i}'](c); c.out().save(f'{Z}/{n}{i}.png',optimize=True)
+for n,k in(('g',12),('p',8),('m',8)) if __name__=='__main__' else():
+    for i in range(k): c=T(46,46,23,23,1.1); globals()[f'{n}{i}'](c); c.out().save(f'{sys.argv[1]}/{n}{i}.png',optimize=True)

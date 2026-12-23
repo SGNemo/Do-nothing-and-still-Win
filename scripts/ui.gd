@@ -13,9 +13,7 @@ const RED := Color("c8413e")
 const LOBSTER: FontFile = preload("res://stil/lobster.ttf") # Überschriften
 const TEXT: FontFile = preload("res://stil/fraunces.ttf") # alles andere
 ## Bilder der Relikte, Reihenfolge wie Sim.R_...
-const RELIC_PIC: Array[String] = ["@z-karten", "@z-neu", "@z-hunger", "@z-bereit", "@z-gold",
-	"t0", "#figuren/diener-1-winzling", "#figuren/auferstanden-tintenteufel", "#figuren/diener-3-brocken", "@z-applaus",
-	"@z-boden", "kiste", "@z-kur", "@z-snack", "@z-druck"]
+const RELIC_PIC: Array[String] = ["r0", "r1", "r2", "r3", "r4", "r5", "r6", "r7", "r8", "r9", "r10", "r11", "r12", "r13", "r14"]
 const BOSS_PIC: Array[String] = ["@boss-umruehrer", "@boss-deckel", "@boss-feinschmecker",
 	"@boss-western-duellant", "@boss-western-abkuppler", "@boss-western-gegenzug", "@boss-krimi-schattenmann"]
 const BOSS_NAME: Array[String] = ["Der Umrührer", "Der Deckel", "Der Feinschmecker", "Der Duellant", "Der Abkuppler", "Der Gegenzug", "Der Schattenmann"]
@@ -142,7 +140,7 @@ static func reward_pic(lohn: Array) -> String:
 		"truppe":
 			return "t%d" % lohn[1]
 		"fund":
-			return "kiste"
+			return "u%d" % lohn[1]
 		"kessel":
 			return "@topf-" + Meta.POTS[lohn[1]].id
 	return "@z-ruhm"
@@ -163,7 +161,7 @@ static func task_text(t: Dictionary) -> String:
 	return s % t.ziel if t.has("ziel") else s
 
 static func book_pic(chapter: int, i: int) -> String:
-	return ["t%d" % i, "f%d" % i, "kiste", BOSS_PIC[i % BOSS_PIC.size()]][chapter]
+	return ["t%d" % i, "f%d" % i, "u%d" % i, BOSS_PIC[i % BOSS_PIC.size()]][chapter]
 
 static func book_name(chapter: int, i: int) -> String:
 	return [Sim.T_NAMES[i % Sim.KINDS], Sim.T_NAMES[Sim.KNOCHEN + i % Sim.MIX.size()], Sim.FINDS[i][0], BOSS_NAME[i % BOSS_NAME.size()]][chapter]
