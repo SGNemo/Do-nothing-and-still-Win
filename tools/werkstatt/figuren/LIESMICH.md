@@ -1,0 +1,33 @@
+# Figuren zeichnen
+
+Quelltext aller Figuren. Braucht Python mit pillow, numpy, scipy. Alles selbst gezeichnet.
+
+| Datei | Inhalt |
+|---|---|
+| `toon.py` | Zeichenmaschine: Tuschelinie, Schläuche, Handschuhe, Schuhe, Augen |
+| `trickfilm.py` | baut darauf auf: Haltungslinie, Nachschwingen, Wischbilder, lebendiger Strich, Gang mit Gewicht |
+| `truppen.py` | alle eigenen Figuren im Spiel, damit wird gepackt |
+| `neu.py`, `mehr.py`, `diener.py`, `truppen2.py`, `figuren_alt.py` | ältere Zeichnungen, dienen noch als Bausteine |
+| `paket.py`, `pruef.py`, `fx.py` | alter Packer, Rahmenprüfung, alte Effekte |
+
+- Ansehen: `python3 truppen.py probe /tmp/a.png golem` (eine Zeile je Bewegung), nur bestimmte: `... golem atk hol`
+- Einbauen: `python3 truppen.py packen <Repo>/stil/ golem`, danach `godot --headless --path . --import`
+- "Rand golem atk 2 U" heißt: Bild 2 stößt unten an, Rahmen in `FIG` vergrößern.
+
+## Bewegungen
+| Kürzel | im Spiel | Bilder | Regel |
+|---|---|---|---|
+| move | `laufen` | 24 | gerade Anzahl, zwei Schritte |
+| idle | `warten` | 16 | gerade Anzahl |
+| hol | `ausholen` | 4 | Schleife, zittert bis zum Schlag |
+| atk | `angriff` | 10 | Bild 0 ist das Wischbild, Bild 1 der Treffer |
+| hit, die | `getroffen`, `sterben` | 8, 12 | |
+| flug | `flug` | 4 | freiwillig, solange die Figur in der Luft ist |
+| gag | `faxen` | 28 | freiwillig, selten beim Herumstehen |
+
+Ohne `ausholen` gilt der alte Aufbau (12 Bilder, Schlag ab Bild 6). `breit` und `hoch` in `uebersicht.json` sind die Maße der Figur ohne den Platz für Wischbilder, danach richten sich Schatten und Mitte.
+
+## Eine Figur anlegen
+Zeichnung `f(c, an, u, e)`: `c` Leinwand (`trickfilm.F`), `an` Kürzel, `u` von 0 bis 1, `e` Eigenart. `Gang(an, u, Schritt, Hub, Wippen, e=e)` liefert Haltung und Füße.
+Eigenart: `wucht` Gewicht, `bieg` wie stark sich der Körper biegt, `lag` wie spät die Spitze folgt, `stolz` Haltung beim Gehen, `wisch` Richtung des Wischbilds, `hoch` Höhe der Figur, `dehn` für Zeichnungen, die sich nicht selbst stauchen, `bilder` andere Anzahl je Bewegung.
+Alles, was hängt (Ohren, Hut, Blume, Zunge), mit Verzögerung bewegen: `sin(2*w - 1.8)` statt `sin(2*w)`.
