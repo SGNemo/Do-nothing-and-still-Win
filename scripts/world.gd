@@ -55,7 +55,7 @@ var unit_root := Node3D.new()
 var fx_root := Node3D.new()
 var rig := Node3D.new() # Kamera und Boden wandern mit dem Kessel
 var cam := Camera3D.new()
-var kettle: Figur
+var kettle := Kessel.new()
 var summoner: Figur
 var ground := ShaderMaterial.new()
 var film := ShaderMaterial.new()
@@ -75,6 +75,7 @@ var kpos := Vector3.ZERO # Kessel im Bild, zwischen zwei Schritten geglättet
 var shake := 0.0
 var t := 0.0
 var kick := 0.0
+var last_kick := 0.0
 var shown_scale := STAGE_SCALE[0]
 var color_r := 0.0 # Radius der bunten Fläche
 var brew := STAGE_COLOR[0]
@@ -130,8 +131,6 @@ func _ready() -> void:
 	fq.center_offset = Vector3(0, 0.5, 0)
 	flame_mm = _multi(fq, _flat_mat(2, P_SCENE), 160, false)
 	drop_mm = _multi(QuadMesh.new(), _flat_mat(3, P_DROP), 220, true)
-	kettle = _figure("figuren/kessel")
-	kettle.sorting_offset = 1.0
 	add_child(kettle)
 	summoner = _figure("figuren/beschwoerer")
 	add_child(summoner)
@@ -221,8 +220,7 @@ func _scenery(p: Vector2) -> void:
 
 func start(s: Sim) -> void:
 	sim = s
-	kettle.sprite_frames = load("res://stil/figuren/%s.tres" % Meta.POTS[s.pot].bild)
-	kettle.play(STAGE_ANIM[0])
+	kettle.reset(Meta.POTS[s.pot].bild, s.heading)
 	for c in unit_root.get_children() + fx_root.get_children():
 		c.queue_free()
 	shows.clear()
@@ -453,18 +451,16 @@ func _draw_kettle(delta: float, moving: bool) -> void:
 	color_r = lerpf(color_r, Figur.bunt_radius(s, H), minf(1.0, delta * 1.6))
 	brew = brew.lerp(STAGE_COLOR[s], minf(1.0, delta * 3.0))
 	kick = maxf(0.0, kick - delta * 6.0)
-	_play(kettle, STAGE_ANIM[s])
-	kettle.speed_scale = clampf(0.45 + sim.pace_now, 0.5, 1.6) * sqrt(pace) if moving else 0.4
+	if kick > last_kick:
+		kettle.jolt(minf(1.6, kick - last_kick))
+	last_kick = kick
+	kettle.update(delta, kpos, sim.heading, s, shown_scale, cam.global_basis)
 	var face := cos(sim.heading)
-	if absf(face) > 0.25 and kettle.flip_h != (face < 0.0):
-		kettle.schau(face < 0.0)
+	if absf(face) > 0.25 and summoner.flip_h != (face < 0.0):
 		summoner.schau(face < 0.0)
-	var beat := sin(t * 9.0) * 0.02 * float(s)
-	kettle.position = kpos
-	kettle.scale = Vector3(1.0 + beat + kick * 0.05, 1.0 - beat - kick * 0.07, 1.0) * shown_scale
 	var life := sim.hp / sim.max_hp
 	var danger := clampf((0.45 - life) / 0.3, 0.0, 1.0) * (0.55 + 0.45 * sin(t * 7.0))
-	kettle.modulate = Color.WHITE.lerp(Color(1.5, 0.55, 0.5), danger)
+	kettle.tint = Color.WHITE.lerp(Color(1.5, 0.55, 0.5), danger)
 	_shadow(kpos, 4.6 * shown_scale)
 	if moving:
 		walk += delta * pace * (2.4 * sim.pace_now + 0.25)
