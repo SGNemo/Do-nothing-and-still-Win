@@ -20,7 +20,6 @@ const SERVANT: Array[String] = ["diener-1-winzling", "diener-2-spucker", "diener
 const ENEMY: Array[String] = ["gegner-tintenteufel", "gegner-tintenfass", "gegner-koloss", "boss-umruehrer", "", "boss-deckel", "boss-feinschmecker"]
 const RISEN: Array[String] = ["auferstanden-tintenteufel", "auferstanden-tintenfass", "auferstanden-koloss"]
 const LID: Array[String] = ["boss-deckel", "boss-deckel-sitz", "boss-deckel-benommen"]
-const SCENE: Array[String] = ["baum-1", "baum-2", "grab-1", "grab-2", "knochen", "zaun", "stein", "busch"]
 
 const H := 2.4 # Höhe des Skeletts in Metern, alle anderen Größen hängen daran
 const UNITS := H / 112.0 # Meter je Bildpunkt
@@ -64,11 +63,9 @@ const CAM := Vector3(0, 38, 28)
 var cam := Camera3D.new()
 var kettle := Kessel.new()
 var summoner: Figur
-var ground := ShaderMaterial.new()
+var kulisse: Kulisse # Boden und Landschaft
 var film := Film.new()
 var farbe_t := -1.0 # Sekunden seit der ersten Karte, -1: noch alles grau
-var scene_mat: Array[ShaderMaterial] = []
-var scene_mm: Array[MultiMesh] = []
 var shadow_mm: MultiMesh
 var ring_mm: MultiMesh
 var field_mm: MultiMesh
@@ -91,14 +88,12 @@ var color_r := 0.0 # Radius der bunten Fläche
 var brew := STAGE_COLOR[0]
 var pace := 1.0 # Spielsekunden je echter Sekunde
 var walk := 0.0
-var cell := Vector2i(99999, 0)
 var keep: Array[Resource] = [] # Effekte und Orte, immer geladen
 var seen := {}
 var fresh: Array[String] = []
 var warm := 0 # so viele Bilder lang wird noch vorgewärmt
 var bolt_mat := StandardMaterial3D.new()
 var film_layer: CanvasLayer
-var floor_mesh: MeshInstance3D
 
 func _ready() -> void:
 	var env := Environment.new()
@@ -117,25 +112,8 @@ func _ready() -> void:
 	add_child(fx_root)
 	add_child(trick)
 	trick.bereit()
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(170, 130)
-	ground.shader = load(_ground())
-	ground.set_shader_parameter("einheit", 56.0 / H)
-	var floor_ := MeshInstance3D.new()
-	floor_.mesh = plane
-	floor_.material_override = ground
-	rig.add_child(floor_)
-	for n in _scene_names():
-		var tx: Texture2D = load("res://stil/landschaft/%s.png" % n)
-		var q := QuadMesh.new()
-		q.size = tx.get_size() * UNITS
-		q.center_offset = Vector3(0, q.size.y * 0.5 - _scene_foot() * UNITS, 0)
-		var m := ShaderMaterial.new()
-		m.shader = load("res://scripts/landschaft.gdshader")
-		m.set_shader_parameter("bild", tx)
-		m.render_priority = P_SCENE
-		scene_mat.append(m)
-		scene_mm.append(_multi(q, m, 90, false))
+	kulisse = Kulisse.new(_kulisse(), cam.basis)
+	add_child(kulisse)
 	var flat := PlaneMesh.new()
 	flat.size = Vector2.ONE
 	var sm := ShaderMaterial.new()
@@ -168,7 +146,6 @@ func _ready() -> void:
 	layer.add_child(film)
 	add_child(layer)
 	film_layer = layer
-	floor_mesh = floor_
 	for n in SERVANT + ENEMY.slice(0, 3) + RISEN + TROOP.slice(0, Sim.KINDS): # alles, was ständig gebraucht wird
 		held[n] = load("res://stil/figuren/%s.tres" % n)
 	# Ohne gehaltene Referenz lädt Godot ein Bild bei jedem Auftritt neu von der Platte.
@@ -249,44 +226,13 @@ func _field_at(p: Vector3, r: float, c: Color) -> void:
 		field_mm.set_instance_color(fields, c)
 		fields += 1
 
-## Was eine andere Welt anders zeichnet, siehe western_welt.gd: Boden, acht Dinge am Wegrand und wie tief ihr Fuß im Bild sitzt.
-func _ground() -> String:
-	return "res://stil/shader/boden3d.gdshader"
-
-func _scene_names() -> Array[String]:
-	return SCENE
-
-func _scene_foot() -> float:
-	return 12.0
+## Was eine andere Welt anders zeichnet, siehe western_welt.gd: welche Kulisse aus kulisse.gd.
+func _kulisse() -> String:
+	return "friedhof"
 
 ## Wohin die Kamera vom Kessel aus blickt.
 func _ahead() -> Vector3:
 	return v3(Vector2.from_angle(sim.heading)) * 2.5
-
-func _may_stand(_at: Vector3) -> bool:
-	return true
-
-## Landschaft: Ort und Sorte hängen nur vom Feld ab.
-func _scenery(p: Vector2) -> void:
-	const SIZE := 6.0
-	var c := Vector2i(int(floorf(p.x / SIZE)), int(floorf(p.y / SIZE)))
-	if c == cell:
-		return
-	cell = c
-	var n: Array[int] = [0, 0, 0, 0, 0, 0, 0, 0]
-	var r := RandomNumberGenerator.new()
-	for y in range(c.y - 6, c.y + 7): # von hinten nach vorn, damit sich die Bilder richtig überdecken
-		for x in range(c.x - 8, c.x + 9):
-			r.seed = hash(Vector2i(x, y))
-			if r.randf() > 0.42:
-				continue
-			var k: int = [0, 1, 2, 3, 4, 5, 6, 6, 7, 7][r.randi() % 10]
-			var at := Vector3((x + r.randf()) * SIZE, 0, (y + r.randf()) * SIZE)
-			if n[k] < scene_mm[k].instance_count and _may_stand(at):
-				scene_mm[k].set_instance_transform(n[k], Transform3D(Basis.IDENTITY, at))
-				n[k] += 1
-	for k in n.size():
-		scene_mm[k].visible_instance_count = n[k]
 
 # ---------------------------------------------------------------- Ablauf
 
@@ -343,7 +289,7 @@ func _warm_up() -> void:
 ## Für den Messlauf: einzelne Teile weglassen, siehe messung.gd.
 func probe(what: String) -> void:
 	film_layer.visible = what != "ohne Filmkorn"
-	floor_mesh.visible = what != "ohne Boden"
+	kulisse.flur.visible = what != "ohne Boden"
 	unit_root.visible = what != "ohne Figuren"
 
 static func v3(p: Vector2, y := 0.0) -> Vector3:
@@ -360,7 +306,6 @@ func draw(delta: float, alpha: float, moving: bool) -> void:
 	kpos = v3(sim.kp_prev.lerp(sim.kp, alpha))
 	var ahead := _ahead()
 	rig.position = rig.position.lerp(kpos + ahead, 1.0 if rig.position.distance_to(kpos + ahead) > 30.0 else minf(1.0, delta * 3.0))
-	_scenery(Vector2(rig.position.x, rig.position.z))
 	_draw_sites()
 	_draw_kettle(delta, moving)
 	trick.takt()
@@ -457,6 +402,7 @@ func colour_hole() -> Vector3:
 func near(on: bool) -> void:
 	cam.position = CAM * (0.68 if on else 1.0)
 	trick.klein = on
+	kulisse.klein(on)
 
 ## Radius der bunten Fläche am Boden: platzt groß auf und zieht sich dann um den Kessel zusammen.
 func _ground_goal(s: int) -> float:
@@ -733,13 +679,9 @@ func _draw_kettle(delta: float, moving: bool) -> void:
 	summoner.position = kpos + v3(Vector2.from_angle(sim.heading + PI - 0.5)) * (2.2 + 1.2 * shown_scale)
 	trick.bild(summoner, "beschwoerer", 0, moving)
 	_shadow(summoner.position, 1.6)
-	ground.set_shader_parameter("kessel", kpos)
-	ground.set_shader_parameter("radius", color_r)
-	ground.set_shader_parameter("gc", Vector3(brew.r, brew.g, brew.b))
-	ground.set_shader_parameter("glow", 0.4 + 0.35 * s)
-	for m in scene_mat:
-		m.set_shader_parameter("kessel", kpos)
-		m.set_shader_parameter("radius", color_r)
+	kulisse.boden.set_shader_parameter("gc", Vector3(brew.r, brew.g, brew.b))
+	kulisse.boden.set_shader_parameter("glow", 0.4 + 0.35 * s)
+	kulisse.lauf(delta, kpos, rig.position, color_r, kettle.takt)
 
 ## Giftwolken und Feuerspuren
 func _draw_ground_marks() -> void:

@@ -1,21 +1,39 @@
 shader_type spatial;
 render_mode unshaded, shadows_disabled, fog_disabled;
-// Boden: aussen grau wie ein alter Film, rund um den Kessel bunt.
-uniform vec3 kessel; // Position des Kessels in der Welt
-uniform float radius = 8.0; // Radius der bunten Flaeche in Metern
-uniform float einheit = 37.0; // Zeicheneinheiten je Meter = 56 / Hoehe des Skeletts
-uniform float glow = 0.8; // Helligkeit des Scheins, 0.35 bis 1.5
-uniform vec3 gc = vec3(0.6, 0.9, 0.4); // Farbe des Gebraeus
-varying vec3 wp;
-vec2 h2(vec2 p){return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5);}
-float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i).x,h2(i+vec2(1,0)).x,f.x),mix(h2(i+vec2(0,1)).x,h2(i+vec2(1,1)).x,f.x),f.y);}
-vec4 vor(vec2 p){vec2 i=floor(p),f=fract(p);float a=9.,b=9.,id=0.;vec2 m;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(float(x),float(y));vec2 o=h2(i+g)*.75+.12;float d=length(g+o-f);if(d<a){b=a;a=d;id=h2(i+g+3.).x;m=g+o-f;}else if(d<b)b=d;}return vec4(b-a,id,m);}
-float fb(vec2 p){return ns(p)*.55+ns(p*2.1+5.)*.28+ns(p*4.3+9.)*.17;}
-float edge(float v,float t){return smoothstep(.035,.0,abs(v-t));}
-void vertex(){wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;}
-void fragment(){vec2 q=wp.xz*einheit;float r=length(wp.xz-kessel.xz)*einheit;float rad=radius*einheit;
-float a=fb(q*.0042),w=fb(q*.05+3.),b=fb(q*.009+31.);vec3 c=mix(vec3(.262,.352,.372),vec3(.298,.402,.396),smoothstep(.36,.64,b));
-float pa=smoothstep(.565,.578,a+.012*w);c=mix(c,mix(vec3(.405,.375,.385),vec3(.445,.410,.405),smoothstep(.35,.65,w)),pa);
-c*=1.-.13*edge(a+.012*w,.571);c*=.95+.10*w;vec2 k=fract(q/vec2(64.,52.))-.5,id=floor(q/vec2(64.,52.));k+=(h2(id)-.5)*.6;float tu=step(abs(k.x*64.+k.y*20.*(h2(id).y-.5)),.8)*step(abs(k.y*52.),3.4)+step(abs(k.x*64.-3.5-k.y*14.),.8)*step(abs(k.y*52.+1.),2.4)+step(abs(k.x*64.+3.5+k.y*14.),.8)*step(abs(k.y*52.+1.),2.4);c=mix(c,vec3(.17,.24,.26),min(tu,1.)*.55*(1.-pa)*step(.45,h2(id).x));
-float d=smoothstep(230.+170.*glow,40.,r+30.*(w-.5));d=floor(d*3.+.5)/3.*.6+d*.4;c+=gc*d*.06*glow;
-float gr=fract(sin(dot(floor(q*1.6),vec2(12.9,78.2)))*43758.5);c*=.975+.05*gr;float fz=r+30.*(fb(q*.02)-.5)*2.;float in_=smoothstep(rad+7.,rad-7.,fz);float lu=dot(c,vec3(.3,.55,.15));vec3 bunt=(mix(vec3(lu),c,1.5)+vec3(-.02,.045,.0))*1.02;vec3 grau=vec3(lu)*vec3(1.05,1.02,.98)*1.12+.02;c=mix(grau,bunt,in_);c*=1.-.35*smoothstep(5.,0.,abs(fz-rad-3.))*step(1.,rad);ALBEDO=OUTPUT_IS_SRGB?c:pow(max(c,vec3(0.)),vec3(2.2));}
+// Friedhof: nasse Wiese, gewundene Wege mit Steinplatten, ziehender Bodennebel. Wo die Wege liegen, steht in karte-friedhof.png,
+// dort liest es auch kulisse.gd.
+#include "res://stil/shader/aquarell.gdshaderinc"
+uniform sampler2D karte : repeat_enable, filter_linear;
+
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+
+void fragment() {
+	vec2 x = wp.xz;
+	vec3 p = texture(papier, x / 21.0).rgb;
+	vec3 q = texture(papier, vec2(x.y, -x.x) / 47.0).rgb;
+	vec3 s = texture(boden, x / 36.0).rgb;
+	vec3 k = texture(karte, x / 144.0).rgb;
+	float ton = k.g + 0.35 * (q.b - 0.5);
+	vec3 wiese = mix(vec3(0.255, 0.385, 0.405), vec3(0.345, 0.455, 0.375), smoothstep(0.30, 0.52, ton));
+	wiese = mix(wiese, vec3(0.455, 0.480, 0.345), 0.85 * smoothstep(0.62, 0.80, ton));
+	wiese = mix(wiese, vec3(0.315, 0.350, 0.440), 0.55 * smoothstep(0.55, 0.75, p.b)); // Lila laeuft hinein
+	wiese = mix(wiese, wiese * vec3(0.52, 0.60, 0.72), s.r * 0.75);
+	wiese = mix(wiese, min(wiese * vec3(1.42, 1.38, 1.18), vec3(1.0)), s.g * 0.7);
+	float w = (k.r - 0.5) * 16.0 + 1.1 * (q.b - 0.5) + 1.0 * (p.b - 0.5) + 0.6 * rau(p); // Meter bis zum Wegrand, innen positiv
+	float weg = smoothstep(-0.06, 0.10, w);
+	vec3 erde = mix(vec3(0.430, 0.390, 0.400), vec3(0.545, 0.490, 0.435), smoothstep(0.35, 0.65, q.b));
+	float stein = (s.b - 0.42) * smoothstep(-0.1, 1.2, w);
+	erde = stein > 0.0 ? mix(erde, vec3(0.600, 0.600, 0.610), min(stein * 2.4, 0.85)) : erde * (1.0 + stein * 1.35);
+	vec3 c = mix(wiese, erde, weg);
+	c *= 1.0 - 0.26 * smoothstep(0.34, 0.0, abs(w - 0.10)); // Pigmentrand
+	c *= 1.0 - 0.12 * smoothstep(-1.5, 0.0, w) * (1.0 - weg);
+	c = lasur(c, p, q);
+	c = himmel(c, x, vec3(0.74, 0.79, 0.92), vec3(1.10, 1.07, 1.0));
+	c = schein(c, q.b);
+	float n1 = texture(papier, x * vec2(0.6, 1.5) / 52.0 + vec2(0.020, 0.003) * zeit).b;
+	float n2 = texture(papier, x * vec2(0.5, 1.3) / 33.0 + vec2(-0.013, 0.005) * zeit + 0.4).b;
+	float nebel = smoothstep(0.52, 0.95, n1 * 0.6 + n2 * 0.6) * (0.16 + 0.30 * smoothstep(6.0, -26.0, x.y - mitte.z));
+	c = mix(c, vec3(0.66, 0.72, 0.74), nebel);
+	c = ferne(c, vec3(0.50, 0.565, 0.60), 0.34);
+	ALBEDO = raus(farbrand(c, p), OUTPUT_IS_SRGB);
+}

@@ -24,8 +24,12 @@ void fragment() {
 	float schwarz = smoothstep(-0.004, 0.003, rand);
 	float saum = smoothstep(-0.36, 0.0, rand);
 	float korn_ = g.r - 0.5;
-	float dunkel = saum * saum * 0.5 + max(-korn_, 0.0) * 0.42 + max(-fleck, 0.0) * 0.25 + max(-hell, 0.0) * 0.10;
-	vec3 licht = vec3(1.0, 0.88, 0.66) * (0.028 + max(korn_, 0.0) * 0.16 + max(fleck, 0.0) * 0.10 + max(hell, 0.0) * 0.045) * (1.0 - saum * 0.7);
+	float dunkel = saum * saum * 0.5 + max(-korn_, 0.0) * 0.30 + max(-fleck, 0.0) * 0.25 + max(-hell, 0.0) * 0.10;
+	vec3 licht = vec3(1.0, 0.88, 0.66) * (0.028 + max(korn_, 0.0) * 0.12 + max(fleck, 0.0) * 0.10 + max(hell, 0.0) * 0.045) * (1.0 - saum * 0.7);
+	// wie im Atelier beleuchtet: warm von links oben, kuehl nach rechts unten
+	float lampe = smoothstep(1.1, 0.0, length(UV - vec2(0.18, -0.05)));
+	licht += vec3(0.075, 0.055, 0.02) * lampe;
+	dunkel += 0.10 * smoothstep(0.7, 1.7, UV.x * 0.6 + UV.y);
 	float a = clamp(dunkel * kraft, 0.0, 1.0);
 	vec3 c = licht * kraft + vec3(0.055, 0.035, 0.03) * a;
 	float zu = max(schwarz, smoothstep(iris - 0.006, iris + 0.006, length((UV - iris_mitte) * bild / h)));
