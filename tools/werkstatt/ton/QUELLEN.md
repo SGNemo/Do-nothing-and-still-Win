@@ -14,5 +14,6 @@ Erzeugen: `python3 party.py <Ordner>` und `python3 geraeusche.py <Ordner>`, dana
 Vier Musikstücke, die die Projektleitung am 23.12.2026 mit der Gemini-App erzeugt hat: "Tiptoe Across the Floor" (Grau), "The Trombone Tussle" (Party), "Collision on Maple Avenue" (Mambo), "The Great Tuba Tumble" (Finale). Bearbeitet mit `schlag.py` (Schläge finden) und `fremd.py` (kürzen, Stufen).
 
 `level-up.ogg` dort ist der Schluss von "Collision on Maple Avenue".
+`kessel-getroffen.ogg` dort ist der erste Schlag aus einem KI-erzeugten Video (Gemini).
 
 **KI-erzeugt, Rechte ungeklärt.** Vor einer Veröffentlichung auf Steam klären oder ersetzen, und KI-Musik dort angeben. Deshalb liegen sie nicht im Repo. Ohne sie spielt das Spiel die eigenen Stücke.
