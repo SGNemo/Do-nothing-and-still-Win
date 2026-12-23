@@ -92,7 +92,11 @@ func spiel(n: String, db := 0.0) -> void:
 func schlag() -> float:
 	if not _band.playing or _ruhe > 0.0:
 		return -1.0
-	return maxf(0.0, _band.get_playback_position() + AudioServer.get_time_since_last_mix() - _verzug) / SCHLAG
+	return maxf(0.0, _band.get_playback_position() + AudioServer.get_time_since_last_mix() - _verzug) / schlagdauer()
+
+## Sekunden je Schlag des laufenden Stücks
+func schlagdauer() -> float:
+	return SCHLAG
 
 ## Macht der Musik für ein paar Sekunden Platz
 func platz(sekunden: float) -> void:
