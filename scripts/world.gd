@@ -12,6 +12,7 @@ const RARE_COLOR: Array[Color] = [Color("e9e5df"), Color("24c0f0"), Color("ff5fa
 const DROPS: Array[Color] = [Color("ffd21e"), Color("24e0f0"), Color("ff5fae"), Color("74e048"), Color("ff8a2e")]
 const GOLD := Color("ffc21e")
 const INK := Color("1a1218")
+const HOF := Color(1.0, 0.95, 0.81, 0.5)
 
 const TROOP: Array[String] = ["skelett", "bombenschleim", "irrlicht", "golem", "kraehen", "geist", "pilz", "feuerteufel", "rollmops", "trommelhase", "krake", "suppenhuhn",
 	"mix-knochenkoloss", "mix-vulkanschleim", "mix-gewitterschwarm", "mix-geisterritter", "mix-sporenbombe", "mix-drache",
@@ -46,6 +47,10 @@ class Show: # was zu einer Figur auf dem Bildschirm gehört
 	var wide := 1.0
 	var mitte := 1.0 # halbe Höhe der Zeichnung in Metern
 	var freund := false
+	var hof: Sprite3D # heller Hof hinter einem Boss
+	var platz := Vector2.ZERO # rückt im Gedränge zur Seite, siehe platz.gd
+	var trieb := Vector2.ZERO # so schnell rückt sie gerade, Meter je Sekunde
+	var schub := Vector2.ZERO # so viel davon kam in diesem Bild dazu
 	var z := Trick.Zug.new() # Haltung, siehe trick.gd
 	var tracht: Rang.Tracht # Hüte, siehe rang.gd
 
@@ -63,6 +68,8 @@ var shows := {} # id -> Show
 var trick := Trick.new(self) # Inszenierung: Haltung, Gags, Auftritte
 var bosse := Bosse.new(self) # Schauspiel der Bosse
 var rang := Rang.new(self) # Hüte je Stufe und Strahlenkranz
+var platz := Platz.new(self) # Abstände im Getümmel
+var kleider := {} # Bilddatei -> Material der Gegner
 var wuerze := Wuerze.new(self) # Geschmäcker, Gewürze und Meisterkarten im Kampf
 var schau := 0.0 # so lange läuft noch ein Bosstod oder Schlussbild, erst danach kommt eine Tafel
 var drops: Array[Drop] = []
@@ -74,6 +81,7 @@ const CAM := Vector3(0, 38, 28)
 var cam := Camera3D.new()
 var kettle := Kessel.new()
 var summoner: Figur
+var schein: Sprite3D # heller Hof hinter dem Bauch des Kessels, hebt ihn von der Horde ab
 var kulisse: Umgebung # Boden und Landschaft
 var akt_t := 0.0
 var ansicht := Vector2(0, -1)
@@ -132,6 +140,7 @@ func _ready() -> void:
 	add_child(fx_root)
 	add_child(trick)
 	trick.bereit()
+	grau.material.set_shader_parameter("truppen", 1.0)
 	add_child(wuerze)
 	wuerze.bereit()
 	kulisse = Umgebung.new(_kulisse(), cam.basis)
@@ -173,6 +182,11 @@ func _ready() -> void:
 	bolt_mat.no_depth_test = true
 	bolt_mat.render_priority = P_DROP
 	add_child(kettle)
+	schein = _schein(5.6)
+	schein.basis = cam.basis
+	schein.sorting_use_aabb_center = false
+	schein.sorting_offset = 0.9 # gleich hinter dem Kessel
+	add_child(schein)
 	summoner = _figure("figuren/beschwoerer")
 	add_child(summoner)
 	var layer := CanvasLayer.new() # Filmrand und Korn, liegt unter der Anzeige
@@ -239,6 +253,25 @@ func _flat_mat(form: int, prio: int) -> ShaderMaterial:
 	m.render_priority = prio
 	return m
 
+func _schein(breit: float) -> Sprite3D:
+	var g := Gradient.new()
+	g.offsets = [0.0, 0.62, 1.0]
+	g.colors = [Color.WHITE, Color(1, 1, 1, 0.75), Color(1, 1, 1, 0)]
+	var tx := GradientTexture2D.new()
+	tx.gradient = g
+	tx.fill = GradientTexture2D.FILL_RADIAL
+	tx.fill_from = Vector2(0.5, 0.5)
+	tx.fill_to = Vector2(1.0, 0.5)
+	tx.width = 128
+	tx.height = 128
+	var s := Sprite3D.new()
+	s.texture = tx
+	s.pixel_size = breit / 128.0
+	s.shaded = false
+	s.no_depth_test = true
+	s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+	return s
+
 func _egg_mesh(tx: Texture2D) -> MultiMesh:
 	var q := QuadMesh.new()
 	q.size = tx.get_size() * UNITS * 1.4
@@ -270,6 +303,22 @@ func _field_at(p: Vector3, r: float, c: Color) -> void:
 		field_mm.set_instance_transform(fields, Transform3D(Basis.from_scale(Vector3(r * 2.0, 1, r * 2.0)), Vector3(p.x, 0.02, p.z)))
 		field_mm.set_instance_color(fields, c)
 		fields += 1
+
+## Wer sich im Gedränge nicht verrücken lässt: Bosse, Nester und wer selbst einen Kreis am Boden hat.
+func sitzt_fest(u: Sim.Unit, enemy: bool) -> bool:
+	return Sim.is_boss(u.kind) or u.kind == Sim.NEST if enemy else u.kind == Sim.PILZ or u.kind == Sim.STRUDEL
+
+## Gewöhnliche Gegner sind matter als deine Truppen. Bosse, Nester und das goldene Schloss behalten ihr Licht und stechen heraus.
+func _feindkleid(s: Show, u: Sim.Unit) -> Material:
+	if u.chest or u.kind == Sim.NEST or Sim.is_boss(u.kind):
+		return null
+	if not kleider.has(s.name):
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://scripts/feind.gdshader")
+		m.set_shader_parameter("bild", (s.f.sprite_frames.get_frame_texture(s.f.animation, 0) as AtlasTexture).atlas)
+		m.set_shader_parameter("matt", 0.92 if u.kind == Sim.KOLOSS else 0.78)
+		kleider[s.name] = m
+	return kleider[s.name]
 
 ## Was eine andere Welt anders zeichnet, siehe western_welt.gd: welche Kulisse aus umgebung.gd.
 func _kulisse() -> String:
@@ -398,6 +447,7 @@ func draw(delta: float, alpha: float, moving: bool) -> void:
 	_draw_kettle(delta, moving)
 	trick.takt()
 	bosse.vorladen()
+	platz.rechne(delta)
 	var alive := {}
 	for u in sim.troops:
 		alive[u.id] = true
@@ -555,12 +605,21 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 		s.wide = maxf(1.1, float(s.f.masse.get("breit", s.f.masse.bild[0])) * s.f.pixel_size * 0.55) # Bilder mit Platz für Wischer sind breiter als die Figur
 		s.mitte = float(s.f.masse.get("hoch", s.f.masse.fuss[1])) * s.f.pixel_size * 0.42
 		s.freund = not enemy
+		if enemy:
+			s.f.material_override = _feindkleid(s, u)
+			if Sim.is_boss(u.kind): # Bosse stehen im Rampenlicht wie der Kessel
+				s.hof = _schein(s.mitte * 3.4)
+				s.hof.offset.y = s.mitte / s.hof.pixel_size
+				s.hof.sorting_offset = -0.4
+				s.hof.modulate = HOF
+				s.f.add_child(s.hof)
 		s.z.eigen = (fposmod(u.id * 0.618, 1.0) - 0.5) * 0.12
 		held[n.get_file()] = s.f.sprite_frames
 		unit_root.add_child(s.f)
 		s.f.frame = u.id % maxi(1, s.f.sprite_frames.get_frame_count(s.f.animation))
 		if old != null:
 			s.size = old.size
+			s.platz = old.platz
 			s.z = old.z
 			s.z.stil = ""
 			old.f.queue_free()
@@ -586,7 +645,9 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 		_marks(u, s.feet, not enemy and u.kind < Sim.ALL_KINDS)
 		_shadow(s.feet, 1.1 if s.wide < 1.3 else s.wide * minf(s.size, 1.2))
 		return
-	p = trick.aufholen(s, p, delta)
+	s.schub = s.trieb * minf(delta, 0.05)
+	s.platz += s.schub
+	p = trick.aufholen(s, p + v3(s.platz), delta)
 	trick.fuehren(s, u, enemy, delta, moving)
 	f.visible = s.z.art == "" or trick.auftritt(s, p, delta)
 	var goal := 1.0
@@ -600,9 +661,9 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 	elif enemy and u.kind == Sim.SCHLEMMER:
 		goal = 1.0 + minf(0.6, 0.06 * u.look)
 	s.size = lerpf(s.size, goal, minf(1.0, delta * 9.0))
-	var step := p - s.feet
+	var step := p - s.feet - v3(s.schub) # Ausweichen allein dreht niemanden um
 	s.feet = p
-	var walking := moving and step.length() > 0.24 * delta # je Sekunde gerechnet, sonst hängt es von der Bildrate ab
+	var walking := moving and (step.length() > 0.24 * delta or s.schub.length() > 1.2 * delta) # je Sekunde gerechnet, sonst hängt es von der Bildrate ab
 	# Blickrichtung: beim Laufen dahin, wo es hingeht, sonst zum Ziel. Kleine Schwankungen drehen niemanden um.
 	var look := step.x / maxf(delta, 0.001) * 0.67 if walking else 0.0
 	if s.act > 0.0 or not walking:
@@ -861,6 +922,11 @@ func _draw_kettle(delta: float, moving: bool) -> void:
 	kettle.saft = brew
 	kettle.last = sim.lid_on()
 	kettle.update(delta, kpos, sim.heading, s, shown_scale, cam.global_basis)
+	schein.scale = Vector3.ONE * shown_scale
+	schein.position = kpos
+	schein.offset.y = 3.5 * 128.0 / 5.6
+	schein.modulate = Color(HOF.lerp(brew, 0.25), HOF.a)
+	schein.visible = not kettle.aus
 	var face := cos(sim.heading)
 	if absf(face) > 0.25 and summoner.flip_h != (face < 0.0):
 		summoner.schau(face < 0.0)
@@ -1154,17 +1220,34 @@ func _later(n: Node, sec: float) -> void:
 	tw.tween_interval(sec)
 	tw.tween_callback(n.queue_free)
 
+## Reihenfolge der Effekte: Der erste Knall liegt vor den Figuren, jeder weitere am selben Fleck dahinter. Vor dem Bauch des Kessels bleibt es frei.
+func _vorn(pos: Vector3, size: float, n: String) -> float:
+	if trick.fahrt_dur > 0.0 or size < 1.5: # großer Moment oder kleiner Funke
+		return 2.0
+	var tief := cam.global_basis.z
+	var topf := kpos + Vector3(0, 3.4 * shown_scale, 0)
+	var weg := pos - topf
+	if Vector2(weg.dot(trick.bx), weg.dot(trick.by)).length() < 1.6 * shown_scale + size * 0.8:
+		return minf(2.0, (kpos - pos).dot(tief) + 0.7)
+	if n.begins_with("explosion") or n.begins_with("welle"):
+		for f in fx_root.get_children():
+			if f is Figur and f.has_meta("gross") and f.position.distance_to(pos) < 3.5:
+				return -2.5
+	return 2.0
+
 ## Gezeichneter Effekt, läuft einmal durch.
 func _fx(n: String, pos: Vector3, size: float) -> void:
 	if fx_root.get_child_count() >= MAX_FX:
 		return
 	var f := _figure("effekte/" + n)
 	f.basis = cam.basis.scaled(Vector3.ONE * size)
-	f.sorting_offset = 2.0
+	f.sorting_offset = _vorn(pos, size, n)
 	f.flip_h = randf() < 0.5 # sonst sieht jeder Knall gleich aus
 	f.speed_scale = sqrt(pace)
 	if n.begins_with("explosion"):
 		f.set_meta("rauch", true)
+	if size >= 1.5 and (n.begins_with("explosion") or n.begins_with("welle")):
+		f.set_meta("gross", true)
 	fx_root.add_child(f)
 	f.position = pos
 	var still := trick.halt_t if pos.distance_to(trick.halt_ort) < trick.halt_r else 0.0
