@@ -359,7 +359,7 @@ func _build(cam: Basis, k: float) -> void:
 	var sq := clampf(1.0 + hip_y.v * 0.0017 + 0.012 * sin(t * 2.6), 0.8, 1.2)
 	var body := Transform2D(roll.x, hip) * Transform2D(0.0, Vector2(1.0 / sq, sq), 0.0, Vector2.ZERO)
 	var near := 1 if side.y > 0.0 else 0
-	var fs := clampf(face.x / 0.8, -1.0, 1.0) # wohin die Schuhe zeigen
+	var fs := clampf(d.x * 1.15, -1.0, 1.0) # wohin die Schuhe zeigen
 	fs = signf(fs) * maxf(0.5, absf(fs))
 	for i: int in [1 - near, near]:
 		_leg(feet[i], body, d, side, fs, cam, k)

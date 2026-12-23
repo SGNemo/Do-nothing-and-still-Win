@@ -83,6 +83,11 @@ var brew := STAGE_COLOR[0]
 var pace := 1.0 # Spielsekunden je echter Sekunde
 var walk := 0.0
 var cell := Vector2i(99999, 0)
+var keep: Array[Resource] = [] # Effekte und Orte, immer geladen
+var warm := 0 # so viele Bilder lang wird noch vorgewärmt
+var bolt_mat := StandardMaterial3D.new()
+var film_layer: CanvasLayer
+var floor_mesh: MeshInstance3D
 
 func _ready() -> void:
 	var env := Environment.new()
@@ -132,6 +137,14 @@ func _ready() -> void:
 	fq.center_offset = Vector3(0, 0.5, 0)
 	flame_mm = _multi(fq, _flat_mat(2, P_SCENE), 160, false)
 	drop_mm = _multi(QuadMesh.new(), _flat_mat(3, P_DROP), 220, true)
+	# Ein Material für alle Blitze. Stirbt das letzte, wirft Godot den Shader weg und übersetzt ihn beim nächsten Blitz neu.
+	bolt_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bolt_mat.vertex_color_use_as_albedo = true
+	bolt_mat.vertex_color_is_srgb = true
+	bolt_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bolt_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	bolt_mat.no_depth_test = true
+	bolt_mat.render_priority = P_DROP
 	add_child(kettle)
 	summoner = _figure("figuren/beschwoerer")
 	add_child(summoner)
@@ -139,8 +152,18 @@ func _ready() -> void:
 	layer.layer = 0
 	layer.add_child(film)
 	add_child(layer)
+	film_layer = layer
+	floor_mesh = floor_
 	for n in SERVANT + ENEMY.slice(0, 3) + RISEN + TROOP.slice(0, Sim.KINDS): # alles, was ständig gebraucht wird
 		held[n] = load("res://stil/figuren/%s.tres" % n)
+	# Ohne gehaltene Referenz lädt Godot ein Bild bei jedem Auftritt neu von der Platte.
+	for f in ResourceLoader.list_directory("res://stil/effekte"):
+		if f.ends_with(".tres"):
+			keep.append(load("res://stil/effekte/" + f))
+	for n: String in ["kiste", "ort-friedhof", "ort-lagerfeuer", "ort-nest"]:
+		keep.append(load("res://stil/orte/%s.tres" % n))
+	keep.append(load("res://stil/lobster.ttf"))
+	keep.append(load("res://scripts/landschaft.gdshader"))
 
 # ---------------------------------------------------------------- Bausteine
 
@@ -235,6 +258,38 @@ func start(s: Sim) -> void:
 	farbe_t = -1.0
 	film.kraft = 1.0
 	film.auf.call_deferred(film.size * Vector2(0.5, 0.45))
+	warm = 3
+	_warm_up()
+
+## Beim ersten Zeichnen übersetzt der Grafiktreiber Shader und lädt Bilder hoch, mitten im Kampf ist das ein Hänger.
+## Deshalb alles einmal winzig zeigen, solange der Run gerade beginnt.
+func _warm_up() -> void:
+	var at := v3(sim.kp, 0.1)
+	for r in keep:
+		if r is SpriteFrames:
+			var f := AnimatedSprite3D.new()
+			f.sprite_frames = r
+			f.pixel_size = 0.0003
+			f.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			f.no_depth_test = true
+			f.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			fx_root.add_child(f)
+			f.position = at
+			_later(f, 0.15)
+	var site := _figure("orte/ort-lagerfeuer")
+	site.pixel_size = 0.0003
+	site.material_override = _site_mat(site)
+	fx_root.add_child(site)
+	site.position = at
+	_later(site, 0.15)
+	_bolt(at, at + Vector3(0.2, 0, 0))
+	_shout(at, 0.0004)
+
+## Für den Messlauf: einzelne Teile weglassen, siehe messung.gd.
+func probe(what: String) -> void:
+	film_layer.visible = what != "ohne Filmkorn"
+	floor_mesh.visible = what != "ohne Boden"
+	unit_root.visible = what != "ohne Figuren"
 
 static func v3(p: Vector2, y := 0.0) -> Vector3:
 	return Vector3(p.x, y, p.y)
@@ -276,6 +331,15 @@ func draw(delta: float, alpha: float, moving: bool) -> void:
 	_draw_ground_marks()
 	_draw_drops(delta)
 	shadow_mm.visible_instance_count = shadows
+	if warm > 0:
+		warm -= 1
+		var dot := Transform3D(Basis.from_scale(Vector3.ONE * 0.1), kpos)
+		_ring_at(kpos, 0.1, GOLD)
+		_field_at(kpos, 0.1, GOLD)
+		flame_mm.set_instance_transform(maxi(0, flame_mm.visible_instance_count - 1), dot)
+		flame_mm.visible_instance_count = maxi(1, flame_mm.visible_instance_count)
+		drop_mm.set_instance_transform(drops.size(), dot)
+		drop_mm.visible_instance_count = drops.size() + 1
 	ring_mm.visible_instance_count = rings
 	field_mm.visible_instance_count = fields
 	_draw_colour(delta)
@@ -404,9 +468,9 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 	s.size = lerpf(s.size, goal, minf(1.0, delta * 9.0))
 	var step := p - s.feet
 	s.feet = p
-	var walking := moving and step.length() > 0.004
+	var walking := moving and step.length() > 0.24 * delta # je Sekunde gerechnet, sonst hängt es von der Bildrate ab
 	# Blickrichtung: beim Laufen dahin, wo es hingeht, sonst zum Ziel. Kleine Schwankungen drehen niemanden um.
-	var look := step.x * 40.0 if walking else 0.0
+	var look := step.x / maxf(delta, 0.001) * 0.67 if walking else 0.0
 	if s.act > 0.0 or not walking:
 		if u.target != null and not u.target.gone:
 			look = u.target.pos.x - u.pos.x
@@ -497,12 +561,15 @@ func _site(k: Variant, n: String, p: Vector3) -> void:
 	f.sorting_offset = -3.0
 	add_child(f)
 	f.position = p
+	f.material_override = _site_mat(f)
+	sites[k] = f
+
+func _site_mat(f: Figur) -> ShaderMaterial:
 	var m := ShaderMaterial.new() # außerhalb der bunten Fläche grau
 	m.shader = load("res://scripts/landschaft.gdshader")
 	m.set_shader_parameter("bild", (f.sprite_frames.get_frame_texture(f.animation, 0) as AtlasTexture).atlas)
 	m.render_priority = P_SCENE
-	f.material_override = m
-	sites[k] = f
+	return m
 
 func _draw_kettle(delta: float, moving: bool) -> void:
 	var s := sim.stage()
@@ -719,11 +786,11 @@ func _splat(pos: Vector3, c: Color, far: float, size: float) -> void:
 	_drop(pos, to, c, size * randf_range(0.7, 1.3), randf_range(0.9, 1.5), randf_range(0.8, 1.8) * sqrt(far))
 
 ## Ausrufezeichen: Diese Gruppe hat genug gesehen und greift an.
-func _shout(pos: Vector3) -> void:
+func _shout(pos: Vector3, pixel := 0.014) -> void:
 	var l := Label3D.new()
 	l.text = "!"
 	l.font = load("res://stil/lobster.ttf")
-	l.pixel_size = 0.014
+	l.pixel_size = pixel
 	l.font_size = 160
 	l.outline_size = 44
 	l.modulate = Color("ff2f1e")
@@ -757,16 +824,8 @@ func _bolt(from: Vector3, to: Vector3) -> void:
 				im.surface_set_color(pass_[1])
 				im.surface_add_vertex(p + side * pass_[0] * e)
 		im.surface_end()
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.vertex_color_use_as_albedo = true
-	m.vertex_color_is_srgb = true
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.no_depth_test = true
-	m.render_priority = P_DROP
 	var mi := MeshInstance3D.new()
 	mi.mesh = im
-	mi.material_override = m
+	mi.material_override = bolt_mat
 	fx_root.add_child(mi)
 	_later(mi, 0.12)
