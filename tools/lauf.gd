@@ -32,15 +32,11 @@ static func run(args: PackedStringArray) -> void:
 			for s in range(int(o.from), int(o.from) + int(o.runs)):
 				var lows: Array = []
 				var m := Bots.play(s, keep, style, o.endlos == "1", lows, gear(o.ausr, int(o.topf), int(o.stufe)), o.welt)
-<<<<<<< HEAD
 				print(line(m, s, keep, style) + ";" + join(lows) + ";" + karten(m) + ";" + " ".join(Bots.folge))
-=======
-				print(line(m, s, keep, style) + ";" + join(lows))
 				for i in m.fragen_log.size():
 					var q: Array = m.fragen_log[i]
 					if q[0] >= 0:
 						print("Q;%d;%d;%d;%.1f;%.3f;%d;%s;%s" % [q[4], i, q[0], q[1], q[2], int(m.over and not m.won and i == m.wave), join(q[3]), style])
->>>>>>> origin/main
 				if m is Krimi:
 					print("K;%d;%d;%d;%d;%d;%d;%d" % [int(m.won), m.helle, m.ausgefressen, m.gerettet, m.verpasst, m.erwischt, int(100.0 * m.dunkel_zeit / maxf(1.0, m.gegner_zeit))])
 				if m is Western:
