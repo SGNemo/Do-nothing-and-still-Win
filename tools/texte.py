@@ -2,8 +2,8 @@
 """Prüft die Übersetzungen: Hat jeder deutsche Text im Code eine Fassung in texte/*.tsv, und passen die Platzhalter?
 Aufruf im Projektordner: python3 tools/texte.py   (Fehler = Rückgabewert 1)"""
 import re, sys, glob
-FILES = ["scripts/%s.gd" % n for n in ("sim", "hud", "main", "meta", "save", "kino", "ergebnis", "ui", "klein")]
-SKIP = re.compile(r'^(res://|user://|[@#]|figuren/|orte/|effekte/|spielstand|Gleicher|Je Bild|Ende: |Run gestartet|HUD$|Kesselspiel|ProgressBar|PanelContainer|Button|Label|English$|Deutsch$|Spielstand konnte|Godot$|app_userdata|\+%d( XP)?$|[\d.,:%s/ d+\-()"„“?!]*$|[tlf]%d$|%d-%d|application/|\.|lauf|%s/%s|%s\\n%s|kessel-|modulate|level%02|boss%d|jedes 4|aufhören|t%03|karten %d|F11$|x%d|%d ► %d)')
+FILES = ["scripts/%s.gd" % n for n in ("sim", "hud", "main", "meta", "save", "kino", "ergebnis", "ui", "klein", "ton")]
+SKIP = re.compile(r'^(res://|user://|[@#]|figuren/|orte/|effekte/|spielstand|Gleicher|Je Bild|Ende: |Run gestartet|HUD$|Kesselspiel|ProgressBar|PanelContainer|Button|Label|English$|Deutsch$|Spielstand konnte|Godot$|app_userdata|\+%d( XP)?$|[\d.,:%s/ d+\-()"„“?!]*$|[tlf]%d$|%d-%d|application/|\.|lauf|%s/%s|%s\\n%s|kessel-|modulate|level%02|boss%d|jedes 4|aufhören|t%03|karten %d|F11$|[a-z]+-[a-z]+$|Geraeusche$|musik-|x%d|%d ► %d)')
 def strings(path):
     for no, line in enumerate(open(path, encoding="utf8"), 1):
         code = re.sub(r'Color\("\w+"', 'Color(', re.sub(r'^\s*##?.*', '', line))

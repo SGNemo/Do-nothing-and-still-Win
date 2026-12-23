@@ -14,13 +14,7 @@ var waited := 0.0
 var nags := 0
 var end_shown := false
 var focused := true
-var muted := false
-var player := AudioStreamPlayer.new()
-var snd_pause: AudioStreamWAV
-var snd_nag: AudioStreamWAV
-var snd_win: AudioStreamWAV
-var snd_chest: Array[AudioStreamWAV] = []
-var snd_lose: AudioStreamWAV
+var ton := Ton.new()
 # Automatik für Tests
 var opt := {}
 var kino := Kino.new()
@@ -46,7 +40,7 @@ func _ready() -> void:
 	Texte.setup()
 	save = Save.new(opt.get("save", "user://auto" if opt.has("auto") else "user://"))
 	set_language(opt.get("lang", save.data.sprache))
-	muted = not save.data.ton
+	ton.setzen(save.data.ton, int(save.data.musik), int(save.data.geraeusche))
 	Film.an = save.data.film and opt.get("film", "1") != "0"
 	add_child(world)
 	add_child(hud)
@@ -55,16 +49,10 @@ func _ready() -> void:
 	mess.main = self
 	add_child(mess)
 	kino.hide()
-	hud.sound_btn.text = "Ton aus" if muted else "Ton an"
+	hud.sound_btn.text = ton.knopf()
 	hud.film_btn.text = "Film an" if Film.an else "Film aus"
-	add_child(player)
-	player.volume_db = -14.0
-	snd_pause = tone([523.0, 659.0, 784.0], 0.16, 0.9)
-	snd_nag = tone([180.0, 240.0, 200.0], 0.09, 0.25)
-	for n in 4:
-		snd_chest.append(tone([659.0, 880.0, 1109.0, 1319.0, 1760.0].slice(0, n + 2), 0.09, 0.6))
-	snd_win = tone([523.0, 659.0, 784.0, 1047.0], 0.18, 1.0)
-	snd_lose = tone([330.0, 262.0, 196.0], 0.25, 1.0)
+	add_child(ton)
+	ton.changed.connect(_ton_changed)
 	hud.take_pressed.connect(decide)
 	hud.keep_pressed.connect(decide.bind("nichts"))
 	hud.go_on_pressed.connect(decide.bind("weiter"))
@@ -76,7 +64,11 @@ func _ready() -> void:
 	hud.speed_pressed.connect(func() -> void:
 		speed = SPEEDS[(SPEEDS.find(speed) + 1) % SPEEDS.size()]
 		hud.speed_btn.text = tr("Tempo x%d") % int(speed))
-	hud.sound_pressed.connect(toggle_sound)
+	hud.sound_pressed.connect(func() -> void: # im kleinen Fenster ist kein Platz für Regler
+		if fenster.on:
+			ton.umschalten()
+		else:
+			ton.auf_zu())
 	hud.film_pressed.connect(toggle_film)
 	hud.fullscreen_pressed.connect(toggle_fullscreen)
 	hud.small_pressed.connect(toggle_small)
@@ -90,7 +82,7 @@ func _ready() -> void:
 	kino.finish_pressed.connect(func() -> void:
 		quit_after = true
 		resume())
-	kino.sound_pressed.connect(toggle_sound)
+	kino.sound_pressed.connect(ton.auf_zu)
 	kino.film_pressed.connect(toggle_film)
 	kino.fullscreen_pressed.connect(toggle_fullscreen)
 	kino.quit_pressed.connect(func() -> void: get_tree().quit())
@@ -128,13 +120,14 @@ func set_language(lang: String) -> void:
 	if lang != "": # nur merken, was jemand gewählt hat
 		save.data.sprache = got
 
-func toggle_sound() -> void:
-	muted = not muted
-	save.data.ton = not muted
+func _ton_changed() -> void:
+	save.data.ton = ton.an
+	save.data.musik = ton.musik
+	save.data.geraeusche = ton.geraeusche
 	save.store()
-	hud.sound_btn.text = "Ton aus" if muted else "Ton an"
+	hud.sound_btn.text = ton.knopf()
 	if in_kino:
-		kino.sound_btn.text = hud.sound_btn.text
+		kino.sound_btn.text = ton.knopf()
 
 func toggle_film() -> void:
 	Film.an = not Film.an
@@ -149,11 +142,13 @@ func to_kino() -> void:
 	if fenster.on:
 		toggle_small()
 	in_kino = true
+	ton.zu()
 	world.hide()
 	hud.hide()
 	kino.open(save, not run.is_empty(), sim != null and sim.over and sim.hp <= 0.0)
 
 func leave_kino() -> void:
+	ton.zu()
 	in_kino = false
 	kino.hide()
 	world.show()
@@ -247,7 +242,6 @@ func _announce() -> void:
 		if not announced.has(id):
 			announced.append(id)
 			hud.show_task(id)
-			sound(snd_chest[3])
 			return # die nächste beim nächsten Halt
 
 func new_run(s: int) -> void:
@@ -287,6 +281,8 @@ func _begin() -> void:
 
 func chosen(id: String, took := id != "") -> void:
 	if took:
+		if world.farbe_t < 0.0:
+			ton.spiel("farbe")
 		world.bring_colour()
 	waited = 0.0
 	_announce()
@@ -297,6 +293,9 @@ func _process(delta: float) -> void:
 		mess.frame(delta)
 	if opt.has("woerter") and Engine.get_process_frames() % 15 == 0:
 		Texte.hunt(self)
+	ton.nebenbei = fenster.on
+	ton.farbe = not in_kino and world.farbe_t >= 0.7 # die Band setzt mit dem Platschen ein
+	ton.wartet = not in_kino and sim != null and sim.paused
 	if in_kino:
 		if not opt.has("auto"):
 			pacing(false)
@@ -349,7 +348,8 @@ func _advance(delta: float) -> void:
 	if sim.over:
 		if not end_shown:
 			end_shown = true
-			sound(snd_win if sim.won else snd_lose)
+			ton.spiel("gewonnen" if sim.won else "verloren")
+			ton.platz(8.0)
 			hud.show_end(save.finish(sim, run.id))
 			run = {}
 			if opt.has("auto"):
@@ -380,7 +380,7 @@ func _advance(delta: float) -> void:
 		if nags < NAG_AT.size() and waited > NAG_AT[nags]:
 			hud.show_nag(randi())
 			if not fenster.on: # nebenbei bleibt es bei dem einen leisen Ton
-				sound(snd_nag)
+				ton.spiel("kessel-wartet")
 			nags += 1
 		return
 	if opt.has("skip"): # Für Screenshots: bis kurz vor das nächste Bild ohne Zeichnen vorspulen
@@ -400,17 +400,14 @@ func _advance(delta: float) -> void:
 		for ev: Dictionary in sim.events:
 			if mess.active():
 				mess.events.append(ev.e)
+			ton.ereignis(ev)
 			if ev.e == "chest":
 				hud.show_chest(ev.rare, ev.lines)
-				sound(snd_chest[ev.rare])
 			elif ev.e == "place":
 				if ev.kind != Sim.ORT_BOSS:
 					hud.show_banner(Sim.O_NAMES[ev.kind])
-				if ev.kind == Sim.ORT_FRIEDHOF:
-					sound(snd_chest[1])
 			elif ev.e == "fuse":
 				hud.show_banner("%s!" % tr(Sim.T_NAMES[ev.kind]))
-				sound(snd_chest[3])
 			elif ev.e == "eat":
 				hud.show_banner(tr("%s gefressen!") % tr(Sim.T_NAMES[ev.kind]))
 			elif ev.e == "burp":
@@ -434,12 +431,13 @@ func _advance(delta: float) -> void:
 			if sim.paused:
 				waited = 0.0
 				nags = 0
-				sound(snd_pause)
 				if sim.decision:
-					sound(snd_win)
+					ton.spiel("gewonnen", -4.0)
+					ton.platz(6.0)
 					_announce()
 					hud.show_decision()
 				else:
+					ton.spiel("level-up")
 					hud.open_shop()
 			return
 
@@ -474,6 +472,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 ## Kleines Fenster in der Ecke und zurück
 func toggle_small() -> void:
+	ton.zu()
 	if fenster.on:
 		fenster.leave()
 	elif not in_kino and sim != null:
@@ -489,28 +488,3 @@ func toggle_fullscreen() -> void:
 			return
 	var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
-
-func sound(s: AudioStreamWAV) -> void:
-	if muted:
-		return
-	player.stream = s
-	player.play()
-
-## Kleine weiche Tonfolge, selbst erzeugt. Kenney-Sounds folgen später.
-static func tone(freqs: Array, gap: float, tail: float) -> AudioStreamWAV:
-	var rate := 22050
-	var n := int((gap * freqs.size() + tail) * rate)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	for i in n:
-		var x := 0.0
-		for k in freqs.size():
-			var tt := float(i) / rate - k * gap
-			if tt > 0.0:
-				x += sin(TAU * freqs[k] * tt) * exp(-tt * 5.0) * minf(1.0, tt * 80.0)
-		data.encode_s16(i * 2, int(clampf(x * 0.35, -1.0, 1.0) * 32000))
-	var w := AudioStreamWAV.new()
-	w.format = AudioStreamWAV.FORMAT_16_BITS
-	w.mix_rate = rate
-	w.data = data
-	return w
