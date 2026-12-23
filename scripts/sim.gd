@@ -7,56 +7,63 @@ extends RefCounted
 const TICK := 0.1
 ## Lebenspunkte aller Gegner. 1.0 = Prototyp-Level.
 static var difficulty := 1.0
-const WAVES := 6
-const WAVE_TIME := 120.0
+const WAVES := 8
+const WAVE_TIME := 75.0
 const MAX_ENEMIES := 40
 const SPAWN_R := 15.0
 const KETTLE_R := 1.9
 
 # --- Kessel ---
 const STAGE_NAMES: Array[String] = ["glimmt", "brodelt", "kocht", "glüht"]
-const STAGE_AT: Array[int] = [0, 90, 200, 380]
-const K_DMG: Array[float] = [8.0, 22.0, 34.0, 44.0]
+static var STAGE_AT: Array[int] = [0, 85, 190, 360]
+const K_DMG: Array[float] = [12.0, 27.0, 42.0, 56.0]
 const K_INTERVAL: Array[float] = [1.1, 0.8, 0.65, 0.55]
 const K_TARGETS: Array[int] = [1, 2, 3, 4]
-const K_ARMOR: Array[float] = [0.0, 0.25, 0.4, 0.5]
+const K_ARMOR: Array[float] = [0.0, 0.3, 0.5, 0.6]
 const K_REGEN: Array[float] = [0.5, 1.5, 2.5, 3.5]
 const K_RANGE := 7.0
 const K_HP := 1000.0
-const START_ESSENCE := 75
+const START_ESSENCE := 60
 
 # --- Truppen ---
 enum { SKELETT, SCHLEIM, IRRLICHT }
 const T_NAMES: Array[String] = ["Skelett", "Bombenschleim", "Irrlicht"]
-const T_COST: Array[int] = [25, 30, 35]
 const T_HP: Array[float] = [130.0, 40.0, 40.0]
-const T_DMG: Array[float] = [30.0, 34.0, 8.5]
+const T_DMG: Array[float] = [23.0, 42.0, 13.5]
 const T_SPEED: Array[float] = [3.8, 3.2, 1.0]
-const COST_GROWTH := 1.35
 const MAX_COUNT := 6
-const LEVEL_COST: Array[int] = [40, 85, 160]
 const MAX_LEVEL := 4
+const LEVEL_BONUS := 0.6
 enum { KRAFT, TEMPO, ZAEH }
 const S_NAMES: Array[String] = ["Kraft", "Tempo", "Zähigkeit"]
-const STAT_COST: Array[int] = [40, 80, 130]
-const MAX_STAT := 3
-## Welcher Wert (Stufe 2) nötig ist, damit eine Truppe ausrasten kann.
-const RAGE_STAT: Array[int] = [ZAEH, KRAFT, TEMPO]
-const RAGE_NEED := 2
+const MAX_STAT := 4
+## Nötige Werte [Kraft, Tempo, Zähigkeit] für Stufe 2, 3 und 4. Auf Stufe 4 rastet die Truppe aus.
+const NEEDS: Array = [
+	[[0, 0, 1], [1, 0, 1], [1, 0, 3]],
+	[[1, 0, 0], [1, 1, 0], [3, 1, 0]],
+	[[0, 1, 0], [0, 1, 1], [0, 3, 1]]]
+
+# --- Level-ups ---
+const CARDS := 4
+static var GAP_START := 38.0 # Essenz bis zum nächsten Level-up
+static var GAP_STEP := 6.5
+static var PRICE_SHARE := 0.93 # Preis einer Karte, gemessen am Abstand zum vorigen Level-up
+static var KEEP_BONUS := 0.5 # Behalten gibt zusätzlich diesen Anteil des Preises
+const LEVEL_WEIGHT := 2.0 # Stufenkarten kommen öfter, sobald die Werte passen
 
 # --- Gegner ---
 enum { SCHLAEGER, WERFER, KOLOSS, BOSS }
 const E_NAMES: Array[String] = ["Schläger", "Werfer", "Kolosse", "Der Umrührer"]
-const E_HP: Array[float] = [22.0, 17.0, 115.0, 28000.0]
+const E_HP: Array[float] = [15.0, 11.5, 78.0, 19000.0]
 const E_DMG: Array[float] = [8.0, 3.2, 32.0, 90.0]
 const E_INTERVAL: Array[float] = [1.0, 2.2, 1.8, 2.0]
 const E_SPEED: Array[float] = [1.5, 1.3, 0.8, 0.55]
 const E_REACH: Array[float] = [0.6, 10.0, 0.9, 1.3]
 const E_ESS: Array[int] = [1, 2, 5, 0]
-const BOSS_VS_KETTLE := 0.3
+const BOSS_VS_KETTLE := 0.5
 ## Wellenarten: Anteil Schläger, Werfer, Kolosse
 const W_NAMES: Array[String] = ["Gemischt", "Ansturm", "Werferhagel", "Kolosse", "Der Umrührer"]
-const W_MIX: Array = [[0.70, 0.18, 0.12], [0.93, 0.03, 0.04], [0.53, 0.42, 0.05], [0.52, 0.10, 0.38], [0.70, 0.16, 0.14]]
+const W_MIX: Array = [[0.82, 0.15, 0.03], [0.93, 0.03, 0.04], [0.53, 0.42, 0.05], [0.52, 0.10, 0.38], [0.70, 0.16, 0.14]]
 const W_RATE: Array[float] = [1.0, 1.4, 1.0, 0.72, 0.6]
 
 class Unit:
@@ -84,6 +91,14 @@ class Hit:
 enum { SRC_KESSEL, SRC_SKELETT, SRC_SCHLEIM, SRC_IRRLICHT }
 
 var rng := RandomNumberGenerator.new()
+var card_rng := RandomNumberGenerator.new()
+var player_level := 0 # Anzahl bisheriger Level-ups
+var offer: Array[String] = []
+var next_at := 0.0 # verdiente Essenz, bei der das nächste Level-up kommt
+var last_at := 0.0
+var taken := 0
+var kept := 0
+var level_times: Array[float] = []
 var seed_value := 0
 var tick := 0
 var time := 0.0
@@ -114,7 +129,6 @@ var dealt: Array[float] = [0.0, 0.0, 0.0, 0.0]
 var kills := 0
 var earned := 0
 var spent := 0
-var log_buys: Array = []
 
 func _init(s: int, with_events := false) -> void:
 	seed_value = s
@@ -127,8 +141,11 @@ func _init(s: int, with_events := false) -> void:
 		var tmp := mid[i]
 		mid[i] = mid[j]
 		mid[j] = tmp
-	wave_kinds = [0, mid[0], mid[1], mid[2], mid[rng.randi_range(0, 1)], 4]
+	wave_kinds = [0, mid[0], mid[1], mid[2], mid[0], mid[1], mid[2], 4]
+	wave_left = WAVE_TIME
+	card_rng.seed = s * 31 + 7
 	_add_troop(SKELETT)
+	_offer()
 
 # ---------------------------------------------------------------- Käufe
 
@@ -141,37 +158,74 @@ static func stage_for(e: int) -> int:
 			return i
 	return 0
 
-## Kauf-Kennung: "t0".."t2" Truppe, "l0".."l2" Stufe, "s0".."s2" Wert. -1 = nicht möglich.
-func cost(id: String) -> int:
+func _gap(n: int) -> float:
+	return GAP_START + GAP_STEP * n
+
+func price() -> int:
+	return int(_gap(maxi(player_level - 2, 0)) * PRICE_SHARE)
+
+func keep_bonus() -> int:
+	return int(price() * KEEP_BONUS)
+
+## Karten: "t0".."t2" Einheit +1, "l0".."l2" Einheit eine Stufe höher, "s0".."s2" Wert +1.
+func available(id: String) -> bool:
 	var i := int(id[1])
 	match id[0]:
 		"t":
-			return -1 if count[i] >= MAX_COUNT else int(round(T_COST[i] * pow(COST_GROWTH, count[i])))
+			return count[i] < MAX_COUNT
 		"l":
-			if count[i] == 0 or level[i] >= MAX_LEVEL or (level[i] == MAX_LEVEL - 1 and not rage_ready(i)):
-				return -1
-			return LEVEL_COST[level[i] - 1]
-		"s":
-			return -1 if stat[i] >= MAX_STAT else STAT_COST[stat[i]]
-	return -1
+			return count[i] > 0 and level[i] < MAX_LEVEL and ready(i)
+	return stat[i] < MAX_STAT
 
-func rage_ready(i: int) -> bool:
-	return stat[RAGE_STAT[i]] >= RAGE_NEED
+## Fehlende Werte für die nächste Stufe, [0, 0, 0] = bereit.
+func missing(i: int) -> Array[int]:
+	var m: Array[int] = [0, 0, 0]
+	if level[i] < MAX_LEVEL:
+		for k in 3:
+			m[k] = maxi(0, NEEDS[i][level[i] - 1][k] - stat[k])
+	return m
+
+func ready(i: int) -> bool:
+	return missing(i).max() == 0
 
 func raging(i: int) -> bool:
 	return level[i] >= MAX_LEVEL
 
-func can_buy(id: String) -> bool:
-	var c := cost(id)
-	return paused and not over and c >= 0 and c <= essence
+## Level-up: hält an und zieht vier verschiedene Karten.
+func _offer() -> void:
+	player_level += 1
+	level_times.append(time)
+	last_at = next_at
+	next_at += _gap(player_level - 1)
+	offer = []
+	var pool: Array[String] = []
+	for id: String in ["t0", "t1", "t2", "l0", "l1", "l2", "s0", "s1", "s2"]:
+		if available(id):
+			pool.append(id)
+	while offer.size() < CARDS and not pool.is_empty():
+		var sum := 0.0
+		for id in pool:
+			sum += LEVEL_WEIGHT if id[0] == "l" else 1.0
+		var r := card_rng.randf() * sum
+		var pick := pool.size() - 1
+		for i in pool.size():
+			r -= LEVEL_WEIGHT if pool[i][0] == "l" else 1.0
+			if r < 0.0:
+				pick = i
+				break
+		offer.append(pool[pick])
+		pool.remove_at(pick)
+	paused = not offer.is_empty()
 
-func buy(id: String) -> bool:
-	if not can_buy(id):
+func can_take(id: String) -> bool:
+	return paused and not over and offer.has(id) and price() <= essence
+
+func take(id: String) -> bool:
+	if not can_take(id):
 		return false
-	var c := cost(id)
-	essence -= c
-	spent += c
-	log_buys.append([wave, id])
+	essence -= price()
+	spent += price()
+	taken += 1
 	var i := int(id[1])
 	match id[0]:
 		"t":
@@ -186,22 +240,21 @@ func buy(id: String) -> bool:
 		if m != u.max_hp:
 			u.hp += m - u.max_hp
 			u.max_hp = m
+	paused = false
 	return true
 
-func resume() -> void:
-	if not paused or over:
-		return
-	paused = false
-	wave_left = WAVE_TIME
-	spawn_acc = 1.0
-	if wave_kinds[wave] == 4:
-		boss = _spawn(BOSS)
+## Nichts nehmen: Die Essenz bleibt im Kessel.
+func keep() -> void:
+	if paused and not over:
+		kept += 1
+		essence += keep_bonus()
+		paused = false
 
 func _troop_hp(k: int) -> float:
-	return T_HP[k] * (1.0 + 0.35 * (level[k] - 1)) * (1.0 + 0.25 * stat[ZAEH])
+	return T_HP[k] * (1.0 + LEVEL_BONUS * (level[k] - 1)) * (1.0 + 0.25 * stat[ZAEH])
 
 func _troop_dmg(k: int) -> float:
-	return T_DMG[k] * (1.0 + 0.35 * (level[k] - 1)) * (1.0 + 0.2 * stat[KRAFT])
+	return T_DMG[k] * (1.0 + LEVEL_BONUS * (level[k] - 1)) * (1.0 + 0.2 * stat[KRAFT])
 
 func _haste() -> float:
 	return 1.0 + 0.15 * stat[TEMPO]
@@ -255,12 +308,22 @@ func step() -> void:
 	wave_left -= TICK
 	if wave_left <= 0.0 and wave < WAVES - 1:
 		wave += 1
-		paused = true
+		wave_left = WAVE_TIME
+		if record_events:
+			events.append({"e": "wave"})
+		if wave_kinds[wave] == 4:
+			boss = _spawn(BOSS)
+	if earned >= next_at:
+		_offer()
+
+## Härte der Welle, 0 am Anfang bis 5 beim Boss.
+func _tier() -> float:
+	return wave * 5.0 / (WAVES - 1)
 
 func _spawning() -> void:
 	var k := wave_kinds[wave]
 	var progress := 1.0 - maxf(wave_left, 0.0) / WAVE_TIME
-	var rate := (0.95 + 0.27 * wave) * W_RATE[k] * (0.7 + 0.6 * progress)
+	var rate := (0.75 + 0.3 * _tier()) * W_RATE[k] * (0.7 + 0.6 * progress)
 	if k == 4 and wave_left < 0.0: # Boss lebt noch: Es wird immer enger.
 		rate *= 1.0 - wave_left / 60.0
 	spawn_acc += rate * TICK
@@ -281,7 +344,7 @@ func _spawn(k: int) -> Unit:
 	e.angle = rng.randf() * TAU
 	e.pos = Vector2.from_angle(e.angle) * SPAWN_R
 	e.prev = e.pos
-	e.max_hp = difficulty * E_HP[k] * (1.0 if k == BOSS else 1.0 + 0.5 * wave + 0.04 * wave * wave)
+	e.max_hp = difficulty * E_HP[k] * (1.0 if k == BOSS else 1.0 + 0.5 * _tier() + 0.04 * _tier() * _tier())
 	e.hp = e.max_hp
 	e.cd = rng.randf() * 0.5
 	enemies.append(e)
@@ -427,7 +490,7 @@ func _troop(u: Unit) -> void:
 		_hurt(tg, _troop_dmg(SKELETT), SRC_SKELETT)
 
 func _burst(u: Unit) -> void:
-	u.dead = _respawn(5.0) / _haste()
+	u.dead = _respawn(4.4) / _haste()
 	var d := _troop_dmg(SCHLEIM)
 	_blast(u.pos, 2.6, d, SRC_SCHLEIM)
 	if raging(SCHLEIM): # drei Mini-Schleime fliegen zu weiteren Gegnern
@@ -481,7 +544,7 @@ func _enemy(e: Unit) -> void:
 		_hurt_kettle(k, _enemy_dmg(e))
 
 func _enemy_dmg(e: Unit) -> float:
-	return E_DMG[e.kind] * (1.0 if e.kind == BOSS else 1.0 + 0.3 * wave)
+	return E_DMG[e.kind] * (1.0 if e.kind == BOSS else 1.0 + 0.3 * _tier())
 
 func _swing(e: Unit) -> void:
 	if record_events:

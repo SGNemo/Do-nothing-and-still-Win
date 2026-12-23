@@ -1,0 +1,78 @@
+class_name Icon
+extends Control
+## Selbst gezeichnete Symbole, damit das Level-up fast ohne Text auskommt.
+
+const COLOR := {
+	"s0": Color(1.0, 0.45, 0.3), "s1": Color(1.0, 0.85, 0.25), "s2": Color(0.45, 0.7, 1.0),
+	"t0": Color(0.95, 0.95, 0.88), "t1": Color(0.4, 0.95, 0.4), "t2": Color(0.45, 0.88, 1.0),
+	"kessel": Color(0.45, 0.42, 0.6)}
+
+var kind := "s0"
+var filled := true # leer = fehlt noch
+var tint := Color(0.4, 1.0, 0.4) # Inhalt des Kessels
+
+static func make(k: String, size: float, full := true) -> Icon:
+	var i := Icon.new()
+	i.kind = k
+	i.filled = full
+	i.custom_minimum_size = Vector2(size, size)
+	i.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	i.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	i.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return i
+
+func _p(a: Array) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for k in range(0, a.size(), 2):
+		out.append(Vector2(a[k], a[k + 1]) * size)
+	return out
+
+func _shape(a: Array, c: Color) -> void:
+	var pts := _p(a)
+	if filled:
+		draw_colored_polygon(pts, c)
+	else:
+		draw_colored_polygon(pts, Color(0.09, 0.07, 0.15))
+		pts.append(pts[0])
+		draw_polyline(pts, Color(c, 0.75), maxf(1.5, size.x * 0.06), true)
+
+func _dot(x: float, y: float, r: float, c: Color) -> void:
+	draw_circle(Vector2(x, y) * size, r * size.x, c, true, -1.0, true)
+
+func _draw() -> void:
+	var c: Color = COLOR[kind]
+	var dark := Color(0.1, 0.08, 0.16)
+	match kind:
+		"s0": # Schwert
+			_shape([0.86, 0.06, 0.94, 0.14, 0.46, 0.68, 0.32, 0.54], c)
+			_shape([0.2, 0.5, 0.3, 0.42, 0.58, 0.7, 0.5, 0.8], c.darkened(0.25))
+			_shape([0.28, 0.62, 0.38, 0.72, 0.16, 0.94, 0.06, 0.84], c.darkened(0.45))
+		"s1": # Blitz
+			_shape([0.6, 0.04, 0.16, 0.56, 0.44, 0.56, 0.34, 0.96, 0.84, 0.38, 0.54, 0.38], c)
+		"s2": # Schild
+			_shape([0.5, 0.05, 0.9, 0.2, 0.86, 0.6, 0.5, 0.96, 0.14, 0.6, 0.1, 0.2], c)
+		"t0": # Schädel
+			_dot(0.5, 0.42, 0.36, c)
+			draw_rect(Rect2(Vector2(0.32, 0.65) * size, Vector2(0.36, 0.26) * size), c)
+			_dot(0.36, 0.44, 0.1, dark)
+			_dot(0.64, 0.44, 0.1, dark)
+			for x: float in [0.44, 0.56]:
+				draw_line(Vector2(x, 0.76) * size, Vector2(x, 0.91) * size, dark, size.x * 0.04)
+		"t1": # Bombenschleim
+			_dot(0.5, 0.62, 0.34, c)
+			draw_rect(Rect2(Vector2(0.16, 0.62) * size, Vector2(0.68, 0.3) * size), c)
+			draw_line(Vector2(0.5, 0.3) * size, Vector2(0.62, 0.14) * size, Color(0.6, 0.5, 0.4), size.x * 0.06)
+			_dot(0.65, 0.11, 0.08, Color(1.0, 0.75, 0.2))
+			_dot(0.37, 0.62, 0.07, dark)
+			_dot(0.63, 0.62, 0.07, dark)
+		"t2": # Irrlicht
+			_dot(0.5, 0.38, 0.36, Color(c, 0.25))
+			_shape([0.26, 0.42, 0.74, 0.42, 0.5, 0.96], c.darkened(0.2))
+			_dot(0.5, 0.36, 0.25, c)
+			_dot(0.5, 0.33, 0.12, Color.WHITE)
+		"kessel":
+			_shape([0.1, 0.38, 0.9, 0.38, 0.8, 0.8, 0.62, 0.92, 0.38, 0.92, 0.2, 0.8], c)
+			draw_rect(Rect2(Vector2(0.05, 0.3) * size, Vector2(0.9, 0.12) * size), c.lightened(0.2))
+			draw_rect(Rect2(Vector2(0.13, 0.24) * size, Vector2(0.74, 0.08) * size), tint)
+			_dot(0.35, 0.16, 0.07, tint)
+			_dot(0.58, 0.1, 0.09, tint)

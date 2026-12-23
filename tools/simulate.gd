@@ -3,29 +3,35 @@ extends SceneTree
 ## Ausgabe je Strategie als CSV. check=1 prüft: gleicher Seed, gleiches Ergebnis.
 
 func _initialize() -> void:
-	var o := {"runs": "50", "from": "1", "styles": "breit,Skelett,Schleim,Irrlicht,zufällig", "keep": ",".join(Bots.KEEP.keys()), "check": "0", "hp": "1.0"}
+	var o := {"runs": "50", "from": "1", "styles": ",".join(Bots.STYLES), "keep": ",".join(Bots.KEEP), "check": "0", "hp": "1.0"}
 	for a in OS.get_cmdline_user_args():
 		var kv := a.split("=")
 		o[kv[0]] = kv[1]
 	Sim.difficulty = float(o.hp)
+	# Zahlen zum Ausprobieren, ohne die Datei zu ändern
+	if o.has("bonus"):
+		Sim.KEEP_BONUS = float(o.bonus)
+	if o.has("stages"):
+		for i in 4:
+			Sim.STAGE_AT[i] = int(o.stages.split(",")[i])
 	if o.check == "1":
 		check()
 		return
 	for style: String in o.styles.split(","):
 		for keep: String in o.keep.split(","):
-			if keep == "alles behalten" and style != "breit":
+			if keep == "immer behalten" and style != "zufällig":
 				continue # kauft nie, der Stil ist egal
 			for s in range(int(o.from), int(o.from) + int(o.runs)):
 				var m := Bots.play(s, keep, style)
 				var top := m.defeat_reason()
-				print("R;%s;%s;%d;%d;%.0f;%.0f;%d;%d;%d;%s;%s;%.2f" % [style, keep, s, int(m.won), m.time, m.hp, m.earned, m.spent, m.wave, "-".join(m.wave_kinds.map(str)), str(top.kind), m.dealt[0] / maxf(1.0, m.dealt[0] + m.dealt[1] + m.dealt[2] + m.dealt[3])])
+				print("R;%s;%s;%d;%d;%.0f;%.0f;%d;%d;%d;%s;%s;%.2f;%d;%d;%d" % [style, keep, s, int(m.won), m.time, m.hp, m.earned, m.spent, m.wave, "-".join(m.wave_kinds.map(str)), str(top.kind), m.dealt[0] / maxf(1.0, m.dealt[0] + m.dealt[1] + m.dealt[2] + m.dealt[3]), m.player_level, m.kept, int(m.level.max() >= 4)])
 	quit()
 
 func check() -> void:
 	var bad := 0
 	var seen := {}
 	for s in range(1, 13):
-		for keep: String in ["alles ausgeben", "mind. kocht halten"]:
+		for keep: String in ["nie behalten", "mind. brodelt"]:
 			var a := Bots.play(s, keep, "zufällig").fingerprint()
 			if a != Bots.play(s, keep, "zufällig").fingerprint():
 				bad += 1

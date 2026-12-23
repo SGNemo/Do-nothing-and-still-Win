@@ -1,9 +1,9 @@
 class_name Hud
 extends CanvasLayer
-## Anzeige und Kaufpause. Käufe laufen über die Signale, geändert wird nur die Sim.
+## Anzeige und Level-up. Die Wahl läuft über Signale, geändert wird nur die Sim.
 
-signal buy_pressed(id: String)
-signal go_pressed
+signal take_pressed(id: String)
+signal keep_pressed
 signal restart_pressed(same: bool)
 signal speed_pressed
 signal sound_pressed
@@ -12,22 +12,10 @@ signal fullscreen_pressed
 const GOLD := Color(1.0, 0.82, 0.35)
 const PALE := Color(0.93, 0.92, 1.0)
 const DIM := Color(0.68, 0.66, 0.8)
-const T_TEXT: Array[String] = [
-	"Rennt zu Werfern und hält Gegner auf. Zerfällt es, treffen die Knochen alle ringsum.",
-	"Platzt mitten in Gruppen und formt sich neu. Was er tötet, gibt 1 Essenz mehr.",
-	"Kreist um den Kessel und blitzt weit hinaus. Kann nicht sterben."]
-const RAGE_TEXT: Array[String] = [
-	"Rastet aus: steht sofort wieder auf, doppelte Knochen.",
-	"Rastet aus: schleudert drei Mini-Schleime weiter.",
-	"Rastet aus: Blitz springt auf vier weitere Gegner."]
-const S_TEXT: Array[String] = ["Truppen: +20 % Schaden", "Truppen: +15 % Tempo", "Truppen: +25 % Leben, schneller zurück"]
-const STAGE_TEXT: Array[String] = ["schwach, 1 Ziel", "2 Ziele, 25 % weniger Schaden", "3 Ziele, 40 % weniger Schaden", "4 Ziele, 50 % weniger Schaden"]
-const W_TEXT: Array[String] = [
-	"Von allem etwas.",
-	"Masse direkt am Kessel. Da hilft ein starker Kessel.",
-	"Sie stehen weiter weg, als der Kessel schießt. Da helfen Truppen.",
-	"Wenige, aber sehr zähe Gegner. Sie schlagen hart zu.",
-	"Boss! Kesselschüsse prallen fast ab. Truppen müssen ihn legen."]
+const RAGE_TEXT: Array[String] = ["Steht sofort wieder auf", "Wirft drei Mini-Schleime", "Blitz springt weiter"]
+const NEW_TEXT: Array[String] = ["Jagt Werfer", "Platzt in Gruppen", "Blitzt weit hinaus"]
+const S_TEXT: Array[String] = ["+20 % Schaden", "+15 % Tempo", "+25 % Leben"]
+const W_TEXT: Array[String] = ["", "Kessel hilft", "Truppen helfen", "Truppen und Kessel", "Truppen helfen"]
 const NAGS: Array[String] = [
 	"Blubb. Ich koche hier nicht zum Spaß.",
 	"Nimm dir Zeit. Ich bin nur ein Kessel mit Gefühlen.",
@@ -44,6 +32,7 @@ var hp_label: Label
 var ess_label: Label
 var stage_label: Label
 var next_label: Label
+var next_wave: Label
 var boss_box: VBoxContainer
 var boss_bar: ProgressBar
 var banner: Label
@@ -51,14 +40,17 @@ var banner_tween: Tween
 var danger: Panel
 var veil: ColorRect
 var glow: Panel
-var shop: PanelContainer
+var shop: VBoxContainer
 var shop_title: Label
 var shop_wave: Label
-var shop_ess: Label
-var shop_preview: Label
-var stage_rows: Array[Label] = []
-var buttons := {}
-var infos: Array[Label] = []
+var card_row: HBoxContainer
+var keep_btn: Button
+var keep_icon: Icon
+var keep_label: Label
+var xp_bar: ProgressBar
+var xp_label: Label
+var unit_row: HBoxContainer
+var unit_state := ""
 var end_box: PanelContainer
 var end_title: Label
 var end_text: Label
@@ -68,7 +60,6 @@ var nag_label: Label
 var speed_btn: Button
 var sound_btn: Button
 var t := 0.0
-var hovered := ""
 
 func _ready() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -88,6 +79,7 @@ func _ready() -> void:
 	add_child(root)
 	_build_danger()
 	_build_top()
+	_build_units()
 	_build_shop()
 	_build_end()
 	_build_corner()
@@ -171,6 +163,9 @@ func _build_top() -> void:
 	_shadow(wave_label)
 	wave_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	wave_bar = bar(mid, Color(0.55, 0.45, 0.9), Vector2(340, 10))
+	next_wave = label(mid, "", 15, DIM)
+	_shadow(next_wave)
+	next_wave.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	boss_box = VBoxContainer.new()
 	mid.add_child(boss_box)
 	boss_bar = bar(boss_box, Color(0.9, 0.18, 0.2), Vector2(520, 24))
@@ -187,90 +182,167 @@ func _center(c: Control) -> void:
 	c.grow_vertical = Control.GROW_DIRECTION_BOTH
 	root.add_child(c)
 
-func _build_shop() -> void:
-	shop = PanelContainer.new()
-	_center(shop)
+func _build_units() -> void:
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
-	shop.add_child(v)
-	shop_title = label(v, "", 28, GOLD)
-	shop_wave = label(v, "", 18)
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 14)
-	v.add_child(h)
-	# Kessel
-	var kp := PanelContainer.new()
-	kp.add_theme_stylebox_override("panel", box(Color(0.14, 0.11, 0.24), GOLD.darkened(0.3), 10, 12))
-	h.add_child(kp)
-	var kv := VBoxContainer.new()
-	kv.custom_minimum_size.x = 250
-	kp.add_child(kv)
-	label(kv, "Im Kessel", 20, GOLD)
-	shop_ess = label(kv, "", 40)
-	for i in range(3, -1, -1):
-		stage_rows.push_front(label(kv, "", 15))
-	shop_preview = label(kv, "", 16, GOLD)
-	shop_preview.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	shop_preview.custom_minimum_size = Vector2(250, 70)
-	# Truppen und Werte
-	var g := GridContainer.new()
-	g.columns = 3
-	g.add_theme_constant_override("h_separation", 10)
-	g.add_theme_constant_override("v_separation", 10)
-	h.add_child(g)
-	for i in 3:
-		var c := _card(g)
-		label(c, Sim.T_NAMES[i], 21, World.SRC_COLOR[i + 1])
-		infos.append(_wrap(label(c, "", 14, DIM), 108))
-		_buy_button(c, "t%d" % i)
-		_buy_button(c, "l%d" % i)
-	for i in 3:
-		var c := _card(g)
-		infos.append(_wrap(label(c, "", 14, DIM), 40))
-		_buy_button(c, "s%d" % i)
-	var go := Button.new()
-	go.text = "Weiterkämpfen"
-	go.add_theme_font_size_override("font_size", 24)
-	go.add_theme_stylebox_override("normal", box(Color(0.5, 0.36, 0.08), GOLD, 10, 10))
-	go.add_theme_stylebox_override("hover", box(Color(0.66, 0.48, 0.12), Color(1, 0.95, 0.7), 10, 10))
-	go.pressed.connect(func() -> void: go_pressed.emit())
-	v.add_child(go)
-	nag = PanelContainer.new()
-	nag.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	nag.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	nag.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	nag.offset_bottom = -8
-	nag.add_theme_stylebox_override("panel", box(Color(0.95, 0.93, 0.85), GOLD, 16, 10))
-	root.add_child(nag)
-	nag_label = label(nag, "", 20, Color(0.15, 0.1, 0.25))
-
-func _card(p: Node) -> VBoxContainer:
-	var pc := PanelContainer.new()
-	pc.add_theme_stylebox_override("panel", box(Color(0.14, 0.11, 0.24), Color(0.3, 0.26, 0.46), 10, 10))
-	p.add_child(pc)
-	var v := VBoxContainer.new()
-	v.custom_minimum_size.x = 250
+	v.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	v.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	v.offset_left = 14
+	v.offset_right = -14
+	v.offset_bottom = -8
 	v.add_theme_constant_override("separation", 6)
-	pc.add_child(v)
-	return v
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(v)
+	unit_row = HBoxContainer.new()
+	unit_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	unit_row.add_theme_constant_override("separation", 10)
+	unit_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(unit_row)
+	xp_bar = bar(v, GOLD.darkened(0.1), Vector2(0, 20))
+	xp_label = label(xp_bar, "", 14, Color.WHITE)
+	_shadow(xp_label)
+	xp_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	xp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	xp_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+
+func _icons(p: Node, sep := 3) -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.add_theme_constant_override("separation", sep)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(h)
+	return h
+
+## Nötige Werte für die nächste Stufe: gefüllt = da, leer = fehlt noch.
+func _needs(p: Node, i: int, size: float) -> void:
+	var h := _icons(p)
+	if sim.raging(i):
+		label(h, "ausgerastet!", int(size * 0.8), GOLD)
+		return
+	var miss := sim.missing(i)
+	for k in 3:
+		for n: int in Sim.NEEDS[i][sim.level[i] - 1][k]:
+			h.add_child(Icon.make("s%d" % k, size, n < Sim.NEEDS[i][sim.level[i] - 1][k] - miss[k]))
+	if miss.max() == 0:
+		label(h, " bereit", int(size * 0.8), GOLD)
+
+## Leiste unten: je Einheit Anzahl, Stufe und was ihr zum Aufstieg fehlt.
+func refresh_units() -> void:
+	var state := str(sim.count, sim.level, sim.stat)
+	if state == unit_state:
+		return
+	unit_state = state
+	for c in unit_row.get_children():
+		unit_row.remove_child(c)
+		c.queue_free()
+	for i in 3:
+		var pc := PanelContainer.new()
+		var on := sim.count[i] > 0
+		pc.add_theme_stylebox_override("panel", box(Color(0.1, 0.08, 0.18, 0.85), GOLD if sim.raging(i) or (on and sim.ready(i)) else Color(0.35, 0.3, 0.55), 10, 6))
+		pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pc.modulate.a = 1.0 if on else 0.5
+		unit_row.add_child(pc)
+		var h := _icons(pc, 8)
+		h.add_child(Icon.make("t%d" % i, 34))
+		label(h, "x%d" % sim.count[i], 20)
+		label(h, "St. %d" % sim.level[i], 16, DIM)
+		label(h, "►", 14, DIM)
+		_needs(h, i, 20)
+	var st := _icons(unit_row, 4)
+	for k in 3:
+		st.add_child(Icon.make("s%d" % k, 24))
+		label(st, "%d " % sim.stat[k], 20)
+
+func _build_shop() -> void:
+	shop = VBoxContainer.new()
+	_center(shop)
+	shop.offset_top = -40
+	shop.offset_bottom = -40
+	shop.add_theme_constant_override("separation", 12)
+	shop_title = label(shop, "", 42, GOLD)
+	_shadow(shop_title)
+	shop_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	shop_wave = label(shop, "", 19)
+	_shadow(shop_wave)
+	shop_wave.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	card_row = _icons(shop, 16)
+	keep_btn = Button.new()
+	keep_btn.custom_minimum_size = Vector2(0, 74)
+	keep_btn.add_theme_stylebox_override("normal", box(Color(0.12, 0.2, 0.17), Color(0.4, 0.85, 0.5), 12, 8))
+	keep_btn.add_theme_stylebox_override("hover", box(Color(0.18, 0.32, 0.26), GOLD, 12, 8))
+	keep_btn.pressed.connect(func() -> void: keep_pressed.emit())
+	shop.add_child(keep_btn)
+	var h := _icons(keep_btn, 14)
+	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	keep_icon = Icon.make("kessel", 52)
+	h.add_child(keep_icon)
+	keep_label = label(h, "", 24)
+	nag = PanelContainer.new()
+	nag.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	nag.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	nag.offset_top = 86
+	nag.add_theme_stylebox_override("panel", box(Color(0.95, 0.93, 0.85), GOLD, 16, 8))
+	root.add_child(nag)
+	nag_label = label(nag, "", 19, Color(0.15, 0.1, 0.25))
+
+func _add_card(id: String) -> void:
+	var i := int(id[1])
+	var c: Color = Icon.COLOR[id if id[0] == "s" else "t%d" % i]
+	var special := id[0] == "l"
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(218, 262)
+	b.add_theme_stylebox_override("normal", box(Color(0.13, 0.1, 0.23, 0.97), GOLD if special else c.darkened(0.35), 14, 10))
+	b.add_theme_stylebox_override("hover", box(Color(0.25, 0.2, 0.42, 0.98), Color.WHITE, 14, 10))
+	b.disabled = not sim.can_take(id)
+	b.pressed.connect(func() -> void: take_pressed.emit(id))
+	card_row.add_child(b)
+	var v := VBoxContainer.new()
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	v.offset_top = 14
+	v.offset_left = 10
+	v.offset_right = -10
+	v.offset_bottom = -12
+	v.add_theme_constant_override("separation", 7)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(v)
+	v.add_child(Icon.make(id if id[0] == "s" else "t%d" % i, 84))
+	var title := ""
+	var text := ""
+	match id[0]:
+		"s":
+			title = Sim.S_NAMES[i]
+			text = S_TEXT[i]
+		"t":
+			title = "%s +1" % Sim.T_NAMES[i]
+			text = NEW_TEXT[i] if sim.count[i] == 0 else "%d ► %d" % [sim.count[i], sim.count[i] + 1]
+		"l":
+			var rage := sim.level[i] == Sim.MAX_LEVEL - 1
+			title = "%s" % Sim.T_NAMES[i]
+			text = "Rastet aus! " + RAGE_TEXT[i] if rage else "Stufe %d ► %d" % [sim.level[i], sim.level[i] + 1]
+	var tl := label(v, title, 21, c.lightened(0.2))
+	tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var x := label(v, text, 18, GOLD if special else PALE)
+	x.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	x.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var gap := Control.new()
+	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(gap)
+	if id[0] == "s": # Wem fehlt dieser Wert für den Aufstieg?
+		var h := _icons(v, 5)
+		for k in 3:
+			if sim.count[k] > 0 and sim.missing(k)[i] > 0:
+				if h.get_child_count() == 0:
+					label(h, "für", 15, DIM)
+				h.add_child(Icon.make("t%d" % k, 28))
+	elif id[0] == "t":
+		_needs(v, i, 22)
+	var cost := label(v, "%d Essenz" % sim.price(), 15, DIM)
+	cost.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 func _wrap(l: Label, h: int) -> Label:
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size = Vector2(250, h)
 	return l
-
-func _buy_button(p: Node, id: String) -> void:
-	var b := Button.new()
-	b.add_theme_font_size_override("font_size", 16)
-	b.pressed.connect(func() -> void: buy_pressed.emit(id))
-	b.mouse_entered.connect(func() -> void:
-		hovered = id
-		refresh_shop())
-	b.mouse_exited.connect(func() -> void:
-		hovered = ""
-		refresh_shop())
-	p.add_child(b)
-	buttons[id] = b
 
 func _build_end() -> void:
 	end_box = PanelContainer.new()
@@ -319,18 +391,44 @@ func start(s: Sim) -> void:
 	sim = s
 	end_box.hide()
 	nag.hide()
+	unit_state = ""
 	open_shop()
 
 func open_shop() -> void:
-	hovered = ""
 	shop.show()
 	nag.hide()
-	refresh_shop()
+	for c in card_row.get_children():
+		card_row.remove_child(c)
+		c.queue_free()
+	for id in sim.offer:
+		_add_card(id)
+	shop_title.text = "Level %d" % sim.player_level
+	shop_wave.text = _wave_hint()
+	var after := sim.essence + sim.keep_bonus()
+	var s := Sim.stage_for(after)
+	keep_icon.tint = World.STAGE_COLOR[s]
+	keep_icon.queue_redraw()
+	keep_label.text = "Im Kessel lassen: +%d Essenz, Kessel %s" % [sim.keep_bonus(), Sim.STAGE_NAMES[s]]
+	var low := Sim.stage_for(sim.essence - sim.price())
+	if low < s:
+		keep_label.text += "\nMit Karte: Kessel %s" % Sim.STAGE_NAMES[low]
+	keep_label.add_theme_font_size_override("font_size", 20 if low < s else 24)
+	# Karten kurz aufploppen lassen
+	card_row.modulate.a = 0.0
+	create_tween().tween_property(card_row, "modulate:a", 1.0, 0.25)
 
 func close_shop(extra := "") -> void:
 	shop.hide()
 	nag.hide()
-	show_banner(Sim.W_NAMES[sim.wave_kinds[sim.wave]] + ("\n" + extra if extra != "" else ""))
+	if extra != "":
+		show_banner(extra)
+
+func _wave_hint() -> String:
+	if sim.wave >= Sim.WAVES - 1:
+		return "Der Umrührer ist da!"
+	var k := sim.wave_kinds[sim.wave + 1]
+	var tip := W_TEXT[k]
+	return "Als Nächstes: %s%s" % [Sim.W_NAMES[k], " (%s)" % tip if tip != "" else ""]
 
 func show_banner(text: String) -> void:
 	banner.text = text
@@ -346,51 +444,6 @@ func show_nag(i: int) -> void:
 	nag_label.text = NAGS[i % NAGS.size()]
 	nag.show()
 
-func refresh_shop() -> void:
-	var k := sim.wave_kinds[sim.wave]
-	var s := sim.stage()
-	shop_title.text = "Was nimmst du aus dem Kessel?"
-	shop_wave.text = "Als Nächstes, Welle %d von %d: %s. %s" % [sim.wave + 1, Sim.WAVES, W_NAME(k), W_TEXT[k]]
-	shop_ess.text = "%d Essenz" % sim.essence
-	for i in 4:
-		stage_rows[i].text = "%s%s, ab %d\n     %s" % ["► " if i == s else "     ", Sim.STAGE_NAMES[i], Sim.STAGE_AT[i], STAGE_TEXT[i]]
-		stage_rows[i].add_theme_color_override("font_color", World.STAGE_COLOR[i].lightened(0.35) if i == s else DIM.darkened(0.15))
-	for i in 3:
-		var lv := sim.level[i]
-		var txt: String = T_TEXT[i] if lv < 3 or sim.count[i] == 0 else RAGE_TEXT[i]
-		infos[i].text = "%d im Kampf, Stufe %d\n%s" % [sim.count[i], lv, txt]
-		infos[3 + i].text = "%s: %s" % ["Stufe %d von 3" % sim.stat[i], S_TEXT[i]]
-		_button("t%d" % i, "Beschwören", "höchstens %d" % Sim.MAX_COUNT)
-		var why := "ausgerastet!"
-		if sim.count[i] == 0:
-			why = "erst beschwören"
-		elif lv < Sim.MAX_LEVEL:
-			why = "braucht %s %d" % [Sim.S_NAMES[Sim.RAGE_STAT[i]], Sim.RAGE_NEED]
-		_button("l%d" % i, "Ausrasten" if lv == 3 else "Stufe %d" % mini(lv + 1, 4), why)
-		_button("s%d" % i, Sim.S_NAMES[i], "voll")
-	if hovered != "" and sim.can_buy(hovered):
-		var rest := sim.essence - sim.cost(hovered)
-		var ns := Sim.stage_for(rest)
-		shop_preview.text = "Danach: %d Essenz, Kessel %s%s" % [rest, Sim.STAGE_NAMES[ns], " (schwächer!)" if ns < s else " wie jetzt"]
-	else:
-		shop_preview.text = "Was du drinlässt, macht den Kessel stark. Du kannst es später noch ausgeben."
-
-func W_NAME(k: int) -> String:
-	return Sim.W_NAMES[k]
-
-func _button(id: String, text: String, why_not: String) -> void:
-	var b: Button = buttons[id]
-	var c := sim.cost(id)
-	b.disabled = not sim.can_buy(id)
-	if c < 0:
-		b.text = "%s: %s" % [text, why_not]
-		return
-	b.text = "%s: %d" % [text, c]
-	var drop := c <= sim.essence and Sim.stage_for(sim.essence - c) < sim.stage()
-	if drop:
-		b.text += "  ▼ Kessel"
-	b.add_theme_color_override("font_color", Color(1.0, 0.72, 0.5) if drop else PALE)
-
 func show_end() -> void:
 	shop.hide()
 	nag.hide()
@@ -403,8 +456,8 @@ func show_end() -> void:
 		end_title.text = "Der Kessel ist zerbrochen."
 		end_text.text = "Zerstört von: %s (%d %% des Schadens am Ende).\n%s" % [Sim.E_NAMES[r.kind], r.share, r.tip]
 	end_title.add_theme_color_override("font_color", GOLD if sim.won else Color(1.0, 0.45, 0.4))
-	end_stats.text = "Welle %d von %d, %s Minuten, %d Gegner besiegt, %d Essenz verdient, %d ausgegeben\nSchaden: Kessel %d %%, Skelette %d %%, Schleime %d %%, Irrlichter %d %%" % [
-		sim.wave + 1, Sim.WAVES, clock(sim.time), sim.kills, sim.earned, sim.spent,
+	end_stats.text = "Welle %d von %d, %s Minuten, %d Gegner besiegt, Level %d, %d-mal im Kessel gelassen\nSchaden: Kessel %d %%, Skelette %d %%, Schleime %d %%, Irrlichter %d %%" % [
+		sim.wave + 1, Sim.WAVES, clock(sim.time), sim.kills, sim.player_level, sim.kept,
 		roundi(100 * sim.dealt[0] / sum), roundi(100 * sim.dealt[1] / sum), roundi(100 * sim.dealt[2] / sum), roundi(100 * sim.dealt[3] / sum)]
 	end_box.show()
 
@@ -428,9 +481,14 @@ func draw(delta: float) -> void:
 	fill.border_color = c.lightened(0.25)
 	hp_label.text = "Kessel hält zu %d %%" % ceili(life * 100.0)
 	var k := sim.wave_kinds[sim.wave]
-	wave_label.text = "Welle %d von %d: %s" % [sim.wave + 1, Sim.WAVES, W_NAME(k)]
+	wave_label.text = "Welle %d von %d: %s" % [sim.wave + 1, Sim.WAVES, Sim.W_NAMES[k]]
 	wave_bar.visible = k != 4
-	wave_bar.value = 0.0 if sim.paused else 1.0 - sim.wave_left / Sim.WAVE_TIME
+	wave_bar.value = 1.0 - sim.wave_left / Sim.WAVE_TIME
+	next_wave.visible = k != 4 and not sim.paused
+	next_wave.text = "" if k == 4 else "danach: " + Sim.W_NAMES[sim.wave_kinds[sim.wave + 1]]
+	xp_bar.value = clampf((sim.earned - sim.last_at) / maxf(1.0, sim.next_at - sim.last_at), 0.0, 1.0) if not sim.paused else 1.0
+	xp_label.text = "Level %d" % sim.player_level
+	refresh_units()
 	boss_box.visible = sim.boss != null
 	if sim.boss != null:
 		boss_bar.value = sim.boss.hp / sim.boss.max_hp

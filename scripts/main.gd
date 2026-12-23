@@ -1,6 +1,6 @@
 extends Node
 ## Spielschleife. Ohne Eingabe läuft alles von selbst, nur Kaufpausen warten.
-## Für Agenten: -- auto=breit keep="nach Vorschau" seed=3 speed=8 shots=/pfad shotat=5,60 skip=1
+## Für Agenten: -- auto="ein Favorit" keep="mind. brodelt" seed=3 speed=8 shots=/pfad shotat=5,60 skip=1
 
 const SPEEDS: Array[float] = [1.0, 2.0, 4.0]
 const NAG_AT: Array[float] = [45.0, 180.0]
@@ -12,7 +12,6 @@ var acc := 0.0
 var speed := 1.0
 var waited := 0.0
 var nags := 0
-var raged := ""
 var end_shown := false
 var focused := true
 var muted := false
@@ -24,7 +23,6 @@ var snd_lose: AudioStreamWAV
 # Automatik für Tests
 var opt := {}
 var auto_rng := RandomNumberGenerator.new()
-var auto_memo := {}
 var shots: Array[float] = []
 var busy := false
 
@@ -41,14 +39,12 @@ func _ready() -> void:
 	snd_nag = tone([180.0, 240.0, 200.0], 0.09, 0.25)
 	snd_win = tone([523.0, 659.0, 784.0, 1047.0], 0.18, 1.0)
 	snd_lose = tone([330.0, 262.0, 196.0], 0.25, 1.0)
-	hud.buy_pressed.connect(func(id: String) -> void:
-		if sim.buy(id):
-			waited = 0.0
-			hud.nag.hide()
-			if id[0] == "l" and sim.raging(int(id[1])):
-				raged = "%s rastet aus!" % Sim.T_NAMES[int(id[1])]
-		hud.refresh_shop())
-	hud.go_pressed.connect(go)
+	hud.take_pressed.connect(func(id: String) -> void:
+		if sim.take(id):
+			chosen(id))
+	hud.keep_pressed.connect(func() -> void:
+		sim.keep()
+		chosen(""))
 	hud.restart_pressed.connect(func(same: bool) -> void: new_run(sim.seed_value if same else randi() % 1000000))
 	hud.speed_pressed.connect(func() -> void:
 		speed = SPEEDS[(SPEEDS.find(speed) + 1) % SPEEDS.size()]
@@ -71,19 +67,14 @@ func new_run(s: int) -> void:
 	acc = 0.0
 	waited = 0.0
 	nags = 0
-	raged = ""
 	end_shown = false
 	auto_rng.seed = s * 7919 + 13
-	auto_memo = {}
 	world.start(sim)
 	hud.start(sim)
 
-func go() -> void:
-	if not sim.paused:
-		return
-	sim.resume()
-	hud.close_shop(raged)
-	raged = ""
+func chosen(id: String) -> void:
+	waited = 0.0
+	hud.close_shop("%s rastet aus!" % Sim.T_NAMES[int(id[1])] if id != "" and id[0] == "l" and sim.raging(int(id[1])) else "")
 
 func _process(delta: float) -> void:
 	if not busy:
@@ -108,9 +99,14 @@ func _advance(delta: float) -> void:
 		return
 	if sim.paused:
 		if opt.has("auto"):
-			await snap("pause%d" % (sim.wave + 1))
-			Bots.shop(sim, opt.get("keep", "nach Vorschau"), opt.auto, auto_rng, auto_memo)
-			go()
+			await snap("level%02d" % sim.player_level)
+			var had := sim.level.duplicate()
+			Bots.choose(sim, opt.get("keep", "mind. brodelt"), opt.auto, auto_rng)
+			var up := ""
+			for i in 3:
+				if sim.level[i] > had[i]:
+					up = "l%d" % i
+			chosen(up)
 			return
 		waited += delta
 		if nags < NAG_AT.size() and waited > NAG_AT[nags]:
@@ -130,7 +126,10 @@ func _advance(delta: float) -> void:
 		if not sim.paused and not sim.over:
 			sim.step()
 		for ev: Dictionary in sim.events:
-			world.play(ev)
+			if ev.e == "wave":
+				hud.show_banner(Sim.W_NAMES[sim.wave_kinds[sim.wave]])
+			else:
+				world.play(ev)
 		sim.events.clear()
 		if not shots.is_empty() and sim.time >= shots[0]:
 			var at: float = shots.pop_front()
