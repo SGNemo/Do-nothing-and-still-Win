@@ -360,6 +360,8 @@ func _begin() -> void:
 	hud.schluss.zu()
 	_stage()
 	world.start(sim)
+	if opt.has("akt"): # zum Ansehen: Umgebung eines späteren Akts, dahinter wie weit er ist (über 0 gleich ganz bunt), etwa akt=2,0.5
+		world.ansicht = Vector2(float(opt.akt.split(",")[0]), float((opt.akt + ",0.5").split(",")[1]))
 	if run.wahl.any(func(w: String) -> bool: return not w in ["nichts", "neu", "weiter", "aufhören"] and not w.begins_with("merk:")) or opt.has("karten"):
 		world.bring_colour(true)
 	hud.draw_grey(world)
