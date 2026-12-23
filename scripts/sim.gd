@@ -151,7 +151,9 @@ const FONDUE_AB := 3
 static var FONDUE_UP := 0.09
 # --- Schwierigkeitsstufen ("Vorstellungen"), jede behält die Regeln der vorigen. Namen und Texte: meta.gd ---
 enum { V_NORMAL, V_TRUPPS, V_WACHEN, V_ZUGABE, V_ZENSUR, V_FINALE }
-static var STUFE_HP := 0.08 # mehr Leben je Stufe
+static var STUFE_HP := 0.09 # mehr Leben je Stufe
+static var STUFE_DMG := 0.04 # mehr Schaden je Stufe
+static var STUFE_RATE := 1.1 # mehr Gegner ab V_TRUPPS. Sie bringen zusammen nicht mehr XP, sonst würde es leichter statt schwerer.
 static var STUFE_BOSS := 0.1 # Bosse ab V_WACHEN noch einmal
 static var WUT := 1.3 # Schaden der Bosse ab V_FINALE unter halbem Leben
 static var ZUGABE := 7 # jeder wievielte Besiegte aufsteht
@@ -267,6 +269,7 @@ class Unit:
 	var shove_t := 0.0 # wird gerade gestoßen oder gezogen, mit `vel`
 	var stun := 0.0
 	var slipped := false
+	var encore := false # steht schon zum zweiten Mal hier, bringt keine XP mehr
 	var boost := 0.0 # nur eigene: so lange feuert die Trommel noch an
 	var done: Variant = null # Rollmops: wen er in dieser Runde schon umgeworfen hat
 
@@ -1003,6 +1006,7 @@ func _late_show() -> void:
 			var e := _spawn(c[0], c[1])
 			e.max_hp *= 0.6
 			e.hp = e.max_hp
+			e.encore = true
 	comeback.clear()
 	if stufe >= V_FINALE and boss != null and not boss_mad and boss.hp < boss.max_hp * 0.5:
 		boss_mad = true
@@ -1155,7 +1159,7 @@ func _late() -> int:
 func _spawning() -> void:
 	var k := wave_kinds[wave]
 	var progress := 1.0 - maxf(wave_left, 0.0) / wave_len()
-	var rate := (1.1 if stufe >= V_TRUPPS else 1.0) * (0.8 + 0.16 * _tier()) * W_RATE[k] * (0.7 + 0.6 * progress) * SPAWN_MUL
+	var rate := (STUFE_RATE if stufe >= V_TRUPPS else 1.0) * (0.8 + 0.16 * _tier()) * W_RATE[k] * (0.7 + 0.6 * progress) * SPAWN_MUL
 	rate *= clampf(0.62 + 0.38 * time / EASE_IN, 0.0, 1.0) # sanfter Einstieg
 	if W_SIDES.has(k):
 		sides_cd -= TICK
@@ -1569,14 +1573,17 @@ func _hurt(e: Unit, dmg: float, src: int) -> void:
 		var gain := E_ESS[e.kind] + (1 if src == SRC_SCHLEIM else 0)
 		if has(ZAEHLER) and kills % 10 == 0:
 			gain *= 5
-		_earn(gain)
+		if stufe == V_NORMAL:
+			_earn(gain)
+		elif not e.encore:
+			_earn(gain / STUFE_RATE)
 		if e.pack != null:
 			e.pack.n -= 1
 			e.pack.lost += 1
 		if record_events:
 			events.append({"e": "die", "id": e.id, "pos": e.pos, "kind": e.kind, "gain": gain})
 		_on_death(e, src)
-		if stufe >= V_ZUGABE and kills % ZUGABE == 0 and (e.kind == SCHLAEGER or e.kind == WERFER) and not e.chest:
+		if stufe >= V_ZUGABE and kills % ZUGABE == 0 and (e.kind == SCHLAEGER or e.kind == WERFER) and not e.chest and not e.encore:
 			comeback.append([e.kind, e.pos])
 		if has(POPCORN) and kills % 8 == 0:
 			_blast(e.pos, 2.2, M_DMG * _dps_grow() * 3.0, SRC_FUND)
@@ -2698,7 +2705,7 @@ func _strike(e: Unit) -> void:
 					return
 
 func _enemy_dmg(e: Unit) -> float:
-	return E_DMG[e.kind] * (1.0 + 0.5 * (bosses / 3) if is_boss(e.kind) else (1.0 + E_DMG_UP * _tier()) * pow(ENDLESS_DMG, _late())) * (WUT if boss_mad and is_boss(e.kind) else 1.0)
+	return E_DMG[e.kind] * (1.0 + 0.5 * (bosses / 3) if is_boss(e.kind) else (1.0 + E_DMG_UP * _tier()) * pow(ENDLESS_DMG, _late())) * (WUT if boss_mad and is_boss(e.kind) else 1.0) * (1.0 + STUFE_DMG * stufe)
 
 func _swing(e: Unit, to: Vector2) -> void:
 	if record_events:

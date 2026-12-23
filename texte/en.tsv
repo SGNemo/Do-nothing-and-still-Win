@@ -517,5 +517,5 @@ Schwierigkeit wählen	Choose difficulty
 Normal	Normal
 Kommt nach einem Sieg in der Vorstellung davor.	Comes after a win in the show before it.
 Nach dem ersten Sieg gibt es spätere Vorstellungen: härter, mit mehr Ruhm.	After your first win there are later shows: harder, with more fame.
-Alle Gegner halten %d %% mehr aus.	All enemies can take %d%% more.
+Gegner halten %d %% mehr aus und schlagen %d %% härter zu.	Enemies can take %d%% more and hit %d%% harder.
 Dazu: %s	On top of that: %s

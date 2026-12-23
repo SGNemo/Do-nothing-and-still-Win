@@ -591,7 +591,7 @@ func _explain_stufe(i: int) -> void:
 	if i == 0:
 		detail_2.text = "Nach dem ersten Sieg gibt es spätere Vorstellungen: härter, mit mehr Ruhm." if free == 0 else ""
 		return
-	var also: Array[String] = [tr("Alle Gegner halten %d %% mehr aus.") % roundi(Sim.STUFE_HP * i * 100.0)]
+	var also: Array[String] = [tr("Gegner halten %d %% mehr aus und schlagen %d %% härter zu.") % [roundi(Sim.STUFE_HP * i * 100.0), roundi(Sim.STUFE_DMG * i * 100.0)]]
 	for k in range(1, i):
 		also.append(tr(Meta.STUFEN[k].text))
 	detail_2.text = tr("Dazu: %s") % " ".join(also)
