@@ -7,6 +7,7 @@ extends MeshInstance3D
 const U := 2.0 * 2.4 / 112.0 # Meter je Zeicheneinheit
 const LEG := 90.0
 const APART := 13.0 # so weit bleiben die Füße seitlich von der Mitte weg, damit sich die Beine nie kreuzen
+const LONG := 64.0 # länger wird ein gestrecktes Bein in der Luft nie, am Boden wenig mehr
 const ARM := 53.0
 const DUTY := 0.66 # Anteil des Schrittzyklus am Boden, darüber stehen kurz beide Füße
 const FRONT := 0.5 # so weit vor dem Körper setzt der Fuß auf, in Schrittlängen
@@ -256,9 +257,9 @@ func _step(dt: float, p: Vector2, v: Vector2, heading: float, k: float) -> void:
 	face.to(goal_face, 8.0, 0.45, dt)
 	eyes = eyes.lerp(Vector2(look.x * (signf(face.x) if trick != 0 else 1.0), look.y), 1.0 - exp(-dt * 10.0))
 	hip_x.to(lat * side.x + d.x * (1.5 if walking else 0.0), 11.0, 0.4, dt)
-	hip_y.to(hy, 17.0, 0.32, dt)
+	hip_y.to(hy, 21.0 if walking else 17.0, 0.36, dt)
 	var sway := lat * side.x
-	roll.to(clampf(-d.x * lean - 0.021 * sway + acc.x * 0.035, -0.42, 0.42), 11.0, 0.3, dt)
+	roll.to(clampf(-d.x * lean - 0.021 * sway + acc.x * 0.035, -0.42, 0.42), 14.0 if walking else 11.0, 0.34, dt)
 	for i in 2:
 		arm[i].to(arm_goal[i], 12.0 if walking else 8.5, 0.62 if walking else 0.28, dt)
 		hand[i].to(arm[i].x, 14.0, 0.5 if walking else 0.3, dt)
@@ -302,7 +303,7 @@ func _face_goal(d: Vector2) -> float:
 	return s * (b * 0.52 if b < PI * 0.5 else lerpf(0.82, 1.12, b / (PI * 0.5) - 1.0))
 
 func _step_feet(dt: float, p: Vector2, speed: float, d: Vector2, side: Vector2, k: float) -> void:
-	var stride := clampf(0.85 + speed * 0.88, 0.8, 4.4) * size
+	var stride := clampf(0.7 + speed * 0.6, 0.7, 3.2) * size
 	var rate := speed / (2.0 * stride) # volle Schritte je Sekunde
 	if walking:
 		phase = fmod(phase + rate * dt, 1.0)
@@ -431,6 +432,12 @@ func _leg(f: Foot, hang: float, body: Transform2D, d: Vector2, side: Vector2, fs
 	var b := Vector2(off.dot(cam.x), off.dot(cam.y)) / k + Vector2(0, f.up)
 	var ankle := b + Vector2(-2.5 * fs, 9.0)
 	var gap := ankle - a
+	var limit := LONG if f.swing >= 0.0 else LONG + 6.0
+	if gap.length() > limit: # der Fuß bleibt am Bein, statt es in die Länge zu ziehen
+		var back := gap - gap.limit_length(limit)
+		b -= back
+		ankle -= back
+		gap -= back
 	var bend := sqrt(maxf(LEG * LEG - gap.length_squared(), 0.0)) * (0.5 if walking else 0.36)
 	var most := lerpf(23.0, 40.0, absf(d.x))
 	bend = most * tanh(bend / most) * (1.0 - 0.92 * f.stiff) # Gummibein, faltet sich nie eng zusammen
