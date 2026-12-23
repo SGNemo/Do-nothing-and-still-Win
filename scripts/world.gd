@@ -83,6 +83,7 @@ var platz := Platz.new(self) # Abstände im Getümmel
 var schar := Schar.new(self) # zeichnet alle Figuren im Getümmel zusammen
 var skills := Skillbild.new(self) # Auftritte der Truppen-Skills
 var wuerze := Wuerze.new(self) # Geschmäcker, Gewürze und Meisterkarten im Kampf
+var kunstbild := Kunstbild.new(self) # Skills der Kessel
 var reaktion := Reaktion.new(self) # wie Gegner auf Treffer reagieren
 var gespann := Gespann.new(self) # gemeinsame Momente der Zusammenspiele
 var schau := 0.0 # so lange läuft noch ein Bosstod oder Schlussbild, erst danach kommt eine Tafel
@@ -162,6 +163,8 @@ func _ready() -> void:
 	grau.material.set_shader_parameter("truppen", 1.0)
 	add_child(wuerze)
 	wuerze.bereit()
+	add_child(kunstbild)
+	kunstbild.bereit()
 	add_child(reaktion)
 	reaktion.bereit()
 	add_child(skills)
@@ -391,6 +394,7 @@ func start(s: Sim) -> void:
 	shows.clear()
 	trick.start()
 	wuerze.start()
+	kunstbild.start()
 	reaktion.start()
 	skills.start()
 	gespann.start()
@@ -531,6 +535,7 @@ func draw(delta: float, alpha: float, moving: bool) -> void:
 	rang.lauf(delta)
 	uhr = Messung.teil("Hüte", uhr)
 	wuerze.laufen(delta, moving)
+	kunstbild.laufen(delta if moving else 0.0)
 	skills.laufen(delta, moving)
 	uhr = Messung.teil("Geschmack", uhr)
 	gespann.laufen(delta, moving)
@@ -1149,6 +1154,7 @@ func _draw_drops(delta: float) -> void:
 func play(ev: Dictionary) -> void:
 	if ev.get("warten", 0.0) <= 0.0 or ev.e == "die": # was wartet, kommt gleich noch einmal
 		wuerze.ereignis(ev)
+		kunstbild.ereignis(ev)
 		skills.ereignis(ev)
 		gespann.ereignis(ev)
 	match ev.e:

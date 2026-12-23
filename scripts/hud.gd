@@ -546,10 +546,13 @@ static func card_paper(id: String) -> Color:
 static func card_own(id: String) -> String:
 	return id if not id[0] in ["t", "l"] else "t%d" % Sim.num(id)
 
-## Was der Kessel gerade treibt, leer beim alten Kessel. Auch für das kleine Fenster.
+## Was der Kessel gerade treibt. Auch für das kleine Fenster.
 static func pot_words(s: Sim) -> String:
 	var ts := TranslationServer
 	match s.pot:
+		Sim.K_ALT:
+			var g := Kesselkunst.geschmack(s)
+			return ts.translate("Alter Tritt: wirkt %s") % ts.translate(Geschmack.NAMES[g]) if g >= 0 else ""
 		Sim.K_DRUCK:
 			return ts.translate("Druck: voll! Die nächste Karte knallt") if s.will_bang() else ts.translate("Druck: %d von %d") % [s.druck, Sim.MAX_DRUCK]
 		Sim.K_SUPPE:
