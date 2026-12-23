@@ -3,7 +3,7 @@ extends SceneTree
 ## Ausgabe je Strategie als CSV. check=1 prüft: gleicher Seed, gleiches Ergebnis.
 
 func _initialize() -> void:
-	var o := {"runs": "50", "from": "1", "styles": ",".join(Bots.STYLES), "keep": ",".join(Bots.KEEP), "check": "0", "hp": "1.0"}
+	var o := {"runs": "50", "from": "1", "styles": ",".join(Bots.STYLES), "keep": ",".join(Bots.KEEP), "check": "0", "hp": "1.3"}
 	for a in OS.get_cmdline_user_args():
 		var kv := a.split("=")
 		o[kv[0]] = kv[1]
@@ -28,12 +28,12 @@ func _initialize() -> void:
 		return
 	for style: String in o.styles.split(","):
 		for keep: String in o.keep.split(","):
-			if keep == "immer behalten" and style != "zufällig":
+			if keep == "immer behalten" and style != "gleichmäßig":
 				continue # kauft nie, der Stil ist egal
 			for s in range(int(o.from), int(o.from) + int(o.runs)):
 				var m := Bots.play(s, keep, style)
 				var top := m.defeat_reason()
-				print("R;%s;%s;%d;%d;%.0f;%.0f;%d;%d;%d;%s;%s;%.2f;%d;%d;%d" % [style, keep, s, int(m.won), m.time, m.hp, m.earned, m.spent, m.wave, "-".join(m.wave_kinds.map(str)), str(top.kind), m.dealt[0] / maxf(1.0, m.dealt[0] + m.dealt[1] + m.dealt[2] + m.dealt[3]), m.player_level, m.kept, int(m.level.max() >= 4)])
+				print("R;%s;%s;%d;%d;%.0f;%.0f;%d;%d;%d;%s;%s;%.2f;%d;%d;%d;%d;%s;%s;%s" % [style, keep, s, int(m.won), m.time, m.hp, m.earned, m.spent, m.wave, "-".join(m.wave_kinds.map(str)), str(top.kind), m.dealt[0] / maxf(1.0, m.dealt.reduce(func(a: float, b: float) -> float: return a + b)), m.player_level, m.kept, int(m.level.max() >= 4), m.chests, "-".join(m.dealt.map(func(x: float) -> String: return str(int(x)))), "-".join(m.count.map(str)), "-".join(m.finds.map(str))])
 	quit()
 
 func check() -> void:

@@ -19,6 +19,7 @@ var player := AudioStreamPlayer.new()
 var snd_pause: AudioStreamWAV
 var snd_nag: AudioStreamWAV
 var snd_win: AudioStreamWAV
+var snd_chest: Array[AudioStreamWAV] = []
 var snd_lose: AudioStreamWAV
 # Automatik für Tests
 var opt := {}
@@ -37,6 +38,8 @@ func _ready() -> void:
 	player.volume_db = -14.0
 	snd_pause = tone([523.0, 659.0, 784.0], 0.16, 0.9)
 	snd_nag = tone([180.0, 240.0, 200.0], 0.09, 0.25)
+	for n in 4:
+		snd_chest.append(tone([659.0, 880.0, 1109.0, 1319.0, 1760.0].slice(0, n + 2), 0.09, 0.6))
 	snd_win = tone([523.0, 659.0, 784.0, 1047.0], 0.18, 1.0)
 	snd_lose = tone([330.0, 262.0, 196.0], 0.25, 1.0)
 	hud.take_pressed.connect(func(id: String) -> void:
@@ -93,6 +96,8 @@ func _advance(delta: float) -> void:
 			end_shown = true
 			sound(snd_win if sim.won else snd_lose)
 			hud.show_end()
+			if not opt.has("auto"):
+				remember()
 			if opt.has("auto"):
 				print("Ende: Sieg=%s Zeit=%.1f Leben=%.1f Prüfwert=%s" % [sim.won, sim.time, sim.hp, sim.fingerprint()])
 				await snap("ende")
@@ -104,7 +109,7 @@ func _advance(delta: float) -> void:
 			var had := sim.level.duplicate()
 			Bots.choose(sim, opt.get("keep", "mind. brodelt"), opt.auto, auto_rng)
 			var up := ""
-			for i in 3:
+			for i in Sim.KINDS:
 				if sim.level[i] > had[i]:
 					up = "l%d" % i
 			chosen(up)
@@ -127,6 +132,11 @@ func _advance(delta: float) -> void:
 		if not sim.paused and not sim.over:
 			sim.step()
 		for ev: Dictionary in sim.events:
+			if ev.e == "chest":
+				hud.show_chest(ev.rare, ev.text)
+				sound(snd_chest[ev.rare])
+			elif ev.e == "patched":
+				hud.show_banner("Geflickt!")
 			if ev.e == "wave":
 				hud.show_banner(Sim.W_NAMES[sim.wave_kinds[sim.wave]])
 			else:
@@ -143,6 +153,32 @@ func _advance(delta: float) -> void:
 				sound(snd_pause)
 				hud.open_shop()
 			return
+
+## Zählt mit, was in Runs passiert ist. Grundlage für spätere Freischaltungen.
+func remember() -> void:
+	const PATH := "user://statistik.json"
+	var d := {}
+	if FileAccess.file_exists(PATH):
+		var old: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
+		if old is Dictionary:
+			d = old
+	var add := func(group: String, key: String) -> void:
+		if not d.has(group):
+			d[group] = {}
+		d[group][key] = int(d[group].get(key, 0)) + 1
+	add.call("runs", "gewonnen" if sim.won else "verloren")
+	if sim.won:
+		add.call("bosse", Sim.E_NAMES[Sim.BOSS])
+	for i in Sim.KINDS:
+		if sim.count[i] > 0:
+			add.call("truppen", Sim.T_NAMES[i])
+		if sim.raging(i):
+			add.call("ausgerastet", Sim.T_NAMES[i])
+	for f in sim.finds:
+		add.call("fundstuecke", Sim.FINDS[f][0])
+	var file := FileAccess.open(PATH, FileAccess.WRITE)
+	if file != null:
+		file.store_string(JSON.stringify(d, "\t"))
 
 func snap(label: String) -> void:
 	if not opt.has("shots"):

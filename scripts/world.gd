@@ -4,8 +4,9 @@ extends Node3D
 
 const STAGE_COLOR: Array[Color] = [Color(0.25, 0.5, 0.35), Color(0.25, 0.85, 0.3), Color(1.0, 0.5, 0.1), Color(1.0, 0.82, 0.3)]
 const STAGE_SCALE: Array[float] = [1.0, 1.18, 1.38, 1.6]
-const SRC_COLOR: Array[Color] = [Color(0.6, 1.0, 0.5), Color(0.95, 0.95, 0.85), Color(0.45, 1.0, 0.35), Color(0.4, 0.85, 1.0)]
-const MAX_FX := 110
+const SRC_COLOR: Array[Color] = [Color(0.6, 1.0, 0.5), Color(0.95, 0.95, 0.85), Color(0.45, 1.0, 0.35), Color(0.4, 0.85, 1.0), Color(0.75, 0.72, 0.68), Color(0.6, 0.65, 0.95), Color(0.75, 0.85, 1.0), Color(0.75, 0.45, 1.0), Color(1.0, 0.5, 0.2), Color(1.0, 0.85, 0.4)]
+const RARE_COLOR: Array[Color] = [Color(0.85, 0.85, 0.9), Color(0.4, 0.7, 1.0), Color(0.8, 0.45, 1.0), Color(1.0, 0.75, 0.2)]
+const MAX_FX := 130
 
 var sim: Sim
 var nodes := {} # id -> Node3D
@@ -26,8 +27,8 @@ var t := 0.0
 var kettle_kick := 0.0
 var shown_scale := 1.0
 var pace := 1.0 # Spielsekunden je echter Sekunde
-var mats := {}
-var meshes := {}
+var range_ring: MeshInstance3D
+var tints := {} # id -> aktuelle Einfärbung
 var flash_mat: StandardMaterial3D
 
 func _ready() -> void:
@@ -69,57 +70,10 @@ func _ready() -> void:
 # ---------------------------------------------------------------- Bausteine
 
 func mat(c: Color, glow := 0.0) -> StandardMaterial3D:
-	var key := [c, glow]
-	if not mats.has(key):
-		var m := StandardMaterial3D.new()
-		m.albedo_color = c
-		m.roughness = 0.85
-		if glow > 0.0:
-			m.emission_enabled = true
-			m.emission = c
-			m.emission_energy_multiplier = glow
-		mats[key] = m
-	return mats[key]
-
-func shape(kind: String, size: Vector3) -> Mesh:
-	var key := [kind, size]
-	if meshes.has(key):
-		return meshes[key]
-	var m: PrimitiveMesh
-	match kind:
-		"box":
-			m = BoxMesh.new()
-			m.size = size
-		"ball":
-			m = SphereMesh.new()
-			m.radius = size.x * 0.5
-			m.height = size.y
-			m.radial_segments = 16
-			m.rings = 8
-		"cyl": # x unten, y Höhe, z oben
-			m = CylinderMesh.new()
-			m.bottom_radius = size.x
-			m.top_radius = size.z
-			m.height = size.y
-			m.radial_segments = 64 if size.x > 5.0 else 16
-			m.rings = 1
-		"ring":
-			m = TorusMesh.new()
-			m.inner_radius = size.x
-			m.outer_radius = size.z
-			m.rings = 24
-			m.ring_segments = 4
-	meshes[key] = m
-	return m
+	return Figures.mat(c, glow)
 
 func part(p: Node3D, kind: String, size: Vector3, pos: Vector3, m: Material, rot := Vector3.ZERO) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	mi.mesh = shape(kind, size)
-	mi.material_override = m
-	mi.position = pos
-	mi.rotation_degrees = rot
-	p.add_child(mi)
-	return mi
+	return Figures.part(p, kind, size, pos, m, rot)
 
 func _ground() -> void:
 	part(self, "cyl", Vector3(60, 0.2, 60), Vector3(0, -0.12, 0), mat(Color(0.15, 0.12, 0.22)))
@@ -136,6 +90,7 @@ func _ground() -> void:
 	ring.scale.y = 0.2
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(ring)
+	range_ring = ring
 	var r := RandomNumberGenerator.new()
 	r.seed = 5
 	for i in 46:
@@ -183,72 +138,22 @@ func _build_summoner() -> Node3D:
 	n.rotation_degrees.y = 35
 	return n
 
-func _eyes(p: Node3D, y: float, z: float, w: float, c: Color, s := 0.13) -> void:
-	for x: float in [-w, w]:
-		part(p, "ball", Vector3(s, s, s), Vector3(x, y, z), mat(c, 1.5))
-
 func _build_unit(u: Sim.Unit, enemy: bool) -> Node3D:
 	var root := Node3D.new()
 	var b := Node3D.new() # Körper, wird für Hüpfen und Schlagen bewegt
 	root.add_child(b)
 	if enemy:
-		var red := mat(Color(0.85, 0.22, 0.2))
-		var dark := mat(Color(0.5, 0.1, 0.14))
-		match u.kind:
-			Sim.SCHLAEGER:
-				part(b, "cyl", Vector3(0.42, 0.75, 0.3), Vector3(0, 0.45, 0), red)
-				part(b, "ball", Vector3(0.62, 0.55, 0.62), Vector3(0, 0.95, 0), red)
-				part(b, "cyl", Vector3(0.1, 0.35, 0.0), Vector3(-0.24, 1.25, 0), dark, Vector3(0, 0, 20))
-				part(b, "cyl", Vector3(0.1, 0.35, 0.0), Vector3(0.24, 1.25, 0), dark, Vector3(0, 0, -20))
-				_eyes(b, 1.0, 0.28, 0.13, Color(1, 0.95, 0.5))
-			Sim.WERFER:
-				var o := mat(Color(1.0, 0.5, 0.12))
-				part(b, "cyl", Vector3(0.28, 1.0, 0.22), Vector3(0, 0.55, 0), o)
-				part(b, "ball", Vector3(0.5, 0.5, 0.5), Vector3(0, 1.2, 0), o)
-				part(b, "box", Vector3(0.14, 0.7, 0.14), Vector3(0.36, 1.15, 0), dark, Vector3(0, 0, -20))
-				part(b, "ball", Vector3(0.42, 0.42, 0.42), Vector3(0.5, 1.6, 0), mat(Color(1.0, 0.75, 0.2), 1.0))
-				_eyes(b, 1.25, 0.23, 0.1, Color(1, 1, 0.8))
-			Sim.KOLOSS:
-				part(b, "box", Vector3(1.35, 1.2, 1.0), Vector3(0, 0.95, 0), dark)
-				part(b, "box", Vector3(0.7, 0.5, 0.7), Vector3(0, 1.75, 0.1), red)
-				part(b, "box", Vector3(0.42, 1.1, 0.5), Vector3(-0.92, 0.8, 0.1), red)
-				part(b, "box", Vector3(0.42, 1.1, 0.5), Vector3(0.92, 0.8, 0.1), red)
-				_eyes(b, 1.8, 0.45, 0.17, Color(1, 0.9, 0.4), 0.16)
-			Sim.BOSS: # Der Umrührer mit seinem Kochlöffel
-				var skin := mat(Color(0.7, 0.13, 0.2))
-				part(b, "cyl", Vector3(1.5, 2.6, 1.1), Vector3(0, 1.4, 0), skin)
-				part(b, "cyl", Vector3(1.53, 1.5, 1.32), Vector3(0, 1.0, 0.05), mat(Color(0.92, 0.85, 0.8)))
-				part(b, "ball", Vector3(1.7, 1.5, 1.7), Vector3(0, 3.2, 0), skin)
-				part(b, "cyl", Vector3(0.3, 1.0, 0.0), Vector3(-0.7, 4.0, 0), dark, Vector3(0, 0, 25))
-				part(b, "cyl", Vector3(0.3, 1.0, 0.0), Vector3(0.7, 4.0, 0), dark, Vector3(0, 0, -25))
-				_eyes(b, 3.35, 0.72, 0.34, Color(1, 0.9, 0.3), 0.3)
-				var wood := mat(Color(0.65, 0.42, 0.2))
-				part(b, "cyl", Vector3(0.14, 4.2, 0.14), Vector3(1.7, 2.6, 0.7), wood, Vector3(25, 0, -8))
-				part(b, "ball", Vector3(1.2, 0.5, 1.2), Vector3(1.98, 4.7, 1.65), wood, Vector3(60, 0, 0))
+		Figures.enemy(b, u.kind, u.chest)
 	else:
-		match u.kind:
-			Sim.SKELETT:
-				var bone := mat(Color(0.93, 0.93, 0.86), 0.12)
-				part(b, "box", Vector3(0.42, 0.5, 0.24), Vector3(0, 0.75, 0), bone)
-				part(b, "box", Vector3(0.13, 0.5, 0.13), Vector3(-0.14, 0.25, 0), bone)
-				part(b, "box", Vector3(0.13, 0.5, 0.13), Vector3(0.14, 0.25, 0), bone)
-				part(b, "ball", Vector3(0.52, 0.5, 0.52), Vector3(0, 1.25, 0), bone)
-				part(b, "box", Vector3(0.09, 0.95, 0.09), Vector3(0.42, 0.95, 0.25), mat(Color(0.4, 0.8, 1.0), 0.8), Vector3(35, 0, 0))
-			Sim.SCHLEIM:
-				var g := mat(Color(0.25, 0.85, 0.3), 0.25)
-				part(b, "ball", Vector3(1.0, 0.85, 1.0), Vector3(0, 0.4, 0), g)
-				part(b, "cyl", Vector3(0.05, 0.35, 0.05), Vector3(0, 0.95, 0), mat(Color(0.3, 0.25, 0.2)))
-				part(b, "ball", Vector3(0.18, 0.18, 0.18), Vector3(0, 1.15, 0), mat(Color(1.0, 0.8, 0.2), 2.5))
-			Sim.IRRLICHT:
-				part(b, "ball", Vector3(0.5, 0.5, 0.5), Vector3(0, 1.9, 0), mat(Color(0.4, 0.85, 1.0), 1.6))
-				part(b, "cyl", Vector3(0.0, 0.8, 0.22), Vector3(0, 1.45, 0), mat(Color(0.3, 0.6, 1.0), 0.8))
-		if u.kind != Sim.IRRLICHT:
-			_eyes(b, 1.28 if u.kind == Sim.SKELETT else 0.5, 0.24 if u.kind == Sim.SKELETT else 0.44, 0.12 if u.kind == Sim.SKELETT else 0.17, Color(0.3, 0.9, 1.0) if u.kind == Sim.SKELETT else Color(1, 1, 1))
-		# Ausgerastet: goldener Ring am Boden
+		Figures.troop(b, u.kind, u.look)
 		var aura := part(root, "ring", Vector3(0.62, 0, 0.74), Vector3(0, 0.05, 0), mat(Color(1.0, 0.7, 0.12), 0.9))
 		aura.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		aura.name = "Aura"
+		aura.name = "Aura" # Ausgerastet: goldener Ring am Boden
 		aura.visible = false
+		if u.kind == Sim.PILZ:
+			var f := part(root, "cyl", Vector3(1, 0.04, 1), Vector3(0, 0.03, 0), Figures.field())
+			f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			f.name = "Field"
 	root.set_meta("hop", 0.0)
 	root.set_meta("swing", 0.0)
 	root.set_meta("flash", 0.0)
@@ -263,6 +168,7 @@ func start(s: Sim) -> void:
 	for c in fx_root.get_children():
 		c.queue_free()
 	nodes.clear()
+	tints.clear()
 	shown_scale = 1.0
 
 static func v3(p: Vector2, y := 0.0) -> Vector3:
@@ -284,6 +190,7 @@ func draw(delta: float, alpha: float, moving: bool) -> void:
 		if not alive.has(id):
 			nodes[id].queue_free()
 			nodes.erase(id)
+			tints.erase(id)
 	_draw_kettle(delta)
 	shake = maxf(0.0, shake - delta * 1.6)
 	cam.h_offset = sin(t * 47.0) * shake * 0.35
@@ -304,10 +211,17 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 	var body: Node3D = n.get_child(0)
 	var goal := 1.0
 	if not enemy:
-		goal = 1.15 + 0.1 * (sim.level[u.kind] - 1)
-		n.get_node("Aura").visible = sim.raging(u.kind)
+		if u.kind != Sim.DIENER:
+			goal = 1.15 + 0.1 * (sim.level[u.kind] - 1)
+			n.get_node("Aura").visible = sim.raging(u.kind)
+		if u.kind == Sim.PILZ:
+			var f: Node3D = n.get_node("Field")
+			var r := u.home / n.scale.x
+			f.scale = Vector3(r, 1.0, r)
 	elif u.kind == Sim.BOSS:
 		goal = 1.25
+	elif u.chest:
+		goal = 1.45
 	n.scale = n.scale.lerp(Vector3.ONE * goal, minf(1.0, delta * 9.0))
 	var was := n.position
 	var p := v3(u.prev.lerp(u.pos, alpha))
@@ -328,8 +242,16 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 		n.set_meta("hop", hop)
 	var amp := 0.2 if u.kind < Sim.KOLOSS else 0.1
 	body.position.y = absf(sin(hop)) * amp
-	if not enemy and u.kind == Sim.IRRLICHT:
+	if not enemy and Sim.FLYING[u.kind]:
 		body.position.y = sin(t * 2.5 + u.id) * 0.2
+	if not enemy and u.kind == Sim.KRAEHEN: # drei Vögel kreisen und flattern
+		for i in 3:
+			var bird: Node3D = body.get_child(i)
+			var a := t * 3.0 + i * TAU / 3.0 + u.id
+			bird.position = Vector3(cos(a) * 0.55, 1.5 + 0.2 * sin(t * 5.0 + i), sin(a) * 0.55)
+			bird.rotation.y = -a
+			(bird.get_child(1) as Node3D).rotation.z = sin(t * 16.0 + i) * 0.7
+			(bird.get_child(2) as Node3D).rotation.z = -sin(t * 16.0 + i) * 0.7
 	if not enemy and u.kind == Sim.SCHLEIM:
 		var q := sin(hop) * 0.15
 		body.scale = Vector3(1.0 - q, 1.0 + q, 1.0 - q)
@@ -343,12 +265,23 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 	if fl > 0.0:
 		fl -= delta
 		n.set_meta("flash", fl)
-		if fl <= 0.0:
-			_overlay(body, null)
+	if fl <= 0.0: # Zustand sichtbar machen: brennt, vergiftet, gebremst
+		var want: Material = null
+		if enemy:
+			if u.burn_t > 0.0:
+				want = Figures.tint(Color(1.0, 0.65, 0.1, 0.45))
+			elif u.poison_t > 0.0:
+				want = Figures.tint(Color(0.7, 0.25, 1.0, 0.4))
+			elif u.slow_t > 0.0:
+				want = Figures.tint(Color(0.6, 0.85, 1.0, 0.4))
+		if tints.get(u.id) != want or n.has_meta("flashed"):
+			tints[u.id] = want
+			n.remove_meta("flashed")
+			_overlay(body, want)
 
 func _overlay(body: Node3D, m: Material) -> void:
-	for c in body.get_children():
-		(c as MeshInstance3D).material_overlay = m
+	for c: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
+		c.material_overlay = m
 
 func _draw_kettle(delta: float) -> void:
 	var s := sim.stage()
@@ -373,6 +306,8 @@ func _draw_kettle(delta: float) -> void:
 		bubbles[i].scale = Vector3.ONE * sin(ph * PI) * (0.6 + 0.35 * s)
 	for i in fire.size():
 		fire[i].scale = Vector3.ONE * (0.55 + 0.3 * s + 0.2 * sin(t * 9.0 + i * 1.7))
+	var rr := sim.kettle_range() / Sim.K_RANGE
+	range_ring.scale = Vector3(rr, 0.2, rr)
 	summoner.position.y = absf(sin(t * 1.6)) * 0.07
 	summoner.position.x = -1.3 - 1.25 * shown_scale
 	summoner.position.z = -0.9 - 1.0 * shown_scale
@@ -392,13 +327,14 @@ func play(ev: Dictionary) -> void:
 				var c: Color = STAGE_COLOR[maxi(1, sim.stage())] if ev.src == Sim.SRC_KESSEL else SRC_COLOR[ev.src]
 				_fly(from, v3(ev.to, 0.7), c, big, ev.t, 1.2)
 		"throw":
-			_fly(v3(ev.from, 1.8), Vector3(0, 1.5, 0), Color(1.0, 0.7, 0.2), 0.32, 0.5, 2.5)
+			_fly(v3(ev.from, 1.8), v3(ev.to, 1.5), Color(1.0, 0.7, 0.2), 0.32, 0.5, 2.5)
 		"swing":
 			if nodes.has(ev.id):
 				nodes[ev.id].set_meta("swing", 1.0)
 		"hurt":
 			if nodes.has(ev.id):
 				nodes[ev.id].set_meta("flash", 0.08)
+				nodes[ev.id].set_meta("flashed", true)
 				_overlay(nodes[ev.id].get_child(0), flash_mat)
 		"die":
 			var c := Color(1.0, 0.5, 0.12) if ev.kind == Sim.WERFER else Color(0.85, 0.22, 0.2)
@@ -411,11 +347,21 @@ func play(ev: Dictionary) -> void:
 		"blast":
 			var c: Color = SRC_COLOR[ev.src]
 			_ring(v3(ev.pos, 0.15), ev.r, c)
-			if ev.src == Sim.SRC_SCHLEIM:
+			if ev.src in [Sim.SRC_SCHLEIM, Sim.SRC_GOLEM, Sim.SRC_FEUER, Sim.SRC_FUND]:
 				_shards(v3(ev.pos, 0.5), c, 6, 1.0)
 				shake = maxf(shake, 0.12)
 			else:
 				_shards(v3(ev.pos, 0.6), Color(0.93, 0.93, 0.86), 6, 0.8)
+		"chest":
+			var gold := Color(1.0, 0.8, 0.25)
+			_shards(v3(ev.pos, 0.8), gold, 10, 1.6)
+			_ring(v3(ev.pos, 0.2), 3.0 + ev.rare, RARE_COLOR[ev.rare])
+			shake = maxf(shake, 0.15 + 0.15 * ev.rare)
+		"steal":
+			_fly(v3(ev.pos, 1.2), Vector3(0, 1.9, 0), Color(0.5, 1.0, 0.75), 0.24, 0.6, 2.0)
+		"patched":
+			_ring(Vector3(0, 0.3, 0), 6.0, Color(0.5, 1.0, 0.6))
+			shake = 0.8
 		"kettle":
 			if ev.dmg > 20.0:
 				shake = maxf(shake, 0.25 if ev.kind != Sim.BOSS else 0.9)

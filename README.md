@@ -5,6 +5,7 @@ Erster Prototyp eines Idle-Roguelites. Was du im Kessel lässt, macht ihn stärk
 ## Aufbau
 - `scripts/sim.gd`: komplette Spiellogik, fester Takt, eigener Zufall mit Seed. Alle Zahlen stehen oben.
 - `scripts/bots.gd`: Spielweisen für die Simulation.
+- `scripts/figures.gd`: alle Figuren. Nur hier ändern, um Modelle auszutauschen.
 - `scripts/world.gd`, `scripts/hud.gd`, `scripts/main.gd`: Darstellung, Anzeige, Spielschleife. Ändern nie das Ergebnis eines Runs.
 
 ## Werkzeuge (Godot 4.7.2 als `godot` im Pfad)

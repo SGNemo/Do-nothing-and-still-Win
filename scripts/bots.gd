@@ -3,7 +3,7 @@ extends RefCounted
 ## Spielweisen für die Simulation: wie oft behalten (KEEP) und welche Karte nehmen (STYLES).
 
 const KEEP: Array[String] = ["nie behalten", "mind. brodelt", "mind. kocht", "mind. glüht", "jedes 4. behalten", "jedes 2. behalten", "schwache Karten", "immer behalten"]
-const STYLES: Array[String] = ["gleichmäßig", "ein Favorit", "Skelett", "Schleim", "Irrlicht", "zufällig"]
+const STYLES: Array[String] = ["gleichmäßig", "ein Favorit", "zufällig", "Skelett", "Schleim", "Irrlicht", "Golem", "Krähen", "Geist", "Pilz", "Feuer"]
 
 ## Wert einer Karte für eine Truppe im Mittelpunkt: ausrasten, dafür nötige Werte, mehr davon.
 static func _focus(sim: Sim, id: String, f: int) -> float:
@@ -30,11 +30,11 @@ static func score(sim: Sim, id: String, style: String, r: RandomNumberGenerator)
 			return 9.0 - have + r.randf() * 0.5
 		"ein Favorit": # die Truppe, in der schon am meisten steckt
 			var f := 0
-			for k in 3:
+			for k in Sim.KINDS:
 				if sim.count[k] + 2 * sim.level[k] > sim.count[f] + 2 * sim.level[f]:
 					f = k
 			return _focus(sim, id, f)
-	return _focus(sim, id, ["Skelett", "Schleim", "Irrlicht"].find(style))
+	return _focus(sim, id, STYLES.find(style) - 3)
 
 static func choose(sim: Sim, keep: String, style: String, r: RandomNumberGenerator) -> void:
 	var best := ""

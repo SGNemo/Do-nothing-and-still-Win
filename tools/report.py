@@ -1,17 +1,22 @@
 import sys, collections
-d = collections.defaultdict(list); w = collections.defaultdict(list)
+d = collections.defaultdict(list); rows = []
 for l in sys.stdin:
     if not l.startswith("R;"):
         if "ERROR" in l or "error" in l.lower(): print(l, end="")
         continue
-    _, st, k, s, won, t, hp, e, sp, wave, kinds, top, kd, lv, kept, rage = l.strip().split(";")
-    d[(st, k)].append((int(won), float(t), float(hp), int(e), int(sp), int(wave), int(top), float(kd), int(lv), int(kept), int(rage)))
-styles = list(dict.fromkeys(k[0] for k in sorted(d))); keeps = list(dict.fromkeys(k[1] for k in d))
-print("%-22s" % "Siegquote" + "".join("%13s" % s for s in styles) + "    Schnitt | Zeit  verdient Level-ups behalten ausgerastet Kesselanteil Todesursache S/W/K/B")
+    _, st, k, s, won, t, hp, e, sp, wave, kinds, top, kd, lv, kept, rage, ch, dealt, cnt, fi = l.rstrip("\n").split(";")
+    d[(k, st)].append((int(won), float(t), int(top), float(kd), int(lv), int(kept), int(rage), int(ch)))
+    rows.append((k, int(won), [int(c) for c in cnt.split("-")], [int(f) for f in fi.split("-") if f], [int(x) for x in dealt.split("-")]))
+keeps = list(dict.fromkeys(k[0] for k in d)); styles = list(dict.fromkeys(k[1] for k in d))
+print("%-18s" % "Siegquote" + "".join("%12s" % s[:11] for s in styles) + "%9s | %6s %8s %9s %7s %12s  %s" % ("Schnitt", "Zeit", "Level", "behalten", "Kisten", "Kesselanteil", "früh tot (vor 330 s) | zerstört von Schläger/Werfer/Koloss/Boss"))
 for k in keeps:
-    r = [d.get((s, k)) for s in styles]; q = [100 * sum(x[0] for x in y) / len(y) if y else None for y in r]
-    a = [x for y in r if y for x in y]; n = len(a); v = [x for x in q if x is not None]
-    c = [sum(1 for x in a if not x[0] and x[6] == i) for i in range(4)]
-    m = lambda i: sum(x[i] for x in a) / n
-    print("%-22s" % k + "".join("%13s" % ("-" if x is None else "%.0f%%" % x) for x in q) + "%9.0f%%  | %5.0fs %6.0f %8.1f %8.1f %10.0f%% %10.0f%%     %s" % (sum(v) / len(v), m(1), m(3), m(8), m(9), 100 * m(10), 100 * m(7), c))
+    c = [d.get((k, s)) for s in styles]; a = [x for y in c if y for x in y]; m = lambda i: sum(x[i] for x in a) / len(a)
+    print("%-18s" % k + "".join("%12s" % ("-" if not y else "%.0f%%" % (100 * sum(x[0] for x in y) / len(y))) for y in c) + "%8.0f%% | %5.0fs %8.1f %9.1f %7.1f %11.0f%%  %.0f%% | %s" % (100 * m(0), m(1), m(4), m(5), m(7), 100 * m(3), 100 * sum(1 for x in a if not x[0] and x[1] < 330) / len(a), [sum(1 for x in a if not x[0] and x[2] == i) for i in range(4)]))
+rows = [r for r in rows if r[0] != "immer behalten"]
+T = ["Skelett", "Schleim", "Irrlicht", "Golem", "Krähen", "Geist", "Pilz", "Feuer"]
+F = ["Zählschädel", "Überkochen", "Flicken", "Fünfter Finger", "Langer Löffel", "Nachbeben", "Glut", "Giftiger Dampf", "Sparschwein", "Rache", "Unruhige Knochen", "Seelenfänger"]
+q = lambda r: "-" if not r else "%.0f%% (%d)" % (100 * sum(x[1] for x in r) / len(r), len(r))
+print("Sieg mit mindestens 2 / ohne:", ", ".join("%s %s / %s" % (T[i], q([r for r in rows if r[2][i] >= 2]), q([r for r in rows if r[2][i] == 0])) for i in range(8)))
+print("Schaden je Einheit (Schnitt, Tausend):", ", ".join("%s %.0f" % (T[i], sum(r[4][i + 1] / r[2][i] for r in rows if r[2][i]) / max(1, sum(1 for r in rows if r[2][i])) / 1000) for i in range(8)))
+print("Sieg mit Fundstück:", ", ".join("%s %s" % (F[i], q([r for r in rows if i in r[3]])) for i in range(12)), "| ohne:", q([r for r in rows if not r[3]]))
 print("Runs gesamt:", sum(map(len, d.values())))

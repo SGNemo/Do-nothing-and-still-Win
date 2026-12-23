@@ -12,8 +12,8 @@ signal fullscreen_pressed
 const GOLD := Color(1.0, 0.82, 0.35)
 const PALE := Color(0.93, 0.92, 1.0)
 const DIM := Color(0.68, 0.66, 0.8)
-const RAGE_TEXT: Array[String] = ["Steht sofort wieder auf", "Wirft drei Mini-Schleime", "Blitz springt weiter"]
-const NEW_TEXT: Array[String] = ["Jagt Werfer", "Platzt in Gruppen", "Blitzt weit hinaus"]
+const RAGE_TEXT: Array[String] = ["Steht sofort wieder auf", "Wirft drei Mini-Schleime", "Blitz springt weiter", "Zerbricht in Brocken", "Stiehlt Essenz", "Besiegte helfen dir", "Gift springt weiter", "Brennende explodieren"]
+const NEW_TEXT: Array[String] = ["Jagt Werfer", "Platzt in Gruppen", "Blitzt weit hinaus", "Zieht Gegner auf sich", "Picken Werfer weg", "Bremst Gegner", "Giftfeld, das wächst", "Zündet Gegner an"]
 const S_TEXT: Array[String] = ["+20 % Schaden", "+15 % Tempo", "+25 % Leben"]
 const W_TEXT: Array[String] = ["", "Kessel hilft", "Truppen helfen", "Truppen und Kessel", "Truppen helfen"]
 const NAGS: Array[String] = [
@@ -51,6 +51,13 @@ var xp_bar: ProgressBar
 var xp_label: Label
 var unit_row: HBoxContainer
 var unit_state := ""
+var find_box: VBoxContainer
+var toast: PanelContainer
+var toast_icon: Icon
+var toast_title: Label
+var toast_text: Label
+var toast_glow: Panel
+var toast_tween: Tween
 var end_box: PanelContainer
 var end_title: Label
 var end_text: Label
@@ -80,6 +87,7 @@ func _ready() -> void:
 	_build_danger()
 	_build_top()
 	_build_units()
+	_build_finds()
 	_build_shop()
 	_build_end()
 	_build_corner()
@@ -194,7 +202,7 @@ func _build_units() -> void:
 	root.add_child(v)
 	unit_row = HBoxContainer.new()
 	unit_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	unit_row.add_theme_constant_override("separation", 10)
+	unit_row.add_theme_constant_override("separation", 6)
 	unit_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(unit_row)
 	xp_bar = bar(v, GOLD.darkened(0.1), Vector2(0, 20))
@@ -204,6 +212,70 @@ func _build_units() -> void:
 	xp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	xp_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 
+func _build_finds() -> void:
+	find_box = VBoxContainer.new()
+	find_box.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	find_box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	find_box.offset_right = -18
+	find_box.offset_top = 62
+	find_box.add_theme_constant_override("separation", 1)
+	find_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(find_box)
+	toast_glow = _frame(GOLD, 46)
+	toast_glow.modulate.a = 0.0
+	toast = PanelContainer.new()
+	toast.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+	toast.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	toast.grow_vertical = Control.GROW_DIRECTION_BOTH
+	toast.offset_right = -20
+	toast.modulate.a = 0.0
+	toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(toast)
+	var h := _icons(toast, 12)
+	toast_icon = Icon.make("kiste", 64)
+	h.add_child(toast_icon)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 0)
+	h.add_child(v)
+	toast_title = label(v, "", 24)
+	toast_text = label(v, "", 16)
+	toast_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	toast_text.custom_minimum_size.x = 230
+
+## Kiste geöffnet: kurzer Moment am rechten Rand, das Spiel läuft weiter.
+func show_chest(rare: int, text: String) -> void:
+	var c := World.RARE_COLOR[rare]
+	toast_title.text = Sim.RARITY[rare] + ("!" if rare > 1 else "")
+	toast_title.add_theme_color_override("font_color", c)
+	toast_text.text = text
+	toast_icon.tint = c
+	toast_icon.queue_redraw()
+	toast.add_theme_stylebox_override("panel", box(Color(0.1, 0.08, 0.18, 0.95), c, 12, 10))
+	(toast_glow.get_theme_stylebox("panel") as StyleBoxFlat).border_color = c
+	if toast_tween != null:
+		toast_tween.kill()
+	toast_tween = create_tween()
+	toast.modulate.a = 0.0
+	toast_tween.tween_property(toast, "modulate:a", 1.0, 0.15)
+	toast_tween.parallel().tween_property(toast_glow, "modulate:a", 0.25 + 0.2 * rare, 0.15)
+	toast_tween.tween_property(toast_glow, "modulate:a", 0.0, 0.9)
+	toast_tween.tween_interval(2.4 + 0.6 * rare)
+	toast_tween.tween_property(toast, "modulate:a", 0.0, 0.5)
+	toast_tween.finished.connect(func() -> void: toast_tween = null)
+
+func refresh_finds() -> void:
+	if find_box.get_child_count() == sim.finds.size():
+		return
+	for c in find_box.get_children():
+		find_box.remove_child(c)
+		c.queue_free()
+	for f in sim.finds:
+		var l := label(find_box, Sim.FINDS[f][0], 15, GOLD)
+		_shadow(l)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		l.tooltip_text = Sim.FINDS[f][1]
+		l.mouse_filter = Control.MOUSE_FILTER_PASS
+
 func _icons(p: Node, sep := 3) -> HBoxContainer:
 	var h := HBoxContainer.new()
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -212,18 +284,18 @@ func _icons(p: Node, sep := 3) -> HBoxContainer:
 	p.add_child(h)
 	return h
 
-## Nötige Werte für die nächste Stufe: gefüllt = da, leer = fehlt noch.
+## Diese Werte fehlen noch für die nächste Stufe.
 func _needs(p: Node, i: int, size: float) -> void:
 	var h := _icons(p)
 	if sim.raging(i):
 		label(h, "ausgerastet!", int(size * 0.8), GOLD)
 		return
 	var miss := sim.missing(i)
-	for k in 3:
-		for n: int in Sim.NEEDS[i][sim.level[i] - 1][k]:
-			h.add_child(Icon.make("s%d" % k, size, n < Sim.NEEDS[i][sim.level[i] - 1][k] - miss[k]))
+	for k in 3: # nur was fehlt, damit fünf Einheiten nebeneinander passen
+		for n in miss[k]:
+			h.add_child(Icon.make("s%d" % k, size, false))
 	if miss.max() == 0:
-		label(h, " bereit", int(size * 0.8), GOLD)
+		label(h, "bereit", int(size * 0.8), GOLD)
 
 ## Leiste unten: je Einheit Anzahl, Stufe und was ihr zum Aufstieg fehlt.
 func refresh_units() -> void:
@@ -234,9 +306,11 @@ func refresh_units() -> void:
 	for c in unit_row.get_children():
 		unit_row.remove_child(c)
 		c.queue_free()
-	for i in 3:
+	for i in Sim.KINDS:
+		if sim.count[i] == 0:
+			continue
 		var pc := PanelContainer.new()
-		var on := sim.count[i] > 0
+		var on := true
 		pc.add_theme_stylebox_override("panel", box(Color(0.1, 0.08, 0.18, 0.85), GOLD if sim.raging(i) or (on and sim.ready(i)) else Color(0.35, 0.3, 0.55), 10, 6))
 		pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		pc.modulate.a = 1.0 if on else 0.5
@@ -244,9 +318,14 @@ func refresh_units() -> void:
 		var h := _icons(pc, 8)
 		h.add_child(Icon.make("t%d" % i, 34))
 		label(h, "x%d" % sim.count[i], 20)
-		label(h, "St. %d" % sim.level[i], 16, DIM)
-		label(h, "►", 14, DIM)
-		_needs(h, i, 20)
+		label(h, "St.%d" % sim.level[i], 14, DIM)
+		_needs(h, i, 17)
+	for i in Sim.MAX_KINDS - sim.kinds(): # freie Plätze
+		var pc := PanelContainer.new()
+		pc.add_theme_stylebox_override("panel", box(Color(0.1, 0.08, 0.18, 0.4), Color(0.35, 0.3, 0.55, 0.5), 10, 6))
+		pc.custom_minimum_size = Vector2(46, 46)
+		pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		unit_row.add_child(pc)
 	var st := _icons(unit_row, 4)
 	for k in 3:
 		st.add_child(Icon.make("s%d" % k, 24))
@@ -289,7 +368,7 @@ func _add_card(id: String) -> void:
 	var c: Color = Icon.COLOR[id if id[0] == "s" else "t%d" % i]
 	var special := id[0] == "l"
 	var b := Button.new()
-	b.custom_minimum_size = Vector2(218, 262)
+	b.custom_minimum_size = Vector2(218 if sim.offer.size() < 5 else 200, 262)
 	b.add_theme_stylebox_override("normal", box(Color(0.13, 0.1, 0.23, 0.97), GOLD if special else c.darkened(0.35), 14, 10))
 	b.add_theme_stylebox_override("hover", box(Color(0.25, 0.2, 0.42, 0.98), Color.WHITE, 14, 10))
 	b.disabled = not sim.can_take(id)
@@ -312,7 +391,7 @@ func _add_card(id: String) -> void:
 			title = Sim.S_NAMES[i]
 			text = S_TEXT[i]
 		"t":
-			title = "%s +1" % Sim.T_NAMES[i]
+			title = "%s +1" % Sim.T_NAMES[i] if sim.count[i] > 0 else Sim.T_NAMES[i]
 			text = NEW_TEXT[i] if sim.count[i] == 0 else "%d ► %d" % [sim.count[i], sim.count[i] + 1]
 		"l":
 			var rage := sim.level[i] == Sim.MAX_LEVEL - 1
@@ -329,13 +408,17 @@ func _add_card(id: String) -> void:
 	v.add_child(gap)
 	if id[0] == "s": # Wem fehlt dieser Wert für den Aufstieg?
 		var h := _icons(v, 5)
-		for k in 3:
+		for k in Sim.KINDS:
 			if sim.count[k] > 0 and sim.missing(k)[i] > 0:
 				if h.get_child_count() == 0:
 					label(h, "für", 15, DIM)
 				h.add_child(Icon.make("t%d" % k, 28))
 	elif id[0] == "t":
 		_needs(v, i, 22)
+	if id[0] == "t" and sim.count[i] == 0:
+		var neu := label(b, "NEU", 15, Color(0.1, 0.08, 0.16))
+		neu.add_theme_stylebox_override("normal", box(c, c, 6, 3))
+		neu.position = Vector2(8, 8)
 	var cost := label(v, "%d Essenz" % sim.price(), 15, DIM)
 	cost.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
@@ -353,7 +436,8 @@ func _build_end() -> void:
 	end_box.add_child(v)
 	end_title = label(v, "", 40, GOLD)
 	end_text = _wrap(label(v, "", 21), 90)
-	end_stats = label(v, "", 17, DIM)
+	end_stats = _wrap(label(v, "", 17, DIM), 80)
+	end_stats.custom_minimum_size.x = 700
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 12)
 	v.add_child(h)
@@ -392,6 +476,8 @@ func start(s: Sim) -> void:
 	end_box.hide()
 	nag.hide()
 	unit_state = ""
+	toast.modulate.a = 0.0
+	toast_glow.modulate.a = 0.0
 	open_shop()
 
 func open_shop() -> void:
@@ -448,7 +534,15 @@ func show_end() -> void:
 	shop.hide()
 	nag.hide()
 	var r := sim.defeat_reason()
-	var sum := maxf(1.0, sim.dealt[0] + sim.dealt[1] + sim.dealt[2] + sim.dealt[3])
+	var sum := 0.001
+	for d in sim.dealt:
+		sum += d
+	var parts: Array[String] = ["Kessel %d %%" % roundi(100 * sim.dealt[0] / sum)]
+	for i in Sim.KINDS:
+		if sim.count[i] > 0:
+			parts.append("%s %d %%" % [Sim.T_NAMES[i], roundi(100 * sim.dealt[i + 1] / sum)])
+	if sim.dealt[Sim.SRC_FUND] > 0.0:
+		parts.append("Fundstücke %d %%" % roundi(100 * sim.dealt[Sim.SRC_FUND] / sum))
 	if sim.won:
 		end_title.text = "Geschafft! Der Umrührer ist weg."
 		end_text.text = "Der Kessel steht noch, mit %d %% Leben und %d Essenz." % [ceili(100.0 * sim.hp / Sim.K_HP), sim.essence]
@@ -456,9 +550,8 @@ func show_end() -> void:
 		end_title.text = "Der Kessel ist zerbrochen."
 		end_text.text = "Zerstört von: %s (%d %% des Schadens am Ende).\n%s" % [Sim.E_NAMES[r.kind], r.share, r.tip]
 	end_title.add_theme_color_override("font_color", GOLD if sim.won else Color(1.0, 0.45, 0.4))
-	end_stats.text = "Welle %d von %d, %s Minuten, %d Gegner besiegt, Level %d, %d-mal im Kessel gelassen\nSchaden: Kessel %d %%, Skelette %d %%, Schleime %d %%, Irrlichter %d %%" % [
-		sim.wave + 1, Sim.WAVES, clock(sim.time / Sim.PACE), sim.kills, sim.player_level, sim.kept,
-		roundi(100 * sim.dealt[0] / sum), roundi(100 * sim.dealt[1] / sum), roundi(100 * sim.dealt[2] / sum), roundi(100 * sim.dealt[3] / sum)]
+	end_stats.text = "Welle %d von %d, %s Minuten, %d Gegner besiegt, Level %d, %d-mal im Kessel gelassen, %d Kisten\nSchaden: %s" % [
+		sim.wave + 1, Sim.WAVES, clock(sim.time / Sim.PACE), sim.kills, sim.player_level, sim.kept, sim.chests, ", ".join(parts)]
 	end_box.show()
 
 static func clock(s: float) -> String:
@@ -489,6 +582,13 @@ func draw(delta: float) -> void:
 	xp_bar.value = clampf((sim.earned - sim.last_at) / maxf(1.0, sim.next_at - sim.last_at), 0.0, 1.0) if not sim.paused else 1.0
 	xp_label.text = "Level %d" % sim.player_level
 	refresh_units()
+	refresh_finds()
+	toast.visible = not sim.paused # im Level-up warten und danach weiterzeigen
+	if toast_tween != null and toast_tween.is_valid():
+		if sim.paused:
+			toast_tween.pause()
+		elif not toast_tween.is_running():
+			toast_tween.play()
 	boss_box.visible = sim.boss != null
 	if sim.boss != null:
 		boss_bar.value = sim.boss.hp / sim.boss.max_hp
