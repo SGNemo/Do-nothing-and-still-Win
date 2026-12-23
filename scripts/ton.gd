@@ -16,9 +16,12 @@ const FINALE := "finale" # beginnt sofort, wenn die letzte Stufe erreicht ist
 const RUNDEN: Array[int] = [2, 1] # so oft läuft ein Stück grau und bunt, dann ist Ruhe
 const RUHE := Vector2(25.0, 45.0) # Sekunden Pause zwischen zwei Durchgängen
 const LEISER := -9.0 # Musik, solange auf eine Entscheidung gewartet wird
-## Geräusch: Mindestabstand in Sekunden, Streuung der Tonhöhe
-const REGELN := {"gegner-platzt": [1.8, 0.12], "kessel-getroffen": [10.0, 0.06], "neue-truppe": [0.5, 0.08], "kiste": [2.0, 0.0]}
+## Geräusch: Mindestabstand in Sekunden, Streuung der Tonhöhe. Gibt es mehrere Fassungen (ton/ki/<name>-1.ogg und weiter), kommt nie zweimal dieselbe hintereinander.
+const REGELN := {"gegner-platzt": [1.8, 0.12], "kessel-getroffen": [10.0, 0.06], "neue-truppe": [0.5, 0.08], "kiste": [2.0, 0.0],
+	"treffer": [0.0, 0.12], "wumms": [2.5, 0.08], "explosion": [0.8, 0.1], "karte": [0.15, 0.04]}
 const NAMEN: Array[String] = ["level-up", "farbe", "neue-truppe", "gegner-platzt", "kiste", "kessel-getroffen", "ruelpser", "boss-kommt", "kessel-wartet", "gewonnen", "verloren"]
+const NUR_KI: Array[String] = ["treffer", "wumms", "explosion", "karte"] # gibt es bisher nur in ton/ki/, ohne den Ordner bleiben sie still
+const TREFFER_PAUSE := Vector2(1.2, 3.5) # Sekunden zwischen zwei gewöhnlichen Treffern. Das Gewühl läuft stundenlang, es soll nur angedeutet sein
 
 ## Schläge pro Minute je Stück: grau und bunt in Stufe 1, darüber gilt Schwung.FAKTOR. Jedes hat seinen eigenen Rhythmus, der Kessel läuft danach
 const TEMPO := {"schleich": [132.0, 208.0], "loeffel": [150.0, 232.0], "mitternacht": [116.0, 184.0], "tour": [140.0, 240.0]}
@@ -39,6 +42,10 @@ var _uhr := 0.0
 var _duck := 0.0
 var _klang := {}
 var _zuletzt := {}
+var _letzte := {} # welche Fassung zuletzt kam
+var _treffer := false # seit dem letzten Schlag der Musik hat jemand zugehauen
+var _treffer_ab := 0.0
+var _vor := 0.0
 var _stimmen: Array[AudioStreamPlayer] = []
 var _band := AudioStreamPlayer.new() # was gerade läuft
 var _alt := AudioStreamPlayer.new() # was beim Wechsel zwischen Grau und Farbe verklingt
@@ -73,8 +80,11 @@ func _ready() -> void:
 			AudioServer.add_bus()
 			AudioServer.set_bus_name(AudioServer.bus_count - 1, n)
 	for n in NAMEN:
-		var ki := "res://ton/ki/%s.ogg" % n # ausgesuchte Fassung ohne geklärte Rechte, nicht im Repo
-		_klang[n] = load(ki if ResourceLoader.exists(ki) else "res://ton/%s.ogg" % n)
+		_klang[n] = _fassungen(n)
+		if _klang[n].is_empty():
+			_klang[n] = [load("res://ton/%s.ogg" % n)]
+	for n in NUR_KI:
+		_klang[n] = _fassungen(n)
 	_laden()
 	_offen = 0
 	for p: AudioStreamPlayer in [_band, _alt]:
@@ -89,9 +99,18 @@ func _ready() -> void:
 	_bauen()
 	_stellen()
 
+## Ausgesuchte Fassungen ohne geklärte Rechte, nicht im Repo
+func _fassungen(n: String) -> Array:
+	var alle := []
+	while ResourceLoader.exists("res://ton/ki/%s-%d.ogg" % [n, alle.size() + 1]):
+		alle.append(load("res://ton/ki/%s-%d.ogg" % [n, alle.size() + 1]))
+	if alle.is_empty() and ResourceLoader.exists("res://ton/ki/%s.ogg" % n):
+		alle.append(load("res://ton/ki/%s.ogg" % n))
+	return alle
+
 ## Spielt ein Geräusch. Häufige haben einen Mindestabstand, sonst wird es bei vielen Gegnern zum Trommelfeuer.
 func spiel(n: String, db := 0.0) -> void:
-	if not an or geraeusche == 0:
+	if not an or geraeusche == 0 or _klang[n].is_empty():
 		return
 	var regel: Array = REGELN.get(n, [0.15, 0.0])
 	var t := _uhr
@@ -100,7 +119,12 @@ func spiel(n: String, db := 0.0) -> void:
 	_zuletzt[n] = t
 	for p in _stimmen:
 		if not p.playing:
-			p.stream = _klang[n]
+			var satz: Array = _klang[n]
+			var i := randi() % satz.size()
+			if satz.size() > 1 and i == _letzte.get(n, -1):
+				i = (i + 1 + randi() % (satz.size() - 1)) % satz.size()
+			_letzte[n] = i
+			p.stream = satz[i]
 			p.volume_db = db
 			p.pitch_scale = 1.0 + randf_range(-regel[1], regel[1])
 			p.play()
@@ -215,6 +239,27 @@ func ereignis(ev: Dictionary) -> void:
 		"kettle":
 			if not nebenbei:
 				spiel("kessel-getroffen")
+		"hurt":
+			_treffer = _treffer or ev.src in Trick.NAHKAMPF
+		"slam":
+			if not nebenbei:
+				spiel("wumms", -2.0)
+		"blast", "boom":
+			var r: float = ev.get("r", 3.0)
+			if not nebenbei and (r >= 3.0 or _uhr - _zuletzt.get("explosion", -99.0) > 2.5): # viele kleine werden zum Geknatter
+				spiel("explosion", clampf(remap(r, 1.5, 4.0, -8.0, -1.0), -8.0, -1.0))
+
+## Gewöhnliche Treffer kommen auf den Schlag der Musik, so wie die Figuren zuhauen
+func _hauen() -> void:
+	var b := schlag()
+	var vor := b + (_verzug + 0.02) / schlagdauer() if b >= 0.0 else 0.0
+	var jetzt := b < 0.0 or fposmod(vor, 1.0) < fposmod(_vor, 1.0)
+	_vor = vor
+	if _treffer and jetzt:
+		_treffer = false
+		if not nebenbei and _uhr >= _treffer_ab:
+			_treffer_ab = _uhr + randf_range(TREFFER_PAUSE.x, TREFFER_PAUSE.y)
+			spiel("treffer")
 
 func _gibt(anlass: String) -> bool:
 	return _namen.any(func(n: String) -> bool: return ANLASS.get(n, "") == anlass)
@@ -315,6 +360,7 @@ func _steigern() -> void:
 
 func _process(delta: float) -> void:
 	_uhr += delta
+	_hauen()
 	var ziel := 1.0
 	if not an or musik == 0 or _uhr < stumm_bis:
 		ziel = 0.0

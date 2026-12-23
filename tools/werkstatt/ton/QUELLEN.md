@@ -18,4 +18,6 @@ Dazu zwölf Tracks, die die Projektleitung am 23.12.2026 mit Google Flow Music (
 `level-up.ogg` dort ist der Schluss von "Collision on Maple Avenue".
 `kessel-getroffen.ogg` dort ist der erste Schlag aus einem KI-erzeugten Video (Gemini).
 
+Dazu Geräusche, die die Projektleitung am 23.12.2026 mit einem Geräusche-Generator erzeugt hat, je vier Fassungen: `kessel-getroffen-*`, `gegner-platzt-*`, `neue-truppe-*`, `treffer-*`, `wumms-*`, `explosion-*`, `karte-*`. Geschnitten, gestimmt und angeglichen mit `schnitt.py`. Originale: `sounds-ki/original/` im gemeinsamen Projektordner.
+
 **KI-erzeugt, Rechte ungeklärt.** Vor einer Veröffentlichung auf Steam klären oder ersetzen, und KI-Musik dort angeben. Deshalb liegen sie nicht im Repo. Ohne sie spielt das Spiel die eigenen Stücke.
