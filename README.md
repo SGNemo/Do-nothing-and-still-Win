@@ -35,8 +35,8 @@ Der Kessel wandert von Ort zu Ort und spuckt Diener aus. Weg und Orte: `_walk`, 
 - Bosse kommen bei x1 nach etwa 4,5, 9,6 und 15 Minuten. Danach wird es mit `ENDLESS_HP` und `ENDLESS_DMG` schnell härter.
 - Schwierigkeit: `HP_A`, `HP_B`, `HP_C` (Leben der Gegner über den Run). `LEAK` und `SOFT` bestimmen, wie der Kessel Schaden nimmt: einzelne Treffer zählen, im Gedränge bricht er langsam.
 - Schwung: ab Level 8, 15 und 22 werden Gang, Beschwören und alle Truppen je 5 Punkte schneller, im Takt der Musik (`scripts/schwung.gd`, im Kampf `drive`). Gegner nicht, dafür wächst ihr Leben steiler (`HP_B`). Die Stufen sind fest in die Musik eingespielt, also nie allein ändern.
-- Stand 0.18, 360 Runs: Startausrüstung 58 %, alles frei 46 %, alle Relikte 80 %. Runs vergleichen immer mit denselben Seeds (`FROM=900`), ganze Seed-Blöcke unterscheiden sich um bis zu 10 Punkte.
-- Ziele beim Einstellen: etwa jeder zweite Run besiegt Boss 3, mit Startausrüstung (`ausr=start`) wie mit allem frei. Gelegentlich auslassen gewinnt öfter als nie, jedes zweite Mal ist zu viel. Vorsicht: Einstellungen, die nur mit allem frei gemessen sind, können den allerersten Run viel zu leicht machen.
+- Stand 0.21, je 40 Runs: Startausrüstung `blind` 22 %, `schlau` 55 %, alle Relikte 28 und 82 %. Runs vergleichen immer mit denselben Seeds (`FROM=900`), ganze Seed-Blöcke unterscheiden sich um bis zu 10 Punkte.
+- Ziele beim Einstellen (Startausrüstung / alle Relikte): `blind` höchstens 15 / 30 %, `ein Favorit` etwa 35 / 55 %, `schlau` etwa 65 / 85 %. Vorsicht: Einstellungen, die nur mit allem frei gemessen sind, können den allerersten Run viel zu leicht machen.
 
 ## Gewürze, Tauschgeschäfte, Meisterkarten
 - `scripts/karten.gd`: Namen, Texte und Stellschrauben. Kürzel `g0` bis `g11` (Nummer / 2 ist der Geschmack), `p0` bis `p7`, `m0` bis `m7`. Wirkung in `sim.gd`, zu finden über `gewuerze[…]`, `handel_[…]` und `meister`, bei Treffern gebündelt in `_wuerzen`.

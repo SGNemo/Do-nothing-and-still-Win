@@ -14,7 +14,7 @@ static var WAGON_UP := 0.55 # Zuwachs je Härtestufe
 static var REPAIR := 45.0 # Spielsekunden, bis ein kaputter Waggon wieder rollt, bei kurzen Zügen weniger
 static var WAGON_WEIGHT := 1.3
 static var RATE := 1.1 # Andrang im Vergleich zu Welt 1
-static var TOUGH := 0.52 # Leben der Gegner im Vergleich zu Welt 1
+static var TOUGH := 0.48 # Leben der Gegner im Vergleich zu Welt 1
 static var HARM := 0.44 # Schaden der Gegner im Vergleich zu Welt 1, wächst etwas langsamer
 ## Leben von Duellant, Abkuppler und Gegenzug, in der Endlosrunde kommen sie stärker wieder
 static var BOSS_LIFE: Array[float] = [11000.0, 45000.0, 39500.0]

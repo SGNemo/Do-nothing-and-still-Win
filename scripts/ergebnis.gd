@@ -31,7 +31,7 @@ func _gefehlt(words: Node, r: Dictionary) -> void:
 		return
 	var h := Ui.line(words, 8)
 	h.add_child(Icon.make("q%d" % r.frage, 44))
-	var l := Ui.label(h, r.tip, 19, Ui.GOLD)
+	var l := Ui.block(h, r.tip, 19 if tr(r.tip).length() < 70 else 16, Ui.GOLD, 520, false) # im Western ist der Satz lang
 	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	for k: int in r.helfer:
 		var ic := Icon.make("t%d" % k, 44)

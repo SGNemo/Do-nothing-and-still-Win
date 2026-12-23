@@ -20,6 +20,7 @@ static var NEU_AB := 0.75 # neu ziehen, wenn die beste Karte darunter liegt
 static var MERKEN := 0.9 # Zweitbeste vormerken, wenn sie so gut ist
 static var FRAGE := 0.6 # so viel mehr zählt eine Truppe, die auf die Leitfrage antwortet
 static var _gefragt: Array[float] = []
+static var SUPPE: Array[float] = [1.4, 2.4] # Suppentopf: nimmt erst, wenn es sich so sehr lohnt
 static var LOG := 0.0
 static var MINDEST := 0.35 # auslassen, wenn die beste Karte weniger als diesen Anteil einer guten bringt
 
@@ -217,7 +218,7 @@ static func choose(sim: Sim, style: String) -> void:
 		Sim.K_DRUCK:
 			hold = hold or sim.will_bang() and (sim.hp < sim.max_hp * 0.6 or sim.boss != null)
 		Sim.K_SUPPE: # köcheln lassen, bis es sich lohnt
-			hold = sim.player_level > 2 and sim.sud < 2 and sim.hp > sim.max_hp * 0.5
+			hold = sim.player_level > 2 and sim.sud < 2 and sim.hp > sim.max_hp * 0.5 and best[1] < SUPPE[sim.sud] * ueblich(sim)
 	if sim.pinned == best[0] or sim.pinned == "" and best[2] != "": # das Zweitbeste für später aufheben
 		if best[3] > MERKEN * ueblich(sim) and best[2] != "" and best[2] != sim.pinned:
 			sim.pin(best[2])
