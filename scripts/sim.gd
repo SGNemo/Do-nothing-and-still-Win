@@ -64,9 +64,9 @@ const T_NAMES: Array[String] = ["Skelett", "Bombenschleim", "Irrlicht", "Golem",
 const MIX: Array = [[SKELETT, GOLEM], [SCHLEIM, FEUER], [IRRLICHT, KRAEHEN], [GEIST, SKELETT], [PILZ, SCHLEIM], [FEUER, IRRLICHT],
 	[MOPS, GOLEM], [HASE, GEIST], [KRAKE, PILZ], [HUHN, FEUER], [MOPS, HASE], [KRAKE, GEIST]]
 const MIX_WEIGHT := 4.0
-static var T_HP: Array[float] = [125.0, 40.0, 40.0, 430.0, 40.0, 40.0, 190.0, 90.0, 140.0, 110.0, 230.0, 70.0,
+static var T_HP: Array[float] = [125.0, 40.0, 40.0, 405.0, 40.0, 40.0, 190.0, 90.0, 140.0, 110.0, 230.0, 70.0,
 	500.0, 60.0, 60.0, 60.0, 60.0, 60.0, 500.0, 60.0, 400.0, 60.0, 400.0, 60.0]
-static var T_DMG: Array[float] = [17.5, 31.0, 21.5, 74.0, 33.5, 21.5, 71.0, 19.5, 39.0, 20.0, 34.0, 44.0,
+static var T_DMG: Array[float] = [17.5, 31.0, 23.5, 68.0, 37.0, 27.0, 71.0, 19.5, 33.0, 20.0, 38.0, 41.0,
 	32.0, 46.0, 15.0, 23.0, 30.0, 13.0, 30.0, 26.0, 18.0, 34.0, 20.0, 44.0]
 const T_SPEED: Array[float] = [3.8, 3.2, 1.0, 1.9, 7.5, 4.2, 0.0, 4.6, 9.0, 3.0, 2.0, 4.4,
 	2.2, 3.2, 7.0, 6.0, 3.2, 5.0, 6.0, 3.0, 2.0, 5.5, 6.5, 4.5, 2.6, 3.4]
@@ -169,7 +169,7 @@ static var FULL := 5.0 # so viele Truppen frisst der Feinschmecker, bis er satt 
 static var NAP := 8.0 # so lange döst er dann
 static var E_DMG_UP := 0.4
 static var HP_A := 1.3 # Zuwachs an Leben je Härtestufe
-static var HP_B := 2.4
+static var HP_B := 3.1
 static var HP_C := 1.0
 static var ENDLESS_HP := 1.35
 static var ENDLESS_DMG := 1.2
@@ -1875,11 +1875,11 @@ func _wisp(u: Unit) -> void:
 	t.slow_t = 1.5 # der Blitz lähmt, was dem Kessel zu nahe kommt
 	_shoot(u.pos, t, d, SRC_IRRLICHT, 0.2)
 	var n := 0
-	for e in enemies: # Blitz springt weiter, ausgerastet auf viele
+	for e in enemies: # Blitz springt weiter, mit jeder zweiten Stufe einmal öfter, ausgerastet auf viele
 		if e != t and not e.gone and e.pos.distance_squared_to(t.pos) < 16.0:
 			_shoot(t.pos, e, d * 0.6, SRC_IRRLICHT, 0.3)
 			n += 1
-			if n >= (5 if raging(IRRLICHT) else 1):
+			if n >= (5 if raging(IRRLICHT) else 1 + (level[IRRLICHT] - 1) / 2):
 				break
 
 ## Golem, die Mauer: stellt sich zwischen Kessel und Andrang, pflanzt sich auf und bleibt stehen.
