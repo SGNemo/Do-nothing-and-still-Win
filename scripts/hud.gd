@@ -12,6 +12,7 @@ signal speed_pressed
 signal sound_pressed
 signal fullscreen_pressed
 signal film_pressed
+signal small_pressed
 
 const GOLD := Color("ffc93a")
 const PALE := Color("f9f0dc") # Schrift auf Tusche
@@ -83,6 +84,9 @@ var speed_btn: Button
 var sound_btn: Button
 var film_btn: Button
 var corner: HBoxContainer
+var wave_room := 0.0
+var klein := Klein.new() # Anzeige für das kleine Fenster
+var news := {} # Auswertung des letzten Runs
 var grau := ColorRect.new() # nimmt am Anfang eines Runs die Farbe weg
 var t := 0.0
 var shown_stage := -1
@@ -119,6 +123,8 @@ func _ready() -> void:
 	root.add_child(result)
 	_build_decision()
 	_build_corner()
+	klein.hud = self
+	add_child(klein)
 
 static func box(bg: Color, border: Color, radius: int, pad: int) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
@@ -435,6 +441,23 @@ func _build_shop() -> void:
 	root.add_child(nag)
 	nag_label = label(nag, "", 19, INK)
 
+## Name und Wirkung einer Karte, auch für das kleine Fenster
+static func card_words(s: Sim, id: String) -> Array[String]:
+	var ts := TranslationServer
+	var i := int(id[1])
+	match id[0]:
+		"f":
+			return [Sim.T_NAMES[Sim.KNOCHEN + i], MIX_TEXT[i]]
+		"s":
+			return [Sim.S_NAMES[i], S_TEXT[i]]
+		"t":
+			if s.count[i] == 0:
+				return [Sim.T_NAMES[i], NEW_TEXT[i]]
+			return ["%s +%d" % [ts.translate(Sim.T_NAMES[i]), Sim.BODIES[i]], "%d ► %d" % [s.bodies(i, s.count[i]), s.bodies(i, s.count[i] + 1)]]
+	if s.level[i] == Sim.MAX_LEVEL - 1:
+		return [Sim.T_NAMES[i], ts.translate("Rastet aus! %s") % ts.translate(RAGE_TEXT[i])]
+	return [Sim.T_NAMES[i], ts.translate("Stufe %d ► %d") % [s.level[i], s.level[i] + 1]]
+
 func _add_card(id: String) -> void:
 	var i := int(id[1])
 	var own := id if id[0] == "s" or id[0] == "f" else "t%d" % i
@@ -459,26 +482,12 @@ func _add_card(id: String) -> void:
 	var face := Icon.make(own, 104)
 	face.disc = c
 	v.add_child(face)
-	var head := ""
-	var text := ""
-	match id[0]:
-		"f":
-			head = Sim.T_NAMES[Sim.KNOCHEN + i]
-			text = MIX_TEXT[i]
-			b.add_theme_stylebox_override("normal", box(GOLD, INK, 16, 10))
-		"s":
-			head = Sim.S_NAMES[i]
-			text = S_TEXT[i]
-		"t":
-			head = "%s +%d" % [tr(Sim.T_NAMES[i]), Sim.BODIES[i]] if sim.count[i] > 0 else Sim.T_NAMES[i]
-			text = NEW_TEXT[i] if sim.count[i] == 0 else "%d ► %d" % [sim.bodies(i, sim.count[i]), sim.bodies(i, sim.count[i] + 1)]
-		"l":
-			var rage := sim.level[i] == Sim.MAX_LEVEL - 1
-			head = "%s" % Sim.T_NAMES[i]
-			text = tr("Rastet aus! %s") % tr(RAGE_TEXT[i]) if rage else tr("Stufe %d ► %d") % [sim.level[i], sim.level[i] + 1]
-	var tl := title(v, head, 25, INK)
+	if id[0] == "f":
+		b.add_theme_stylebox_override("normal", box(GOLD, INK, 16, 10))
+	var words := card_words(sim, id)
+	var tl := title(v, words[0], 25, INK)
 	tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var x := label(v, text, 17, INK)
+	var x := label(v, words[1], 17, INK)
 	x.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	x.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var gap := Control.new()
@@ -558,7 +567,8 @@ func _build_corner() -> void:
 	speed_btn.tooltip_text = "Nur zum Testen"
 	sound_btn = _small(h, "Ton an", func() -> void: sound_pressed.emit())
 	film_btn = _small(h, "Film an", func() -> void: film_pressed.emit())
-	_small(h, "Vollbild", func() -> void: fullscreen_pressed.emit())
+	_small(h, "Vollbild", func() -> void: fullscreen_pressed.emit()).tooltip_text = "F11"
+	_small(h, "Klein", func() -> void: small_pressed.emit()).tooltip_text = "Kleines Fenster in der Bildschirmecke (F9)"
 	_small(h, "Ins Kino", func() -> void: kino_pressed.emit())
 
 func _small(p: Node, text: String, f: Callable) -> Button:
@@ -630,13 +640,24 @@ func show_nag(i: int) -> void:
 	nag_label.text = NAGS[i % NAGS.size()]
 	nag.show()
 
-func show_end(news: Dictionary) -> void:
+func show_end(what: Dictionary) -> void:
+	news = what
 	shop.hide()
 	nag.hide()
 	result.open(sim, news)
 
 static func clock(s: float) -> String:
 	return "%d:%02d" % [int(s) / 60, int(s) % 60]
+
+## Zwischen großer und kleiner Anzeige wechseln. Der Grauschleier vom Anfang des Runs wandert mit.
+func set_small(on: bool) -> void:
+	if klein.visible == on:
+		return
+	root.visible = not on
+	klein.visible = on
+	grau.reparent(klein if on else root, false)
+	grau.get_parent().move_child(grau, 0 if on else shop.get_index())
+	klein.state = ""
 
 ## hole: Mitte und Radius der Farbe, siehe World.colour_hole
 func draw_grey(hole: Vector3) -> void:
@@ -669,9 +690,10 @@ func draw(delta: float) -> void:
 	hp_label.text = tr("Kessel hält zu %d %%") % ceili(life * 100.0)
 	var k := sim.wave_kinds[sim.wave]
 	var head: String = (tr("Welle %d von %d: %s") % [sim.wave + 1, Sim.WAVES, tr(Sim.W_NAMES[k])]) if sim.wave < Sim.WAVES else tr("Endlos, Welle %d: %s") % [sim.wave + 1, tr(Sim.W_NAMES[k])]
-	if wave_label.text != head: # lange Namen kleiner, sonst stoßen sie an die Knöpfe
+	var room := maxf(240.0, (corner.position.x - 14.0 - root.size.x * 0.5) * 2.0)
+	if wave_label.text != head or room != wave_room: # lange Namen kleiner, sonst stoßen sie an die Knöpfe
 		wave_label.text = head
-		var room := maxf(240.0, (corner.position.x - 14.0 - root.size.x * 0.5) * 2.0)
+		wave_room = room
 		wave_label.add_theme_font_size_override("font_size", mini(29, int(29 * room / LOBSTER.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 29).x)))
 	wave_bar.value = 1.0 - sim.wave_left / sim.wave_len()
 	wave_bar.visible = not sim.is_boss_wave()

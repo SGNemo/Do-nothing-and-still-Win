@@ -17,14 +17,14 @@ func _ready() -> void:
 	body.custom_minimum_size.x = 960
 	hide()
 
+static func headline(sim: Sim) -> String:
+	if sim.won:
+		return "Geschafft! Alle drei Bosse sind weg." if sim.bosses >= 3 else "Rechtzeitig aufgehört."
+	return "Vorhang zu." if sim.hp > 0.0 else "Der Kessel ist zerbrochen."
+
 func open(sim: Sim, news: Dictionary) -> void:
 	Ui.clear(body)
-	var head := "Der Kessel ist zerbrochen."
-	if sim.won:
-		head = "Geschafft! Alle drei Bosse sind weg." if sim.bosses >= 3 else "Rechtzeitig aufgehört."
-	elif sim.hp > 0.0:
-		head = "Vorhang zu."
-	Ui.title(body, head, 44, Ui.GOLD if sim.won else Color("ff8a70"))
+	Ui.title(body, headline(sim), 44, Ui.GOLD if sim.won else Color("ff8a70"))
 	if sim.hp <= 0.0:
 		var r := sim.defeat_reason()
 		var why := tr("Zerstört von: %s (%d %% des Schadens am Ende).") % [tr(Sim.E_NAMES[r.kind]), r.share]
