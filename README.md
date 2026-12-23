@@ -16,7 +16,7 @@ Der Kessel wandert von Ort zu Ort und spuckt Diener aus. Weg und Orte: `_walk`, 
 - Seit Version 8 kommt alles aus dem Kessel: Karten sind neue Arten, mehr davon (`BODIES`), Stufen oder Werte. Gefallene spuckt er der Reihe nach wieder aus (`_kettle`, `SUMMON_EVERY`).
 - Nichts nehmen (`keep`) gibt bis zum Ende des Runs mehr XP (`SKIP_XP`, `SKIP_UP`).
 - Geheime Mischungen: `MIX`, `_fuse`. Zwei ausgerastete Truppen werden zu einer neuen Figur.
-- Neue Art: Eintrag in jeder `T_…`-Liste, `BODIES`, `NEEDS`, `FLYING`, eigene Quelle `SRC_…`, eine Funktion in `_troop`. Dazu `World.TROOP`, `Icon.COLOR`, Texte in `hud.gd`, Kürzel und Spruch in `meta.gd`, Aufgabe zum Freischalten. Figuren zeichnet `tools/werkstatt/truppen2.py`.
+- Neue Art: Eintrag in jeder `T_…`-Liste, `BODIES`, `NEEDS`, `FLYING`, eigene Quelle `SRC_…`, eine Funktion in `_troop`. Dazu `World.TROOP`, `Icon.COLOR`, Texte in `hud.gd`, Kürzel und Spruch in `meta.gd`, Aufgabe zum Freischalten. Figuren zeichnet `tools/werkstatt/figuren/truppen.py`.
 - Gegner schieben und ziehen: `_shove`, benommen machen: `stun`. Bosse und Nester rührt beides nicht. Wer eine Trommel hört (`boost`), schlägt schneller zu (`_rhythm`).
 - Neue Arten laufen im Western von allein mit. Wer sich lange einen Platz merkt (`hold`), gehört dort in die Liste in `_troop`, sonst fährt ihm der Zug davon.
 - Bosse: Umrührer, `_lid`, `_gourmet`. Danach `go_on()` oder `stop()`, ab dem dritten endlos.
@@ -106,6 +106,7 @@ Nach einem frischen Klon einmal `godot --headless --path . --import` ausführen.
 
 ## Inszenierung im Trickfilm-Stil
 `scripts/trick.gd` spielt alles, was albern federt: Ausholen, Schläge, Zucken, Todes-Gags, Mischungen, Auftritt und Ende der Bosse, Schlussbild. Reine Darstellung, `sim.gd` weiß nichts davon.
+- Freiwillige Bewegungen je Figur: `ausholen`, `flug`, `faxen`, siehe `tools/werkstatt/figuren/LIESMICH.md`.
 - Neue Figuren machen von allein mit, sobald `swing`, `hurt` und `die` für sie kommen.
 - Eigener Angriffsstil: eine Zeile in `STIL` (Bilddatei → hieb, stampf, spuck, sturz, biss, knall).
 - Eigenes Zucken und eigene Todes-Gags je Schadensquelle: `ZUCKEN` und `TOD`. Für Bosse: `BOSS_KOMMT` und `BOSS_GEHT`.
