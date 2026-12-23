@@ -600,6 +600,10 @@ func farbfleck(m: ShaderMaterial) -> void:
 		tr = Vector3(c.x, c.y, 0.05)
 	m.set_shader_parameter("tropfen", tr)
 
+## Verdeckt dieser Teil der Anzeige gerade Gegner? Fragt die Anzeige, siehe Hud.durchscheinen.
+func dahinter(_feld: Rect2) -> bool:
+	return false
+
 ## Im kleinen Fenster geht die Kamera näher heran, damit man den Kessel erkennt.
 func near(on: bool) -> void:
 	cam.position = CAM * (0.68 if on else 1.0)
