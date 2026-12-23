@@ -1298,6 +1298,7 @@ func _praegen(e: Unit, q: int) -> void:
 				return
 			e.max_hp *= Fragen.SCHNELL_HP
 	e.frage = q
+	e.max_hp *= Fragen.ZAEH
 	e.hp = e.max_hp
 
 func _encounter(w: int) -> void:
@@ -1677,9 +1678,9 @@ func _hits() -> void:
 func _hurt(e: Unit, dmg: float, src: int) -> void:
 	if e.gone:
 		return
-	if e.frage >= 0: # Bosse trifft die Frage nur halb so stark
+	if e.frage >= 0: # siehe Fragen.wirkung, bei Bossen etwas schwächer
 		var f := Fragen.wirkung(self, e.frage, src)
-		dmg *= sqrt(f) if is_boss(e.kind) else f
+		dmg *= pow(f, Fragen.BOSS) if is_boss(e.kind) else f
 	match e.kind:
 		DECKEL: # sitzt er, prallen Diener ab. Liegt er benommen da, tut alles mehr weh.
 			dmg *= (0.3 if src == SRC_KESSEL else 1.0) if e.look == 1 else (1.6 if e.look == 2 else 1.0)

@@ -24,7 +24,7 @@ Der Kessel wandert von Ort zu Ort und spuckt Diener aus. Weg und Orte: `_walk`, 
 
 ## Fragen der Wellen
 `scripts/fragen.gd`: Schwarm, Gepanzerte, Fernkämpfer, Schnelle. `sim.fragen[welle]` nennt die Frage je Welle (-1 = keine), `sim.leitfrage()` die des Abschnitts. Die Leitfrage prägt Welle 4, den Höhepunkt und den Boss samt Gefolge und steht ab Beginn des Abschnitts im Programmstreifen (`scripts/programm.gd`).
-- Wer passt (`HILFT`), trifft diese Gegner doppelt, alle anderen etwa halb, siehe `wirkung`. Passende Geschmäcker (`WUERZE`) helfen allen. Bosse trifft die Frage halb so stark. Jede Truppe beantwortet genau zwei Fragen, jede Frage hat sechs Antworten, zwei davon in der Startausrüstung. Neue Art: in zwei Zeilen von `HILFT` eintragen.
+- Wer passt (`HILFT`), trifft diese Gegner doppelt, alle anderen etwa halb, siehe `wirkung`. Passende Geschmäcker (`WUERZE`) helfen allen. Bosse trifft die Frage etwas schwächer (`BOSS`). Jede Truppe beantwortet genau zwei Fragen, jede Frage hat sechs Antworten, zwei davon in der Startausrüstung. Neue Art: in zwei Zeilen von `HILFT` eintragen.
 - Gegner dazu entstehen in `_trupp` und `_praegen`. Sie tragen Hüte (`stil/hut`, gezeichnet von `tools/werkstatt/huete.py`), dieselben Bilder stehen auf den Karten und in der Vorschau.
 - `defeat_reason()` nennt die Frage, die dem Kessel zuletzt am meisten zugesetzt hat, und Truppen, die geholfen hätten.
 - Prüfstand: `tools/fragen.sh [welt=western] [welle=10]` zeigt in einer Minute, welche Truppe welche Frage beantwortet. In vollen Runs vergleichen: `tools/schnell.sh 48 "styles=blind,schlau,passend,unpassend" "keep=nie auslassen"`.

@@ -30,9 +30,11 @@ const WELLE: Array[int] = [Sim.W_ANSTURM, Sim.W_KOLOSSE, Sim.W_WERFER, Sim.W_SCH
 
 # --- Stärken ---
 static var GUT := 2.0 # Schaden einer Truppe, die passt
-static var FALSCH := 0.55 # Schaden einer Truppe, die nicht passt
-static var WINZIG := 0.4 # Schaden der Winzlinge und Auferstandenen
+static var FALSCH := 0.35 # Schaden einer Truppe, die nicht passt
+static var WINZIG := 0.25 # Schaden der Winzlinge und Auferstandenen
 static var SONST := 1.2 # Mischungen und Fundstücke
+static var ZAEH := 1.8 # so viel mehr Leben haben Gegner, die eine Frage stellen: Ein bisschen Antwort reicht nicht
+static var BOSS := 0.75 # so stark gilt die Frage bei Bossen, 0 gar nicht, 1 voll
 static var WUERZIG := 0.15 # je Stufe eines passenden Geschmacks so viel mehr für alle
 static var TROMMEL := 0.08 # je Trommelhase so viel mehr für alle, wenn er passt: Er trifft selbst kaum
 static var ANTEIL := 0.6 # so viele Trupps im Höhepunkt stellen die Leitfrage
@@ -41,7 +43,7 @@ static var SCHWARM_MAL := 2.2 # so viel mehr Figuren je Trupp
 static var SCHWARM_HP := 0.5
 static var PANZER_HP := 1.0
 static var WURF := 10.5 # Wurfweite der Fernkämpfer, sonst 7
-static var FERN_DMG := 1.25
+static var FERN_DMG := 1.05
 static var TEMPO := 2.0
 static var SCHNELL_HP := 0.8
 

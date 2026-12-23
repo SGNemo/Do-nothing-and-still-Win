@@ -70,7 +70,7 @@ static func choose(sim: Sim, keep: String, style: String, r: RandomNumberGenerat
 		var top := ""
 		var most := -1.0
 		for id in sim.offer:
-			var v := Schlau.wert(sim, id, []) * (1.0 + (1.2 if style == "passend" else -0.6) * Fragen.gesucht(sim, id))
+			var v := Schlau.wert(sim, id, []) * (1.0 + (1.2 if style == "passend" else -0.9) * Fragen.gesucht(sim, id))
 			if v > most:
 				most = v
 				top = id
