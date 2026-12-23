@@ -44,7 +44,7 @@ Der Kessel wandert von Ort zu Ort und spuckt Diener aus. Weg und Orte: `_walk`, 
 - Höchstens eine Meisterkarte je Run. Nach dem ersten Boss liegt sicher eine dabei, bis man etwas nimmt oder auslässt. Häufigkeit und erstes Level: `G_…`, `P_…`, `M_…`, `S_GEWICHT` (Zahlenkarten).
 - Neu ziehen: `redeal()`, zweimal je Run, einmal mehr je Boss, zweimal mehr mit dem Relikt. Vormerken: `pin(id)`, die Karte liegt dann bei jedem Angebot, bis man sie nimmt oder löst, und nimmt einer neuen den Platz weg. In der gespeicherten Wahl stehen dafür `neu` und `merk:<Kürzel>`.
 - Neue Spieler: im ersten Run nur Gewürze, im zweiten auch Tauschgeschäfte, ab dem dritten Meisterkarten (`Einstieg.kartensorten`).
-- Neue Karte: Zeile und Nummer in `karten.gd`, `_hilft` und `passt` ergänzen, Wirkung in `sim.gd`, Bild in `tools/werkstatt/karten.py`, englischer Text. Prüfen: `godot --headless --path . --script tools/karten.gd` (wirkt jede Karte?). Ansehen: Startoptionen `karten=g0,p1,m2` (liegen zuerst aus) und `hat=g3,p0` (schon genommen).
+- Neue Karte: Zeile und Nummer in `karten.gd`, `_hilft` und `passt` ergänzen, Wirkung in `sim.gd`, Bild in `tools/werkstatt/karten.py` und Szene in `szenen.py`, englischer Text. Prüfen: `godot --headless --path . --script tools/karten.gd` (wirkt jede Karte?). Ansehen: Startoptionen `karten=g0,p1,m2` (liegen zuerst aus) und `hat=g3,p0` (schon genommen).
 
 ## Zwischen den Runs
 - `scripts/meta.gd`: Aufgaben, Relikte mit Preisen, Kesselarten, Rezeptbuch. Reine Daten und Regeln.
@@ -127,6 +127,8 @@ Welche Welt läuft, steht im Spielstand unter `welt` und in der Ausrüstung des 
 - Neue Dinge malt `tools/werkstatt/akte.py`, sie landen über `kulissen.py` im Sammelbild. Kräftiges Gelb darin leuchtet nachts von selbst.
 
 ### Anzeigen im Kampf
+- Bilder der Karten: `stil/szenen/<Kürzel>.png`, gezeichnet von `python3 tools/werkstatt/szenen.py stil/szenen [Kürzel oder Sorte ...]`. Sorten: `t` neue Art, `n` mehr davon, `l` Stufe, `x` rastet aus, `f` Mischung, `s` Werte, `w`, `h`, `g` Gewürz (Küchentisch), `p` Tausch (Riss in der Mitte, links Gewinn, rechts Preis), `m` Meisterkarte (Bühne mit Vorhang). `scripts/szenen.gd` wählt die Szene und den Ausschnitt fürs kleine Fenster. Fehlt ein Bild, zeigt die Karte ihr Symbol auf Strahlen. Keine Schrift und keine Zahlen in die Bilder.
+- Fundstücke (`u0` bis `u15`) und Relikte (`r0` bis `r14`): `tools/werkstatt/fundstuecke.py stil/karten`. Neue Bilder in beiden Ordnern mit `mipmaps/generate=true` importieren.
 - `scripts/requisite.gd` zeichnet, was kein Kasten ist: `Karte` (Eintrittskarte zum Anklicken, `hinein()` wirft sie in den Kessel), `Tafel` (hängt an Schnüren oder wird von einer Hand gehalten), `Band` (Banderole hinter einem Label), `Rohr`, `Topf` (Leben), `Streifen` und `Filmbild` (Truppenleiste), `Knopf` (rund mit Zeichen, Text erst unter der Maus), `Lampen` (hier wartet eine Wahl), `Zacken` (Kessel knapp).
 - Eigene Formen in `_draw` mit `Requisite.form`, `linie`, `punkt` zeichnen und am Ende `Requisite.raus(self)` aufrufen, das bündelt alles zu einem Zeichenaufruf. Was leben soll, kommt in die Gruppe `Requisite.LEBT` (acht Zeichnungen je Sekunde).
 - Neues Zeichen für einen runden Knopf: ein Fall in `Knopf._draw`. Neue Welt: ihre Bosse in `Ui.BOSS_PIC` eintragen, das Bild an der Bossleiste kommt von dort.
@@ -166,3 +168,9 @@ Nach einem frischen Klon einmal `godot --headless --path . --import` ausführen.
 - Effekte und Zeichen zeichnet `tools/werkstatt/effekte.py` (braucht `skia-python`, `numpy`, `pillow` und `libegl1`), `python3 tools/werkstatt/effekte.py /tmp/vorschau` legt Vorschaubilder dazu. Danach `godot --headless --path . --import`. Neue Zeichen: Zeile in `ZEICHEN`, gleiche Reihenfolge im `enum` von `trick.gd` und `FORMEN` in `trick.gdshader`.
 - Takt: Alle Figuren wippen und laufen nach der Uhr des Kessels (`takt()`, geht ohne Musik weiter), ab 200 Schlägen je Minute wippen sie nur auf jeden zweiten. Schläge, Nahkampftreffer, Tode und ihr Geräusch erscheinen erst zum nächsten Punkt im Takt (`rest()`, höchstens eine Viertelsekunde). Explosionen und Geschosse warten nie, im Zeitraffer wartet niemand.
 - Lesbarkeit: höchstens `MAX_GAGS` auffällige Tode zugleich, im kleinen Fenster `MAX_GAGS_KLEIN`. Diener lösen keine Sterne aus.
+
+## Aufbau sichtbar im Kampf
+`scripts/wuerze.gd` zeigt, was der Spieler gebaut hat: jeder Geschmack hat eine eigene Form (Scharf Flammenteufel, Knallig Zackensterne und Konfetti, Spukig Gespenster und Krallen, Schleimig Pfützen und Fäden, Herzhaft Topfdeckel und Brotwürfel, Spritzig Zitronen und Saftbögen), die mit den drei Stufen wächst. Dazu alle zwölf Gewürze und acht Meisterkarten. Reine Darstellung, `sim.gd` weiß nichts davon.
+- Was dauert, liegt auf dem Boden (`BODEN`) oder hinter den Figuren (`HINTEN`) und verdeckt niemanden. Nur was kurz aufblitzt, liegt `VORN`. Treffer ersetzen den üblichen Stern und teilen sich sein Budget (`Trick.frei`), Knalle und Sprünge haben eigene (`knall_frei`, `kleb_frei`).
+- Alles liegt auf einer Bildtafel und braucht zusammen drei Zeichenaufrufe. Gezeichnet mit `tools/werkstatt/geschmack.py [Vorschauordner]` (braucht dasselbe wie `effekte.py`), danach `--import`. Neues Zeichen: Funktion schreiben, hinten an `ZEILEN` hängen, gleicher Platz im `enum` von `wuerze.gd`.
+- Einen Aufbau ansehen: `tools/aufbau.sh /tmp/scharf 860 90,150,210 truppen=2:3,7:3,9:3,10:3 wave=9 nah=0.6 hat=g0,m4` macht in gut zehn Sekunden Bilder aus dem laufenden Kampf.
