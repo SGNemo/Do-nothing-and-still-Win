@@ -18,6 +18,7 @@ static func fresh() -> Dictionary:
 		"zahlen": {"runs": 0, "siege": 0, "gegner": 0, "welle": 0, "western": 0, "siege_western": 0, "stempel": {}},
 		"sprache": "", "ton": true, "musik": 60, "geraeusche": 80, "film": true,
 		"klein": {"groesse": 0, "schirm": -1, "x": 1.0, "y": 1.0}, # kleines Fenster, siehe fenster.gd
+		"gesehen": [], # Tipps für neue Spieler, siehe einstieg.gd
 		"letzter_lauf": ""}
 
 func _init(where := "user://") -> void:
@@ -67,6 +68,8 @@ func _upgrade(d: Dictionary, _from: int) -> void:
 ## Füllt fehlende Felder auf und wirft weg, was es nicht mehr gibt. Unbekannte Felder bleiben erhalten.
 func _clean(d: Dictionary) -> Dictionary:
 	var base := fresh()
+	if not d.has("gesehen") and d.get("zahlen") is Dictionary and int(d.zahlen.get("runs", 0)) >= 3: # kennt das Spiel schon
+		d.gesehen = Einstieg.TEXT.keys()
 	for k: String in base:
 		if not d.has(k) or not _same_kind(d[k], base[k]):
 			d[k] = base[k]
@@ -282,7 +285,7 @@ func share() -> float:
 
 ## Run zu Ende: alles auf einmal verbuchen und sichern. Gibt zurück, was neu ist.
 func finish(sim: Sim, run_id := "") -> Dictionary:
-	var news := {"parts": sim.glory_parts(sim.stopped), "ruhm": sim.glory(sim.stopped), "tasks": [], "book": []}
+	var news := {"parts": sim.glory_parts(sim.stopped), "ruhm": sim.glory(sim.stopped), "tasks": [], "book": [], "erster": Einstieg.erster_run(self)}
 	if run_id != "" and data.letzter_lauf == run_id: # schon verbucht
 		return news
 	news.tasks = fulfilled(sim)

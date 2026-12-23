@@ -82,12 +82,16 @@ func open(sim: Sim, news: Dictionary) -> void:
 			f.add_child(ic)
 	if not news.has("stufe") and news.tasks.is_empty() and news.book.is_empty():
 		Ui.block(right, news.get("text", "Diesmal nichts Neues. Im Kino hängen Vorschläge, was du ausprobieren kannst."), 17, Ui.PALE, 560, false)
-	Ui.block(body, _stats(sim), 15, Ui.DIM, 940, false)
+	if news.get("erster", false): # beim ersten Mal keine Zahlenwand
+		Ui.block(body, "Ruhm gibst du im Kino aus. Komm mit!", 19, Ui.PALE, 940, false)
+	else:
+		Ui.block(body, _stats(sim), 15, Ui.DIM, 940, false)
 	var foot := Ui.line(body, 12)
 	var k := Ui.button(foot, "Ins Kino", 25, func() -> void: kino_pressed.emit())
 	Ui.paint(k, Ui.GOLD, Color("fff0b0"))
 	Ui.button(foot, "Gleich nochmal", 21, func() -> void: again_pressed.emit(false))
-	Ui.button(foot, "Dieselben Wellen nochmal", 21, func() -> void: again_pressed.emit(true))
+	if not news.get("erster", false):
+		Ui.button(foot, "Dieselben Wellen nochmal", 21, func() -> void: again_pressed.emit(true))
 	for b in foot.get_children():
 		(b as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	show()
