@@ -83,7 +83,7 @@ func _initialize() -> void:
 	s.finish(sim, "a-1")
 	ok("Derselbe Run zählt nur einmal (%d Ruhm, %d Aufgaben, %d im Buch)" % [news.ruhm, news.tasks.size(), news.book.size()], s.glory_total() == had and had > 0 and s.data.zahlen.runs == 1)
 	# Fortsetzen: unterbrechen, über die Datei zurückholen, muss genau gleich enden
-	for load_out: Dictionary in [s.load_out(), {"troops": range(8), "finds": range(12), "relics": range(15), "pot": 3}]:
+	for load_out: Dictionary in [s.load_out(), {"troops": range(Sim.KINDS), "finds": range(Sim.FINDS.size()), "relics": range(15), "pot": 3}]:
 		var whole := _run(load_out, 9999)
 		var cut := _run(load_out, 9)
 		s.store_run({"id": "b-1", "spiel": Save.game_version(), "seed": 21, "load": load_out, "wahl": cut[1], "ruhm": 33})

@@ -327,7 +327,7 @@ func _words(b: Button, head: String, text: String, left := 0) -> VBoxContainer:
 
 func _card(g: Node, id: String) -> void:
 	var sim := hud.sim
-	var i := int(id[1])
+	var i := Sim.num(id)
 	var own := id if id[0] in ["s", "f", "w"] else "t%d" % i
 	var special := id[0] == "l" or id[0] == "f"
 	var b := _choice(g, hud.take_pressed.emit.bind(id), Hud.GOLD if id[0] == "f" else (Color("ffe9a8") if special else Hud.PAPER))

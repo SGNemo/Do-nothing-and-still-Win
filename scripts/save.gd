@@ -110,7 +110,7 @@ func _from_prototype() -> Dictionary:
 	var runs: Dictionary = part.call("runs")
 	d.zahlen.siege = int(runs.get("gewonnen", 0))
 	d.zahlen.runs = d.zahlen.siege + int(runs.get("verloren", 0))
-	var names: Array = [Sim.T_NAMES.slice(0, Sim.KINDS), Sim.T_NAMES.slice(Sim.KNOCHEN), Sim.FINDS.map(func(f: Array) -> String: return f[0]),
+	var names: Array = [Sim.T_NAMES.slice(0, Sim.KINDS), Sim.T_NAMES.slice(Sim.KNOCHEN, Sim.ALL_KINDS), Sim.FINDS.map(func(f: Array) -> String: return f[0]),
 		Meta.BOSS_KINDS.map(func(k: int) -> String: return Sim.E_NAMES[k])]
 	for i in 4:
 		var seen: Dictionary = part.call(Meta.BOOK_KEYS[i])
@@ -251,7 +251,7 @@ func suggested() -> Array[String]:
 
 ## Anteil an allem, was es zu holen gibt, 0 bis 1. So bunt ist das Kino.
 func share() -> float:
-	return float(data.aufgaben.size() + data.relikte.size() + book_count()) / (Meta.TASKS.size() + Meta.RELICS.size() + 29)
+	return float(data.aufgaben.size() + data.relikte.size() + book_count()) / (Meta.TASKS.size() + Meta.RELICS.size() + Meta.BOOK_SIZE.reduce(func(a: int, b: int) -> int: return a + b))
 
 ## Run zu Ende: alles auf einmal verbuchen und sichern. Gibt zurück, was neu ist.
 func finish(sim: Sim, run_id := "") -> Dictionary:

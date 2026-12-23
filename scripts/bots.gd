@@ -3,11 +3,12 @@ extends RefCounted
 ## Spielweisen für die Simulation: wie oft auslassen (KEEP) und welche Karte nehmen (STYLES).
 
 const KEEP: Array[String] = ["nie auslassen", "erste 2", "erste 4", "erste 8", "jedes 4.", "jedes 3.", "jedes 2.", "Mitte", "spät", "ab Level 15 jedes 2.", "schwache Karten", "immer auslassen"]
-const STYLES: Array[String] = ["gleichmäßig", "ein Favorit", "zufällig", "Skelett", "Schleim", "Irrlicht", "Golem", "Krähen", "Geist", "Pilz", "Feuer", "Mischung 1", "Mischung 2", "Mischung 3", "Mischung 4", "Mischung 5", "Mischung 6"]
+const STYLES: Array[String] = ["gleichmäßig", "ein Favorit", "zufällig", "Skelett", "Schleim", "Irrlicht", "Golem", "Krähen", "Geist", "Pilz", "Feuer", "Mops", "Hase", "Krake", "Huhn",
+	"Mischung 1", "Mischung 2", "Mischung 3", "Mischung 4", "Mischung 5", "Mischung 6", "Mischung 7", "Mischung 8", "Mischung 9", "Mischung 10", "Mischung 11", "Mischung 12"]
 
 ## Wert einer Karte für eine Truppe im Mittelpunkt: ausrasten, dafür nötige Werte, mehr davon.
 static func _focus(sim: Sim, id: String, f: int) -> float:
-	var i := int(id[1])
+	var i := Sim.num(id)
 	match id[0]:
 		"l":
 			return 10.0 if i == f else 5.0
@@ -23,7 +24,7 @@ static func _focus(sim: Sim, id: String, f: int) -> float:
 	return 7.5 if sim.count[i] == 0 and sim.player_level > 4 else 2.5
 
 static func score(sim: Variant, id: String, style: String, r: RandomNumberGenerator) -> float:
-	var i := int(id[1])
+	var i := Sim.num(id)
 	if id[0] == "w": # Welt 2: noch ein Waggon, sobald alles besetzt ist
 		return 8.5 if sim.wagons.size() < Western.bot_wagons and sim.seats_taken() >= sim.seats() - 1 else -0.5
 	if id[0] == "f": # Goldkarten nimmt fast jeder
@@ -42,7 +43,7 @@ static func score(sim: Variant, id: String, style: String, r: RandomNumberGenera
 			return _focus(sim, id, f)
 	if style.begins_with("Mischung"): # zwei Truppen gemeinsam ausrasten lassen
 		var best := 0.0
-		for f: int in Sim.MIX[int(style[-1]) - 1]:
+		for f: int in Sim.MIX[int(style.get_slice(" ", 1)) - 1]:
 			if not sim.merged.has(f) and not sim.raging(f):
 				best = maxf(best, _focus(sim, id, f) + (2.0 if id == "t%d" % f and sim.count[f] == 0 else 0.0))
 		return best if best > 0.0 else 9.0 - ({"t": sim.count, "l": sim.level, "s": sim.stat}[id[0]][i] as int)

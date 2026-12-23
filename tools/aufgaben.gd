@@ -11,8 +11,8 @@ func _initialize() -> void:
 		o[a.split("=")[0]] = a.split("=")[1]
 	var load_out := {"troops": Meta.START_TROOPS + [Sim.KRAEHEN], "finds": Meta.START_FINDS, "relics": range(15) if o.baum == "voll" else [], "pot": 0}
 	if o.alles == "1":
-		load_out.troops = range(8)
-		load_out.finds = range(12)
+		load_out.troops = range(Sim.KINDS)
+		load_out.finds = range(Sim.FINDS.size())
 	for t in Meta.TASKS:
 		if o.nur != "" and not o.nur.split(",").has(t.id):
 			continue
@@ -61,7 +61,7 @@ func wish(id: String, sim: Sim) -> void:
 	var bs := -1.0
 	for c in sim.offer:
 		var v := Bots.score(sim, c, "ein Favorit", r)
-		var i := int(c[1])
+		var i := Sim.num(c)
 		var fresh := c[0] == "t" and sim.count[i] == 0
 		match id:
 			"knochenjob":
@@ -74,6 +74,14 @@ func wish(id: String, sim: Sim) -> void:
 				v = 20.0 if fresh else v
 			"geheimrezept":
 				v = Bots.score(sim, c, "Mischung 1", r)
+			"takt":
+				v = 20.0 if c == "s1" else v
+			"sieben":
+				v = Bots.score(sim, c, "Schleim", r)
+			"slapstick":
+				v = Bots.score(sim, c, "Mops", r)
+			"eiersalat":
+				v = Bots.score(sim, c, "Huhn", r)
 			"muskel":
 				v = 20.0 if c == "s0" else v
 			"geburtstag":

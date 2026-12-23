@@ -23,9 +23,12 @@ const PAPER := Color("f6ebd2") # Karten sehen aus wie Tafeln in alten Stummfilme
 const PAPER_DIM := Color("7a675c")
 const RED := Color("e8402c")
 const LOBSTER: FontFile = preload("res://stil/lobster.ttf")
-const RAGE_TEXT: Array[String] = ["Kommt fast sofort zurück", "Wirft drei Mini-Schleime", "Blitz springt fünfmal", "Zerbricht in Brocken", "Stiehlt XP", "Jeder Tote steht auf", "Gift springt weiter", "Brennende explodieren"]
-const NEW_TEXT: Array[String] = ["Geht als Vorhut", "Springt in Gruppen", "Beschützt den Kessel", "Steht wie eine Mauer", "Jagen weit draußen", "Weckt Besiegte auf", "Giftfeld am Weg", "Legt Feuerspuren"]
-const MIX_TEXT: Array[String] = ["Mauer, die Skelette abwirft", "Springt und hinterlässt Feuer", "Wolke voller Blitze", "Reitet durch, Tote folgen ihm", "Lässt Giftwolken stehen", "Speit Feuer von oben"]
+const RAGE_TEXT: Array[String] = ["Kommt fast sofort zurück", "Wirft drei Mini-Schleime", "Blitz springt fünfmal", "Zerbricht in Brocken", "Stiehlt XP", "Jeder Tote steht auf", "Gift springt weiter", "Brennende explodieren",
+	"Prallt ab und rollt weiter", "Trommelwirbel: alle schlagen zu", "Packt alle, bis ihnen schwindlig ist", "Aus jedem Ei schlüpft einer"]
+const NEW_TEXT: Array[String] = ["Geht als Vorhut", "Springt in Gruppen", "Beschützt den Kessel", "Steht wie eine Mauer", "Jagen weit draußen", "Weckt Besiegte auf", "Giftfeld am Weg", "Legt Feuerspuren",
+	"Kegelt Gruppen um", "Trommelt alle schneller", "Zieht Gegner auf einen Haufen", "Legt Eier, die platzen"]
+const MIX_TEXT: Array[String] = ["Mauer, die Skelette abwirft", "Springt und hinterlässt Feuer", "Wolke voller Blitze", "Reitet durch, Tote folgen ihm", "Lässt Giftwolken stehen", "Speit Feuer von oben",
+	"Hört nie auf zu rollen", "Lärm schubst alle weg", "Saugt alle an und vergiftet sie", "Wirft brennende Eier ab", "Wer sie sieht, muss tanzen", "Feuert nach beiden Seiten"]
 const S_TEXT: Array[String] = ["+20 % Schaden", "+15 % Tempo", "+25 % Leben", "Beschwört 35 % schneller"]
 const W_TEXT: Array[String] = ["", "Gruppenschaden hilft", "Jäger helfen", "hohe Stufen helfen", "rührt XP aus dem Kessel", "blockiert den Kessel", "frisst Truppen, Nachschub hilft",
 	"leicht, viele Kisten", "die Toten helfen dir", "Nester am Weg", "Gegner von allen Seiten", "alles gleichzeitig", "der Kessel erholt sich"]
@@ -445,7 +448,7 @@ func _build_shop() -> void:
 ## Name und Wirkung einer Karte, auch für das kleine Fenster
 static func card_words(s: Sim, id: String) -> Array[String]:
 	var ts := TranslationServer
-	var i := int(id[1])
+	var i := Sim.num(id)
 	match id[0]:
 		"f":
 			return [Sim.T_NAMES[Sim.KNOCHEN + i], MIX_TEXT[i]]
@@ -464,7 +467,7 @@ static func card_words(s: Sim, id: String) -> Array[String]:
 	return [Sim.T_NAMES[i], ts.translate("Stufe %d ► %d") % [s.level[i], s.level[i] + 1]]
 
 func _add_card(id: String) -> void:
-	var i := int(id[1])
+	var i := Sim.num(id)
 	var own := id if id[0] in ["s", "f", "w"] else "t%d" % i
 	var c: Color = Icon.COLOR[own]
 	var special := id[0] == "l" or id[0] == "f"

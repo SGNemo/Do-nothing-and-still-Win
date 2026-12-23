@@ -6,7 +6,9 @@ const COLOR := {
 	"s0": Color("ff6a3c"), "s1": Color("ffc93a"), "s2": Color("4aa8ff"), "s3": Color("ff5fae"),
 	"t0": Color("fff0b4"), "t1": Color("cdee2e"), "t2": Color("24e0f0"), "t3": Color("f09a44"),
 	"t4": Color("3f6bff"), "t5": Color("ffbfe0"), "t6": Color("f0402c"), "t7": Color("ffd21e"),
+	"t8": Color("1b8296"), "t9": Color("a9d8ff"), "t10": Color("ff4fa8"), "t11": Color("b8703a"),
 	"f0": Color("ffc93a"), "f1": Color("ffc93a"), "f2": Color("ffc93a"), "f3": Color("ffc93a"), "f4": Color("ffc93a"), "f5": Color("ffc93a"),
+	"f6": Color("ffc93a"), "f7": Color("ffc93a"), "f8": Color("ffc93a"), "f9": Color("ffc93a"), "f10": Color("ffc93a"), "f11": Color("ffc93a"),
 	"w0": Color("d8703c"), "kiste": Color("c07a38"), "kessel": Color("3a3f58")}
 const INK := Color("1a1218")
 
@@ -60,11 +62,11 @@ func _draw() -> void:
 		"#": # irgendeine Figur
 			_figure(kind.substr(1), "warten", 1.0)
 		"t":
-			_figure("figuren/" + World.TROOP[int(kind[1])], "warten", 0.92 if disc.a > 0.0 else 1.0)
+			_figure("figuren/" + World.TROOP[Sim.num(kind)], "warten", 0.92 if disc.a > 0.0 else 1.0)
 		"w":
 			_figure("figuren/western-wagen", "warten", 0.95)
 		"f":
-			_figure("figuren/" + World.TROOP[Sim.KNOCHEN + int(kind[1])], "warten", 1.0)
+			_figure("figuren/" + World.TROOP[Sim.KNOCHEN + Sim.num(kind)], "warten", 1.0)
 		_:
 			if disc.a > 0.0:
 				draw_set_transform(size * 0.2, 0.0, Vector2.ONE * 0.6)

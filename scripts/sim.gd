@@ -52,24 +52,30 @@ static var K_GROW := 0.1
 const K_HP := 1000.0
 
 # --- Truppen ---
-enum { SKELETT, SCHLEIM, IRRLICHT, GOLEM, KRAEHEN, GEIST, PILZ, FEUER,
-	KNOCHEN, VULKAN, GEWITTER, RITTER, SPOREN, DRACHE, DIENER, BLUBB }
-const KINDS := 8 # normale Truppen, für die es Karten gibt
-const ALL_KINDS := 14 # dazu sechs geheime Mischungen. DIENER (Auferstandene) und BLUBB (aus dem Kessel) sind keine Karten.
+enum { SKELETT, SCHLEIM, IRRLICHT, GOLEM, KRAEHEN, GEIST, PILZ, FEUER, MOPS, HASE, KRAKE, HUHN,
+	KNOCHEN, VULKAN, GEWITTER, RITTER, SPOREN, DRACHE, ABRISS, POLTER, STRUDEL, PHOENIX, DISCO, SCHIFF, DIENER, BLUBB }
+const KINDS := 12 # normale Truppen, für die es Karten gibt
+const ALL_KINDS := 24 # dazu zwölf geheime Mischungen. DIENER (Auferstandene) und BLUBB (aus dem Kessel) sind keine Karten.
 const MAX_KINDS := 5
-const T_NAMES: Array[String] = ["Skelett", "Bombenschleim", "Irrlicht", "Golem", "Krähen", "Geist", "Pilz", "Feuerteufel",
-	"Knochenkoloss", "Vulkanschleim", "Gewitterschwarm", "Geisterritter", "Sporenbombe", "Drache"]
+const T_NAMES: Array[String] = ["Skelett", "Bombenschleim", "Irrlicht", "Golem", "Krähen", "Geist", "Pilz", "Feuerteufel", "Rollmops", "Trommelhase", "Krake", "Suppenhuhn",
+	"Knochenkoloss", "Vulkanschleim", "Gewitterschwarm", "Geisterritter", "Sporenbombe", "Drache",
+	"Abrissbirne", "Poltergeist", "Strudel", "Phönix", "Discokugel", "Geisterschiff"]
 ## Zwei ausgerastete Truppen verschmelzen zu einer. Der Drache braucht zusätzlich einen glühenden Kessel.
-const MIX: Array = [[SKELETT, GOLEM], [SCHLEIM, FEUER], [IRRLICHT, KRAEHEN], [GEIST, SKELETT], [PILZ, SCHLEIM], [FEUER, IRRLICHT]]
+const MIX: Array = [[SKELETT, GOLEM], [SCHLEIM, FEUER], [IRRLICHT, KRAEHEN], [GEIST, SKELETT], [PILZ, SCHLEIM], [FEUER, IRRLICHT],
+	[MOPS, GOLEM], [HASE, GEIST], [KRAKE, PILZ], [HUHN, FEUER], [MOPS, HASE], [KRAKE, GEIST]]
 const MIX_WEIGHT := 4.0
-static var T_HP: Array[float] = [125.0, 40.0, 40.0, 430.0, 40.0, 40.0, 190.0, 90.0, 500.0, 60.0, 60.0, 60.0, 60.0, 60.0]
-static var T_DMG: Array[float] = [17.5, 31.0, 21.5, 74.0, 33.5, 21.5, 71.0, 19.5, 32.0, 46.0, 15.0, 23.0, 30.0, 13.0]
-const T_SPEED: Array[float] = [3.8, 3.2, 1.0, 1.9, 7.5, 4.2, 0.0, 4.6, 2.2, 3.2, 7.0, 6.0, 3.2, 5.0, 2.6, 3.4]
+static var T_HP: Array[float] = [125.0, 40.0, 40.0, 430.0, 40.0, 40.0, 190.0, 90.0, 140.0, 110.0, 230.0, 70.0,
+	500.0, 60.0, 60.0, 60.0, 60.0, 60.0, 500.0, 60.0, 400.0, 60.0, 400.0, 60.0]
+static var T_DMG: Array[float] = [17.5, 31.0, 21.5, 74.0, 33.5, 21.5, 71.0, 19.5, 39.0, 20.0, 34.0, 44.0,
+	32.0, 46.0, 15.0, 23.0, 30.0, 13.0, 30.0, 26.0, 18.0, 34.0, 20.0, 44.0]
+const T_SPEED: Array[float] = [3.8, 3.2, 1.0, 1.9, 7.5, 4.2, 0.0, 4.6, 9.0, 3.0, 2.0, 4.4,
+	2.2, 3.2, 7.0, 6.0, 3.2, 5.0, 6.0, 3.0, 2.0, 5.5, 6.5, 4.5, 2.6, 3.4]
 ## Fliegt oder schwebt: Gegner können es weder schlagen noch werden sie aufgehalten.
-const FLYING: Array[bool] = [false, false, true, false, true, true, false, false, false, false, true, true, false, true, false, false]
+const FLYING: Array[bool] = [false, false, true, false, true, true, false, false, false, false, false, false,
+	false, false, true, true, false, true, false, true, false, true, false, true, false, false]
 const MAX_COUNT := 4
 ## So viele Figuren beschwört der Kessel je "+1" dieser Art.
-const BODIES: Array[int] = [3, 2, 2, 1, 2, 2, 1, 2, 2, 1, 1, 2, 1, 1]
+const BODIES: Array[int] = [3, 2, 2, 1, 2, 2, 1, 2, 2, 1, 1, 2, 2, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1]
 ## So oft kann der Kessel eine Figur ausspucken, solange welche fehlen.
 static var SUMMON_EVERY := 0.6
 static var GEIST_HEAL := 3.5 # Leben für den Kessel je Gegner, den ein Geist holt
@@ -88,6 +94,10 @@ const NEEDS: Array = [
 	[[0, 1, 0], [1, 2, 0], [2, 4, 0]],
 	[[0, 1, 0], [0, 2, 1], [0, 4, 2]],
 	[[0, 0, 1], [1, 0, 2], [2, 0, 4]],
+	[[1, 0, 0], [2, 1, 0], [4, 2, 0]],
+	[[1, 0, 0], [2, 0, 1], [4, 0, 2]],
+	[[0, 1, 0], [1, 2, 0], [2, 4, 0]],
+	[[0, 0, 1], [0, 1, 2], [0, 2, 4]],
 	[[1, 0, 0], [2, 1, 0], [4, 2, 0]]]
 
 # --- Level-ups ---
@@ -104,7 +114,7 @@ const NEW_WEIGHT := 2.0 # so viel zählen alle noch fremden Truppen zusammen
 # --- Kisten ---
 const RARITY: Array[String] = ["Gewöhnlich", "Selten", "Episch", "Legendär"]
 const RARITY_CHANCE: Array[float] = [0.48, 0.32, 0.15, 0.05]
-enum { ZAEHLER, UEBERKOCHEN, FLICKEN, KARTE5, LOEFFEL, NACHBEBEN, GLUT, DAMPF, SPAREN, RACHE, UNRUHE, SEELEN }
+enum { ZAEHLER, UEBERKOCHEN, FLICKEN, KARTE5, LOEFFEL, NACHBEBEN, GLUT, DAMPF, SPAREN, RACHE, UNRUHE, SEELEN, STOPPUHR, BANANE, RABATT, POPCORN }
 const FINDS: Array = [ # Name, Wirkung
 	["Zählschädel", "Jeder 10. Tote gibt fünffach XP"],
 	["Überkochen", "Jedes Level-up knallt es und acht Winzlinge kommen"],
@@ -117,7 +127,11 @@ const FINDS: Array = [ # Name, Wirkung
 	["Sparschwein", "Auslassen gibt doppelt so viel XP"],
 	["Rache", "Wer den Kessel trifft, wird selbst getroffen"],
 	["Unruhige Knochen", "Gefallene kommen viel schneller zurück"],
-	["Seelenfänger", "Jeder tote Werfer heilt den Kessel"]]
+	["Seelenfänger", "Jeder tote Werfer heilt den Kessel"],
+	["Stoppuhr", "Nach jedem Level-up stehen alle Gegner kurz still"],
+	["Bananenschale", "Jeder dritte Gegner rutscht vor dem Kessel aus"],
+	["Rabattheft", "Jede fünfte Karte, die du nimmst, zählt doppelt"],
+	["Popcorn", "Jeder achte Tote platzt"]]
 
 # --- Von außerhalb des Runs: Relikte und Kesselarten, siehe meta.gd. Ohne Angabe gilt nichts davon. ---
 enum { R_KARTEN, R_NEU, R_HUNGER, R_BEREIT, R_GOLD, R_VORSPEISE, R_KNALL, R_ZOMBIE, R_BROCKEN, R_APPLAUS, R_BODEN, R_KISTE, R_KUR, R_SNACK, R_DRUCK }
@@ -185,6 +199,12 @@ class Cloud: # Giftwolke der Sporenbombe
 	var r: float
 	var ttl: float
 
+class Egg: # vom Suppenhuhn, platzt unter dem ersten Gegner
+	var id: int
+	var pos: Vector2
+	var ttl: float
+	var hot := false # vom Phönix
+
 class Flame:
 	var id: int
 	var pos: Vector2
@@ -224,6 +244,11 @@ class Unit:
 	var poison := 0.0
 	var poison_t := 0.0
 	var slow_t := 0.0
+	var shove_t := 0.0 # wird gerade gestoßen oder gezogen, mit `vel`
+	var stun := 0.0
+	var slipped := false
+	var boost := 0.0 # nur eigene: so lange feuert die Trommel noch an
+	var done: Variant = null # Rollmops: wen er in dieser Runde schon umgeworfen hat
 
 class Hit:
 	var t: float
@@ -235,8 +260,8 @@ class Hit:
 	var echo := false
 
 # Quellen für die Statistik
-## 0 Kessel, 1 bis 8 die Truppen (Art + 1), 9 Fundstücke, 10 Mischungen
-enum { SRC_KESSEL, SRC_SKELETT, SRC_SCHLEIM, SRC_IRRLICHT, SRC_GOLEM, SRC_KRAEHEN, SRC_GEIST, SRC_PILZ, SRC_FEUER, SRC_FUND, SRC_MIX }
+## 0 Kessel, dann die Truppen (Art + 1), Fundstücke, Mischungen
+enum { SRC_KESSEL, SRC_SKELETT, SRC_SCHLEIM, SRC_IRRLICHT, SRC_GOLEM, SRC_KRAEHEN, SRC_GEIST, SRC_PILZ, SRC_FEUER, SRC_MOPS, SRC_HASE, SRC_KRAKE, SRC_HUHN, SRC_FUND, SRC_MIX }
 
 var rng := RandomNumberGenerator.new()
 var card_rng := RandomNumberGenerator.new()
@@ -267,12 +292,14 @@ var summon_cd := 0.0
 var summon_turn := 0
 var hp := K_HP
 var kettle_cd := 0.0
-var count: Array[int] = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-var level: Array[int] = [1, 1, 1, 1, 1, 1, 1, 1, 4, 4, 4, 4, 4, 4]
+var count: Array[int] = [] # je Art, siehe _init
+var level: Array[int] = []
 var merged: Array[int] = [] # in einer Mischung aufgegangen
 var mixes: Array[int] = []
-var power: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0] # Mischungen sind so stark wie alles, was in ihnen steckt
+var power: Array[float] = [] # Mischungen sind so stark wie alles, was in ihnen steckt
 var clouds: Array[Cloud] = []
+var eggs: Array[Egg] = []
+var frozen := 0.0 # Fundstück "Stoppuhr"
 var finds: Array[int] = []
 var chests := 0
 var top_stage := 0
@@ -314,10 +341,10 @@ var record_events := false
 # Statistik
 var hurt_by: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 var recent_hurt: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
-var dealt: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+var dealt: Array[float] = []
 # Was von außerhalb gilt
-var open_troops: Array[int] = [0, 1, 2, 3, 4, 5, 6, 7]
-var open_finds: Array[int] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+var open_troops: Array[int] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+var open_finds: Array[int] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
 var relics: Array[int] = []
 var pot := K_ALT
 var max_hp := K_HP
@@ -330,6 +357,10 @@ var skip_best := 0
 var eaten := 0
 var mini_max := 0
 var raised_max := 0
+var blast_best := 0 # so viele auf einen Knall
+var roll_best := 0 # so viele in einer Runde umgekegelt
+var eggs_popped := 0
+var crowd_max := 0
 var boss_log: Array[Dictionary] = [] # je besiegtem Boss: welche Arten dabei waren und wie es dem Kessel ging
 var spots := PackedVector2Array()
 var crowd := PackedVector2Array()
@@ -340,6 +371,12 @@ func _init(s: int, with_events := false, load_out := {}) -> void:
 	seed_value = s
 	rng.seed = s
 	record_events = with_events
+	count.resize(ALL_KINDS)
+	count[SKELETT] = 1
+	for k in ALL_KINDS:
+		level.append(1 if k < KINDS else MAX_LEVEL)
+	power.resize(MIX.size())
+	dealt.resize(SRC_MIX + 1)
 	if not load_out.is_empty():
 		open_troops.assign(load_out.troops)
 		open_finds.assign(load_out.finds)
@@ -448,9 +485,13 @@ func _earn(x: float) -> float:
 	earned += g
 	return g
 
+## Nummer einer Karte, "t10" ist 10
+static func num(id: String) -> int:
+	return int(id.substr(1))
+
 ## Karten: "t0".."t2" Einheit +1, "l0".."l2" Einheit eine Stufe höher, "s0".."s2" Wert +1.
 func available(id: String) -> bool:
-	var i := int(id[1])
+	var i := num(id)
 	match id[0]:
 		"t":
 			return count[i] < max_count() if count[i] > 0 else kinds() < max_kinds() and not merged.has(i) and open_troops.has(i)
@@ -476,7 +517,7 @@ func _weight(id: String) -> float:
 		return LEVEL_WEIGHT
 	if id[0] == "f":
 		return MIX_WEIGHT
-	if id[0] == "t" and count[int(id[1])] == 0:
+	if id[0] == "t" and count[num(id)] == 0:
 		return NEW_WEIGHT / maxi(1, count.slice(0, KINDS).count(0) - merged.size() - (KINDS - open_troops.size()))
 	return 1.0
 
@@ -600,8 +641,17 @@ func take(id: String) -> bool:
 	taken += 1
 	skip_row = 0
 	skipped_last = false
-	var i := int(id[1])
-	match id[0]:
+	var i := num(id)
+	_learn(id[0], i)
+	if has(RABATT) and taken % 5 == 0 and id[0] != "f" and available(id):
+		_learn(id[0], i)
+	_refresh_hp()
+	paused = false
+	_boil()
+	return true
+
+func _learn(sort: String, i: int) -> void:
+	match sort:
 		"t":
 			count[i] += 1
 			_add_troop(i)
@@ -612,10 +662,6 @@ func take(id: String) -> bool:
 			stat[i] += 1
 		"f":
 			_fuse(i)
-	_refresh_hp()
-	paused = false
-	_boil()
-	return true
 
 ## Relikt "Applaus": Wer ausrastet, bringt gleich noch mehr von seiner Art mit.
 func _encore(i: int) -> void:
@@ -714,6 +760,8 @@ func _arrive(u: Unit, first := false) -> void:
 	u.goal = _post(u)
 	if u.kind in [SCHLEIM, VULKAN, SPOREN]:
 		u.cd = 1.2 + 0.4 * u.slot
+	elif u.kind == MOPS: # nicht alle auf einmal
+		u.cd = 0.4 + 0.45 * (u.slot % 5)
 	u.vel = (u.goal - kp).normalized() * T_SPEED[u.kind]
 	_fling(u, kp, u.goal, 0.9)
 	if record_events:
@@ -745,6 +793,12 @@ func _post(u: Unit) -> Vector2:
 			if lid_on():
 				return kp + Vector2.from_angle(u.slot * 1.6 + 0.8) * 2.5
 			return u.goal if u.hold > 0.0 else _threat_point(5.5 + 1.2 * (u.slot % 2), u.slot * 1.7)
+		KRAKE, STRUDEL:
+			if lid_on():
+				return kp + Vector2.from_angle(u.slot * 1.9 + 0.4) * 3.0
+			return _threat_point(6.0 + 1.2 * (u.slot % 2), u.slot * 1.7)
+		HASE:
+			return _threat_point(3.6, u.slot * 1.3)
 		PILZ:
 			if lid_on():
 				return kp + Vector2.from_angle(u.slot * 1.6) * 3.6
@@ -781,6 +835,7 @@ func step() -> void:
 	_packs()
 	_spots()
 	_hits()
+	_eggs()
 	_kettle()
 	for u in troops:
 		_troop(u)
@@ -807,6 +862,8 @@ func step() -> void:
 	minions = _living(minions)
 	hp = minf(max_hp, hp + K_REGEN[stage()] * TICK * (REST_REGEN if wave_kinds[wave] == W_RUHE else 1.0))
 	press *= 0.99
+	frozen -= TICK
+	crowd_max = maxi(crowd_max, enemies.size())
 	for i in recent_hurt.size():
 		recent_hurt[i] *= 0.997
 	if boss != null and boss.gone:
@@ -1276,6 +1333,9 @@ func _minion(u: Unit) -> void:
 		u.emerge -= TICK
 		return
 	u.cd -= TICK
+	if u.boost > 0.0:
+		u.boost -= TICK
+		u.cd -= TICK * _rhythm()
 	var form := u.look if u.kind == BLUBB else -1
 	var sp := (T_SPEED[u.kind] if form < 0 else F_SPEED[form]) * (1.0 + 0.5 * (_haste() - 1.0))
 	var leading := u.lead != null and u.lead.dead <= 0.0
@@ -1354,7 +1414,7 @@ func _shoot(from: Vector2, target: Unit, dmg: float, src: int, delay: float, rad
 	h.pos = target.pos
 	hits.append(h)
 	if record_events:
-		events.append({"e": "shot", "from": from, "id": target.id, "to": target.pos, "src": src, "t": delay})
+		events.append({"e": "shot", "from": from, "id": target.id, "to": target.pos, "src": src, "t": delay, "r": radius})
 
 func _hits() -> void:
 	if hits.is_empty():
@@ -1404,6 +1464,8 @@ func _hurt(e: Unit, dmg: float, src: int) -> void:
 		if record_events:
 			events.append({"e": "die", "id": e.id, "pos": e.pos, "kind": e.kind, "gain": gain})
 		_on_death(e, src)
+		if has(POPCORN) and kills % 8 == 0:
+			_blast(e.pos, 2.2, M_DMG * _dps_grow() * 3.0, SRC_FUND)
 
 ## Was ein Tod auslöst: Kiste, Feuer, Gift, neue Diener.
 func _on_death(e: Unit, src: int) -> void:
@@ -1440,7 +1502,7 @@ func _on_death(e: Unit, src: int) -> void:
 			_raise(e.pos + Vector2.from_angle(i * 2.1), SCHLAEGER, SRC_KESSEL, i * 0.15)
 	elif not is_boss(e.kind):
 		var chance := RAISE_CHANCE
-		if src == SRC_GEIST or src == SRC_MIX and count[RITTER] > 0:
+		if src == SRC_GEIST or src == SRC_MIX and count[RITTER] + count[POLTER] + count[SCHIFF] > 0:
 			chance = 1.0 if raging(GEIST) else 0.5
 		if rng.randf() < chance:
 			_raise(e.pos, e.kind, SRC_GEIST if src == SRC_GEIST else SRC_KESSEL)
@@ -1481,6 +1543,7 @@ func _status() -> void:
 	var poison_src := SRC_PILZ if count[PILZ] > 0 else (SRC_MIX if not mixes.is_empty() else SRC_FUND)
 	if count[FEUER] == 0: # Feuer aus einer Mischung
 		fire = maxf(_troop_dmg(VULKAN) if count[VULKAN] else 0.0, _troop_dmg(DRACHE) * 2.0 if count[DRACHE] else 0.0) * 0.6
+		fire = maxf(fire, _troop_dmg(PHOENIX) * 0.6 if count[PHOENIX] else 0.0)
 	for e in enemies:
 		if e.gone:
 			continue
@@ -1503,8 +1566,12 @@ func _status() -> void:
 			_hurt(e, e.poison * dt, poison_src)
 			e.poison_t -= dt
 
-## Fundstück "Überkochen": knallt bei jedem Level-up
+## Fundstücke, die bei jedem Level-up wirken: "Stoppuhr" und "Überkochen"
 func _boil() -> void:
+	if has(STOPPUHR):
+		frozen = 7.0
+		if record_events:
+			events.append({"e": "freeze"})
 	if has(UEBERKOCHEN) and not lid_on():
 		_spots()
 		_blast(kp, 7.5, M_DMG * _dps_grow() * 10.0, SRC_FUND)
@@ -1560,9 +1627,11 @@ func _blast(p: Vector2, r: float, dmg: float, src: int, echo := false) -> void:
 		hits.append(h)
 	if record_events:
 		events.append({"e": "blast", "pos": p, "r": r, "src": src})
+	var before := kills
 	for e in enemies:
 		if not e.gone and p.distance_squared_to(e.pos) <= r * r:
 			_hurt(e, dmg, src)
+	blast_best = maxi(blast_best, kills - before)
 
 
 # ---------------------------------------------------------------- Truppen: jede mit eigener Rolle
@@ -1579,7 +1648,26 @@ func _troop(u: Unit) -> void:
 			_burst(u) # Sprung zu Ende
 		return
 	u.cd -= TICK
+	if u.boost > 0.0:
+		u.boost -= TICK
+		u.cd -= TICK * _rhythm()
 	match u.kind:
+		MOPS:
+			_roller(u)
+		HASE, POLTER:
+			_drummer(u)
+		KRAKE:
+			_puller(u)
+		HUHN:
+			_hen(u)
+		ABRISS, DISCO:
+			_wrecker(u)
+		STRUDEL:
+			_whirl(u)
+		PHOENIX:
+			_phoenix(u)
+		SCHIFF:
+			_ship(u)
 		SKELETT:
 			_guard(u)
 		SCHLEIM, VULKAN, SPOREN:
@@ -1847,6 +1935,326 @@ func _runner(u: Unit) -> void:
 		if lid_on():
 			_ignite(boss, _troop_dmg(FEUER))
 
+# --- Rollmops, Trommelhase, Krake, Suppenhuhn
+
+## Stößt oder zieht einen Gegner ein Stück weit. Bosse und Nester rührt das nicht.
+func _shove(e: Unit, dir: Vector2, far: float, heavy := 0.4) -> void:
+	if e.gone or e.kind == NEST or is_boss(e.kind):
+		return
+	e.vel = dir.normalized() * far * (heavy if e.kind == KOLOSS else 1.0) / 0.4
+	e.shove_t = 0.4
+
+## Nicht durch den Kessel hindurch
+func _around(u: Unit, r: float) -> void:
+	var d := u.pos - kp
+	if d.length_squared() < r * r and d.length_squared() > 0.001:
+		u.pos = kp + d.normalized() * r
+
+## Rollmops, die Kegelkugel: rollt schnurgerade durch eine Gruppe, danach ist ihm kurz schwindlig.
+## Jeder Umgeworfene macht den nächsten Stoß härter.
+func _roller(u: Unit) -> void:
+	if u.hold <= 0.0: # Pause: schwindlig, angreifbar
+		if u.cd <= 0.0:
+			var t := _densest(kp, 16.0)
+			if t == null:
+				_go(u, _post(u), 3.0)
+			else:
+				_roll_to(u, t.pos)
+				u.look = 1 if raging(MOPS) else 0
+		return
+	u.hold -= TICK
+	u.pos += u.vel * TICK
+	_around(u, KETTLE_R + 0.5)
+	if u.burn_t <= 0.0:
+		for f in flames: # rollt er durchs Feuer, brennt er mit
+			if f.pos.distance_squared_to(u.pos) < 1.4:
+				u.burn = _troop_dmg(FEUER) if count[FEUER] > 0 else _troop_dmg(MOPS) * 0.3
+				u.burn_t = 1.0
+				break
+	var n: Dictionary = u.done
+	for e in enemies:
+		if e.gone or e.emerge > 0.0 or n.has(e.id):
+			continue
+		var reach := E_SIZE[e.kind] + 0.9
+		if e.pos.distance_squared_to(u.pos) < reach * reach:
+			n[e.id] = true
+			roll_best = maxi(roll_best, n.size())
+			if u.burn_t > 0.0:
+				_ignite(e, u.burn)
+			_shove(e, u.vel.rotated(0.8 if u.vel.cross(e.pos - u.pos) > 0.0 else -0.8), 2.2)
+			_hurt(e, _troop_dmg(MOPS) * (1.0 + 0.12 * mini(n.size() - 1, 10)) * (2.0 if is_boss(e.kind) or e.kind == NEST else 1.0), SRC_MOPS)
+	if u.hold > 0.0:
+		return
+	var next := _densest(kp, 16.0) if u.look > 0 else null
+	if next != null: # ausgerastet prallt er ab und rollt gleich weiter
+		u.look = 0
+		_roll_to(u, next.pos)
+	else:
+		u.hold = 0.0
+		u.cd = 1.3 / _haste()
+
+func _roll_to(u: Unit, to: Vector2) -> void:
+	var speed := T_SPEED[MOPS] * (1.0 + 0.4 * (_haste() - 1.0))
+	var d := to - u.pos
+	u.vel = (d if d.length_squared() > 0.1 else Vector2.from_angle(heading)).normalized() * speed
+	u.vel = u.vel.rotated((u.slot % 3 - 1) * 0.12) # nebeneinander statt übereinander
+	u.hold = (d.length() + 3.5 + 1.1 * (u.slot % 4)) / speed
+	u.done = {}
+	u.burn_t = 0.0
+	_swinging(u)
+	if record_events:
+		events.append({"e": "roll", "id": u.id, "pos": u.pos})
+
+## So viel schneller schlägt zu, wer eine Trommel hört
+func _rhythm() -> float:
+	return 0.2 + 0.06 * level[HASE] + 0.03 * maxi(0, count[HASE] - 1)
+
+## Trommelhase, der Antreiber: Jeder Schlag macht alle in Hörweite schneller, ruft Gefallene zurück und schubst Gegner weg.
+## Poltergeist: dasselbe viel lauter, dazu fliegt Geschirr.
+func _drummer(u: Unit) -> void:
+	var big := u.kind == POLTER
+	u.hold -= TICK
+	if big:
+		u.angle += 0.35 * TICK
+		_steer(u, kp + Vector2.from_angle(u.angle) * 6.0, T_SPEED[POLTER], 2.0)
+	else:
+		if u.hold <= 0.0:
+			u.hold = 3.0
+			u.goal = _post(u)
+		_go(u, u.goal, T_SPEED[HASE] * _haste())
+	if u.cd > 0.0:
+		return
+	u.cd = (1.5 if big else 1.7) / _haste()
+	u.look += 1
+	var roll := (big or raging(HASE)) and u.look % 4 == 0 # Trommelwirbel
+	var r := 11.0 if big else 7.5
+	_swinging(u)
+	for o in troops:
+		if o == u or o.gone:
+			continue
+		if o.dead > 0.1 and not (o.kind == PILZ and o.home < 0.0):
+			o.dead = maxf(0.1, o.dead - 0.6)
+		elif o.dead <= 0.0 and o.pos.distance_squared_to(u.pos) < r * r:
+			o.boost = 2.4
+			if roll and o.kind != HASE:
+				o.cd = minf(o.cd, 0.0)
+	for m in minions:
+		if not m.gone and m.pos.distance_squared_to(u.pos) < r * r:
+			m.boost = 2.4
+	var near := 7.0 if big else (5.0 if roll else 3.8)
+	if record_events:
+		events.append({"e": "beat", "pos": u.pos, "r": near, "roll": roll, "kind": u.kind})
+	for e in enemies:
+		if not e.gone and e.emerge <= 0.0 and e.pos.distance_squared_to(u.pos) < near * near:
+			_shove(e, e.pos - u.pos, 2.6 if roll else 1.2)
+			_hurt(e, _troop_dmg(u.kind) * (1.6 if roll else 1.0), SRC_MIX if big else SRC_HASE)
+
+## Krake, der Sammler: greift weit hinaus und zieht Gegner auf einen Haufen, auch Werfer. Dort treffen alle anderen besser.
+func _puller(u: Unit) -> void:
+	u.hold -= TICK
+	if u.hold <= 0.0 or u.goal.distance_squared_to(kp) > 80.0 or (lid_on() and u.goal.distance_squared_to(kp) > 12.0):
+		u.goal = _post(u)
+		u.hold = 7.0
+	if u.pos.distance_squared_to(u.goal) > 0.2:
+		_go(u, u.goal, T_SPEED[KRAKE] * _haste())
+	if u.cd > 0.0:
+		return
+	var rage := raging(KRAKE)
+	var spot := u.pos + (u.pos - kp).normalized() * 1.8
+	var from: Array[Vector2] = []
+	for e in enemies:
+		if e.gone or e.emerge > 0.0 or e.pos.distance_squared_to(u.pos) > (100.0 if rage else 72.0):
+			continue
+		var d := e.pos.distance_to(spot)
+		from.append(e.pos)
+		_shove(e, spot - e.pos, maxf(0.0, d - 0.9), 0.8)
+		if rage: # ausgerastet drückt er so fest zu, dass ihnen schwindlig wird
+			e.stun = 1.6
+		_hurt(e, _troop_dmg(KRAKE) * (1.5 if is_boss(e.kind) else 1.0), SRC_KRAKE)
+		if from.size() >= (12 if rage else 3 + level[KRAKE]):
+			break
+	if from.is_empty():
+		return
+	u.cd = 2.3 / _haste()
+	_swinging(u)
+	if record_events:
+		events.append({"e": "pull", "pos": u.pos, "from": from})
+	if from.size() >= 3: # so ein Haufen lockt die Bombenschleime an
+		for o in troops:
+			if o.kind == SCHLEIM and o.dead <= 0.0:
+				o.cd = minf(o.cd, 0.4)
+
+## Suppenhuhn, die Minenlegerin: rennt um den Kessel und legt überall Eier. Unter Gegnern platzen sie,
+## unberührt schlüpft irgendwann ein Winzling.
+func _hen(u: Unit) -> void:
+	u.angle += 0.5 * _haste() * TICK
+	var r := 2.2 if lid_on() else 6.2 + 2.6 * sin(u.angle * 2.3 + u.slot)
+	_go(u, kp + Vector2.from_angle(u.angle + u.slot * 1.9) * r, T_SPEED[HUHN] * (1.0 + 0.5 * (_haste() - 1.0)))
+	if u.cd <= 0.0 and eggs.size() < 36:
+		u.cd = 1.9 / _haste()
+		_swinging(u)
+		_lay(u.pos, false)
+
+func _lay(at: Vector2, hot: bool) -> void:
+	var g := Egg.new()
+	g.id = next_id
+	next_id += 1
+	g.pos = at
+	g.ttl = 16.0
+	g.hot = hot
+	eggs.append(g)
+	if record_events:
+		events.append({"e": "egg", "pos": at, "hot": hot})
+
+func _eggs() -> void:
+	if eggs.is_empty():
+		return
+	var left: Array[Egg] = []
+	for g in eggs:
+		g.ttl -= TICK
+		if g.ttl <= 0.0:
+			if g.hot:
+				_crack(g)
+			else:
+				_hatch(g.pos)
+			continue
+		if (tick + g.id) % 3 == 0:
+			if g.pos.distance_squared_to(kp) > 900.0:
+				continue
+			var hit := lid_on() and g.pos.distance_squared_to(kp) < 9.0
+			if not hit:
+				for i in spots.size():
+					var reach := 0.75 + E_SIZE[enemies[i].kind]
+					if spots[i].distance_squared_to(g.pos) < reach * reach:
+						hit = true
+						break
+			if hit:
+				_crack(g)
+				continue
+		left.append(g)
+	eggs = left
+
+func _crack(g: Egg) -> void:
+	eggs_popped += 1
+	if g.hot: # Phönix: Knall und Flammen
+		_blast(g.pos, 3.0, _troop_dmg(PHOENIX), SRC_MIX)
+		for i in 3:
+			_flame(g.pos + Vector2.from_angle(i * TAU / 3.0) * 1.2)
+		return
+	var fried := false
+	for f in flames: # im Feuer wird ein Spiegelei daraus
+		if f.pos.distance_squared_to(g.pos) < 3.0:
+			fried = true
+			break
+	if lid_on():
+		_hurt(boss, _troop_dmg(HUHN), SRC_HUHN)
+	_blast(g.pos, 3.2 if fried else 2.4, _troop_dmg(HUHN) * (1.5 if fried else 1.0), SRC_HUHN)
+	if raging(HUHN):
+		_hatch(g.pos)
+
+func _hatch(at: Vector2) -> void:
+	if minions.size() >= MAX_MINIONS:
+		return
+	var u := _new_minion(BLUBB, SRC_HUHN)
+	u.ttl = M_LIFE * (1.6 if has(LOEFFEL) else 1.0)
+	u.pos = at
+	u.prev = at
+	u.goal = at
+	u.emerge = 0.5
+	if record_events:
+		events.append({"e": "raise", "pos": at})
+
+# --- und ihre geheimen Mischungen
+
+## Zwei, die nie aufhören zu rollen. Abrissbirne: walzt alles platt. Discokugel: verschießt Lichtstrahlen, und wer sie sieht, muss tanzen.
+func _wrecker(u: Unit) -> void:
+	u.hold = 1.0 # rollt immer, nichts kann ihr wehtun
+	if u.target == null or u.target.gone or u.pos.distance_squared_to(u.target.pos) < 2.5:
+		u.target = _densest(kp, 17.0, u.target)
+	_steer(u, u.target.pos if u.target != null else kp + Vector2.from_angle(time * 0.5) * 8.0, T_SPEED[u.kind], 2.4)
+	_around(u, KETTLE_R + 1.3)
+	if u.cd > 0.0:
+		return
+	var d := _troop_dmg(u.kind)
+	if u.kind == ABRISS:
+		u.cd = 0.4 / _haste()
+		for e in enemies:
+			if not e.gone and e.emerge <= 0.0 and e.pos.distance_squared_to(u.pos) < 7.5 + E_SIZE[e.kind] * 3.0:
+				_shove(e, u.vel.rotated(0.9 if u.vel.cross(e.pos - u.pos) > 0.0 else -0.9), 3.0, 0.7)
+				_hurt(e, d, SRC_MIX)
+		return
+	u.cd = 0.5 / _haste()
+	u.look += 1
+	var party := u.look % 9 == 0
+	if party and record_events:
+		events.append({"e": "beat", "pos": u.pos, "r": 8.0, "roll": true, "kind": u.kind})
+	for o in troops:
+		if o != u and o.pos.distance_squared_to(u.pos) < 80.0:
+			o.boost = 1.5
+	var n := 0
+	for e in enemies:
+		if e.gone or e.emerge > 0.0 or e.pos.distance_squared_to(u.pos) > 70.0:
+			continue
+		if party and not is_boss(e.kind):
+			e.stun = 2.2
+		if n < 6:
+			n += 1
+			_shoot(u.pos, e, d, SRC_MIX, 0.1)
+
+## Strudel: Krake im Wirbel. Saugt in Wellen alles an und vergiftet, was in der Mitte ankommt.
+func _whirl(u: Unit) -> void:
+	u.hold -= TICK
+	if u.hold <= 0.0 or u.goal.distance_squared_to(kp) > 110.0 or (lid_on() and u.goal.distance_squared_to(kp) > 12.0):
+		u.goal = _post(u)
+		u.hold = 8.0
+	if u.pos.distance_squared_to(u.goal) > 0.2:
+		_go(u, u.goal, T_SPEED[STRUDEL])
+	if u.cd > 0.0:
+		return
+	u.cd = 0.5
+	u.look = (u.look + 1) % 11
+	var d := _troop_dmg(STRUDEL) * (0.7 + 0.3 * _haste())
+	for e in enemies:
+		var l := e.pos.distance_squared_to(u.pos)
+		if e.gone or e.emerge > 0.0 or l > 110.0:
+			continue
+		if u.look < 6 and l > 4.0: # sechs Züge saugen, fünf Luft holen
+			_shove(e, (u.pos - e.pos).rotated(0.7), minf(1.6, sqrt(l) - 1.6), 0.8)
+		if l < 20.0:
+			_poison(e, d * 2.0)
+			_hurt(e, d, SRC_MIX)
+
+## Phönix: fliegt über die dichteste Gruppe und lässt brennende Eier fallen.
+func _phoenix(u: Unit) -> void:
+	if u.target == null or u.target.gone or u.pos.distance_squared_to(u.target.pos) < 2.0:
+		u.target = _densest(kp, 18.0, u.target)
+	_steer(u, u.target.pos if u.target != null else kp + Vector2.from_angle(time * 0.4) * 8.0, T_SPEED[PHOENIX], 1.9)
+	if u.cd <= 0.0 and eggs.size() < 40 and _nearest(u.pos, 5.0) != null:
+		u.cd = 0.75 / _haste()
+		_swinging(u)
+		_lay(u.pos, true)
+
+## Geisterschiff: segelt in weiten Bahnen am Kessel vorbei und feuert nach beiden Seiten. Versenkte heuern an.
+func _ship(u: Unit) -> void:
+	var goal := kp + Vector2.from_angle(u.angle) * 9.0
+	if u.pos.distance_squared_to(goal) < 6.0:
+		u.angle += 2.3
+	_steer(u, goal, T_SPEED[SCHIFF], 1.3)
+	if u.cd > 0.0:
+		return
+	var n := 0
+	var step_by := maxi(1, enemies.size() / 6)
+	for i in range(tick % step_by, enemies.size(), step_by):
+		var e := enemies[i]
+		if not e.gone and e.emerge <= 0.0 and e.pos.distance_squared_to(u.pos) < 150.0:
+			_shoot(u.pos, e, _troop_dmg(SCHIFF), SRC_MIX, 0.4 + 0.08 * n, 2.1)
+			n += 1
+			if n >= 6:
+				break
+	if n > 0:
+		u.cd = 1.5 / _haste()
+		_swinging(u)
+
 func _burst(u: Unit) -> void:
 	u.dead = _respawn(4.0) / _haste()
 	u.air = 0.0
@@ -1882,6 +2290,8 @@ func _burst(u: Unit) -> void:
 func _hurt_friend(u: Unit, dmg: float) -> void:
 	if u.dead > 0.0 or u.gone or FLYING[u.kind]:
 		return
+	if u.hold > 0.0 and u.kind in [MOPS, ABRISS, DISCO]: # im Rollen unverwundbar
+		return
 	u.hp -= dmg
 	if u.hp > 0.0:
 		return
@@ -1897,6 +2307,9 @@ func _hurt_friend(u: Unit, dmg: float) -> void:
 			_blast(u.pos, 4.0, _troop_dmg(KNOCHEN) * 2.0, SRC_MIX)
 			for i in 4:
 				_raise(u.pos + Vector2.from_angle(i * 1.6) * 1.5, SCHLAEGER, SRC_MIX, i * 0.1)
+			return
+		HASE, KRAKE, STRUDEL, MOPS, HUHN, ABRISS, DISCO:
+			u.dead = _respawn(6.0)
 			return
 		PILZ, FEUER:
 			u.dead = _respawn(6.0)
@@ -1963,6 +2376,24 @@ func _enemy(e: Unit) -> void:
 		e.emerge -= TICK
 		return
 	var k := e.kind
+	if e.shove_t > 0.0:
+		e.shove_t -= TICK
+		e.pos += e.vel * TICK
+		_around(e, KETTLE_R + 0.6)
+		return
+	if e.stun > 0.0:
+		e.stun -= TICK
+		return
+	if frozen > 0.0 and not is_boss(k):
+		return
+	if has(BANANE) and e.id % 3 == 0 and not e.slipped and k != NEST and not is_boss(k) and e.pos.distance_squared_to(kp) < 18.0:
+		e.slipped = true
+		e.stun = 2.0
+		_shove(e, e.pos - kp, 3.0)
+		if record_events:
+			events.append({"e": "slip", "pos": e.pos})
+		_hurt(e, M_DMG * _dps_grow() * 2.0, SRC_FUND)
+		return
 	var slow := e.slow_t > 0.0
 	e.cd -= TICK * (0.65 if slow else 1.0)
 	if k == NEST:
@@ -2102,7 +2533,7 @@ func _gourmet(e: Unit) -> void:
 			e.hold = 2.5
 			e.look += 1
 			eaten += 1
-			e.ttl += 2.5 if prey.kind == GEIST or prey.kind == RITTER else 1.0 # Geister liegen schwer im Magen
+			e.ttl += 2.5 if prey.kind in [GEIST, RITTER, POLTER, SCHIFF] else 1.0 # Geister liegen schwer im Magen
 			e.hp = minf(e.max_hp, e.hp + e.max_hp * 0.01)
 			prey.dead = 12.0
 			_swing(e, prey.pos)

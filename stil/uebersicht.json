@@ -876,5 +876,125 @@
    128
   ],
   "speicher_kb": 120
+ },
+ "figuren/rollmops": {
+  "bild": [
+   212,
+   152
+  ],
+  "fuss": [
+   116,
+   132
+  ],
+  "speicher_kb": 2848,
+  "faktor": 1.1
+ },
+ "figuren/trommelhase": {
+  "bild": [
+   192,
+   184
+  ],
+  "fuss": [
+   84,
+   164
+  ],
+  "speicher_kb": 3766,
+  "faktor": 1.08
+ },
+ "figuren/krake": {
+  "bild": [
+   292,
+   172
+  ],
+  "fuss": [
+   132,
+   152
+  ],
+  "speicher_kb": 4192,
+  "faktor": 1.08
+ },
+ "figuren/suppenhuhn": {
+  "bild": [
+   224,
+   148
+  ],
+  "fuss": [
+   108,
+   128
+  ],
+  "speicher_kb": 3704,
+  "faktor": 1.1
+ },
+ "figuren/mix-abrissbirne": {
+  "bild": [
+   344,
+   272
+  ],
+  "fuss": [
+   192,
+   224
+  ],
+  "speicher_kb": 10121,
+  "faktor": 1.15
+ },
+ "figuren/mix-poltergeist": {
+  "bild": [
+   248,
+   228
+  ],
+  "fuss": [
+   124,
+   208
+  ],
+  "speicher_kb": 8460,
+  "faktor": 1.15
+ },
+ "figuren/mix-strudel": {
+  "bild": [
+   300,
+   220
+  ],
+  "fuss": [
+   144,
+   196
+  ],
+  "speicher_kb": 8077,
+  "faktor": 1.2
+ },
+ "figuren/mix-phoenix": {
+  "bild": [
+   256,
+   228
+  ],
+  "fuss": [
+   128,
+   200
+  ],
+  "speicher_kb": 7288,
+  "faktor": 1.15
+ },
+ "figuren/mix-discokugel": {
+  "bild": [
+   260,
+   240
+  ],
+  "fuss": [
+   130,
+   196
+  ],
+  "speicher_kb": 9335,
+  "faktor": 1.1
+ },
+ "figuren/mix-geisterschiff": {
+  "bild": [
+   300,
+   268
+  ],
+  "fuss": [
+   132,
+   232
+  ],
+  "speicher_kb": 14257,
+  "faktor": 1.2
  }
 }

@@ -1,8 +1,8 @@
 """Fasst die Zeilen der Simulation zusammen. Zeiten sind Minuten bei Tempo x1, ohne Pausen."""
 import sys, collections, math
 MIN = 2.2 * 60
-T = ["Skelett", "Schleim", "Irrlicht", "Golem", "Krähen", "Geist", "Pilz", "Feuer"]
-F = ["Zählschädel", "Überkochen", "Flicken", "Fünfter Finger", "Langer Löffel", "Nachbeben", "Glut", "Giftiger Dampf", "Sparschwein", "Rache", "Unruhige Knochen", "Seelenfänger"]
+T = ["Skelett", "Schleim", "Irrlicht", "Golem", "Krähen", "Geist", "Pilz", "Feuer", "Mops", "Hase", "Krake", "Huhn"]
+F = ["Zählschädel", "Überkochen", "Flicken", "Fünfter Finger", "Langer Löffel", "Nachbeben", "Glut", "Giftiger Dampf", "Sparschwein", "Rache", "Unruhige Knochen", "Seelenfänger", "Stoppuhr", "Bananenschale", "Rabattheft", "Popcorn"]
 K = ["Schläger", "Werfer", "Koloss", "Umrührer", "Nest", "Deckel", "Feinschmecker"]
 W = ["Gemischt", "Ansturm", "Werferhagel", "Kolosse", "Boss 1", "Boss 2", "Boss 3", "Goldrausch", "Nacht der Toten", "Brutzeit", "Eingekesselt", "Alle auf einmal", "Ruhe"]
 ints = lambda s: [int(x) for x in s.split("-") if x]
@@ -45,10 +45,10 @@ for b in range(3):
 g = lambda a, b: [(y - x) / 2.2 for r in r0 for x, y in zip(r["lt"], r["lt"][1:]) if a * MIN <= y < b * MIN]
 print("Sekunden zwischen Level-ups bei x1, Minute 0-2, 2-5, 5-10, 10-15:", " / ".join("%.0f" % (sum(v) / max(1, len(v))) for v in (g(0, 2), g(2, 5), g(5, 10), g(10, 15))))
 if "nie auslassen" in ks: print("Level bei Boss 1/2/3 (nie auslassen):", " / ".join("%.1f" % (sum(sum(t <= r["bt"][2 * b] for t in r["lt"]) for r in c) / len(c)) for b in range(3) if (c := [r for r in rows if r["keep"] == "nie auslassen" and len(r["bt"]) > 2 * b])))
-print("Sieg mit mind. 2 / ohne:", ", ".join("%s %s / %s" % (T[i], pn([r for r in r0 if r["count"][i] >= 2]), pc([r for r in r0 if r["count"][i] == 0])) for i in range(8)))
-print("Schaden je Karte (Tausend):", ", ".join("%s %.0f" % (T[i], sum(r["dealt"][i + 1] / r["count"][i] for r in r0 if r["count"][i]) / max(1, sum(1 for r in r0 if r["count"][i])) / 1000) for i in range(8)))
-print("Sieg mit Fundstück:", ", ".join("%s %s" % (F[i], pn([r for r in r0 if i in r["finds"]])) for i in range(12)))
-print("Sieg mit Mischung:", ", ".join("%d %s" % (i + 1, pn([r for r in r0 if i in r["mixes"]])) for i in range(6)), "| ohne:", pn([r for r in r0 if not r["mixes"]]))
+print("Sieg mit mind. 2 / ohne:", ", ".join("%s %s / %s" % (T[i], pn([r for r in r0 if r["count"][i] >= 2]), pc([r for r in r0 if r["count"][i] == 0])) for i in range(len(T))))
+print("Schaden je Karte (Tausend):", ", ".join("%s %.0f" % (T[i], sum(r["dealt"][i + 1] / r["count"][i] for r in r0 if r["count"][i]) / max(1, sum(1 for r in r0 if r["count"][i])) / 1000) for i in range(len(T))))
+print("Sieg mit Fundstück:", ", ".join("%s %s" % (F[i], pn([r for r in r0 if i in r["finds"]])) for i in range(len(F))))
+print("Sieg mit Mischung:", ", ".join("%d %s" % (i + 1, pn([r for r in r0 if i in r["mixes"]])) for i in range(12)), "| ohne:", pn([r for r in r0 if not r["mixes"]]))
 print("Tiefster Stand des Kessels je Welle in %, Mitte aller Runs (unteres Viertel):", " ".join("%d:%s%d(%d)" % (w + 1, {4: "B", 5: "B", 6: "B", 9: "h", 10: "h", 11: "h", 12: "r", 7: "l", 8: "l"}.get(next(r["kinds"][w] for r in r0 if len(r["kinds"]) > w), ""), q(v, .5), q(v, .25)) for w in range(21) if (v := [r["low"][w] for r in r0 if len(r["low"]) > w])))
 print("Siege, bei denen der Kessel mindestens einmal unter 50 %% war: %.0f%%" % (100 * sum(min(r["low"], default=100) < 50 for r in r0 if r["won"]) / max(1, sum(r["won"] for r in r0))))
 print("Runs gesamt:", len(rows))
