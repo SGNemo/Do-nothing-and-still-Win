@@ -2,7 +2,7 @@ class_name Bots
 extends RefCounted
 ## Spielweisen für die Simulation: wie oft auslassen (KEEP) und welche Karte nehmen (STYLES).
 
-const KEEP: Array[String] = ["nie auslassen", "erste 2", "erste 4", "erste 8", "jedes 4.", "jedes 2.", "ab Level 15 jedes 2.", "schwache Karten", "immer auslassen"]
+const KEEP: Array[String] = ["nie auslassen", "erste 2", "erste 4", "erste 8", "jedes 4.", "jedes 3.", "jedes 2.", "Mitte", "spät", "ab Level 15 jedes 2.", "schwache Karten", "immer auslassen"]
 const STYLES: Array[String] = ["gleichmäßig", "ein Favorit", "zufällig", "Skelett", "Schleim", "Irrlicht", "Golem", "Krähen", "Geist", "Pilz", "Feuer", "Mischung 1", "Mischung 2", "Mischung 3", "Mischung 4", "Mischung 5", "Mischung 6"]
 
 ## Wert einer Karte für eine Truppe im Mittelpunkt: ausrasten, dafür nötige Werte, mehr davon.
@@ -73,6 +73,12 @@ static func choose(sim: Sim, keep: String, style: String, r: RandomNumberGenerat
 			hold = n >= 1 and n <= 8
 		"jedes 4.":
 			hold = n % 4 == 3
+		"jedes 3.":
+			hold = n % 3 == 2
+		"Mitte": # vier am Stück zwischen Boss 1 und 2
+			hold = n >= 12 and n <= 15
+		"spät":
+			hold = n >= 20 and n <= 23
 		"jedes 2.":
 			hold = n % 2 == 1
 		"ab Level 15 jedes 2.":
@@ -82,12 +88,17 @@ static func choose(sim: Sim, keep: String, style: String, r: RandomNumberGenerat
 	if hold or not sim.take(best):
 		sim.keep()
 
-static func play(seed_value: int, keep: String, style: String) -> Sim:
+static func play(seed_value: int, keep: String, style: String, endless := false, lows: Array = []) -> Sim:
 	var sim := Sim.new(seed_value)
 	var r := RandomNumberGenerator.new()
 	r.seed = seed_value * 7919 + 13
-	while not sim.over and sim.time < 3600.0:
-		if sim.paused:
+	while not sim.over and sim.time < 6000.0:
+		if endless and sim.decision:
+			sim.go_on()
+		elif sim.paused:
 			choose(sim, keep, style, r)
 		sim.step()
+		while lows.size() <= sim.wave: # tiefster Stand des Kessels je Welle, in Prozent
+			lows.append(100.0)
+		lows[sim.wave] = minf(lows[sim.wave], sim.hp / Sim.K_HP * 100.0)
 	return sim
