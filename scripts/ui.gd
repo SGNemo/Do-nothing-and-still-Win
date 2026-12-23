@@ -15,8 +15,8 @@ const RELIC_PIC: Array[String] = ["@z-karten", "@z-neu", "@z-hunger", "@z-bereit
 	"t0", "#figuren/diener-1-winzling", "#figuren/auferstanden-tintenteufel", "#figuren/diener-3-brocken", "@z-applaus",
 	"@z-boden", "kiste", "@z-kur", "@z-snack", "@z-druck"]
 const BOSS_PIC: Array[String] = ["#figuren/boss-umruehrer", "#figuren/boss-deckel", "#figuren/boss-feinschmecker",
-	"#figuren/boss-western-duellant", "#figuren/boss-western-abkuppler", "#figuren/boss-western-gegenzug"]
-const BOSS_NAME: Array[String] = ["Der Umrührer", "Der Deckel", "Der Feinschmecker", "Der Duellant", "Der Abkuppler", "Der Gegenzug"]
+	"#figuren/boss-western-duellant", "#figuren/boss-western-abkuppler", "#figuren/boss-western-gegenzug", "#figuren/boss-krimi-schattenmann"]
+const BOSS_NAME: Array[String] = ["Der Umrührer", "Der Deckel", "Der Feinschmecker", "Der Duellant", "Der Abkuppler", "Der Gegenzug", "Der Schattenmann"]
 
 static func box(c: Color, border: Color, r: int, pad: int) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()

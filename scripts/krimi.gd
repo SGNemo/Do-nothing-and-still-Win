@@ -20,10 +20,10 @@ static var LAMPE_ZEIT := 6.0 # so lange braucht eine Motte für eine Laterne
 static var LAMPE_REST := 16.0 # danach geht sie wieder an, wenn der Kessel da ist
 static var GRIFFE := 2 # nach so vielen Schlägen hat der Langfinger genug und haut ab
 static var BEUTE := 0.05 # Anteil am nächsten Level-up, den er mitnimmt
-static var RATE := 1.0 # Andrang im Vergleich zu Welt 1
-static var TOUGH := 0.8 # Leben der Gegner im Vergleich zu Welt 1
-static var HARM := 0.8 # Schaden der Gegner im Vergleich zu Welt 1
-static var BOSS_LIFE := 14000.0
+static var RATE := 1.1 # Andrang im Vergleich zu Welt 1
+static var TOUGH := 1.25 # Leben der Gegner im Vergleich zu Welt 1
+static var HARM := 1.1 # Schaden der Gegner im Vergleich zu Welt 1
+static var BOSS_LIFE := 26000.0
 static var LAUER := 11.5 # so weit schleicht der Schattenmann um den Kessel
 static var PACKT := 13.0 # so lange bleibt er höchstens im Licht
 static var ERWISCHT := 0.15 # nach so viel verlorenem Leben ist er geblendet
@@ -91,7 +91,7 @@ func extra_card(_id: String) -> Array:
 	return ["Mehr Licht", tr("Lichtkreis %s ► %s Meter. Lockt aber auch mehr Motten an.") % [_meter(0), _meter(1)]]
 
 func _meter(more: int) -> String:
-	return "%.0f" % (LICHT + LICHT_UP * (helle + more))
+	return str(roundi(LICHT + LICHT_UP * (helle + more)))
 
 func extra_line() -> String:
 	if boss != null:
@@ -146,7 +146,7 @@ func win_text() -> String:
 # ---------------------------------------------------------------- Straße und Licht
 
 func _plan_waves() -> void:
-	while wave_kinds.size() < PROGRAMM.size() + 1:
+	while wave_kinds.size() < PROGRAMM.size() + 3:
 		wave_kinds.append(PROGRAMM[mini(wave_kinds.size(), PROGRAMM.size() - 1)])
 
 func _walk() -> void:

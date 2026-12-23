@@ -139,7 +139,7 @@ func _initialize() -> void:
 	s.finish(sim, "a-1")
 	ok("Derselbe Run zählt nur einmal (%d Ruhm, %d Aufgaben, %d im Buch)" % [news.ruhm, news.tasks.size(), news.book.size()], s.glory_total() == had and had > 0 and s.data.zahlen.runs == 1)
 	# Fortsetzen: unterbrechen, über die Datei zurückholen, muss genau gleich enden
-	for load_out: Dictionary in [s.load_out(), {"troops": range(Sim.KINDS), "finds": range(Sim.FINDS.size()), "relics": range(15), "pot": 3}, {"troops": range(Sim.KINDS), "finds": range(Sim.FINDS.size()), "relics": range(15), "pot": 1, "welt": "western"}]:
+	for load_out: Dictionary in [s.load_out(), {"troops": range(Sim.KINDS), "finds": range(Sim.FINDS.size()), "relics": range(15), "pot": 3}, {"troops": range(Sim.KINDS), "finds": range(Sim.FINDS.size()), "relics": range(15), "pot": 1, "welt": "western"}, {"troops": range(Sim.KINDS), "finds": range(Sim.FINDS.size()), "relics": range(15), "pot": 0, "welt": "krimi"}]:
 		var whole := _run(load_out, 9999)
 		var cut := _run(load_out, 9)
 		s.store_run({"id": "b-1", "spiel": Save.game_version(), "seed": 21, "load": load_out, "wahl": cut[1], "ruhm": 33})
@@ -157,6 +157,15 @@ func _initialize() -> void:
 	var ride := _run({"troops": range(Sim.KINDS), "finds": range(Sim.FINDS.size()), "relics": range(15), "pot": 0, "welt": "western"}, 9999)
 	s.finish(ride[0], "c-1")
 	ok("Western-Bosse zählen nur im Western (%d besiegt)" % ride[0].bosses, ride[0].bosses > 0 and s.done("duellant") and not s.done("deckel") and s.data.buch.bosse[0] == "duellant" and s.data.zahlen.western == 1)
+	# Dritte Welt: Ein Sieg in der Probevorstellung zählt nicht als ganzer Film
+	s.set_world(2)
+	ok("Krimi wählbar und als neu gemeldet", s.load_out().welt == "krimi" and s.fresh_film() == 2)
+	var wins := int(s.data.zahlen.siege)
+	Krimi.BOSS_LIFE *= 0.05
+	Krimi.HARM *= 0.2
+	var case := _run({"troops": range(Sim.KINDS), "finds": range(Sim.FINDS.size()), "relics": range(15), "pot": 0, "welt": "krimi"}, 9999)
+	s.finish(case[0], "d-1")
+	ok("Krimi-Sieg zählt nur im Krimi", case[0].won and s.data.zahlen.siege_krimi == 1 and s.data.zahlen.siege == wins and s.data.buch.bosse.has("schattenmann") and not s.done("deckel") and s.fresh_film() == -1)
 	s.store_run({"id": "b-1", "spiel": Save.game_version(), "seed": 21, "load": s.load_out(), "wahl": [], "ruhm": 33})
 	var old := s.open_run()
 	old.spiel = "0.1"

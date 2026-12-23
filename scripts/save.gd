@@ -15,7 +15,7 @@ static func fresh() -> Dictionary:
 	return {"version": VERSION, "ruhm": 0, "aufgaben": [], "relikte": [], "kessel": "alt", "welt": "suppe",
 		"buch": {"truppen": [], "mischungen": [], "fundstuecke": [], "bosse": []},
 		"stufe": 0, "stufe_frei": 0, # Schwierigkeit: gewählt und höchste offene, siehe Meta.STUFEN
-		"zahlen": {"runs": 0, "siege": 0, "gegner": 0, "welle": 0, "western": 0, "siege_western": 0, "stempel": {}},
+		"zahlen": {"runs": 0, "siege": 0, "gegner": 0, "welle": 0, "western": 0, "siege_western": 0, "krimi": 0, "siege_krimi": 0, "stempel": {}},
 		"sprache": "", "ton": true, "musik": 60, "geraeusche": 80, "film": true,
 		"klein": {"groesse": 0, "schirm": -1, "x": 1.0, "y": 1.0}, # kleines Fenster, siehe fenster.gd
 		"letzter_lauf": ""}
@@ -172,9 +172,16 @@ func set_pot(i: int) -> void:
 		data.kessel = Meta.POTS[i].id
 		store()
 
-## Der zweite Film läuft, sobald der erste Boss von Welt 1 einmal besiegt war.
+## Die anderen Filme laufen, sobald der erste Boss von Welt 1 einmal besiegt war.
 func world_open(i: int) -> bool:
 	return i == 0 or done("umruehrer")
+
+## Ein Film, der schon läuft und noch nie zu sehen war. -1: keiner
+func fresh_film() -> int:
+	for i in range(1, Meta.WORLDS.size()):
+		if world_open(i) and int(data.zahlen[Meta.WORLDS[i].id]) == 0:
+			return i
+	return -1
 
 func world() -> int:
 	return Meta.world_index(data.welt)
@@ -298,6 +305,9 @@ func finish(sim: Sim, run_id := "") -> Dictionary:
 	if sim is Western:
 		z.western = int(z.western) + 1
 		z.siege_western = int(z.siege_western) + (1 if sim.bosses >= 3 else 0)
+	elif sim is Krimi:
+		z.krimi = int(z.krimi) + 1
+		z.siege_krimi = int(z.siege_krimi) + (1 if sim.won else 0)
 	z.gegner = int(z.gegner) + sim.kills
 	z.welle = maxi(int(z.welle), sim.wave + 1)
 	if sim.bosses >= 3:

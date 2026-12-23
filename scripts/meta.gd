@@ -9,7 +9,7 @@ const START_FINDS: Array[int] = [Sim.ZAEHLER, Sim.FLICKEN, Sim.LOEFFEL, Sim.GLUT
 const T_IDS: Array[String] = ["skelett", "schleim", "irrlicht", "golem", "kraehen", "geist", "pilz", "feuer", "mops", "hase", "krake", "huhn"]
 const M_IDS: Array[String] = ["knochen", "vulkan", "gewitter", "ritter", "sporen", "drache", "abriss", "polter", "strudel", "phoenix", "disco", "schiff"]
 const F_IDS: Array[String] = ["zaehler", "ueberkochen", "flicken", "finger", "loeffel", "nachbeben", "glut", "dampf", "sparschwein", "rache", "unruhe", "seelen", "stoppuhr", "banane", "rabatt", "popcorn"]
-const B_IDS: Array[String] = ["umruehrer", "deckel", "feinschmecker", "duellant", "abkuppler", "gegenzug"]
+const B_IDS: Array[String] = ["umruehrer", "deckel", "feinschmecker", "duellant", "abkuppler", "gegenzug", "schattenmann"]
 const BOSS_KINDS: Array[int] = [Sim.BOSS, Sim.DECKEL, Sim.SCHLEMMER]
 
 # ---------------------------------------------------------------- Aufgaben
@@ -87,7 +87,7 @@ static func progress(id: String, sim: Sim, zahlen: Dictionary) -> Array[int]:
 				return [zahlen.get("stempel", {}).size(), POTS.size()]
 		return [0, 1]
 	var west := sim as Western
-	if ONLY_SOUP.has(id) if west != null else task(id).art == 3:
+	if sim.welt() != ("western" if task(id).art == 3 else "suppe" if ONLY_SOUP.has(id) else sim.welt()):
 		return [0, 1]
 	match id:
 		"duellant", "abkuppler", "gegenzug":
@@ -328,20 +328,23 @@ const B_JOKE: Array[String] = [
 	"Hat den Kellner gefressen. Dann die Rechnung.",
 	"Schießt schneller, als er denkt. Das ist keine Kunst.",
 	"Sammelt Waggons. Hat zu Hause kein Gleis.",
-	"Hat Vorfahrt. Sagt er."]
+	"Hat Vorfahrt. Sagt er.",
+	"Hat ein Alibi. Es war dunkel."]
 const B_HINT: Array[String] = [
 	"Jemand kommt mit einem sehr großen Löffel.",
 	"Irgendwo klappert etwas Rundes.",
 	"Ganz weit hinten knurrt ein Magen.",
 	"In der Wüste zählt jemand rückwärts von zwölf.",
 	"Hinter dem letzten Waggon quietscht etwas.",
-	"Auf deinem Gleis ist noch jemand unterwegs."]
+	"Auf deinem Gleis ist noch jemand unterwegs.",
+	"Da draußen dreht jemand die Laternen aus."]
 
 # ---------------------------------------------------------------- Welten
 
 const WORLDS: Array[Dictionary] = [
 	{"id": "suppe", "genre": "Grusel", "name": "Nacht der lebenden Zutaten", "text": "Der Kessel zieht durch den Wald. Alles, was krabbelt, will an die Suppe."},
-	{"id": "western", "genre": "Western", "name": "Zwölf Uhr Mittagessen", "text": "Der Kessel zieht einen Zug durch die Wüste. Jeder Waggon hat Plätze für deine Truppen, und jeder will verteidigt sein."}]
+	{"id": "western", "genre": "Western", "name": "Zwölf Uhr Mittagessen", "text": "Der Kessel zieht einen Zug durch die Wüste. Jeder Waggon hat Plätze für deine Truppen, und jeder will verteidigt sein."},
+	{"id": "krimi", "genre": "Krimi", "name": "Tote löffeln keine Suppe", "text": "Probevorstellung, kurz und mit einem Boss: Es ist Nacht. Deine Truppen treffen nur, was im Licht steht. Laternen helfen, Motten fressen sie."}]
 
 ## Jede Welt hat eigene Regeln. Welche läuft, steht in der Ausrüstung des Runs ("welt").
 static func new_sim(s: int, with_events := false, load_out := {}) -> Sim:
@@ -359,7 +362,7 @@ static func world_index(id: String) -> int:
 	return 0
 
 const BOOK: Array[String] = ["Truppen", "Mischungen", "Fundstücke", "Bosse"]
-const BOOK_SIZE: Array[int] = [12, 12, 16, 6]
+const BOOK_SIZE: Array[int] = [12, 12, 16, 7]
 const BOOK_KEYS: Array[String] = ["truppen", "mischungen", "fundstuecke", "bosse"]
 const BOOK_IDS: Array = [T_IDS, M_IDS, F_IDS, B_IDS]
 
@@ -384,5 +387,5 @@ static func met(sim: Sim) -> Array:
 	for f in sim.finds:
 		out.append([2, f])
 	for b in mini(3, sim.bosses):
-		out.append([3, b + (3 if sim is Western else 0)])
+		out.append([3, b + (3 if sim is Western else 6 if sim is Krimi else 0)])
 	return out

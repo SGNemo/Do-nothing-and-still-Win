@@ -790,7 +790,7 @@ func play(ev: Dictionary) -> void:
 			if ev.src in [Sim.SRC_SCHLEIM, Sim.SRC_GOLEM, Sim.SRC_FEUER, Sim.SRC_FUND]:
 				shake = maxf(shake, 0.12)
 		"chest":
-			if sim.decision and not ev.has("spaet"): # Beute eines Bosses, erst wenn er umgefallen ist
+			if (sim.decision or sim.over) and not ev.has("spaet"): # Beute eines Bosses, erst wenn er umgefallen ist
 				ev.spaet = true
 				trick.spaeter(Trick.BOSS_ENDE + 0.1, play.bind(ev))
 				return

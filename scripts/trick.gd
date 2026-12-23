@@ -13,7 +13,7 @@ const STIL := {
 	"kraehen": "sturz", "mix-geisterritter": "sturz",
 	"irrlicht": "spuck", "diener-2-spucker": "spuck", "gegner-tintenfass": "spuck", "auferstanden-tintenfass": "spuck", "mix-drache": "spuck",
 	"gegner-western-revolver": "spuck", "gegner-western-reiter": "spuck", "gegner-western-gold": "spuck", "gegner-western-pulverfass": "knall", "auferstanden-western-pulverfass": "stampf",
-	"boss-western-duellant": "spuck", "boss-western-abkuppler": "hieb",
+	"boss-western-duellant": "spuck", "gegner-krimi-ganove": "spuck", "auferstanden-krimi-ganove": "spuck", "gegner-krimi-motte": "biss", "auferstanden-krimi-motte": "biss", "boss-western-abkuppler": "hieb",
 	"trommelhase": "stampf", "suppenhuhn": "stampf", "krake": "spuck", "mix-poltergeist": "stampf", "mix-geisterschiff": "spuck",
 	"diener-1-winzling": "biss", "boss-feinschmecker": "biss",
 	"diener-4-kracher": "knall", "boss-deckel-sitz": "stampf",
@@ -43,8 +43,8 @@ static var TOD := {
 }
 const TOD_SONST: Array = ["weg", "platt", "puff"]
 ## Auftritt und Ende der Bosse je Bilddatei. Ohne Eintrag: "fall" und "kreisel".
-const BOSS_KOMMT := {"boss-umruehrer": "fall", "boss-deckel": "rollt", "boss-feinschmecker": "huepft", "boss-western-gegenzug": "", "boss-western-abkuppler": "", "boss-western-duellant": "fall"}
-const BOSS_GEHT := {"boss-umruehrer": "kreisel", "boss-deckel": "scheppert", "boss-deckel-sitz": "scheppert", "boss-deckel-benommen": "scheppert", "boss-feinschmecker": "luftballon", "boss-western-abkuppler": "scheppert", "boss-western-duellant": "luftballon"}
+const BOSS_KOMMT := {"boss-umruehrer": "fall", "boss-deckel": "rollt", "boss-feinschmecker": "huepft", "boss-western-gegenzug": "", "boss-western-abkuppler": "", "boss-krimi-schattenmann": "", "boss-western-duellant": "fall"}
+const BOSS_GEHT := {"boss-umruehrer": "kreisel", "boss-deckel": "scheppert", "boss-deckel-sitz": "scheppert", "boss-deckel-benommen": "scheppert", "boss-feinschmecker": "luftballon", "boss-western-abkuppler": "scheppert", "boss-krimi-schattenmann": "kreisel", "boss-western-duellant": "luftballon"}
 
 const MAX_GAGS := 9 # so viele auffällige Tode zugleich, der Rest verpufft einfach
 const MAX_GAGS_KLEIN := 3 # im kleinen Fenster und bei Zeitraffer

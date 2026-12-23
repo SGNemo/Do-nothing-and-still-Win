@@ -122,12 +122,12 @@ func _ready() -> void:
 
 ## Kulisse wechseln, falls der Run in einer anderen Welt spielt als der letzte.
 func _stage() -> void:
-	var west := sim is Western
-	if world is WesternWelt == west:
+	var want: Script = WesternWelt if sim is Western else KrimiWelt if sim is Krimi else World
+	if world.get_script() == want:
 		return
 	remove_child(world)
 	world.queue_free()
-	world = WesternWelt.new() if west else World.new()
+	world = want.new()
 	add_child(world)
 	move_child(world, 0)
 	_near()
@@ -290,7 +290,7 @@ func new_run(s: int) -> void:
 			sim._fuse(int(m))
 	if opt.has("wave"): # zum Ansehen: später einsteigen
 		sim.wave = int(opt.wave) - 1
-		sim.bosses = sim.wave / Sim.SECTION
+		sim.bosses = sim.wave / Sim.SECTION if not sim is Krimi else 0
 		while sim.wave_kinds.size() <= sim.wave + 1:
 			sim._plan_waves()
 		sim.wave_left = 1.0
@@ -300,6 +300,7 @@ func new_run(s: int) -> void:
 		for i in Sim.BOSS_HP.size():
 			Sim.BOSS_HP[i] *= float(opt.bossleben)
 			Western.BOSS_LIFE[i] *= float(opt.bossleben)
+		Krimi.BOSS_LIFE *= float(opt.bossleben)
 	auto_rng.seed = s * 7919 + 13
 	leave_kino()
 	_begin()
@@ -392,6 +393,8 @@ func pacing(moving: bool) -> void:
 func _advance(delta: float) -> void:
 	if sim.over:
 		if news.is_empty():
+			if world.schau > 0.0: # der letzte Boss fällt erst um
+				return
 			ton.spiel("gewonnen" if sim.won else "verloren")
 			ton.platz(8.0)
 			news = save.finish(sim, run.id)
@@ -464,7 +467,7 @@ func _advance(delta: float) -> void:
 				hud.show_chest(ev.rare, ev.lines)
 			elif ev.e == "place":
 				if ev.kind != Sim.ORT_BOSS:
-					hud.show_banner(Sim.O_NAMES[ev.kind])
+					hud.show_banner(sim.place_name(ev.kind))
 			elif ev.e == "fuse":
 				hud.show_banner("%s!" % tr(Sim.T_NAMES[ev.kind]))
 			elif ev.e == "eat":
