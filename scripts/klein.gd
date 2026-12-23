@@ -345,10 +345,11 @@ func _card(g: Node, id: String) -> void:
 	if not mark.is_empty():
 		var m := hud.label(b, mark[0], 12, Hud.INK if mark[1] != Hud.RED else Color.WHITE)
 		m.add_theme_stylebox_override("normal", Hud.box(mark[1], Hud.INK, 6, 4))
-		m.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT)
+		m.set_anchors_and_offsets_preset(PRESET_BOTTOM_RIGHT)
 		m.grow_horizontal = GROW_DIRECTION_BEGIN
+		m.grow_vertical = GROW_DIRECTION_BEGIN
 		m.offset_right = -4
-		m.offset_top = 4
+		m.offset_bottom = -4
 	if id[0] == "s" and i < 3: # Wem fehlt dieser Wert?
 		var h := hud._icons(v, 3)
 		h.alignment = BoxContainer.ALIGNMENT_BEGIN

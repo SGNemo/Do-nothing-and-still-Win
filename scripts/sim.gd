@@ -138,7 +138,7 @@ enum { R_KARTEN, R_NEU, R_HUNGER, R_BEREIT, R_GOLD, R_VORSPEISE, R_KNALL, R_ZOMB
 enum { K_ALT, K_DRUCK, K_SUPPE, K_FONDUE }
 # Schnellkochtopf: jede Karte +1 Druck, Auslassen lässt Dampf ab, über MAX_DRUCK knallt es.
 const MAX_DRUCK := 3
-static var DRUCK_WAIT: Array[float] = [1.0, 0.8, 0.62, 0.45] # Pause zwischen zwei Schwällen je Druck
+static var DRUCK_WAIT: Array[float] = [1.0, 0.86, 0.72, 0.58] # Pause zwischen zwei Schwällen je Druck
 static var DRUCK_HURT := 0.2 # so viel seines Lebens kostet ihn der Knall, umbringen kann er ihn nicht
 static var DRUCK_BLAST := 14.0
 # Suppentopf: nach dem Auslassen zählt die nächste Karte mehrfach.
@@ -148,7 +148,7 @@ static var SUD_XP := 0.5
 const FONDUE_KINDS := 7
 const FONDUE_COUNT := 2
 const FONDUE_AB := 3
-static var FONDUE_UP := 0.12
+static var FONDUE_UP := 0.09
 # --- Schwierigkeitsstufen ("Vorstellungen"), jede behält die Regeln der vorigen. Namen und Texte: meta.gd ---
 enum { V_NORMAL, V_TRUPPS, V_WACHEN, V_ZUGABE, V_ZENSUR, V_FINALE }
 static var STUFE_HP := 0.08 # mehr Leben je Stufe
