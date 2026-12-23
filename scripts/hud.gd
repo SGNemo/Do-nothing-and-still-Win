@@ -47,6 +47,7 @@ var next_label: Label
 var boss_box: VBoxContainer
 var boss_bar: ProgressBar
 var banner: Label
+var banner_tween: Tween
 var danger: Panel
 var veil: ColorRect
 var glow: Panel
@@ -175,9 +176,8 @@ func _build_top() -> void:
 	boss_bar = bar(boss_box, Color(0.9, 0.18, 0.2), Vector2(520, 24))
 	banner = label(root, "", 60, GOLD)
 	_shadow(banner)
-	banner.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	banner.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	banner.offset_top = 120
+	banner.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	banner.offset_top = 110
 	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	banner.modulate.a = 0.0
 
@@ -327,14 +327,17 @@ func open_shop() -> void:
 	nag.hide()
 	refresh_shop()
 
-func close_shop() -> void:
+func close_shop(extra := "") -> void:
 	shop.hide()
 	nag.hide()
-	show_banner(Sim.W_NAMES[sim.wave_kinds[sim.wave]].to_upper())
+	show_banner(Sim.W_NAMES[sim.wave_kinds[sim.wave]] + ("\n" + extra if extra != "" else ""))
 
 func show_banner(text: String) -> void:
 	banner.text = text
-	var tw := create_tween()
+	if banner_tween != null:
+		banner_tween.kill()
+	banner_tween = create_tween()
+	var tw := banner_tween
 	tw.tween_property(banner, "modulate:a", 1.0, 0.2)
 	tw.tween_interval(1.6)
 	tw.tween_property(banner, "modulate:a", 0.0, 0.7)
@@ -433,6 +436,7 @@ func draw(delta: float) -> void:
 		boss_bar.value = sim.boss.hp / sim.boss.max_hp
 	danger.modulate.a = clampf((0.45 - life) / 0.35, 0.0, 1.0) * (0.45 + 0.2 * sin(t * 4.0)) if not sim.over else 0.0
 	left.visible = not sim.paused
+	banner.visible = not sim.paused and not sim.over
 	veil.visible = sim.paused or sim.over
 	glow.visible = sim.paused and not sim.over
 	glow.modulate.a = 0.4 + 0.2 * sin(t * 1.5)

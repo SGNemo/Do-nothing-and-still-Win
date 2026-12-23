@@ -6,7 +6,7 @@ extends RefCounted
 
 const TICK := 0.1
 ## Lebenspunkte aller Gegner. 1.0 = Prototyp-Level.
-static var difficulty := 1.1
+static var difficulty := 1.0
 const WAVES := 6
 const WAVE_TIME := 120.0
 const MAX_ENEMIES := 40
@@ -29,8 +29,8 @@ const START_ESSENCE := 75
 enum { SKELETT, SCHLEIM, IRRLICHT }
 const T_NAMES: Array[String] = ["Skelett", "Bombenschleim", "Irrlicht"]
 const T_COST: Array[int] = [25, 30, 35]
-const T_HP: Array[float] = [120.0, 40.0, 40.0]
-const T_DMG: Array[float] = [25.0, 34.0, 8.5]
+const T_HP: Array[float] = [130.0, 40.0, 40.0]
+const T_DMG: Array[float] = [30.0, 34.0, 8.5]
 const T_SPEED: Array[float] = [3.8, 3.2, 1.0]
 const COST_GROWTH := 1.35
 const MAX_COUNT := 6
@@ -47,12 +47,12 @@ const RAGE_NEED := 2
 # --- Gegner ---
 enum { SCHLAEGER, WERFER, KOLOSS, BOSS }
 const E_NAMES: Array[String] = ["Schläger", "Werfer", "Kolosse", "Der Umrührer"]
-const E_HP: Array[float] = [34.0, 24.0, 150.0, 28000.0]
-const E_DMG: Array[float] = [12.0, 4.6, 40.0, 90.0]
+const E_HP: Array[float] = [22.0, 17.0, 115.0, 28000.0]
+const E_DMG: Array[float] = [8.0, 3.2, 32.0, 90.0]
 const E_INTERVAL: Array[float] = [1.0, 2.2, 1.8, 2.0]
 const E_SPEED: Array[float] = [1.5, 1.3, 0.8, 0.55]
 const E_REACH: Array[float] = [0.6, 10.0, 0.9, 1.3]
-const E_ESS: Array[int] = [2, 3, 7, 0]
+const E_ESS: Array[int] = [1, 2, 5, 0]
 const BOSS_VS_KETTLE := 0.3
 ## Wellenarten: Anteil Schläger, Werfer, Kolosse
 const W_NAMES: Array[String] = ["Gemischt", "Ansturm", "Werferhagel", "Kolosse", "Der Umrührer"]
@@ -260,7 +260,7 @@ func step() -> void:
 func _spawning() -> void:
 	var k := wave_kinds[wave]
 	var progress := 1.0 - maxf(wave_left, 0.0) / WAVE_TIME
-	var rate := (0.5 + 0.235 * wave) * W_RATE[k] * (0.7 + 0.6 * progress)
+	var rate := (0.95 + 0.27 * wave) * W_RATE[k] * (0.7 + 0.6 * progress)
 	if k == 4 and wave_left < 0.0: # Boss lebt noch: Es wird immer enger.
 		rate *= 1.0 - wave_left / 60.0
 	spawn_acc += rate * TICK

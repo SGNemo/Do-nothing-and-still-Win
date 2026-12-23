@@ -12,6 +12,7 @@ var acc := 0.0
 var speed := 1.0
 var waited := 0.0
 var nags := 0
+var raged := ""
 var end_shown := false
 var focused := true
 var muted := false
@@ -45,7 +46,7 @@ func _ready() -> void:
 			waited = 0.0
 			hud.nag.hide()
 			if id[0] == "l" and sim.raging(int(id[1])):
-				hud.show_banner("%s rastet aus!" % Sim.T_NAMES[int(id[1])])
+				raged = "%s rastet aus!" % Sim.T_NAMES[int(id[1])]
 		hud.refresh_shop())
 	hud.go_pressed.connect(go)
 	hud.restart_pressed.connect(func(same: bool) -> void: new_run(sim.seed_value if same else randi() % 1000000))
@@ -62,6 +63,7 @@ func _ready() -> void:
 			shots.append(float(s))
 	speed = float(opt.get("speed", "1"))
 	new_run(int(opt.get("seed", str(randi() % 1000000))))
+	waited = float(opt.get("waited", "0"))
 
 func new_run(s: int) -> void:
 	sim = Sim.new(s, true)
@@ -69,6 +71,7 @@ func new_run(s: int) -> void:
 	acc = 0.0
 	waited = 0.0
 	nags = 0
+	raged = ""
 	end_shown = false
 	auto_rng.seed = s * 7919 + 13
 	auto_memo = {}
@@ -79,7 +82,8 @@ func go() -> void:
 	if not sim.paused:
 		return
 	sim.resume()
-	hud.close_shop()
+	hud.close_shop(raged)
+	raged = ""
 
 func _process(delta: float) -> void:
 	if not busy:
