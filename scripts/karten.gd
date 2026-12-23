@@ -6,18 +6,18 @@ extends RefCounted
 enum { CHILI, PFEFFER, BRAUSE, BACKPULVER, KNOCHENMEHL, MUSKAT, STAERKE, HONIG, PANIERMEHL, MEERRETTICH, ESPRESSO, KANDIS }
 ## Name, Wirkung. Nummer / 2 ist der Geschmack.
 const GEWUERZE: Array = [
-	["Chili", "Scharfe Truppen treffen Brennende um die Hälfte härter"],
-	["Pfeffer", "Feuer brennt doppelt so stark"],
+	["Chili", "Scharfe Truppen treffen Brennende doppelt so hart"],
+	["Pfeffer", "Feuer brennt dreimal so stark"],
 	["Brausepulver", "Jeder Knall reicht ein Drittel weiter"],
 	["Backpulver", "Knallige Truppen platzen, wenn sie fallen"],
 	["Knochenmehl", "Wen spukige Truppen erledigen, der steht oft für dich auf"],
-	["Muskat", "Auferstandene schlagen doppelt so hart zu"],
-	["Speisestärke", "Wer gebremst oder vergiftet ist, steckt 40 % mehr ein"],
+	["Muskat", "Auferstandene schlagen dreimal so hart zu"],
+	["Speisestärke", "Wer gebremst oder vergiftet ist, steckt 50 % mehr ein"],
 	["Honig", "Wer gebremst ist, schlägt nur halb so hart zu"],
 	["Paniermehl", "Herzhafte Truppen stecken nur die Hälfte ein"],
 	["Meerrettich", "Wer herzhafte Truppen schlägt, tut sich selbst weh"],
-	["Espresso", "Spritzige Truppen handeln 40 % schneller"],
-	["Kandis", "Spritzige Truppen treffen Unverletzte dreifach"]]
+	["Espresso", "Spritzige Truppen handeln 60 % schneller"],
+	["Kandis", "Spritzige Truppen treffen Unverletzte vierfach"]]
 
 enum { LIMIT, KOST, GEPAECK, PERSONAL, KUECHE, PUMP, BESETZUNG, LOCKSTOFF }
 ## Name, was man bekommt, was es kostet
@@ -35,9 +35,9 @@ enum { HAUPTROLLE, BUFFET, GEISTERSTUNDE, PULVERFASS, GAREN, DICKSCHAEDEL, FASTE
 const MEISTER: Array = [
 	["Hauptrolle", "%s: doppelter Schaden", "Alle anderen: halber Schaden"],
 	["Großes Buffet", "Ein Platz mehr, und jede Art macht alle 6 % stärker", "Höchstens zwei Karten je Art"],
-	["Geisterstunde", "Jeder dritte Besiegte steht für dich auf", "Keine Winzlinge mehr aus dem Kessel"],
-	["Pulverfass", "Jeder Knall: +80 % Schaden", "Alles andere: 30 % weniger"],
-	["Langsam garen", "Feuer und Gift wirken dreifach", "Alles andere: 35 % weniger"],
+	["Geisterstunde", "Jeder zweite Besiegte steht für dich auf", "Keine Winzlinge mehr aus dem Kessel"],
+	["Pulverfass", "Jeder Knall: +130 % Schaden", "Alles andere: 30 % weniger"],
+	["Langsam garen", "Feuer und Gift wirken vierfach", "Alles andere: 35 % weniger"],
 	["Dickschädel", "Zähigkeit zählt auch als Kraft", "Tempo-Karten gibt es nicht mehr"],
 	["Fastenkur", "Jedes Auslassen macht alle Truppen 5 % stärker", "Eine Karte weniger zur Wahl"],
 	["Geschmacksverstärker", "Ab zwei Arten zählt jeder Geschmack eine mehr", "Alle: 20 % weniger Schaden"]]
@@ -50,13 +50,19 @@ static var G_GEWICHT := 3.0 # so viel zählen alle Gewürze zusammen, eine Trupp
 static var P_GEWICHT := 1.6
 static var M_GEWICHT := 0.4 # dazu liegt nach dem ersten Boss sicher eine dabei
 static var S_GEWICHT := 0.7 # Zahlenkarten passen immer, dafür sind sie seltener
-static var CHILI_MEHR := 1.5 # gegen Brennende
+static var CHILI_MEHR := 2.0 # gegen Brennende
 static var HONIG_SCHLAG := 0.5 # so hart schlagen Gebremste noch
-static var KANDIS_MAL := 3.0 # gegen Unverletzte
-static var AUFSTEHEN := 0.4
-static var STAERKE_MEHR := 1.4
-static var DORNEN := 0.8
-static var ESPRESSO_MEHR := 0.4
+static var KANDIS_MAL := 4.0 # gegen Unverletzte
+static var AUFSTEHEN := 0.6
+static var STAERKE_MEHR := 1.5
+static var DORNEN := 1.6
+static var PFEFFER_MAL := 3.0
+static var MUSKAT_MAL := 3.0
+static var PLATZEN := 3.0 # Backpulver, in Hieben der Truppe
+static var KNALL_MEHR := 2.3 # Pulverfass
+static var GAREN_MAL := 4.0
+static var STUNDE := 0.5 # so oft steht in der Geisterstunde einer auf
+static var ESPRESSO_MEHR := 0.6
 
 ## Hat diese Art den Geschmack? Mischungen schmecken nach beiden Zutaten.
 static func schmeckt(k: int, g: int) -> bool:

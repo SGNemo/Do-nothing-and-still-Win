@@ -379,6 +379,7 @@ var kettle_cd := 0.0
 var count: Array[int] = [] # je Art, siehe _init
 var duos: Array[bool] = [] # welche Zusammenspiele gerade gelten, siehe duo.gd. Nur _taste() schreibt hier.
 var duo_dmg: Array[float] = [] # was sie an Schaden gebracht haben
+var _duo_gezeigt: Array[float] = [] # nur für die Anzeige
 var duo_jetzt := -1 # der Schaden gerade kommt von diesem Zusammenspiel
 var aroma: Array[int] = [0, 0, 0, 0, 0, 0] # Arten je Geschmack, siehe geschmack.gd. Nur _taste() schreibt hier.
 var zunge: Array[int] = [] # je Schadensquelle, siehe _tongue()
@@ -1885,7 +1886,7 @@ func _minion(u: Unit) -> void:
 			if form < 0 and combo(Geschmack.SPUKIG) >= 2:
 				d += difficulty * E_HP[mini(u.look, KOLOSS)] * _hp_grow() * SPUK_KRAFT
 			if form < 0 and gewuerze[Karten.MUSKAT]:
-				d *= 2.0
+				d *= Karten.MUSKAT_MAL
 			if record_events:
 				events.append({"e": "swing", "id": u.id})
 			if has(GLUT):
@@ -1998,6 +1999,7 @@ func _hurt(e: Unit, dmg: float, src: int) -> void:
 	dealt[src] += minf(dmg, e.hp)
 	if duo_jetzt >= 0:
 		duo_dmg[duo_jetzt] += minf(dmg, e.hp)
+		_duo_zeigen(duo_jetzt, e)
 	e.hp -= dmg
 	if record_events:
 		events.append({"e": "hurt", "id": e.id, "src": src})
@@ -2031,9 +2033,9 @@ func _wuerzen(e: Unit, src: int) -> float:
 	if gewuerze[Karten.STAERKE] and (e.slow_t > 0.0 or e.poison_t > 0.0):
 		f *= Karten.STAERKE_MEHR
 	if meister == Karten.PULVERFASS:
-		f *= 1.8 if in_blast else 0.7
+		f *= Karten.KNALL_MEHR if in_blast else 0.7
 	elif meister == Karten.GAREN:
-		f *= 3.0 if in_dot else 0.65
+		f *= Karten.GAREN_MAL if in_dot else 0.65
 	var bits := schmeckt_src[src]
 	if in_dot or bits == 0:
 		return f
@@ -2091,7 +2093,7 @@ func _on_death(e: Unit, src: int) -> void:
 		if gewuerze[Karten.KNOCHENMEHL] and schmeckt_src[src] & 1 << Geschmack.SPUKIG:
 			chance = maxf(chance, Karten.AUFSTEHEN)
 		if meister == Karten.GEISTERSTUNDE:
-			chance = maxf(chance, 0.33)
+			chance = maxf(chance, Karten.STUNDE)
 		if rng.randf() < chance:
 			_raise(e.pos, e.kind, SRC_GEIST if src == SRC_GEIST else SRC_KESSEL)
 			if feurig and minions[-1].kind == DIENER and minions[-1].pos == e.pos:
@@ -2155,7 +2157,7 @@ func _status() -> void:
 			_poison(e, 9.0 * _dps_grow())
 		in_dot = true
 		if e.burn_t > 0.0:
-			_hurt(e, e.burn * heat * dt * (2.0 if gewuerze[Karten.PFEFFER] else 1.0), fire_src)
+			_hurt(e, e.burn * heat * dt * (Karten.PFEFFER_MAL if gewuerze[Karten.PFEFFER] else 1.0), fire_src)
 			if heat == 1.0:
 				e.burn_t -= dt
 		if e.poison_t > 0.0 and not e.gone:
@@ -2956,7 +2958,7 @@ func _hurt_friend(u: Unit, dmg: float) -> void:
 	if u.hp > 0.0:
 		return
 	if gewuerze[Karten.BACKPULVER] and Karten.schmeckt(u.kind, Geschmack.KNALLIG):
-		_blast(u.pos, 2.6, _troop_dmg(u.kind) * 1.5, u.kind + 1 if u.kind < KINDS else SRC_MIX)
+		_blast(u.pos, 2.6, _troop_dmg(u.kind) * Karten.PLATZEN, u.kind + 1 if u.kind < KINDS else SRC_MIX)
 	if u.kind == BLUBB or u.kind == DIENER:
 		_pop(u)
 		return
@@ -3407,8 +3409,20 @@ func _brave(from: Vector2) -> Unit:
 ## Schreibt einem Zusammenspiel seinen Anteil an einem Treffer gut, nur für die Auswertung.
 func _gut(i: int, e: Unit, dmg: float, anteil: float) -> void:
 	duo_dmg[i] += minf(dmg, e.hp) * anteil
+	_duo_zeigen(i, e)
 
 ## Ein Treffer, den es ohne das Zusammenspiel gar nicht gäbe
+## Meldet der Anzeige höchstens viermal je Sekunde, wo ein Zusammenspiel gerade trifft
+func _duo_zeigen(i: int, e: Unit) -> void:
+	if not record_events:
+		return
+	if _duo_gezeigt.is_empty():
+		_duo_gezeigt.resize(Duo.ANZAHL)
+		_duo_gezeigt.fill(-1.0)
+	if time - _duo_gezeigt[i] >= 0.25:
+		_duo_gezeigt[i] = time
+		events.append({"e": "duo_trifft", "i": i, "id": e.id, "pos": e.pos})
+
 func _duo_hurt(i: int, e: Unit, dmg: float, src: int) -> void:
 	duo_jetzt = i
 	_hurt(e, dmg, src)

@@ -3,7 +3,7 @@ extends RefCounted
 ## Alles, was zwischen den Runs zählt: Aufgaben, Relikte, Kesselarten, Rezeptbuch.
 ## Die Kürzel ("id") stehen im Spielstand und dürfen sich nie ändern, Texte und Zahlen schon.
 
-const START_TROOPS: Array[int] = [Sim.SKELETT, Sim.SCHLEIM, Sim.IRRLICHT, Sim.GOLEM]
+const START_TROOPS: Array[int] = [Sim.SKELETT, Sim.SCHLEIM, Sim.IRRLICHT, Sim.GOLEM, Sim.KRAKE] # vier davon hängen über Zusammenspiele aneinander
 const START_FINDS: Array[int] = [Sim.ZAEHLER, Sim.FLICKEN, Sim.LOEFFEL, Sim.GLUT, Sim.SPAREN, Sim.RACHE]
 
 const T_IDS: Array[String] = ["skelett", "schleim", "irrlicht", "golem", "kraehen", "geist", "pilz", "feuer", "mops", "hase", "krake", "huhn"]
@@ -26,7 +26,7 @@ const TASKS: Array[Dictionary] = [
 	{"id": "happyend", "art": 0, "name": "Happy End", "text": "Gewinne drei Runs.", "lohn": ["ruhm", 300]},
 	{"id": "ueberlaenge", "art": 0, "name": "Überlänge", "text": "Spiel nach dem dritten Boss noch %d Wellen weiter.", "ziel": 3, "lohn": ["fund", Sim.NACHBEBEN]},
 	{"id": "stammkunde", "art": 0, "name": "Stammplatz", "text": "Beende zehn Runs.", "lohn": ["fund", Sim.RABATT]},
-	{"id": "vollhaus", "art": 0, "name": "Ausverkauft", "text": "Hab %d Gegner gleichzeitig auf der Bühne.", "ziel": 45, "lohn": ["truppe", Sim.KRAKE]},
+	{"id": "vollhaus", "art": 0, "name": "Ausverkauft", "text": "Hab %d Gegner gleichzeitig auf der Bühne.", "ziel": 45, "lohn": ["ruhm", 200]},
 	{"id": "nachteule", "art": 0, "name": "Nachteule", "text": "Gewinne eine Mitternachtsvorstellung.", "lohn": ["ruhm", 400]},
 	{"id": "abspann", "art": 0, "name": "Bis zum Abspann", "text": "Gewinne die Letzte Vorstellung.", "lohn": ["ruhm", 800]},
 	{"id": "takt", "art": 1, "name": "Taktgefühl", "text": "Bring Tempo auf vier.", "lohn": ["truppe", Sim.HASE]},
