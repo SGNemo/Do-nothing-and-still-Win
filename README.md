@@ -46,7 +46,7 @@ Eigener Start: `godot --path . res://western.tscn`. Welt 1 merkt davon nichts, g
 
 ## Musik und Geräusche
 - `scripts/ton.gd`: spielt alles ab, hört auf die Ereignisse der Sim (`ereignis`) und zeigt die Regler. Musik und Geräusche haben eigene Busse, gespeichert unter `ton`, `musik`, `geraeusche`. Mindestabstände häufiger Geräusche: `REGELN`.
-- Musik: je Stück `ton/musik-<name>-alt.ogg` (Grammofon, graues Spiel, 132 Schläge pro Minute) und `-voll.ogg` (Band, ab der ersten Farbe, 208 Schläge). Beim Wechsel beginnt die neue Fassung bei Schlag 1. Die Tempi stehen in `TEMPO`, der Kesselgang fragt `schlag()` und `schlagdauer()`. Neue Stücke in `STUECKE` eintragen, alle im selben Tempo.
+- Musik: je Stück `ton/musik-<name>-alt.ogg` (Grammofon, graues Spiel, langsamer) und `-voll.ogg` (Band, ab der ersten Farbe, schneller). Beim Wechsel beginnt die neue Fassung bei Schlag 1. Jedes Stück hat eigene Tempi, sie stehen in `TEMPO`, der Kesselgang fragt `schlag()` und `schlagdauer()`. Neue Stücke in `STUECKE` und `TEMPO` eintragen.
 - Der Kessel läuft im Takt: `Ton.schlag()` sagt, wo die Musik ist, `scripts/kessel.gd` setzt auf jedem zweiten Schlag einen Fuß auf. Neue Stücke brauchen deshalb 120 Schläge pro Minute, den ersten Schlag ganz am Anfang der Datei und eine Länge von ganzen Viererblöcken. Prüfen: `godot --headless --path . -s tools/takt.gd`.
 - Dateien in `ton/`, erzeugt mit `tools/werkstatt/ton/`, Herkunft in `QUELLEN.md` dort.
 

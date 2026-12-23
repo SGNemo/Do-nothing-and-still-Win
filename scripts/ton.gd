@@ -13,7 +13,8 @@ const LEISER := -9.0 # Musik, solange auf eine Entscheidung gewartet wird
 const REGELN := {"gegner-platzt": [1.8, 0.12], "kessel-getroffen": [10.0, 0.06], "neue-truppe": [0.5, 0.08], "kiste": [2.0, 0.0]}
 const NAMEN: Array[String] = ["level-up", "farbe", "neue-truppe", "gegner-platzt", "kiste", "kessel-getroffen", "ruelpser", "boss-kommt", "kessel-wartet", "gewonnen", "verloren"]
 
-const TEMPO: Array[float] = [132.0, 208.0] # Schläge pro Minute, grau und bunt, in allen Stücken gleich. Der Kessel läuft danach
+## Schläge pro Minute je Stück: grau, bunt. Jedes hat seinen eigenen Rhythmus, der Kessel läuft danach
+const TEMPO := {"schleich": [132.0, 208.0], "loeffel": [150.0, 232.0], "mitternacht": [116.0, 184.0], "tour": [140.0, 240.0]}
 
 var an := true
 var musik := 60
@@ -98,7 +99,7 @@ func schlag() -> float:
 
 ## Sekunden je Schlag des laufenden Stücks
 func schlagdauer() -> float:
-	return 60.0 / TEMPO[_art]
+	return 60.0 / TEMPO[STUECKE[maxi(_stueck, 0)]][_art]
 
 ## Macht der Musik für ein paar Sekunden Platz
 func platz(sekunden: float) -> void:
@@ -145,7 +146,7 @@ func _auflegen() -> void:
 	_band.pitch_scale = 1.0
 	_band.play()
 
-## Zwischen Grau und Farbe: Das Grammofon dreht hoch und die Band springt an, zurück läuft die Platte aus
+## Zwischen Grau und Farbe, im selben Stück: Das Grammofon dreht hoch und die Band springt an, zurück läuft die Platte aus
 func _wechsel() -> void:
 	var neu := _alt
 	_alt = _band
@@ -181,7 +182,7 @@ func _process(delta: float) -> void:
 	if _alt.playing:
 		_weg = move_toward(_weg, 0.0, delta / 0.6)
 		_alt.volume_db = linear_to_db(maxf(_weg * _pegel, 0.0001)) + _duck
-		_alt.pitch_scale = lerpf(TEMPO[1] / TEMPO[0] if _art == 1 else 0.4, 1.0, _weg)
+		_alt.pitch_scale = lerpf(1.6 if _art == 1 else 0.4, 1.0, _weg)
 		if _weg <= 0.0:
 			_alt.stop()
 

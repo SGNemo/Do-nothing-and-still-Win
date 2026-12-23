@@ -1,8 +1,8 @@
 """Prüft, was ohne Ohren prüfbar ist: Reibungen in den Noten, Lautstärke je Instrument und je Abschnitt."""
 import sys, os
 from concurrent.futures import ThreadPoolExecutor
-from stuecke import *
-MEL = {"klarinette", "trompete", "posaune", "vibra", "fagott", "glocke"}
+from party import *
+MEL = {"tr2", "alt", "sax", "geige", "gedaempft", "klarinette", "trompete", "posaune", "vibra", "fagott", "glocke"}
 
 def notes(s):
     on, out = {}, []
