@@ -86,6 +86,13 @@ Welche Welt läuft, steht im Spielstand unter `welt` und in der Ausrüstung des 
 - Der Kessel läuft im Takt: `Ton.schlag()` sagt, wo die Musik ist, `scripts/kessel.gd` setzt auf jedem zweiten Schlag einen Fuß auf. Das Tempo kommt aus `Ton.schlagdauer()` und darf wechseln. Neue Stücke brauchen den ersten Schlag ganz am Anfang der Datei und eine Länge von ganzen Viererblöcken. Prüfen: `godot --headless --path . -s tools/takt.gd`.
 - Dateien in `ton/`, erzeugt mit `tools/werkstatt/ton/`, Herkunft in `QUELLEN.md` dort.
 
+## Gezeichnete Oberfläche
+- `scripts/tusche.gd` ist eine StyleBox, die sich selbst zeichnet: Tuschelinie mit wechselnder Dicke, ein Schatten unten rechts, Schlagschatten. Formen: `blatt`, `karte`, `ticket`, `band`, `stern`, `blase` (Spitze über `zipfel`). `zier = 1` zieht einen Rahmen innen, `zier = 2` dazu verzierte Ecken.
+- Benutzt wird sie über `Ui.box(…)`, `Ui.paint(…)` und `Ui.look(…)`. Glatte `StyleBoxFlat` nur noch dort, wo keine Linie zu sehen sein soll.
+- `Feder.an(knopf)` lässt einen Knopf federn, `Ui.button` macht das von allein.
+- Überschriften in Lobster (`Ui.title`), alles andere in Fraunces (`Ui.TEXT`, beide OFL).
+- Kino und Menüs ansehen, ohne das Spiel zu bedienen: `tools/kinobilder.sh /tmp/bilder was=kino,relikte stand=mitte` (auch `neu`, `voll`, `lang=en`), Bildfolge mit `folge=12 takt=0.05`.
+
 ## Werkzeuge (Godot 4.7.2 als `godot` im Pfad)
 - Simulation auf allen Kernen: `tools/schnell.sh 24 "styles=zufällig,Golem" "keep=nie auslassen,jedes 4."` (Runs je Feld). Dazu `ausr=start` oder `ausr=voll`, `endlos=1` und `set=POWER:1.3,T_DMG.3:60` zum Ausprobieren von Werten. Etwa 35 Runs je Minute, unter 200 Runs ist die Streuung groß.
 - Ein Run als Protokoll: `godot --headless --path . --script tools/trace.gd -- 5 "jedes 4." zufällig`
@@ -109,6 +116,12 @@ Nach einem frischen Klon einmal `godot --headless --path . --import` ausführen.
 - Neue Figuren machen von allein mit, sobald `swing`, `hurt` und `die` für sie kommen.
 - Eigener Angriffsstil: eine Zeile in `STIL` (Bilddatei → hieb, stampf, spuck, sturz, biss, knall).
 - Eigenes Zucken und eigene Todes-Gags je Schadensquelle: `ZUCKEN` und `TOD`. Für Bosse: `BOSS_KOMMT` und `BOSS_GEHT`.
+- Freiwillige Bewegungen einer Figur: `ausholen` (kurze Schleife vor dem Schlag, dann beginnt `angriff` bei Bild 0 mit dem Wischbild, und `trick.gd` federt nur noch leicht mit), `ko` (Haltung für die Todes-Gags), `witz` (eigener Abgang, Anteil `WITZ`). Ohne sie läuft alles wie vorher.
+- Alle normalen Gegner und die Auferstandenen zeichnet `tools/werkstatt/gegner.py` (braucht `toon.py`). `python3 gegner.py bogen probe.png gegner-tintenfass` zeigt alle Posen auf einem Bogen, `python3 gegner.py ../../stil tintenfass` packt sie ins Spiel, danach `--import`. Der dünne helle Rand außen trennt Gegner im Haufen.
+- Bosse spielt `scripts/bosse.gd`: Es wählt je Boss die passende Bewegung (`auftritt`, `laufen`, `warten`, `ausholen`, `angriff`, `getroffen`, `spott`, `wut`, `ko` und Eigenes wie `duell`, `greift`, `satt`), jede in drei Fassungen je nach Leben (`laufen`, `laufen-2`, `laufen-3`). Gezeichnet wird alles mit `tools/werkstatt/bosse.py` (Werkzeug `bosszeug.py`, Aufruf steht oben in der Datei), `breit` und `hoch` in `stil/uebersicht.json` nennen die Größe der Figur ohne Wischbilder. Die Blätter sind groß, deshalb lädt `vorladen()` sie in der Welle davor. Das Rezeptbuch nimmt die kleinen Bilder `stil/kino/boss-…`.
+- Mimik des Kessels: `kettle.freu(sek)`, `schreck(sek)`, `weh(sek)`, dazu `last` (Deckel drauf) und `aus` (verloren). `leben` steuert Risse, Beulen, Lecks und Pflaster (`BLESSUREN` in `scripts/kessel.gd`). Der Gang bleibt davon unberührt.
 - Zeichen wie Sterne, Staub und Kleckse laufen über `marke()` und `klecks()`, zusammen zwei Zeichenaufrufe.
+- Große Momente: `halt(wo, sek, r)` lässt Figuren kurz stillstehen, `stoss(richtung, kraft)` stößt die Kamera an, `fahrt(wo, nah, sek)` fährt heran und zurück, `einschlag(wo, groesse)` zeichnet das Einschlagbild. Alles nur im Bild: Regeln, Kessel und Musik laufen weiter, Figuren holen danach weich auf. Die Funktionen bremsen sich selbst, im Zeitraffer passiert nichts davon. `shake` wirkt im Quadrat, unter 0.2 ist es kaum zu sehen.
+- Effekte und Zeichen zeichnet `tools/werkstatt/effekte.py` (braucht `skia-python`, `numpy`, `pillow` und `libegl1`), `python3 tools/werkstatt/effekte.py /tmp/vorschau` legt Vorschaubilder dazu. Danach `godot --headless --path . --import`. Neue Zeichen: Zeile in `ZEICHEN`, gleiche Reihenfolge im `enum` von `trick.gd` und `FORMEN` in `trick.gdshader`.
 - Takt: Alle Figuren wippen und laufen nach der Uhr des Kessels (`takt()`, geht ohne Musik weiter), ab 200 Schlägen je Minute wippen sie nur auf jeden zweiten. Schläge, Nahkampftreffer, Tode und ihr Geräusch erscheinen erst zum nächsten Punkt im Takt (`rest()`, höchstens eine Viertelsekunde). Explosionen und Geschosse warten nie, im Zeitraffer wartet niemand.
 - Lesbarkeit: höchstens `MAX_GAGS` auffällige Tode zugleich, im kleinen Fenster `MAX_GAGS_KLEIN`. Diener lösen keine Sterne aus.

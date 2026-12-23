@@ -179,16 +179,10 @@ func _wechsel(s: World.Show, r: Rolle) -> void:
 	w._fx("explosion-gegner", mitte, 2.6)
 	for i in 7:
 		w._splat(mitte, [World.INK, Trick.FAHL][i % 2], 4.5, 0.8)
-	if not w.trick.klein:
-		w.trick.marke(Trick.STRICHE, mitte, 9.0, World.INK, 0.3)
-	w.shake = maxf(w.shake, 0.7)
-	halt(s.feet, 0.1)
+	w.trick.einschlag(mitte, 9.0)
+	w.trick.stoss(Vector2.UP, 0.7)
+	w.trick.halt(s.feet, 0.12)
 	w.kettle.freu(1.2)
-
-## Kurzer Stillstand, sobald trick.gd ihn kann
-func halt(wo: Vector3, sek: float) -> void:
-	if w.trick.has_method("halt"):
-		w.trick.call("halt", wo, sek)
 
 # ---------------------------------------------------------------- K.-o.
 
