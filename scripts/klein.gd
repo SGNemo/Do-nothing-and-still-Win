@@ -186,7 +186,7 @@ func draw(delta: float) -> void:
 
 func _fight(sim: Sim, over: bool) -> void:
 	var there := sim.boss != null
-	sign_.visible = not over
+	sign_.visible = not over and not hud.titel.besetzt()
 	var had := wave.text
 	boss.visible = there and not over
 	if there:
@@ -207,7 +207,7 @@ func _fight(sim: Sim, over: bool) -> void:
 		banner.text = hud.banner.text
 		_fit(banner, 28, 380)
 		(banner.get_child(0) as Control).queue_redraw()
-	toast.modulate.a = hud.toast.modulate.a
+	toast.modulate.a = hud.toast.modulate.a if not hud.titel.haelt else 0.0
 	toast.position = size - Vector2(PAD + 2, PAD + 30) - toast.size
 	if toast_title.text != hud.toast_title.text or toast_text.text != hud.toast_text.text:
 		toast_title.text = hud.toast_title.text

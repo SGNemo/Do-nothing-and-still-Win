@@ -156,6 +156,13 @@ Welche Welt läuft, steht im Spielstand unter `welt` und in der Ausrüstung des 
 
 Nach einem frischen Klon einmal `godot --headless --path . --import` ausführen.
 
+## Filmszenen im Run
+- `scripts/titel.gd`: Zwischentitel (Tafel an zwei Seilen, der Kampf läuft weiter) und Bossvorstellung (`boss`). Solange `haelt` gilt, macht die Sim keine Schritte, Musik und Prüfwert bleiben davon unberührt. Beim ersten Mal in einer Sitzung ausführlich, danach kurz, Bosse aus dem Rezeptbuch immer kurz.
+- Texte: `SPRUCH` und `BILD` je Welt und Wellenart, `ROLLE` je Boss (Reihenfolge wie `Ui.BOSS_PIC`), `AKT` je Welt. Neuer Boss: Posen in `tools/werkstatt/bossplakate.py` eintragen, das schreibt `stil/titel/`.
+- Nach einem Boss schließt sich die Blende mit der Akt-Karte (`_naechster_akt` in `main.gd`). Im Dunkeln läuft `world.neuer_akt(n)`, dort darf die Umgebung hart umschalten.
+- `scripts/schlussbild.gd`: Bühne mit dem echten Kessel aus `kessel.gd` (eigenes kleines 3D-Bild), beim Sieg mit allen Arten aus dem Topf, bei einer Niederlage mit dem, was `defeat_reason()` nennt. Ein Klick springt zur Auswertung.
+- Ansehen ohne Run: `tools/szenen.sh /tmp/szenen was=boss welt=western`, was: titel, boss, akt, schluss. Dazu `lang=en`, `klein=1`.
+
 ## Getümmel lesbar halten
 Alles nur im Bild, die Orte in `sim.gd` bleiben gleich.
 - `scripts/platz.gd` rückt Figuren im Gedränge auseinander (`WEIT`), Freund und Feind etwas mehr (`FRONT`), und hält den Platz vor und hinter dem Kessel frei (`TOPF_WEIT`). Der Versatz steht in `Show.platz`, `Show.feet` enthält ihn schon. Wer nicht rücken darf (Bosse, Nester, Pilz, Strudel, Sitzplätze im Zug), steht in `sitzt_fest`.

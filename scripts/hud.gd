@@ -72,6 +72,7 @@ var keep_icon: Icon
 var keep_label: Label
 var xp_bar: Requisite.Rohr
 var xp_label: Label
+var unten := VBoxContainer.new() # Truppen, Combos, Level
 var unit_row: HBoxContainer
 var stat_sign: Requisite.Tafel
 var stat_row: HBoxContainer
@@ -107,6 +108,8 @@ var szene := false # ein Boss fällt um oder das Schlussbild läuft: noch keine 
 var grau := World.graufilter() # nimmt den Anzeigen die Farbe, mit jedem Level weniger
 var farblos := true # noch gar keine Farbe im Run
 var t := 0.0
+var titel := Titel.new(self) # Zwischentitel und Bossvorstellung, unter allen Anzeigen
+var schluss := Schlussbild.new(self)
 var topf := Vector2(640, 320) # wo der Kessel gerade im Bild steht, setzt main.gd
 var shown_stage := -1
 
@@ -114,11 +117,13 @@ func _ready() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.theme = Ui.theme()
+	add_child(titel)
 	add_child(root)
 	_build_danger()
 	_build_top()
 	_build_units()
 	_build_finds()
+	root.add_child(schluss)
 	root.add_child(grau)
 	_build_shop()
 	root.add_child(result)
@@ -227,7 +232,7 @@ func _center(c: Control) -> void:
 	root.add_child(c)
 
 func _build_units() -> void:
-	var v := VBoxContainer.new()
+	var v := unten
 	v.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	v.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	v.offset_left = 28
@@ -899,6 +904,7 @@ func show_end(what: Dictionary) -> void:
 	news = what
 	shop.hide()
 	nag.hide()
+	schluss.dahinter()
 	result.open(sim, news)
 
 static func clock(s: float) -> String:
@@ -911,12 +917,15 @@ func set_small(on: bool) -> void:
 	root.visible = not on
 	klein.visible = on
 	grau.reparent(klein if on else root, false)
+	schluss.reparent(klein if on else root, false)
 	_grau_ordnen()
 	klein.state = ""
 
 ## Ohne jede Farbe liegt der Filter über allem, danach unter den Karten, die sind dann schon bunt.
 func _grau_ordnen() -> void:
 	var p := grau.get_parent()
+	p.move_child(schluss, -1) # erst nach hinten, sonst zählt der eigene Platz mit
+	p.move_child(schluss, (klein.panel if p == klein else shop).get_index() if shop != null else -1)
 	p.move_child(grau, -1)
 	if not farblos:
 		p.move_child(grau, (klein.veil if p == klein else shop).get_index())
@@ -985,7 +994,8 @@ func draw(delta: float) -> void:
 	refresh_units()
 	refresh_finds()
 	einstieg.draw(delta)
-	toast.visible = not sim.paused and not sim.over and toast.modulate.a > 0.0 # im Level-up warten und danach weiterzeigen
+	einstieg.modulate.a = 0.0 if titel.haelt or schluss.visible else 1.0
+	toast.visible = not sim.paused and not sim.over and not titel.haelt and toast.modulate.a > 0.0 # im Level-up warten und danach weiterzeigen
 	if toast_tween != null and toast_tween.is_valid():
 		if sim.paused:
 			toast_tween.pause()
@@ -1001,7 +1011,12 @@ func draw(delta: float) -> void:
 	danger.visible = life < 0.45 and not sim.over
 	danger.modulate.a = clampf((0.45 - life) / 0.25, 0.0, 1.0) * (0.8 + 0.2 * sin(t * 4.0))
 	mid.visible = (not sim.paused or szene) and not sim.over # neben den Karten steht schon, was als Nächstes kommt
-	left.visible = not sim.paused and not sim.over
-	banner.visible = not sim.paused and not sim.over
+	left.visible = not sim.paused and not sim.over and not titel.haelt
+	unten.visible = not schluss.visible
+	wave_sign.modulate.a = 0.0 if titel.besetzt() else 1.0
+	combo_row.modulate.a = 0.0 if titel.haelt else 1.0 # dort stehen die Füße des Bosses
+	corner.visible = not schluss.visible or schluss.fertig()
+	find_sign.modulate.a = 0.0 if schluss.visible else 1.0
+	banner.visible = not sim.paused and not sim.over and not titel.haelt
 	veil.visible = (sim.paused or sim.over) and not szene
 	glow.visible = sim.paused and not szene and not sim.over and not farblos
