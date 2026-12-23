@@ -33,17 +33,8 @@ func _ready() -> void:
 		if n != "" and not n.begins_with("boss"):
 			held[n] = load("res://stil/figuren/%s.tres" % n)
 
-func _ground() -> String:
-	return "res://stil/shader/boden_wueste.gdshader"
-
-func _scene_names() -> Array[String]:
-	return ["western-saeule", "western-saeule", "western-schaedel", "western-laeufer", "western-rad", "western-tafel-2", "western-tafel-1", "stein"]
-
-func _scene_foot() -> float:
-	return 36.0
-
-func _may_stand(at: Vector3) -> bool: # Das Gleis bleibt frei
-	return absf(at.z) > 4.5
+func _kulisse() -> String:
+	return "western"
 
 func _ahead() -> Vector3: # je länger der Zug, desto weiter nach hinten, beim Gegenzug wieder nach vorn
 	var tail := -3.0 * west.wagons.size() + 1.0

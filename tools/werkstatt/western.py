@@ -1,3 +1,4 @@
+# Hinweis: Die Landschaft kommt seit 23.12.2026 aus kulissen.py, hier zaehlen nur noch die Figuren.
 # Braucht toon.py, neu.py, diener.py, paket.py (design/figuren) und welten.py (design/welten/werkstatt) im selben Ordner.
 # Figuren und Landschaft fuer Welt 2, packt sie wie paket.py. Aufruf: python3 western_fig.py <Ordner stil/>
 import sys; Z0=sys.argv[1]

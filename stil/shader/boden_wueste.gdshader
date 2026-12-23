@@ -1,28 +1,54 @@
 shader_type spatial;
 render_mode unshaded, shadows_disabled, fog_disabled;
-// Wueste mit Gleis auf z = 0: aussen grau wie ein alter Film, rund um den Kessel bunt.
-uniform vec3 kessel; // Position des Kessels in der Welt
-uniform float radius = 8.0; // Radius der bunten Flaeche in Metern
-uniform float einheit = 37.0; // Zeicheneinheiten je Meter = 56 / Hoehe des Skeletts
-uniform float glow = 0.8; // Helligkeit des Scheins, 0.35 bis 1.5
-uniform vec3 gc = vec3(0.6, 0.9, 0.4); // Farbe des Gebraeus
-varying vec3 wp;
-vec2 h2(vec2 p){return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5);}
-float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i).x,h2(i+vec2(1,0)).x,f.x),mix(h2(i+vec2(0,1)).x,h2(i+vec2(1,1)).x,f.x),f.y);}
-vec4 vor(vec2 p){vec2 i=floor(p),f=fract(p);float a=9.,b=9.,id=0.;vec2 m;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(float(x),float(y));vec2 o=h2(i+g)*.75+.12;float d=length(g+o-f);if(d<a){b=a;a=d;id=h2(i+g+3.).x;m=g+o-f;}else if(d<b)b=d;}return vec4(b-a,id,m);}
-float fb(vec2 p){return ns(p)*.55+ns(p*2.1+5.)*.28+ns(p*4.3+9.)*.17;}
-float edge(float v,float t){return smoothstep(.035,.0,abs(v-t));}
-float in_box(float v,float h){return smoothstep(h+.035,h-.035,abs(v));}
+// Wueste mit Gleis auf z = 0: gerippter Sand, rissiger roter Lehm, Sandschleier im Wind.
+#include "res://stil/shader/aquarell.gdshaderinc"
+
+vec2 h2(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5); }
+float in_box(float v, float h) { return smoothstep(h + 0.035, h - 0.035, abs(v)); }
+
 // Schwellen alle 1,5 m, darueber zwei Schienen, alles mit Tuscherand
-vec3 gleis(vec3 c,vec2 p){float s=floor(p.x/1.5);float x=(fract(p.x/1.5)-.5)*1.5+.07*(h2(vec2(s,3.)).x-.5)+p.y*.05*(h2(vec2(s,7.)).x-.5);float l=1.42+.14*h2(vec2(s,9.)).y;
-c*=1.-.16*smoothstep(2.3,1.5,abs(p.y));
-c=mix(c,vec3(.10,.07,.07),in_box(x,.33)*in_box(p.y,l+.08));c=mix(c,vec3(.43,.27,.17)*(.9+.2*h2(vec2(s,1.)).x),in_box(x,.25)*in_box(p.y,l));
-float r=abs(p.y)-.85;c=mix(c,vec3(.10,.07,.07),in_box(r,.17));c=mix(c,vec3(.62,.62,.68),in_box(r,.09));c=mix(c,vec3(.86,.86,.9),in_box(r+.03,.025));return c;}
-void vertex(){wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;}
-void fragment(){vec2 q=wp.xz*einheit;float r=length(wp.xz-kessel.xz)*einheit;float rad=radius*einheit;
-float w=fb(q*.05+3.),b=fb(q*.009+31.),a=fb(q*.0042);vec3 c=mix(vec3(.640,.455,.285),vec3(.705,.520,.330),smoothstep(.36,.64,b));
-float pa=smoothstep(.565,.578,a+.012*w);c=mix(c,mix(vec3(.560,.345,.240),vec3(.605,.385,.262),smoothstep(.35,.65,w)),pa);c*=1.-.13*edge(a+.012*w,.571);c*=.95+.10*w;
-float wl=sin(q.y*.11+6.*fb(q*.012)+q.x*.012);c*=1.-.09*smoothstep(.93,.99,wl)*(1.-pa);vec4 vz=vor(q/46.);c*=1.-.22*pa*smoothstep(.05,.0,vz.x);
-float d=smoothstep(230.+170.*glow,40.,r+30.*(w-.5));d=floor(d*3.+.5)/3.*.6+d*.4;c+=gc*d*.06*glow;
-c=gleis(c,wp.xz);
-float gr=fract(sin(dot(floor(q*1.6),vec2(12.9,78.2)))*43758.5);c*=.975+.05*gr;float fz=r+30.*(fb(q*.02)-.5)*2.;float in_=smoothstep(rad+7.,rad-7.,fz);float lu=dot(c,vec3(.3,.55,.15));vec3 bunt=(mix(vec3(lu),c,1.5)+vec3(-.02,.045,.0))*1.02;vec3 grau=vec3(lu)*vec3(1.05,1.02,.98)*1.12+.02;c=mix(grau,bunt,in_);c*=1.-.35*smoothstep(5.,0.,abs(fz-rad-3.))*step(1.,rad);ALBEDO=OUTPUT_IS_SRGB?c:pow(max(c,vec3(0.)),vec3(2.2));}
+vec3 gleis(vec3 c, vec2 p, float korn, float wolke) {
+	float s = floor(p.x / 1.5);
+	float x = (fract(p.x / 1.5) - 0.5) * 1.5 + 0.07 * (h2(vec2(s, 3.0)).x - 0.5) + p.y * 0.05 * (h2(vec2(s, 7.0)).x - 0.5);
+	float l = 1.42 + 0.14 * h2(vec2(s, 9.0)).y;
+	float bett = smoothstep(2.7, 2.1, abs(p.y) + 0.9 * (wolke - 0.5));
+	c = mix(c, vec3(0.50, 0.40, 0.36), bett * 0.62);
+	c *= 1.0 - 0.18 * bett * step(0.62, korn);
+	c = mix(c, vec3(0.15, 0.10, 0.12), 0.8 * in_box(x + 0.05, 0.36) * in_box(p.y - 0.10, l + 0.08));
+	vec3 holz = mix(vec3(0.33, 0.215, 0.20), vec3(0.50, 0.345, 0.25), h2(vec2(s, 1.0)).x) * (0.82 + 0.36 * korn) * (0.90 + 0.20 * smoothstep(0.2, -0.2, x));
+	c = mix(c, holz, in_box(x, 0.25) * in_box(p.y, l));
+	float r = abs(p.y) - 0.85;
+	c = mix(c, vec3(0.13, 0.09, 0.12), in_box(r, 0.17));
+	c = mix(c, vec3(0.50, 0.50, 0.58), in_box(r, 0.09));
+	return mix(c, vec3(0.84, 0.82, 0.80), in_box(r + 0.03, 0.025) * (0.5 + 0.5 * step(0.4, wolke)));
+}
+
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+
+void fragment() {
+	vec2 x = wp.xz;
+	vec3 p = texture(papier, x / 21.0).rgb;
+	vec3 q = texture(papier, vec2(x.y, -x.x) / 47.0).rgb;
+	vec3 s = texture(boden, x / 36.0).rgb;
+	float ton = texture(papier, x / 120.0 + 0.2).b;
+	vec3 sand = mix(vec3(0.640, 0.470, 0.310), vec3(0.770, 0.600, 0.370), smoothstep(0.30, 0.58, q.b));
+	sand = mix(sand, vec3(0.640, 0.430, 0.385), 0.55 * smoothstep(0.52, 0.72, p.b));
+	sand = mix(sand, sand * vec3(0.62, 0.58, 0.68), s.r * 0.75);
+	sand = mix(sand, min(sand * vec3(1.22, 1.24, 1.22), vec3(1.0)), s.g * 0.7);
+	float w = (ton - 0.56) * 26.0 + 1.6 * (p.b - 0.5) + 1.2 * (q.b - 0.5) + rau(p);
+	float rot = smoothstep(-0.16, 0.20, w);
+	vec3 lehm = mix(vec3(0.610, 0.370, 0.265), vec3(0.735, 0.485, 0.295), smoothstep(0.35, 0.65, q.b));
+	float stein = s.b - 0.55;
+	lehm *= 1.0 + stein * (stein > 0.0 ? 0.55 : 1.15) * smoothstep(0.0, 2.5, w);
+	vec3 c = mix(sand, lehm, rot);
+	c *= 1.0 - 0.22 * smoothstep(0.34, 0.0, abs(w - 0.1));
+	c = lasur(c, p, q);
+	c = himmel(c, x, vec3(0.78, 0.76, 0.90), vec3(1.07, 1.04, 0.98));
+	c = schein(c, q.b);
+	c = gleis(c, x, p.r, p.b);
+	// Sand weht in langen Schlieren
+	float n = texture(papier, x * vec2(0.28, 2.1) / 40.0 + vec2(-0.085, 0.004) * zeit).b * 0.6 + texture(papier, x * vec2(0.4, 1.6) / 70.0 + vec2(-0.05, 0.0) * zeit).b * 0.6;
+	c = mix(c, vec3(0.86, 0.74, 0.58), smoothstep(0.66, 1.0, n) * 0.42);
+	c = ferne(c, vec3(0.80, 0.68, 0.60), 0.40);
+	ALBEDO = raus(farbrand(c, p), OUTPUT_IS_SRGB);
+}

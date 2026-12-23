@@ -56,6 +56,12 @@ Der Kessel wandert von Ort zu Ort und spuckt Diener aus. Weg und Orte: `_walk`, 
 - `scripts/klein.gd`: eigene Anzeige, gerechnet auf 480 x 270. Liest nur aus `Sim` und `Hud`, wählt über dieselben Signale. Neue Kartenarten bekommen ihre Texte in `Hud.card_words`, das gilt für beide Ansichten.
 - Prüfen: `godot --headless --path . --script tools/fenster.gd` rechnet erdachte Monitore durch. Bilder wie unten mit `EXTRA=klein=1 tools/shots.sh …`.
 
+## Kulissen
+- `scripts/umgebung.gd` baut die gemalte Umgebung: Boden, Landschaft, was im Wind weht, dunkle Umrisse am unteren Bildrand. Welche Welt welche nimmt, sagt `_kulisse()` in `world.gd`, `western_welt.gd`, `krimi_welt.gd`. Alles hängt nur vom Ort ab, die Regeln wissen davon nichts.
+- Neues Ding: in `tools/werkstatt/kulissen.py` malen und in `WELT` eintragen (Breite, Höhe, Fußpunkt), `python3 tools/werkstatt/kulissen.py . friedhof` schreibt Sammelbild und `scripts/kulissen_teile.gd`. Dann in `umgebung.gd` aufstellen. Böden: `boden.py`, Malmaschine: `aquarell.py` (numpy, scipy, pillow).
+- Farben der Böden mischen die Shader `stil/shader/boden*.gdshader`, Gemeinsames steht in `aquarell.gdshaderinc`. Friedhofswege stehen in `karte-friedhof.png`, Shader und Aufstellung lesen dieselbe Karte.
+- Bilder in `stil/kulissen` bleiben ohne VRAM-Kompression, sonst dauert jedes Bild in der Cloud (Software-Grafik) zehnmal so lange.
+
 ## Welten
 Welche Welt läuft, steht im Spielstand unter `welt` und in der Ausrüstung des Runs (`load_out.welt`). `main.gd` setzt danach die Regeln (`Meta.new_sim`) und die Kulisse (`_stage`) ein. Gewählt wird im Kino über die Leiste über dem Startknopf (`_film_page`), Namen und Bedingung stehen in `Meta.WORLDS` und `Save.world_open`. Zum Ansehen: Startoption `welt=western`.
 - Neue Regeln für andere Welten nie in `sim.gd`, dort stehen nur Haken wie `deck()`, `wave_name()`, `boss_kinds()` oder `headline()` (Meldungen).
@@ -66,7 +72,7 @@ Welche Welt läuft, steht im Spielstand unter `welt` und in der Ausrüstung des 
 - Truppen und Gegner rechnen mit `kp`. Während sie dran sind, zeigt `kp` auf ihren Waggon, der echte Platz des Kessels steht dann in `engine`.
 - Waggons ändern: Plätze `SEATS`, Abstand `GAP`, Leben `WAGON_HP`, höchstens `MAX_WAGONS`. Wo einer steht, sagt nur `wagon_pos`, wo jemand sitzt nur `seat_pos`. Bild: `stil/landschaft/western-wagen-*.png`, gezeichnet in `western_welt.gd` (`_car`, `_draw_car`).
 - Bosse: `_duellist` (Duell: genug Schaden in `DRAW` Sekunden, sonst fällt die stärkste Art), `_uncoupler` (hängt den letzten Waggon ab), `_oncoming` (Gegenzug). Leben: `BOSS_LIFE`. Pulverfässer: `_barrel`, Goldreiter: `_gold_run`.
-- `scripts/western_welt.gd` zeichnet (Haken in `world.gd`: `_ground`, `_scene_names`, `_ahead`). Figuren: `tools/werkstatt/western.py`, `western2.py`, Plakate: `plakate.py`.
+- `scripts/western_welt.gd` zeichnet (Haken in `world.gd`: `_kulisse`, `_ahead`). Figuren: `tools/werkstatt/western.py`, `western2.py`, Plakate: `plakate.py`.
 - Einstellen: `tools/schnell.sh 40 welt=western "styles=zufällig,ein Favorit" "keep=nie auslassen" set=Western/TOUGH:0.4`. `Western/bot_wagons:1` begrenzt die Waggons. Ziel wie in Welt 1.
 - Bilder: `EXTRA="welt=western wave=6" tools/shots.sh …`
 
@@ -94,6 +100,12 @@ Welche Welt läuft, steht im Spielstand unter `welt` und in der Ausrüstung des 
 - `scripts/kulisse.gd`: Bühnenteile. Tafeln fallen an Seilen herab (`Tafel`, Hintergrund je Inhalt in `GRUND`), Plakate pendeln am Nagel, dazu Lichtkegel, `Knall` und `plopp`.
 - `scripts/blende.gd`: Irisblende mit Titelkarte. In `main.gd` läuft jeder Szenenwechsel über `_szene(danach, titel, unter)`, ein neuer Run über `_vorhang(seed)`. Solange `blende.haelt` gilt, steht die Spielzeit. Mit `auto=` gibt es keine Blenden.
 - Kino und Menüs ansehen, ohne das Spiel zu bedienen: `tools/kinobilder.sh /tmp/bilder was=kino,relikte stand=mitte` (auch `neu`, `voll`, `lang=en`), Bildfolge mit `folge=12 takt=0.05`.
+
+### Anzeigen im Kampf
+- `scripts/requisite.gd` zeichnet, was kein Kasten ist: `Karte` (Eintrittskarte zum Anklicken, `hinein()` wirft sie in den Kessel), `Tafel` (hängt an Schnüren oder wird von einer Hand gehalten), `Band` (Banderole hinter einem Label), `Rohr`, `Topf` (Leben), `Streifen` und `Filmbild` (Truppenleiste), `Knopf` (rund mit Zeichen, Text erst unter der Maus), `Lampen` (hier wartet eine Wahl), `Zacken` (Kessel knapp).
+- Eigene Formen in `_draw` mit `Requisite.form`, `linie`, `punkt` zeichnen und am Ende `Requisite.raus(self)` aufrufen, das bündelt alles zu einem Zeichenaufruf. Was leben soll, kommt in die Gruppe `Requisite.LEBT` (acht Zeichnungen je Sekunde).
+- Neues Zeichen für einen runden Knopf: ein Fall in `Knopf._draw`. Neue Welt: ihre Bosse in `Ui.BOSS_PIC` eintragen, das Bild an der Bossleiste kommt von dort.
+- Zum Ansehen: `relikte=1` (alle Relikte), `ab=600 leben=0.25` (Kessel fast zerbrochen).
 
 ## Werkzeuge (Godot 4.7.2 als `godot` im Pfad)
 - Simulation auf allen Kernen: `tools/schnell.sh 24 "styles=zufällig,Golem" "keep=nie auslassen,jedes 4."` (Runs je Feld). Dazu `ausr=start` oder `ausr=voll`, `endlos=1` und `set=POWER:1.3,T_DMG.3:60` zum Ausprobieren von Werten. Etwa 35 Runs je Minute, unter 200 Runs ist die Streuung groß.

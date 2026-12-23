@@ -46,7 +46,7 @@ var crowd := Node2D.new()
 var sign_: Marquee
 var bubble: Label
 var balloon: PanelContainer
-var corner: VBoxContainer
+var corner: HBoxContainer
 var sound_btn: Button
 var film_btn: Button
 var open_panel := "" # aufgaben, buch, relikte, kessel
@@ -146,7 +146,7 @@ func _ready() -> void:
 	stage.add_child(hand)
 	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	corner = Ui.rows(root, 5)
+	corner = Ui.line(root, 6)
 	root.add_child(overlay)
 	corner.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	corner.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -261,16 +261,20 @@ func refresh() -> void:
 		show_panel(open_panel, tab)
 
 func _corner() -> void:
-	var up := Ui.line(corner, 6)
-	var down := Ui.line(corner, 6)
-	up.alignment = BoxContainer.ALIGNMENT_END
-	down.alignment = BoxContainer.ALIGNMENT_END
-	var b := Ui.button(up, "English" if TranslationServer.get_locale() == "de" else "Deutsch", 14, func() -> void: language_pressed.emit())
+	var b := Ui.button(corner, "English" if TranslationServer.get_locale() == "de" else "Deutsch", 15, func() -> void: language_pressed.emit())
 	b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	sound_btn = Ui.button(up, "Ton an" if save.data.ton else "Ton aus", 14, func() -> void: sound_pressed.emit())
-	film_btn = Ui.button(up, "Film an" if Film.an else "Film aus", 14, func() -> void: film_pressed.emit())
-	Ui.button(down, "Vollbild (F11)", 14, func() -> void: fullscreen_pressed.emit())
-	Ui.button(down, "Beenden", 14, func() -> void: quit_pressed.emit())
+	sound_btn = _round("Ton an" if save.data.ton else "Ton aus", "ton", sound_pressed)
+	film_btn = _round("Film an" if Film.an else "Film aus", "film", film_pressed)
+	_round("Vollbild", "voll", fullscreen_pressed).tooltip_text = "F11"
+	_round("Beenden", "ende", quit_pressed)
+
+## Runder Knopf mit Zeichen, derselbe wie im Kampf
+func _round(text: String, sign_name: String, what: Signal) -> Button:
+	var b := Requisite.Knopf.new(sign_name)
+	b.text = text
+	b.pressed.connect(func() -> void: what.emit())
+	corner.add_child(b)
+	return b
 
 static var sizes := {}
 
@@ -461,7 +465,7 @@ func _point() -> void:
 		"k-stufe":
 			hand.zeig(spots.stufe, Vector2.UP)
 		_:
-			hand.zeig(spots.start if Einstieg.erster_run(save) else null, Vector2.RIGHT)
+			hand.zeig(spots.start if Einstieg.erster_run(save) else null, Vector2.DOWN if running else Vector2.RIGHT) # rechts steht dann „Run beenden“
 
 func _tipp_done() -> void:
 	if tipp != "":
