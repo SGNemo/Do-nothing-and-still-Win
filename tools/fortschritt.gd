@@ -59,7 +59,7 @@ func _singles(from: int, runs: int, only: String) -> void:
 	for k in range(-1, 15) if only == "" else Array(only.split(",")).map(func(x: String) -> int: return int(x)):
 		var rel := range(15)
 		rel.erase(k)
-		if only != "":
+		if only != "" and k >= 0:
 			rel = [k]
 		for p: Array in PLAYS:
 			for s in range(from, from + runs):

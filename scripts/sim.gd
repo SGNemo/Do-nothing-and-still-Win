@@ -344,7 +344,7 @@ func _init(s: int, with_events := false, load_out := {}) -> void:
 		open_finds.assign(load_out.finds)
 		relics.assign(load_out.relics)
 		pot = int(load_out.pot)
-		max_hp = K_HP * (1.2 if relic(R_BODEN) else 1.0) * (0.7 if pot == K_DRUCK else 1.0)
+		max_hp = K_HP * (1.1 if relic(R_BODEN) else 1.0) * (0.7 if pot == K_DRUCK else 1.0)
 		hp = max_hp
 	_plan_waves()
 	wave_left = wave_len()
@@ -811,7 +811,7 @@ func _boss_place() -> void:
 func _boss_down() -> void:
 	boss_log.append({"count": count.duplicate(), "merged": merged.duplicate(), "life": hp / max_hp})
 	if relic(R_SNACK):
-		hp = minf(max_hp, hp + max_hp * 0.5)
+		hp = minf(max_hp, hp + max_hp * 0.25)
 	bosses += 1
 	boss_times.append(time)
 	earned += stolen * 0.6 # das meiste kommt zurück
@@ -1224,7 +1224,7 @@ func _raise(at: Vector2, look: int, src: int, wait := 0.0) -> void:
 	u.pos = at
 	u.prev = at
 	u.goal = at
-	u.ttl = 26.0 if relic(R_ZOMBIE) else 13.0
+	u.ttl = 19.5 if relic(R_ZOMBIE) else 13.0
 	u.emerge = 0.9 + wait
 	if record_events:
 		events.append({"e": "raise", "pos": at})
@@ -1236,7 +1236,7 @@ func _minion(u: Unit) -> void:
 	u.ttl -= TICK
 	if u.ttl <= 0.0:
 		if u.kind == BLUBB and relic(R_KNALL):
-			_blast(u.pos, 1.8, M_DMG * _dps_grow() * 1.5, SRC_KESSEL)
+			_blast(u.pos, 1.8, M_DMG * _dps_grow() * 1.0, SRC_KESSEL)
 		_pop(u)
 		return
 	if u.emerge > 0.0:
@@ -2144,7 +2144,7 @@ func _hurt_kettle(k: int, dmg: float) -> void:
 		events.append({"e": "kettle", "dmg": dmg, "kind": k})
 	if relic(R_DRUCK) and not vented and hp > 0.0 and hp < max_hp / 3.0: # Relikt "Überdruck"
 		vented = true
-		_blast(kp, 8.5, M_DMG * _dps_grow() * 12.0, SRC_FUND)
+		_blast(kp, 8.5, M_DMG * _dps_grow() * 8.0, SRC_FUND)
 		if not lid_on():
 			_spit([10, 0, 0, 0])
 		if record_events:
