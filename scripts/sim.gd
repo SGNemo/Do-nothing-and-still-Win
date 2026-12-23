@@ -6,7 +6,7 @@ extends RefCounted
 
 const TICK := 0.1
 ## Lebenspunkte aller Gegner. 1.0 = Prototyp-Level.
-static var difficulty := 3.0
+static var difficulty := 3.05
 ## Ein Abschnitt: zwei gewöhnliche Wellen, eine leichte mit Beute oder Hilfe, noch eine gewöhnliche,
 ## ein Höhepunkt, eine kurze Ruhe und dann der Boss. Drei Abschnitte bis zum Sieg, danach endlos.
 const SECTION := 7
@@ -150,9 +150,9 @@ const CARDS := 4
 static var GAP_START := 36.0 # XP bis zum nächsten Level-up
 static var GAP_STEP := 8.0
 static var GAP_CURVE := 0.1
-static var DUO_ZUG := 1.6 # so viel öfter liegt eine Truppe aus, die mit einer im Topf zusammenspielt
-static var REZEPT_ART := 3.0 # so viel öfter liegt aus, was auf dem Merkzettel steht: Truppen
-static var REZEPT_KARTE := 3.5 # und Gewürze, Tauschgeschäfte, Meisterkarten
+static var DUO_ZUG := 1.2 # so viel öfter liegt eine Truppe aus, die mit einer im Topf zusammenspielt
+static var REZEPT_ART := 2.6 # so viel öfter liegt aus, was auf dem Merkzettel steht: Truppen
+static var REZEPT_KARTE := 3.0 # und Gewürze, Tauschgeschäfte, Meisterkarten
 const REDEALS := 2 # so oft darf man je Run neu ziehen, je besiegtem Boss einmal mehr
 static var SKIP_XP := 0.06 # Auslassen: so viel mehr XP bis zum Ende des Runs
 static var SKIP_UP := 0.0065 # und so viel zusätzlich je Level, sonst lohnt es sich nur ganz am Anfang
@@ -197,7 +197,8 @@ static var SUD_XP := 0.1
 const FONDUE_KINDS := 7
 const FONDUE_COUNT := 2
 const FONDUE_AB := 3
-static var FONDUE_UP := 0.02
+static var FONDUE_UP := 0.05
+static var FONDUE_AB_WERK := 0.3 # um so viel sind alle zuerst schwächer
 # --- Schwierigkeitsstufen ("Vorstellungen"), jede behält die Regeln der vorigen. Namen und Texte: meta.gd ---
 enum { V_NORMAL, V_TRUPPS, V_WACHEN, V_ZUGABE, V_ZENSUR, V_FINALE }
 static var STUFE_HP := 0.09 # mehr Leben je Stufe
@@ -559,9 +560,9 @@ func gewicht(k: int) -> float:
 		w += duo_dmg[i] * 0.5 if Duo.PAARE[i].has(k) else 0.0
 	return w
 
-## Fonduetopf: so viel stärker sind alle durch die Vielfalt. Eine Mischung zählt als ihre beiden Zutaten.
+## Fonduetopf: so viel stärker oder, unter null, schwächer sind alle. Eine Mischung zählt als ihre beiden Zutaten.
 func variety() -> float:
-	return FONDUE_UP * maxi(0, kinds() + mixes.size() - FONDUE_AB) if pot == K_FONDUE else 0.0
+	return FONDUE_UP * maxi(0, kinds() + mixes.size() - FONDUE_AB) - FONDUE_AB_WERK if pot == K_FONDUE else 0.0
 
 ## Suppentopf: so oft zählt die nächste Karte.
 func card_times() -> int:

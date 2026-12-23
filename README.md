@@ -69,7 +69,7 @@ Der Kessel wandert von Ort zu Ort und spuckt Diener aus. Weg und Orte: `_walk`, 
   - Alter Kessel: ohne Zusatz, daran wird alles andere gemessen.
   - Schnellkochtopf: jede Karte +1 Druck, mehr Druck heißt schneller beschwören, die vierte knallt (`_bang`). Auslassen senkt den Druck um zwei.
   - Suppentopf: nach ein- oder zweimal Auslassen zählt die nächste Karte zwei- oder vierfach (`card_times`, `card_gain`).
-  - Fonduetopf: sieben Arten zu höchstens zwei, ab der vierten macht jede Art alle stärker (`variety`).
+  - Fonduetopf: sieben Arten zu höchstens zwei, alle fangen schwächer an, ab der vierten macht jede Art alle stärker (`variety`).
 - Schwierigkeit: sechs Vorstellungen (`Sim.V_…`, `Meta.STUFEN`), jede behält die Regeln der vorigen und gibt mehr Ruhm (`STUFE_RUHM`). Die nächste öffnet ein Sieg auf der höchsten offenen. Im Spielstand: `stufe`, `stufe_frei`, `zahlen.stempel` (je Kessel die höchste gewonnene plus eins).
 - Andere Welten: `boss_mul()` auf Boss-Leben malnehmen und `_boss_guards()` nach dem Aufstellen aufrufen, der Rest gilt über `super`.
 - Messen: `tools/schnell.sh 16 "styles=zufällig,Vielfalt" "keep=jedes 4.,zum Kessel" topf=3 stufe=2 ausr=voll`. „zum Kessel" spielt so, wie der Kessel es belohnt. Ansehen: Startoptionen `topf=1 stufe=2`.

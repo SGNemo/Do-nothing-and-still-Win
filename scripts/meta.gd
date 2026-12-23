@@ -245,7 +245,7 @@ const POTS: Array[Dictionary] = [ # Reihenfolge wie Sim.K_...
 	{"id": "alt", "name": "Der alte Kessel", "text": "Kann alles ein bisschen. Vor allem laufen.", "bild": "kessel"},
 	{"id": "druck", "name": "Schnellkochtopf", "text": "Jede Karte macht Druck, und unter Druck spuckt er schneller. Die vierte knallt und kostet ihn ein Fünftel Leben. Nichts nehmen lässt Dampf ab.", "bild": "kessel-druck"},
 	{"id": "suppe", "name": "Omas Suppentopf", "text": "Einmal nichts nehmen: Die nächste Karte zählt doppelt. Zweimal: vierfach. Dafür nur drei Karten zur Wahl und kaum XP fürs Auslassen.", "bild": "kessel-suppe"},
-	{"id": "fondue", "name": "Fonduetopf", "text": "Platz für sieben Arten, aber jede höchstens zweimal. Ab der vierten macht jede Art alle anderen stärker.", "bild": "kessel-fondue"}]
+	{"id": "fondue", "name": "Fonduetopf", "text": "Platz für sieben Arten, aber jede höchstens zweimal. Alle sind anfangs schwächer, ab der vierten macht jede Art alle stärker.", "bild": "kessel-fondue"}]
 
 # ---------------------------------------------------------------- Vorstellungen
 

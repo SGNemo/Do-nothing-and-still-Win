@@ -3,7 +3,7 @@
 Aufruf im Projektordner: python3 tools/texte.py   (Fehler = Rückgabewert 1)"""
 import re, sys, glob
 FILES = ["scripts/%s.gd" % n for n in ("sim", "hud", "main", "meta", "save", "kino", "ergebnis", "ui", "klein", "ton", "western", "krimi", "einstieg", "geschmack", "karten", "fragen", "duo")]
-SKIP = re.compile(r'^(res://|user://|[@#]|figuren/|orte/|effekte/|spielstand|Gleicher|Je Bild|Ende: |Run gestartet|HUD$|Kesselspiel|ProgressBar|PanelContainer|offset_|TooltipPanel|TooltipLabel|Button|Label|English$|Deutsch$|Spielstand konnte|Godot$|app_userdata|\+%d( XP)?$|[\d.,:%s/ d+\-()"„“?!]*$|[tlfaqgpm]%d$|merk:|Nadel$|%d-%d|application/|\.|lauf|%s/%s|%s\\n%s|kessel-|modulate|level%02|boss%d|jedes 4|aufhören|t%03|karten %d|F11$|[a-z]+-[a-z]+$|Geraeusche$|musik-|x%d|%d ► %d)')
+SKIP = re.compile(r'^(res://|user://|[@#]|figuren/|orte/|effekte/|spielstand|Gleicher|Je Bild|Ende: |Run gestartet|HUD$|Kesselspiel|ProgressBar|PanelContainer|offset_|TooltipPanel|TooltipLabel|Button|Label|English$|Deutsch$|Spielstand konnte|Godot$|app_userdata|\+%d( XP)?$|[\d.,:%s/ d+\-()"„“?!]*$|[tlfaqgpmu]%d$|merk:|Nadel$|%d-%d|application/|\.|lauf|%s/%s|%s\\n%s|kessel-|modulate|level%02|boss%d|jedes 4|aufhören|t%03|karten %d|F11$|[a-z]+-[a-z]+$|Geraeusche$|musik-|x%d|%d ► %d)')
 def strings(path):
     for no, line in enumerate(open(path, encoding="utf8"), 1):
         code = re.sub(r'Color\("\w+"', 'Color(', re.sub(r'^\s*##?.*', '', line))

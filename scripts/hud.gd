@@ -542,7 +542,8 @@ static func pot_words(s: Sim) -> String:
 		Sim.K_SUPPE:
 			return ts.translate("Es köchelt: Die nächste Karte zählt %d-fach") % s.card_times() if s.sud > 0 else ""
 		Sim.K_FONDUE:
-			return ts.translate("Vielfalt: alle %d %% stärker") % roundi(s.variety() * 100.0)
+			var v := roundi(s.variety() * 100.0)
+			return ts.translate("Vielfalt: alle %d %% stärker" if v >= 0 else "Noch zu wenig Vielfalt: alle %d %% schwächer") % absi(v)
 	return ""
 
 ## Aufschrift für "Nichts nehmen", in drei Längen
