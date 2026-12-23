@@ -69,6 +69,7 @@ var _spielt := 0.0 # Sekunden im laufenden Durchgang
 var _ruhe := 0.0
 var _tafel := PanelContainer.new()
 var _an_btn: Button
+var film := Filmklang.new()
 var _verzug := 0.0 # so spät kommt der Ton aus dem Lautsprecher
 
 func _init() -> void:
@@ -95,6 +96,7 @@ func _ready() -> void:
 		p.bus = "Geraeusche"
 		add_child(p)
 		_stimmen.append(p)
+	add_child(film)
 	_verzug = AudioServer.get_output_latency()
 	_bauen()
 	_stellen()
@@ -360,6 +362,8 @@ func _steigern() -> void:
 
 func _process(delta: float) -> void:
 	_uhr += delta
+	film.leise = nebenbei
+	film.laufen(delta, an)
 	_hauen()
 	var ziel := 1.0
 	if not an or musik == 0 or _uhr < stumm_bis:
@@ -389,22 +393,26 @@ func _process(delta: float) -> void:
 				_ruhe = randf_range(RUHE.x, RUHE.y)
 	_pegel = move_toward(_pegel, ziel, delta / (2.0 if ziel > 0.0 else 0.8 if _uhr < stumm_bis or not an else 2.5))
 	if _band.playing:
+		_band.pitch_scale = film.leiern()
 		_duck = move_toward(_duck, LEISER if wartet else 0.0, delta * 18.0)
-		_band.volume_db = linear_to_db(maxf(_pegel, 0.0001)) + _duck
+		_band.volume_db = linear_to_db(maxf(_pegel, 0.0001)) + _duck - (film.staerke * 0.025 if _art == 0 else 0.0) # die grauen Stücke haben nur Mitten, der Filmklang hebt sie sonst heraus
 	if _alt.playing:
 		_weg = move_toward(_weg, 0.0, delta / _blende)
 		_alt.volume_db = linear_to_db(maxf(_weg * _pegel, 0.0001)) + _duck
 		if _blende > 0.3: # nur zwischen Grau und Farbe
 			_alt.pitch_scale = lerpf(1.6 if _art > 0 else 0.4, 1.0, _weg)
+		else:
+			_alt.pitch_scale = film.leiern()
 		if _weg <= 0.0:
 			_alt.stop()
 
 # ---------------------------------------------------------------- Regler
 
-func setzen(ton: bool, m: int, g: int) -> void:
+func setzen(ton: bool, m: int, g: int, f: int) -> void:
 	an = ton
 	musik = clampi(m, 0, 100)
 	geraeusche = clampi(g, 0, 100)
+	film.staerke = clampi(f, 0, 100)
 
 func _stellen() -> void:
 	for e: Array in [["Musik", musik], ["Geraeusche", geraeusche]]:
@@ -440,6 +448,9 @@ func _bauen() -> void:
 	Ui.title(v, "Ton", 28)
 	_regler(v, "Musik", musik, func(x: float) -> void: musik = int(x))
 	_regler(v, "Geräusche", geraeusche, func(x: float) -> void: geraeusche = int(x)).drag_ended.connect(func(_c: bool) -> void: spiel("neue-truppe", 8.0))
+	_regler(v, "Filmklang", film.staerke, func(x: float) -> void:
+		film.staerke = int(x)
+		film.stellen())
 	var h := Ui.line(v, 8)
 	_an_btn = Ui.button(h, knopf(), 16, umschalten)
 	Ui.push(h)
