@@ -425,7 +425,6 @@ var meister_gezeigt := false # die sichere nach dem ersten Boss lag schon da
 var star := -1 # Meisterkarte "Hauptrolle": diese Art
 var extra_picks := 0 # so viele Karten gibt es bei diesem Level-up noch
 var schmeckt_src: Array[int] = [] # je Schadensquelle, welche Geschmäcker darin stecken (Bits)
-var strikes := 0
 var in_blast := false # Schaden kommt gerade von einem Knall
 var in_dot := false # oder von Feuer und Gift
 var sorten := {} # so viele Karten jeder Sorte gehen gerade, gilt nur beim Austeilen
@@ -1950,14 +1949,10 @@ func _wuerzen(e: Unit, src: int) -> float:
 	var bits := schmeckt_src[src]
 	if in_dot or bits == 0:
 		return f
-	if gewuerze[Karten.KANDIS] and bits & 1 << Geschmack.SPRITZIG:
-		strikes += 1
-		if strikes % 4 == 0:
-			f *= 3.0
-	if gewuerze[Karten.HONIG] and bits & 1 << Geschmack.SCHLEIMIG:
-		e.slow_t = maxf(e.slow_t, 2.0)
-	if gewuerze[Karten.CHILI] and bits & 1 << Geschmack.SCHARF:
-		_ignite(e, _troop_dmg(src - 1 if src != SRC_MIX else KNOCHEN + mixes[-1]) * Karten.CHILI_FEUER)
+	if gewuerze[Karten.KANDIS] and bits & 1 << Geschmack.SPRITZIG and e.hp >= e.max_hp:
+		f *= Karten.KANDIS_MAL
+	if gewuerze[Karten.CHILI] and bits & 1 << Geschmack.SCHARF and e.burn_t > 0.0:
+		f *= Karten.CHILI_MEHR
 	return f
 
 ## Was ein Tod auslöst: Kiste, Feuer, Gift, neue Diener.
@@ -3124,7 +3119,7 @@ func _strike(e: Unit) -> void:
 					return
 
 func _enemy_dmg(e: Unit) -> float:
-	return E_DMG[e.kind] * (1.0 + 0.5 * (bosses / 3) if is_boss(e.kind) else (1.0 + E_DMG_UP * _tier()) * pow(ENDLESS_DMG, _late())) * (Fragen.FERN_DMG if e.frage == Fragen.FERN and e.kind == WERFER else 1.0) * (WUT if boss_mad and is_boss(e.kind) else 1.0) * (1.0 + STUFE_DMG * stufe)
+	return E_DMG[e.kind] * (1.0 + 0.5 * (bosses / 3) if is_boss(e.kind) else (1.0 + E_DMG_UP * _tier()) * pow(ENDLESS_DMG, _late())) * (Fragen.FERN_DMG if e.frage == Fragen.FERN and e.kind == WERFER else 1.0) * (WUT if boss_mad and is_boss(e.kind) else 1.0) * (1.0 + STUFE_DMG * stufe) * (Karten.HONIG_SCHLAG if gewuerze[Karten.HONIG] and e.slow_t > 0.0 else 1.0)
 
 func _swing(e: Unit, to: Vector2) -> void:
 	if record_events:
