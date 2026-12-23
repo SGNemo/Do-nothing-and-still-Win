@@ -6,7 +6,7 @@ extends RefCounted
 
 const TICK := 0.1
 ## Lebenspunkte aller Gegner. 1.0 = Prototyp-Level.
-static var difficulty := 2.1
+static var difficulty := 2.05
 ## Ein Abschnitt: zwei gewöhnliche Wellen, eine leichte mit Beute oder Hilfe, noch eine gewöhnliche,
 ## ein Höhepunkt, eine kurze Ruhe und dann der Boss. Drei Abschnitte bis zum Sieg, danach endlos.
 const SECTION := 7
@@ -170,7 +170,7 @@ static var SUD_XP := 0.1
 const FONDUE_KINDS := 7
 const FONDUE_COUNT := 2
 const FONDUE_AB := 3
-static var FONDUE_UP := 0.04
+static var FONDUE_UP := 0.02
 # --- Schwierigkeitsstufen ("Vorstellungen"), jede behält die Regeln der vorigen. Namen und Texte: meta.gd ---
 enum { V_NORMAL, V_TRUPPS, V_WACHEN, V_ZUGABE, V_ZENSUR, V_FINALE }
 static var STUFE_HP := 0.09 # mehr Leben je Stufe
