@@ -106,7 +106,7 @@ func headline(ev: Dictionary) -> Array:
 		"klau":
 			return ["Haltet den Dieb!", ""]
 		"lampeaus":
-			return ["Laterne aus!", ""]
+			return ["Laterne aus!", ""] if ausgefressen == 1 or boss != null else [] # sonst stünde es dauernd da
 		"heller":
 			return ["Mehr Licht!", "kiste"]
 		"packt":

@@ -3,6 +3,7 @@ render_mode unshaded, cull_disabled, depth_test_disabled, depth_draw_never, shad
 // Gegner bei Nacht: im Dunkeln nur ein Umriss mit leuchtend roten Augen, im Licht ganz normal gezeichnet.
 uniform sampler2D bild : source_color, filter_linear_mipmap;
 uniform float hell = 1.0;
+uniform float augen = 1.0; // 0: hat keine roten Augen, die leuchten sollen
 void fragment() {
 	vec4 c = texture(bild, UV);
 	vec3 s = OUTPUT_IS_SRGB ? c.rgb : pow(max(c.rgb, vec3(0.0)), vec3(1.0 / 2.2));
@@ -11,7 +12,7 @@ void fragment() {
 	vec3 t = OUTPUT_IS_SRGB ? a : pow(max(a, vec3(0.0)), vec3(1.0 / 2.2));
 	float rot = max(smoothstep(0.18, 0.4, s.r - max(s.g, s.b)), smoothstep(0.05, 0.16, t.r - max(t.g, t.b)));
 	float l = dot(s, vec3(0.3, 0.55, 0.15));
-	vec3 nacht = mix(vec3(0.035, 0.04, 0.075) + l * vec3(0.17, 0.19, 0.30), vec3(1.0, 0.22, 0.14), rot);
+	vec3 nacht = mix(vec3(0.035, 0.04, 0.075) + l * vec3(0.17, 0.19, 0.30), vec3(1.0, 0.22, 0.14), rot * augen);
 	vec3 o = mix(nacht, s * COLOR.rgb, hell);
 	ALBEDO = OUTPUT_IS_SRGB ? o : pow(max(o, vec3(0.0)), vec3(2.2));
 	ALPHA = c.a * COLOR.a;

@@ -169,9 +169,10 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 		return
 	if s.f.material_override == null:
 		s.f.material_override = _nacht(s.f)
+		s.f.material_override.set_shader_parameter("augen", 0.0 if u.chest else 1.0)
 	var h: float = move_toward(helle.get(u.id, 0.0), 1.0 if u.lit or u.emerge > 0.0 and krimi._shines(u.pos, 0.5) else 0.0, delta * 7.0)
 	helle[u.id] = h
-	(s.f.material_override as ShaderMaterial).set_shader_parameter("hell", h)
+	(s.f.material_override as ShaderMaterial).set_shader_parameter("hell", maxf(h, 0.5) if u.chest else h) # das goldene Schloss glänzt auch im Dunkeln
 	if u.kind == Sim.BOSS and u.look == 2 and s.act <= 0.05: # steht geblendet da und hält sich die Augen
 		_act(s, "getroffen", 0.6)
 
