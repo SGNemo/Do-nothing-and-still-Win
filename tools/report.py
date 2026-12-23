@@ -13,5 +13,5 @@ for k in keeps:
     a = [x for y in r if y for x in y]; n = len(a); v = [x for x in q if x is not None]
     c = [sum(1 for x in a if not x[0] and x[6] == i) for i in range(4)]
     m = lambda i: sum(x[i] for x in a) / n
-    print("%-22s" % k + "".join("%13s" % ("-" if x is None else "%.0f%%" % x) for x in q) + "%9.0f%%  | %4.0fs %6.0f %8.1f %8.1f %10.0f%% %10.0f%%     %s" % (sum(v) / len(v), m(1), m(3), m(8), m(9), 100 * m(10), 100 * m(7), c))
+    print("%-22s" % k + "".join("%13s" % ("-" if x is None else "%.0f%%" % x) for x in q) + "%9.0f%%  | %5.0fs %6.0f %8.1f %8.1f %10.0f%% %10.0f%%     %s" % (sum(v) / len(v), m(1), m(3), m(8), m(9), 100 * m(10), 100 * m(7), c))
 print("Runs gesamt:", sum(map(len, d.values())))

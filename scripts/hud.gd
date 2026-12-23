@@ -437,7 +437,7 @@ func show_banner(text: String) -> void:
 	banner_tween = create_tween()
 	var tw := banner_tween
 	tw.tween_property(banner, "modulate:a", 1.0, 0.2)
-	tw.tween_interval(1.6)
+	tw.tween_interval(1.2)
 	tw.tween_property(banner, "modulate:a", 0.0, 0.7)
 
 func show_nag(i: int) -> void:
@@ -457,7 +457,7 @@ func show_end() -> void:
 		end_text.text = "Zerstört von: %s (%d %% des Schadens am Ende).\n%s" % [Sim.E_NAMES[r.kind], r.share, r.tip]
 	end_title.add_theme_color_override("font_color", GOLD if sim.won else Color(1.0, 0.45, 0.4))
 	end_stats.text = "Welle %d von %d, %s Minuten, %d Gegner besiegt, Level %d, %d-mal im Kessel gelassen\nSchaden: Kessel %d %%, Skelette %d %%, Schleime %d %%, Irrlichter %d %%" % [
-		sim.wave + 1, Sim.WAVES, clock(sim.time), sim.kills, sim.player_level, sim.kept,
+		sim.wave + 1, Sim.WAVES, clock(sim.time / Sim.PACE), sim.kills, sim.player_level, sim.kept,
 		roundi(100 * sim.dealt[0] / sum), roundi(100 * sim.dealt[1] / sum), roundi(100 * sim.dealt[2] / sum), roundi(100 * sim.dealt[3] / sum)]
 	end_box.show()
 

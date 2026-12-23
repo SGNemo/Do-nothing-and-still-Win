@@ -80,6 +80,7 @@ func _process(delta: float) -> void:
 	if not busy:
 		_advance(delta)
 	var moving := not sim.paused and not sim.over
+	world.pace = speed * Sim.PACE
 	world.draw(delta, clampf(acc / Sim.TICK, 0.0, 1.0), moving)
 	hud.draw(delta)
 	# Bildrate gedeckelt: im Vordergrund 60, im Hintergrund oder in der Pause 30.
@@ -120,7 +121,7 @@ func _advance(delta: float) -> void:
 			sim.events.clear()
 		if sim.paused or sim.over:
 			acc = Sim.TICK
-	acc += minf(delta, 0.25) * speed
+	acc += minf(delta, 0.25) * speed * Sim.PACE
 	while acc >= Sim.TICK:
 		acc -= Sim.TICK
 		if not sim.paused and not sim.over:

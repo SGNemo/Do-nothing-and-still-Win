@@ -7,20 +7,24 @@ extends RefCounted
 const TICK := 0.1
 ## Lebenspunkte aller Gegner. 1.0 = Prototyp-Level.
 static var difficulty := 1.0
-const WAVES := 8
-const WAVE_TIME := 75.0
+const WAVES := 12
+const WAVE_TIME := 110.0
+## So viele Spielsekunden vergehen bei Tempo x1 in einer echten Sekunde. Alle Zeiten hier sind Spielsekunden.
+const PACE := 2.2
 const MAX_ENEMIES := 40
 const SPAWN_R := 15.0
 const KETTLE_R := 1.9
 
 # --- Kessel ---
 const STAGE_NAMES: Array[String] = ["glimmt", "brodelt", "kocht", "glüht"]
-static var STAGE_AT: Array[int] = [0, 85, 190, 360]
-const K_DMG: Array[float] = [12.0, 27.0, 42.0, 56.0]
+static var STAGE_AT: Array[int] = [0, 130, 280, 480]
+const K_DMG: Array[float] = [10.0, 28.0, 46.0, 62.0]
 const K_INTERVAL: Array[float] = [1.1, 0.8, 0.65, 0.55]
 const K_TARGETS: Array[int] = [1, 2, 3, 4]
 const K_ARMOR: Array[float] = [0.0, 0.3, 0.5, 0.6]
 const K_REGEN: Array[float] = [0.5, 1.5, 2.5, 3.5]
+## Der Kessel wächst mit jedem Level-up ein Stück mit, sonst wird er spät bedeutungslos.
+static var K_GROW := 0.3
 const K_RANGE := 7.0
 const K_HP := 1000.0
 const START_ESSENCE := 60
@@ -29,24 +33,24 @@ const START_ESSENCE := 60
 enum { SKELETT, SCHLEIM, IRRLICHT }
 const T_NAMES: Array[String] = ["Skelett", "Bombenschleim", "Irrlicht"]
 const T_HP: Array[float] = [130.0, 40.0, 40.0]
-const T_DMG: Array[float] = [23.0, 42.0, 13.5]
+const T_DMG: Array[float] = [21.0, 33.0, 17.0]
 const T_SPEED: Array[float] = [3.8, 3.2, 1.0]
-const MAX_COUNT := 6
+const MAX_COUNT := 8
 const MAX_LEVEL := 4
-const LEVEL_BONUS := 0.6
+const LEVEL_BONUS := 0.75
 enum { KRAFT, TEMPO, ZAEH }
 const S_NAMES: Array[String] = ["Kraft", "Tempo", "Zähigkeit"]
-const MAX_STAT := 4
+const MAX_STAT := 5
 ## Nötige Werte [Kraft, Tempo, Zähigkeit] für Stufe 2, 3 und 4. Auf Stufe 4 rastet die Truppe aus.
 const NEEDS: Array = [
-	[[0, 0, 1], [1, 0, 1], [1, 0, 3]],
-	[[1, 0, 0], [1, 1, 0], [3, 1, 0]],
-	[[0, 1, 0], [0, 1, 1], [0, 3, 1]]]
+	[[0, 0, 1], [1, 0, 2], [2, 0, 4]],
+	[[1, 0, 0], [2, 1, 0], [4, 2, 0]],
+	[[0, 1, 0], [0, 2, 1], [0, 4, 2]]]
 
 # --- Level-ups ---
 const CARDS := 4
 static var GAP_START := 38.0 # Essenz bis zum nächsten Level-up
-static var GAP_STEP := 6.5
+static var GAP_STEP := 4.5
 static var PRICE_SHARE := 0.93 # Preis einer Karte, gemessen am Abstand zum vorigen Level-up
 static var KEEP_BONUS := 0.5 # Behalten gibt zusätzlich diesen Anteil des Preises
 const LEVEL_WEIGHT := 2.0 # Stufenkarten kommen öfter, sobald die Werte passen
@@ -54,8 +58,12 @@ const LEVEL_WEIGHT := 2.0 # Stufenkarten kommen öfter, sobald die Werte passen
 # --- Gegner ---
 enum { SCHLAEGER, WERFER, KOLOSS, BOSS }
 const E_NAMES: Array[String] = ["Schläger", "Werfer", "Kolosse", "Der Umrührer"]
-const E_HP: Array[float] = [15.0, 11.5, 78.0, 19000.0]
-const E_DMG: Array[float] = [8.0, 3.2, 32.0, 90.0]
+const E_HP: Array[float] = [15.0, 11.5, 78.0, 0.0] # Boss: siehe BOSS_HP
+static var BOSS_HP := 135000.0
+static var E_DMG_UP := 0.4
+static var HP_A := 1.5 # Zuwachs an Leben je Härtestufe
+static var HP_B := 1.08
+const E_DMG: Array[float] = [9.0, 2.8, 36.0, 90.0]
 const E_INTERVAL: Array[float] = [1.0, 2.2, 1.8, 2.0]
 const E_SPEED: Array[float] = [1.5, 1.3, 0.8, 0.55]
 const E_REACH: Array[float] = [0.6, 10.0, 0.9, 1.3]
@@ -135,13 +143,16 @@ func _init(s: int, with_events := false) -> void:
 	rng.seed = s
 	record_events = with_events
 	# Erste Welle gemischt, dann je eine Besonderheit in zufälliger Folge, zuletzt der Boss.
-	var mid: Array[int] = [1, 2, 3]
-	for i in range(2, 0, -1):
-		var j := rng.randi_range(0, i)
-		var tmp := mid[i]
-		mid[i] = mid[j]
-		mid[j] = tmp
-	wave_kinds = [0, mid[0], mid[1], mid[2], mid[0], mid[1], mid[2], 4]
+	wave_kinds = [0]
+	while wave_kinds.size() < WAVES - 1:
+		var mid: Array[int] = [1, 2, 3]
+		while not mid.is_empty() and wave_kinds.size() < WAVES - 1:
+			var j := rng.randi_range(0, mid.size() - 1)
+			if mid[j] == wave_kinds[-1]: # nie zweimal dieselbe Welle hintereinander
+				j = (j + 1) % mid.size()
+			wave_kinds.append(mid[j])
+			mid.remove_at(j)
+	wave_kinds.append(4)
 	wave_left = WAVE_TIME
 	card_rng.seed = s * 31 + 7
 	_add_troop(SKELETT)
@@ -250,6 +261,9 @@ func keep() -> void:
 		essence += keep_bonus()
 		paused = false
 
+func _kettle_dmg() -> float:
+	return K_DMG[stage()] * (1.0 + K_GROW * (player_level - 1))
+
 func _troop_hp(k: int) -> float:
 	return T_HP[k] * (1.0 + LEVEL_BONUS * (level[k] - 1)) * (1.0 + 0.25 * stat[ZAEH])
 
@@ -323,7 +337,7 @@ func _tier() -> float:
 func _spawning() -> void:
 	var k := wave_kinds[wave]
 	var progress := 1.0 - maxf(wave_left, 0.0) / WAVE_TIME
-	var rate := (0.75 + 0.3 * _tier()) * W_RATE[k] * (0.7 + 0.6 * progress)
+	var rate := (0.8 + 0.16 * _tier()) * W_RATE[k] * (0.7 + 0.6 * progress)
 	if k == 4 and wave_left < 0.0: # Boss lebt noch: Es wird immer enger.
 		rate *= 1.0 - wave_left / 60.0
 	spawn_acc += rate * TICK
@@ -344,7 +358,7 @@ func _spawn(k: int) -> Unit:
 	e.angle = rng.randf() * TAU
 	e.pos = Vector2.from_angle(e.angle) * SPAWN_R
 	e.prev = e.pos
-	e.max_hp = difficulty * E_HP[k] * (1.0 if k == BOSS else 1.0 + 0.5 * _tier() + 0.04 * _tier() * _tier())
+	e.max_hp = difficulty * (BOSS_HP if k == BOSS else E_HP[k] * (1.0 + HP_A * _tier() + HP_B * _tier() * _tier()))
 	e.hp = e.max_hp
 	e.cd = rng.randf() * 0.5
 	enemies.append(e)
@@ -373,12 +387,12 @@ func _kettle() -> void:
 	if first == null:
 		return
 	kettle_cd = K_INTERVAL[s]
-	_shoot(Vector2.ZERO, first, K_DMG[s], SRC_KESSEL, 0.3)
+	_shoot(Vector2.ZERO, first, _kettle_dmg(), SRC_KESSEL, 0.3)
 	var left := K_TARGETS[s] - 1
 	if left > 0:
 		for e in enemies:
 			if e != first and not e.gone and e.pos.length_squared() < K_RANGE * K_RANGE:
-				_shoot(Vector2.ZERO, e, K_DMG[s], SRC_KESSEL, 0.3)
+				_shoot(Vector2.ZERO, e, _kettle_dmg(), SRC_KESSEL, 0.3)
 				left -= 1
 				if left <= 0:
 					break
@@ -544,7 +558,7 @@ func _enemy(e: Unit) -> void:
 		_hurt_kettle(k, _enemy_dmg(e))
 
 func _enemy_dmg(e: Unit) -> float:
-	return E_DMG[e.kind] * (1.0 if e.kind == BOSS else 1.0 + 0.3 * _tier())
+	return E_DMG[e.kind] * (1.0 if e.kind == BOSS else 1.0 + E_DMG_UP * _tier())
 
 func _swing(e: Unit) -> void:
 	if record_events:

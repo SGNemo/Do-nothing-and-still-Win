@@ -25,6 +25,7 @@ var shake := 0.0
 var t := 0.0
 var kettle_kick := 0.0
 var shown_scale := 1.0
+var pace := 1.0 # Spielsekunden je echter Sekunde
 var mats := {}
 var meshes := {}
 var flash_mat: StandardMaterial3D
@@ -320,10 +321,10 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 	elif u.target != null and not u.target.gone:
 		look = v3(u.target.pos) - p
 	if look.length_squared() > 0.0001:
-		n.rotation.y = lerp_angle(n.rotation.y, atan2(look.x, look.z), minf(1.0, delta * 10.0))
+		n.rotation.y = lerp_angle(n.rotation.y, atan2(look.x, look.z), minf(1.0, delta * 10.0 * sqrt(pace)))
 	var hop: float = n.get_meta("hop")
 	if moving and dir.length() > 0.004:
-		hop += delta * (9.0 if u.kind < Sim.KOLOSS else 5.0)
+		hop += delta * sqrt(pace) * (9.0 if u.kind < Sim.KOLOSS else 5.0)
 		n.set_meta("hop", hop)
 	var amp := 0.2 if u.kind < Sim.KOLOSS else 0.1
 	body.position.y = absf(sin(hop)) * amp
@@ -334,7 +335,7 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 		body.scale = Vector3(1.0 - q, 1.0 + q, 1.0 - q)
 	var sw: float = n.get_meta("swing")
 	if sw > 0.0:
-		sw = maxf(0.0, sw - delta * (4.0 if u.kind != Sim.BOSS or not enemy else 1.6))
+		sw = maxf(0.0, sw - delta * sqrt(pace) * (4.0 if u.kind != Sim.BOSS or not enemy else 1.6))
 		n.set_meta("swing", sw)
 	body.rotation.x = sin(sw * PI) * 0.6
 	body.position.z = sin(sw * PI) * 0.3
@@ -419,6 +420,10 @@ func play(ev: Dictionary) -> void:
 			if ev.dmg > 20.0:
 				shake = maxf(shake, 0.25 if ev.kind != Sim.BOSS else 0.9)
 
+## Effekte laufen im Tempo des Spiels mit.
+func _tween(m: Node) -> Tween:
+	return m.create_tween().set_speed_scale(pace)
+
 func _fx(kind: String, size: Vector3, pos: Vector3, m: Material) -> MeshInstance3D:
 	if fx_root.get_child_count() >= MAX_FX:
 		return null
@@ -431,7 +436,7 @@ func _fly(from: Vector3, to: Vector3, c: Color, size: float, dur: float, arc: fl
 	if m == null:
 		return
 	m.scale = Vector3.ONE * size
-	var tw := m.create_tween()
+	var tw := _tween(m)
 	tw.tween_method(func(k: float) -> void: m.position = from.lerp(to, k) + Vector3(0, sin(k * PI) * arc, 0), 0.0, 1.0, dur)
 	tw.tween_callback(m.queue_free)
 
@@ -442,7 +447,7 @@ func _bolt(from: Vector3, to: Vector3) -> void:
 	m.look_at_from_position((from + to) * 0.5, to, Vector3.UP if absf((to - from).normalized().y) < 0.99 else Vector3.RIGHT)
 	var l := from.distance_to(to)
 	m.scale = Vector3(0.1, 0.1, l)
-	var tw := m.create_tween()
+	var tw := _tween(m)
 	tw.tween_property(m, "scale", Vector3(0.01, 0.01, l), 0.22)
 	tw.tween_callback(m.queue_free)
 
@@ -456,7 +461,7 @@ func _ring(pos: Vector3, r: float, c: Color) -> void:
 	sm.albedo_color = Color(c, 0.6)
 	m.material_override = sm
 	m.scale = Vector3(0.3, 0.2, 0.3)
-	var tw := m.create_tween().set_parallel()
+	var tw := _tween(m).set_parallel()
 	tw.tween_property(m, "scale", Vector3(r * 2.0, 0.9, r * 2.0), 0.28).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	tw.tween_property(sm, "albedo_color:a", 0.0, 0.38)
 	tw.chain().tween_callback(m.queue_free)
@@ -471,7 +476,7 @@ func _shards(pos: Vector3, c: Color, n: int, big: float) -> void:
 		to.y = 0.1
 		m.scale = Vector3.ONE * randf_range(0.7, 1.4) * sqrt(big)
 		var h := randf_range(0.6, 1.6) * big
-		var tw := m.create_tween()
+		var tw := _tween(m)
 		tw.tween_method(func(k: float) -> void:
 			m.position = pos.lerp(to, k) + Vector3(0, sin(k * PI) * h, 0)
 			m.rotation = Vector3(k * 7.0, k * 5.0, 0), 0.0, 1.0, 0.5)

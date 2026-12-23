@@ -68,7 +68,7 @@ static func play(seed_value: int, keep: String, style: String) -> Sim:
 	var sim := Sim.new(seed_value)
 	var r := RandomNumberGenerator.new()
 	r.seed = seed_value * 7919 + 13
-	while not sim.over and sim.time < 1500.0:
+	while not sim.over and sim.time < 2400.0:
 		if sim.paused:
 			choose(sim, keep, style, r)
 		sim.step()

@@ -9,6 +9,15 @@ func _initialize() -> void:
 		o[kv[0]] = kv[1]
 	Sim.difficulty = float(o.hp)
 	# Zahlen zum Ausprobieren, ohne die Datei zu ändern
+	if o.has("grow"):
+		Sim.HP_A = float(o.grow.split(",")[0])
+		Sim.HP_B = float(o.grow.split(",")[1])
+	if o.has("boss"):
+		Sim.BOSS_HP = float(o.boss)
+	if o.has("kgrow"):
+		Sim.K_GROW = float(o.kgrow)
+	if o.has("edmg"):
+		Sim.E_DMG_UP = float(o.edmg)
 	if o.has("bonus"):
 		Sim.KEEP_BONUS = float(o.bonus)
 	if o.has("stages"):
