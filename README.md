@@ -66,10 +66,17 @@ Der Kessel wandert von Ort zu Ort und spuckt Diener aus. Weg und Orte: `_walk`, 
 
 ## Kessel und Vorstellungen
 - Vier Kessel, jeder belohnt andere Entscheidungen. Regeln in `sim.gd` bei `K_DRUCK` und den Konstanten darunter, Texte in `Meta.POTS`, Anzeige über `Hud.pot_words`, `keep_words`, `card_mark`.
-  - Alter Kessel: ohne Zusatz, daran wird alles andere gemessen.
+  - Alter Kessel: ohne Zusatzregel, daran wird alles andere gemessen.
   - Schnellkochtopf: jede Karte +1 Druck, mehr Druck heißt schneller beschwören, die vierte knallt (`_bang`). Auslassen senkt den Druck um zwei.
   - Suppentopf: nach ein- oder zweimal Auslassen zählt die nächste Karte zwei- oder vierfach (`card_times`, `card_gain`).
   - Fonduetopf: sieben Arten zu höchstens zwei, alle fangen schwächer an, ab der vierten macht jede Art alle stärker (`variety`).
+- Skills: Was jeder Kessel von selbst kann, samt allen Zahlen, steht in `scripts/kesselkunst.gd` (`takt()` einmal je Takt aus `_kettle`). Jeder soll einen anderen Build zum besten machen, das ist beim Nachstellen das Ziel:
+  - Alter Kessel, Tritt: wirkt nach dem stärksten Geschmack, belohnt einen Geschmack auf hoher Stufe.
+  - Schnellkochtopf, Dampf: verbrüht unter Druck (`Unit.dampf`), Knalle treffen Verbrühte härter und sind je Druck überall stärker. Belohnt Knalle.
+  - Suppentopf, Nachschlag: heilt und schützt (`Unit.satt`), die ganze Art schlägt härter zu, je weniger Arten im Topf, desto mehr. Belohnt wenige zähe Truppen.
+  - Fonduetopf, Käsefäden: je Art hängt ein Gegner daran (`Unit.faden`), einzelne Treffer gehen anteilig an alle, je Art über drei mehr. Knalle, Brand und Gift nicht. Belohnt viele Arten.
+- Auftritt der Skills: `scripts/kunstbild.gd` hört auf das Ereignis `kesselskill`, der Kessel spielt mit über `Kesselwesen.kunst()`. Bilder: `tools/werkstatt/kesselkunst.py`. Ansehen: `tools/kunst.sh /tmp/dampf 500 2,6,10,16 topf=1 mal=2 truppen=0:3,3:3 wave=8 nah=0.7`.
+- Skills messen: `set=Kesselkunst/AN:0` schaltet alle ab, in `tools/bau.sh` wählt `k1 d2` den Kessel und seinen Druck.
 - Aussehen und Charakter: `scripts/kesselwesen.gd`, je Kessel eine Klasse mit Maßen, Miene, Marotten im Stehen (`tricks`, `marotte`) und Beiwerk. `regel()` bekommt in jedem Bild Druck, Sud, gelernte Arten und die Zahl der Karten, daraus kommen alle Reaktionen. `scripts/kessel.gd` läuft und zeichnet für alle vier gleich, die Beine sind bei allen dieselben. Teile: `tools/werkstatt/kesselteile.py`, ansehen mit `tools/werkstatt/kesselprobe.gd` (`regel`, `tricks`).
 - Im Kino steht derselbe Kessel (`scripts/kinokessel.gd`). Nach Änderungen am Aussehen die kleinen Bilder neu machen: `tools/kesselsymbole.gd`.
 - Der Beschwörer: `scripts/beschwoerer.gd` entscheidet, was er tut (`ducken`, `jubeln`, `einmal`, `MUSSE` für die Langeweile), gezeichnet in `tools/werkstatt/figuren/zauberer.py`.
