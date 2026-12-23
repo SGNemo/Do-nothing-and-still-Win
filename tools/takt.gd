@@ -2,7 +2,7 @@ extends SceneTree
 ## Läuft der Kessel im Takt und ohne zu rutschen? godot --headless --path . -s tools/takt.gd
 ## Spielt Musikpausen, Stückwechsel mitten im Schritt, Anhalten, Wenden und wechselndes Lauftempo durch.
 func _initialize() -> void:
-	for fall: Array in [[1.0, 120.0], [1.0, 132.0], [1.0, 208.0], [1.0, 240.0], [2.0, 208.0]]:
+	for fall: Array in [[1.0, 120.0], [1.0, 132.0], [1.0, 208.0], [1.0, 240.0], [1.0, 280.0], [2.0, 208.0]]:
 		var faktor: float = fall[0]
 		var schlag: float = 60.0 / fall[1]
 		var k := Kessel.new()

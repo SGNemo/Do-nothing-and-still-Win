@@ -323,6 +323,7 @@ func _process(delta: float) -> void:
 	world.pace = speed * Sim.PACE
 	var before := Time.get_ticks_usec()
 	world.kettle.takt = ton.schlag()
+	world.kettle.beat_goal = ton.schlagdauer()
 	world.draw(delta, clampf(acc / Sim.TICK, 0.0, 1.0), moving)
 	mess.add(Messung.WELT, before)
 	if opt.has("perf"): # Aufwand je Bild, ohne die Grafikkarte
