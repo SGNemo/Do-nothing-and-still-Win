@@ -35,6 +35,7 @@ var auto_rng := RandomNumberGenerator.new()
 var shots: Array[float] = []
 var busy := false
 var perf: Array[float] = [0.0, 0.0, 0.0]
+var mess := Messung.new() # F3 und F4, siehe messung.gd
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
@@ -48,6 +49,8 @@ func _ready() -> void:
 	add_child(world)
 	add_child(hud)
 	add_child(kino)
+	mess.main = self
+	add_child(mess)
 	kino.hide()
 	hud.sound_btn.text = "Ton aus" if muted else "Ton an"
 	add_child(player)
@@ -91,6 +94,14 @@ func _ready() -> void:
 	if opt.has("auto"):
 		new_run(int(opt.get("seed", str(randi() % 1000000))))
 		waited = float(opt.get("waited", "0"))
+		if opt.has("messen"): # -- auto=… ab=<Spielzeit> messen=<Sekunden>, vorspulen und dann nur die normale Einstellung messen
+			while sim.time < float(opt.get("ab", "0")) and not sim.over:
+				if sim.paused:
+					Bots.choose(sim, opt.get("keep", "jedes 4."), opt.auto, auto_rng)
+				sim.step()
+				sim.events.clear()
+			_begin()
+			mess.run_once(float(opt.messen))
 	else:
 		run = save.open_run()
 		to_kino()
@@ -250,10 +261,13 @@ func chosen(id: String) -> void:
 	hud.close_shop(tr("%s rastet aus!") % tr(Sim.T_NAMES[int(id[1])]) if id != "" and id[0] == "l" and sim.raging(int(id[1])) else "")
 
 func _process(delta: float) -> void:
+	if mess.active():
+		mess.frame(delta)
 	if opt.has("woerter") and Engine.get_process_frames() % 15 == 0:
 		Texte.hunt(self)
 	if in_kino:
-		Engine.max_fps = 30
+		if not opt.has("auto"):
+			pacing(false)
 		kino.draw(delta)
 		if replaying:
 			_replay()
@@ -264,15 +278,35 @@ func _process(delta: float) -> void:
 	world.pace = speed * Sim.PACE
 	var before := Time.get_ticks_usec()
 	world.draw(delta, clampf(acc / Sim.TICK, 0.0, 1.0), moving)
+	mess.add(Messung.WELT, before)
 	if opt.has("perf"): # Aufwand je Bild, ohne die Grafikkarte
 		var used := (Time.get_ticks_usec() - before) / 1000.0
 		perf[0] += 1.0
 		perf[1] += used
 		perf[2] = maxf(perf[2], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+	before = Time.get_ticks_usec()
 	hud.draw(delta)
-	# Bildrate gedeckelt: im Vordergrund 60, im Hintergrund oder in der Pause 30.
+	mess.add(Messung.ANZEIGE, before)
 	if not opt.has("auto"):
-		Engine.max_fps = 60 if focused and moving else 30
+		pacing(moving)
+
+func pacing(moving: bool) -> void:
+	# Die Bildrate folgt dem Monitor. Eine feste 60 ergibt auf 144 Hz abwechselnd lange und kurze Bilder, das sieht nach Ruckeln aus.
+	var hz := DisplayServer.screen_get_refresh_rate(get_window().current_screen)
+	if not hz >= 30.0: # unbekannt
+		hz = 60.0
+	var want: int
+	if mess.running == Messung.OLD_CAP:
+		want = 60
+	elif get_window().mode == Window.MODE_MINIMIZED:
+		want = 10
+	else:
+		# Vorne jedes Monitorbild. Im Hintergrund, in der Pause und im Kino nur jedes zweite, dritte …, aber mindestens 45.
+		var part := 1.0 if focused and moving else maxf(1.0, floorf(hz / 45.0))
+		# Bei Teiler 1 gibt VSync den Takt vor, die Bremse liegt etwas darüber und greift nur, wenn VSync abgeschaltet ist.
+		want = ceili(hz * 1.1) if part == 1.0 else roundi(hz / part)
+	if Engine.max_fps != want:
+		Engine.max_fps = want
 
 func _advance(delta: float) -> void:
 	if sim.over:
@@ -316,8 +350,13 @@ func _advance(delta: float) -> void:
 	while acc >= Sim.TICK:
 		acc -= Sim.TICK
 		if not sim.paused and not sim.over:
+			var before := Time.get_ticks_usec()
 			sim.step()
+			mess.add(Messung.SIM, before)
+			mess.steps += 1
 		for ev: Dictionary in sim.events:
+			if mess.active():
+				mess.events.append(ev.e)
 			if ev.e == "chest":
 				hud.show_chest(ev.rare, ev.lines)
 				sound(snd_chest[ev.rare])
@@ -378,8 +417,15 @@ func _notification(what: int) -> void:
 		focused = true
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event.is_pressed() and not event.is_echo() and event.keycode == KEY_F11:
-		toggle_fullscreen()
+	if not event.is_pressed() or event.is_echo():
+		return
+	match event.keycode:
+		KEY_F11:
+			toggle_fullscreen()
+		KEY_F3:
+			mess.toggle()
+		KEY_F4:
+			mess.run_all(8.0)
 
 func toggle_fullscreen() -> void:
 	var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
