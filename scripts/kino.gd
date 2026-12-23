@@ -268,7 +268,7 @@ func _corner() -> void:
 	var b := Ui.button(corner, "English" if TranslationServer.get_locale() == "de" else "Deutsch", 15, func() -> void: language_pressed.emit())
 	b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	sound_btn = _round("Ton an" if save.data.ton else "Ton aus", "ton", sound_pressed)
-	film_btn = _round("Film an" if Film.an else "Film aus", "film", film_pressed)
+	film_btn = _round(Film.NAMEN[Film.staerke], "film", film_pressed)
 	_round("Vollbild", "voll", fullscreen_pressed).tooltip_text = "F11"
 	_round("Beenden", "ende", quit_pressed)
 

@@ -847,7 +847,7 @@ func _build_corner() -> void:
 	root.add_child(h)
 	speed_btn = _small(h, tr("Tempo x%d") % 1, "tempo", speed_pressed.emit, "Nur zum Testen")
 	sound_btn = _small(h, "Ton an", "ton", sound_pressed.emit)
-	film_btn = _small(h, "Film an", "film", film_pressed.emit)
+	film_btn = _small(h, Film.NAMEN[Film.staerke], "film", film_pressed.emit)
 	_small(h, "Vollbild", "voll", fullscreen_pressed.emit, "F11")
 	small_btn = _small(h, "Klein", "klein", small_pressed.emit, "F9")
 	kino_btn = _small(h, "Ins Kino", "kino", kino_pressed.emit)
