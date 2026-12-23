@@ -995,6 +995,7 @@ func _draw_kettle(delta: float, moving: bool) -> void:
 	_akt_folgen(delta, moving)
 	var uhr := Time.get_ticks_usec()
 	kulisse.lauf(delta, kpos, rig.position, kettle.takt)
+	kulisse.getier.wache(shows, kpos)
 	Messung.teil("Kulisse (im Kessel)", uhr)
 
 ## Giftwolken und Feuerspuren
@@ -1296,6 +1297,8 @@ func _vorn(pos: Vector3, size: float, n: String) -> float:
 
 ## Gezeichneter Effekt, läuft einmal durch.
 func _fx(n: String, pos: Vector3, size: float) -> void:
+	if size >= 1.3 and (n.begins_with("explosion") or n.begins_with("welle")): # die Umgebung spürt den Knall
+		kulisse.stoss(pos, 4.0 + 2.4 * size)
 	if fx_root.get_child_count() >= MAX_FX:
 		return
 	var f := _figure("effekte/" + n)
