@@ -267,6 +267,10 @@ func _field_at(p: Vector3, r: float, c: Color) -> void:
 func _kulisse() -> String:
 	return "friedhof"
 
+## Ein neuer Abschnitt beginnt, n = besiegte Bosse. Kommt im Dunkeln der Irisblende, hier darf die Umgebung hart umschalten.
+func neuer_akt(_n: int) -> void:
+	pass
+
 ## Wohin die Kamera vom Kessel aus blickt.
 func _ahead() -> Vector3:
 	return v3(Vector2.from_angle(sim.heading)) * 2.5

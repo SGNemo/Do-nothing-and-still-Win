@@ -6,6 +6,7 @@ extends CanvasLayer
 const ZU := 0.42
 const AUF := 0.5
 const KARTE := 1.5
+const KARTE_BILD := 2.1 # mit Bild daneben
 
 var haelt := false
 var laeuft := false
@@ -14,6 +15,8 @@ var stoff := ShaderMaterial.new()
 var karte := PanelContainer.new()
 var titel: Label
 var unter: Label
+var reihe: HBoxContainer
+var bild: Control # steht für diesen einen Wechsel neben dem Text
 var tween: Tween
 var t := 0.0
 
@@ -41,7 +44,9 @@ func _ready() -> void:
 	karte.offset_transform_enabled = true
 	karte.offset_transform_pivot_ratio = Vector2(0.5, 0.5)
 	add_child(karte)
-	var v := Ui.rows(karte, 10)
+	reihe = Ui.line(karte, 24)
+	reihe.alignment = BoxContainer.ALIGNMENT_CENTER
+	var v := Ui.rows(reihe, 10)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	titel = Ui.block(v, "", 54, Color("f6ebd2"), 640)
 	titel.add_theme_font_override("font", Ui.LOBSTER)
@@ -50,10 +55,17 @@ func _ready() -> void:
 	set_process(false)
 
 ## Schließt um `mitte` (Bildpunkte), ruft im Dunkeln `danach` auf und öffnet um die Bildmitte.
-func wechsel(mitte: Vector2, danach: Callable, text := "", drunter := "") -> void:
+func wechsel(mitte: Vector2, danach: Callable, text := "", drunter := "", mit: Control = null) -> void:
 	if laeuft:
 		return
 	_an()
+	if bild != null:
+		bild.queue_free()
+	bild = mit
+	if bild != null:
+		reihe.add_child(bild)
+	for l: Label in [titel, unter]:
+		l.custom_minimum_size.x = 640.0 if bild == null else 440.0
 	haelt = true
 	stoff.set_shader_parameter("mitte", mitte)
 	var weit := _weit(mitte)
@@ -66,7 +78,7 @@ func wechsel(mitte: Vector2, danach: Callable, text := "", drunter := "") -> voi
 		danach.call())
 	if text != "":
 		tween.tween_callback(_zeig_karte.bind(text, drunter))
-		tween.tween_interval(KARTE)
+		tween.tween_interval(KARTE if bild == null else KARTE_BILD)
 	else:
 		tween.tween_interval(0.1)
 	tween.tween_callback(oeffnen)
@@ -106,6 +118,7 @@ func _zeig_karte(text: String, drunter: String) -> void:
 	titel.text = text
 	unter.text = drunter
 	unter.visible = drunter != ""
+	karte.offset_transform_scale = Vector2.ONE * minf(1.0, get_viewport().get_visible_rect().size.x / 860.0) # kleines Fenster
 	karte.show()
 	karte.modulate.a = 1.0
 
