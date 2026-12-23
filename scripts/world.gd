@@ -49,6 +49,7 @@ class Show: # was zu einer Figur auf dem Bildschirm gehört
 	var freund := false
 	var hof: Sprite3D # heller Hof hinter einem Boss
 	var platz := Vector2.ZERO # rückt im Gedränge zur Seite, siehe platz.gd
+	var trieb := Vector2.ZERO # so schnell rückt sie gerade, Meter je Sekunde
 	var schub := Vector2.ZERO # so viel davon kam in diesem Bild dazu
 	var z := Trick.Zug.new() # Haltung, siehe trick.gd
 
@@ -608,6 +609,8 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 		_marks(u, s.feet, not enemy and u.kind < Sim.ALL_KINDS)
 		_shadow(s.feet, 1.1 if s.wide < 1.3 else s.wide * minf(s.size, 1.2))
 		return
+	s.schub = s.trieb * minf(delta, 0.05)
+	s.platz += s.schub
 	p = trick.aufholen(s, p + v3(s.platz), delta)
 	trick.fuehren(s, u, enemy, delta, moving)
 	f.visible = s.z.art == "" or trick.auftritt(s, p, delta)

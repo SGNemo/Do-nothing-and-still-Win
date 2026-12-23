@@ -4,10 +4,11 @@ extends RefCounted
 ## und niemand steht vor oder direkt hinter dem Kessel. Nur im Bild, die Orte in den Regeln bleiben, wie sie sind.
 ## Der Versatz steht in Show.platz (Meter am Boden) und wird in world.gd zum Ort der Figur addiert.
 
-const WEIT := 1.5 # weiter weicht im Gedränge niemand aus
-const TOPF_WEIT := 2.6 # rund um den Kessel darf es mehr sein
+const WEIT := 1.9 # weiter weicht im Gedränge niemand aus
+const TOPF_WEIT := 3.0 # rund um den Kessel darf es mehr sein
 const ZELLE := 2.4
 const TIEF := 0.62 # nach oben und unten im Bild reicht weniger Abstand, man sieht ja noch den Kopf
+const TAKT := 40.0
 const FRONT := 1.25 # so viel mehr Abstand halten Freund und Feind
 
 const RUNDUM: Array[Vector2i] = [Vector2i(-1, -1), Vector2i(0, -1), Vector2i(1, -1), Vector2i(-1, 0), Vector2i(0, 0), Vector2i(1, 0), Vector2i(-1, 1), Vector2i(0, 1), Vector2i(1, 1)]
@@ -20,12 +21,18 @@ var seite := PackedByteArray()
 var fest := PackedByteArray() # 1: schiebt andere, rückt aber selbst nicht
 var nummer := PackedInt32Array()
 var druck := PackedVector2Array()
+var uhr := 1.0
 
 func _init(world: World) -> void:
 	w = world
 
-## Einmal je Bild vor dem Zeichnen. Neue Figuren kommen ab ihrem zweiten Bild dazu.
+## Vor dem Zeichnen, rechnet aber höchstens TAKT-mal je Sekunde. Dazwischen rutscht jeder mit Show.trieb weiter. Neue Figuren kommen ab ihrem zweiten Bild dazu.
 func rechne(delta: float) -> void:
+	uhr += delta
+	if uhr < 1.0 / TAKT:
+		return
+	delta = uhr
+	uhr = 0.0
 	ort.clear()
 	bild.clear()
 	breit.clear()
@@ -36,12 +43,15 @@ func rechne(delta: float) -> void:
 		var feind := is_same(list, w.sim.enemies)
 		for u: Sim.Unit in list:
 			var s: World.Show = w.shows.get(u.id)
-			if s == null or u.dead > 0.0 or u.air > 0.0 or feind and u.kind == Sim.DECKEL and u.look == 1:
+			if s == null:
+				continue
+			if u.dead > 0.0 or u.air > 0.0 or feind and u.kind == Sim.DECKEL and u.look == 1:
+				s.trieb = Vector2.ZERO
 				continue
 			var starr := w.sitzt_fest(u, feind)
 			if starr:
 				s.platz = Vector2.ZERO
-				s.schub = Vector2.ZERO
+				s.trieb = Vector2.ZERO
 			ort.append(u.pos)
 			bild.append(u.pos + s.platz)
 			breit.append(s.wide * 0.5 * s.size * (0.8 if not feind and u.kind == Sim.BLUBB else 1.0))
@@ -65,9 +75,7 @@ func rechne(delta: float) -> void:
 			grenze = TOPF_WEIT
 		elif p.length_squared() > WEIT * WEIT: # kommt vom Kessel zurück, nicht springen
 			grenze = maxf(WEIT, s.platz.length() - 2.0 * dt)
-		p = p.limit_length(grenze)
-		s.schub = p - s.platz
-		s.platz = p
+		s.trieb = (p.limit_length(grenze) - s.platz) / dt
 
 ## Nachbarn schieben sich gegenseitig weg. Raster, damit auch eine volle Horde billig bleibt.
 func _paare(n: int) -> void:

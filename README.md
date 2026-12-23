@@ -147,6 +147,13 @@ Welche Welt läuft, steht im Spielstand unter `welt` und in der Ausrüstung des 
 
 Nach einem frischen Klon einmal `godot --headless --path . --import` ausführen.
 
+## Getümmel lesbar halten
+Alles nur im Bild, die Orte in `sim.gd` bleiben gleich.
+- `scripts/platz.gd` rückt Figuren im Gedränge auseinander (`WEIT`), Freund und Feind etwas mehr (`FRONT`), und hält den Platz vor und hinter dem Kessel frei (`TOPF_WEIT`). Der Versatz steht in `Show.platz`, `Show.feet` enthält ihn schon. Wer nicht rücken darf (Bosse, Nester, Pilz, Strudel, Sitzplätze im Zug), steht in `sitzt_fest`.
+- Gewöhnliche Gegner sind matter als gezeichnet (`feind.gdshader`, im Krimi `matt` in `nacht_figur.gdshader`), die roten Augen leuchten weiter. In Grau hebt `truppen` in `grau.gdshader` kräftige Farben an, also deine Truppen.
+- Kessel und Bosse haben einen hellen Hof (`_schein`, Farbe `HOF`), im Krimi beim Boss nur im Licht.
+- Effekte (`_vorn` in `world.gd`): Der erste große Knall liegt vor den Figuren, weitere am selben Fleck dahinter, vor dem Bauch des Kessels keiner. Zeichen aus `marke()` werden dort durchsichtig. In großen Momenten (`Trick.fahrt`) gilt das nicht.
+
 ## Inszenierung im Trickfilm-Stil
 `scripts/trick.gd` spielt alles, was albern federt: Ausholen, Schläge, Zucken, Todes-Gags, Mischungen, Auftritt und Ende der Bosse, Schlussbild. Reine Darstellung, `sim.gd` weiß nichts davon.
 - Freiwillige Bewegungen je Figur: `ausholen`, `flug`, `faxen`, siehe `tools/werkstatt/figuren/LIESMICH.md`.
