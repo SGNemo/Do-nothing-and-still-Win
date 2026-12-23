@@ -9,7 +9,7 @@ func _initialize() -> void:
 		if sim.decision:
 			sim.go_on()
 		elif sim.paused:
-			Bots.choose(sim, "mind. kocht", "Krähen", r)
+			Bots.choose(sim, "jedes 4.", "Krähen", r)
 		sim.step()
 	print("Seed %d: zu Ende=%s, Welle %d, Bosse %d, Zeit %.0f, Ruhm %d, gewonnen=%s" % [sd, sim.over, sim.wave, sim.bosses, sim.time, sim.glory(), sim.won])
 	quit()

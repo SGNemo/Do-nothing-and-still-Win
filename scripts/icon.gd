@@ -3,7 +3,7 @@ extends Control
 ## Selbst gezeichnete Symbole, damit das Level-up fast ohne Text auskommt.
 
 const COLOR := {
-	"s0": Color("ff6a3c"), "s1": Color("ffc93a"), "s2": Color("4aa8ff"),
+	"s0": Color("ff6a3c"), "s1": Color("ffc93a"), "s2": Color("4aa8ff"), "s3": Color("ff5fae"),
 	"t0": Color("fff0b4"), "t1": Color("cdee2e"), "t2": Color("24e0f0"), "t3": Color("f09a44"),
 	"t4": Color("3f6bff"), "t5": Color("ffbfe0"), "t6": Color("f0402c"), "t7": Color("ffd21e"),
 	"f0": Color("ffc93a"), "f1": Color("ffc93a"), "f2": Color("ffc93a"), "f3": Color("ffc93a"), "f4": Color("ffc93a"), "f5": Color("ffc93a"),
@@ -79,6 +79,9 @@ func _paint(kind: String) -> void:
 			_shape([0.6, 0.04, 0.16, 0.56, 0.44, 0.56, 0.34, 0.96, 0.84, 0.38, 0.54, 0.38], c)
 		"s2": # Schild
 			_shape([0.5, 0.05, 0.9, 0.2, 0.86, 0.6, 0.5, 0.96, 0.14, 0.6, 0.1, 0.2], c)
+		"s3": # Hitze: Flamme
+			_shape([0.5, 0.04, 0.68, 0.32, 0.78, 0.26, 0.86, 0.58, 0.72, 0.88, 0.5, 0.96, 0.28, 0.88, 0.14, 0.58, 0.24, 0.36, 0.38, 0.44], c)
+			_dot(0.5, 0.7, 0.15, c.lightened(0.6))
 		"kiste":
 			_shape([0.1, 0.44, 0.9, 0.44, 0.9, 0.88, 0.1, 0.88], c)
 			_shape([0.14, 0.2, 0.86, 0.2, 0.92, 0.42, 0.08, 0.42], c.lightened(0.2))

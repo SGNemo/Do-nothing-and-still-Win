@@ -402,8 +402,8 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 			c = Color(0.7, 1.0, 1.25)
 	f.modulate = c
 	if leader and u.air <= 0.0:
-		var mad: bool = sim.raging(u.kind) or u.kind >= Sim.KINDS
-		_ring_at(p, (1.45 + 0.1 * sin(t * 5.0)) if mad else 1.05, GOLD if mad else kind_color(u.kind))
+		if sim.raging(u.kind) or u.kind >= Sim.KINDS: # nur Ausgerastete stehen auf einem Ring
+			_ring_at(p, 1.1 + 0.08 * sin(t * 5.0), GOLD)
 		if u.kind == Sim.PILZ:
 			_field_at(p, u.home, Color("e06ad0"))
 
@@ -567,8 +567,9 @@ func play(ev: Dictionary) -> void:
 				_splat(v3(ev.pos, 0.8), kind_color(ev.kind), 2.4, 0.5)
 			kick = 2.0
 			shake = 0.6
-		"rise":
-			_fx("auftritt-gruen", v3(ev.pos, 0.9), 1.0)
+		"rise": # wieder aus dem Kessel
+			kick = maxf(kick, 0.6)
+			_splat(kpos + Vector3(0, 4.2 * shown_scale, 0), kind_color(ev.kind), 2.0, 0.5)
 		"raise":
 			_fx("auftritt-gruen", v3(ev.pos, 0.9), 0.9)
 		"grave":

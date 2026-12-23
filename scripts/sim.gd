@@ -25,12 +25,12 @@ enum { RUDEL, KOLONNE, HINTERHALT, LAGER }
 
 # --- Kessel ---
 const STAGE_NAMES: Array[String] = ["glimmt", "brodelt", "kocht", "glüht"]
-static var STAGE_AT: Array[int] = [0, 140, 290, 490]
+## Mit jedem Level-up wird der Kessel voller. Die Stufe gibt Panzerung und färbt die Welt ein.
+static var STAGE_LEVEL: Array[int] = [0, 5, 12, 20]
 # --- Diener: klein, kurzlebig, viele. Der Kessel spuckt alle M_EVERY Sekunden einen Schwall aus.
-## Jede Kesselstufe bringt eine neue Dienerart dazu.
+## Grundbesatzung sind Winzlinge, alles andere bringt man dem Kessel mit Karten bei.
 enum { WINZLING, SPUCKER, BROCKEN, KRACHER }
-const F_NAMES: Array[String] = ["Winzlinge", "Spucker", "Brocken", "Kracher"]
-const M_BURST: Array = [[3, 0, 0, 0], [3, 2, 0, 0], [3, 3, 1, 0], [3, 3, 2, 2]]
+const M_BURST: Array = [3, 0, 0, 0]
 const F_HP: Array[float] = [0.75, 0.8, 4.0, 0.8]
 static var F_DMG: Array[float] = [0.7, 1.4, 3.0, 7.0]
 const F_SPEED: Array[float] = [3.6, 3.0, 2.3, 4.8]
@@ -43,10 +43,9 @@ const MAX_RAISED := 14
 static var RAISE_CHANCE := 0.1 # so oft steht ein Besiegter für dich auf
 const K_ARMOR: Array[float] = [0.0, 0.3, 0.5, 0.6]
 const K_REGEN: Array[float] = [0.5, 1.5, 2.5, 3.5]
-## Der Kessel wächst mit jedem Level-up ein Stück mit, sonst wird er spät bedeutungslos.
-static var K_GROW := 0.29
+## Winzlinge und Auferstandene wachsen mit jedem Level-up nur ein kleines Stück mit.
+static var K_GROW := 0.1
 const K_HP := 1000.0
-const START_ESSENCE := 60
 
 # --- Truppen ---
 enum { SKELETT, SCHLEIM, IRRLICHT, GOLEM, KRAEHEN, GEIST, PILZ, FEUER,
@@ -60,15 +59,20 @@ const T_NAMES: Array[String] = ["Skelett", "Bombenschleim", "Irrlicht", "Golem",
 const MIX: Array = [[SKELETT, GOLEM], [SCHLEIM, FEUER], [IRRLICHT, KRAEHEN], [GEIST, SKELETT], [PILZ, SCHLEIM], [FEUER, IRRLICHT]]
 const MIX_WEIGHT := 4.0
 const T_HP: Array[float] = [130.0, 40.0, 40.0, 360.0, 40.0, 40.0, 150.0, 90.0, 500.0, 60.0, 60.0, 60.0, 60.0, 60.0]
-const T_DMG: Array[float] = [21.0, 36.0, 17.0, 33.0, 22.0, 8.5, 48.0, 14.0, 26.0, 46.0, 15.0, 16.0, 30.0, 13.0]
+const T_DMG: Array[float] = [21.0, 36.0, 17.0, 45.0, 22.0, 8.5, 48.0, 14.0, 32.0, 46.0, 15.0, 23.0, 30.0, 13.0]
 const T_SPEED: Array[float] = [3.8, 3.2, 1.0, 1.9, 7.5, 4.2, 0.0, 4.6, 2.2, 3.2, 7.0, 6.0, 3.2, 5.0, 2.6, 3.4]
 ## Fliegt oder schwebt: Gegner können es weder schlagen noch werden sie aufgehalten.
 const FLYING: Array[bool] = [false, false, true, false, true, true, false, false, false, false, true, true, false, true, false, false]
 const MAX_COUNT := 4
+## So viele Figuren beschwört der Kessel je "+1" dieser Art.
+const BODIES: Array[int] = [3, 2, 2, 1, 2, 2, 1, 2, 2, 1, 1, 2, 1, 1]
+## So oft kann der Kessel eine Figur ausspucken, solange welche fehlen.
+static var SUMMON_EVERY := 0.6
+static var POWER := 1.4 # Schaden aller beschworenen Truppen
 const MAX_LEVEL := 4
 const LEVEL_BONUS := 0.75
-enum { KRAFT, TEMPO, ZAEH }
-const S_NAMES: Array[String] = ["Kraft", "Tempo", "Zähigkeit"]
+enum { KRAFT, TEMPO, ZAEH, GLUTHITZE }
+const S_NAMES: Array[String] = ["Kraft", "Tempo", "Zähigkeit", "Hitze"]
 const MAX_STAT := 5
 ## Nötige Werte [Kraft, Tempo, Zähigkeit] für Stufe 2, 3 und 4. Auf Stufe 4 rastet die Truppe aus.
 const NEEDS: Array = [
@@ -83,10 +87,10 @@ const NEEDS: Array = [
 
 # --- Level-ups ---
 const CARDS := 4
-static var GAP_START := 31.0 # Essenz bis zum nächsten Level-up
+static var GAP_START := 31.0 # XP bis zum nächsten Level-up
 static var GAP_STEP := 4.5
-static var PRICE_SHARE := 1.0 # Preis einer Karte, gemessen am Abstand zum vorigen Level-up
-static var KEEP_BONUS := 0.5 # Behalten gibt zusätzlich diesen Anteil des Preises
+static var SKIP_XP := 0.07 # Auslassen: so viel mehr XP bis zum Ende des Runs
+static var SKIP_UP := 0.003 # und so viel zusätzlich je Level, sonst lohnt es sich nur ganz am Anfang
 const LEVEL_WEIGHT := 2.0 # Stufenkarten kommen öfter, sobald die Werte passen
 
 const NEW_WEIGHT := 2.0 # so viel zählen alle noch fremden Truppen zusammen
@@ -96,17 +100,17 @@ const RARITY: Array[String] = ["Gewöhnlich", "Selten", "Episch", "Legendär"]
 const RARITY_CHANCE: Array[float] = [0.48, 0.32, 0.15, 0.05]
 enum { ZAEHLER, UEBERKOCHEN, FLICKEN, KARTE5, LOEFFEL, NACHBEBEN, GLUT, DAMPF, SPAREN, RACHE, UNRUHE, SEELEN }
 const FINDS: Array = [ # Name, Wirkung
-	["Zählschädel", "Jeder 10. Tote gibt fünffach Essenz"],
-	["Überkochen", "Steigt der Kessel eine Stufe, knallt es und acht Diener kommen"],
+	["Zählschädel", "Jeder 10. Tote gibt fünffach XP"],
+	["Überkochen", "Jedes Level-up knallt es und acht Winzlinge kommen"],
 	["Flicken", "Der Kessel zerbricht einmal nicht"],
 	["Fünfter Finger", "Fünf Karten statt vier"],
-	["Langer Löffel", "Diener halten viel länger durch"],
+	["Langer Löffel", "Zwei Winzlinge mehr je Schwall, und sie halten länger durch"],
 	["Nachbeben", "Jeder Knall kommt noch einmal, halb so stark"],
-	["Glut", "Diener zünden Gegner an"],
+	["Glut", "Winzlinge zünden Gegner an"],
 	["Giftiger Dampf", "Wer am Kessel steht, wird vergiftet"],
-	["Sparschwein", "Im Kessel lassen gibt doppelt dazu"],
+	["Sparschwein", "Auslassen gibt doppelt so viel XP"],
 	["Rache", "Wer den Kessel trifft, wird selbst getroffen"],
-	["Unruhige Knochen", "Truppen kommen viel schneller zurück"],
+	["Unruhige Knochen", "Gefallene kommen viel schneller zurück"],
 	["Seelenfänger", "Jeder tote Werfer heilt den Kessel"]]
 
 # --- Gegner ---
@@ -114,7 +118,7 @@ enum { SCHLAEGER, WERFER, KOLOSS, BOSS, NEST, DECKEL, SCHLEMMER }
 const E_NAMES: Array[String] = ["Schläger", "Werfer", "Kolosse", "Der Umrührer", "Nest", "Der Deckel", "Der Feinschmecker"]
 const E_HP: Array[float] = [15.0, 11.5, 78.0, 0.0, 170.0, 0.0, 0.0] # Boss: siehe BOSS_HP
 ## Leben von Umrührer, Deckel und Feinschmecker. In der Endlosrunde kommen sie stärker wieder.
-static var BOSS_HP: Array[float] = [14000.0, 17000.0, 60000.0]
+static var BOSS_HP: Array[float] = [9500.0, 14000.0, 28000.0]
 static var E_DMG_UP := 0.4
 static var HP_A := 1.5 # Zuwachs an Leben je Härtestufe
 static var HP_B := 1.08
@@ -211,7 +215,7 @@ var rng := RandomNumberGenerator.new()
 var card_rng := RandomNumberGenerator.new()
 var player_level := 0 # Anzahl bisheriger Level-ups
 var offer: Array[String] = []
-var next_at := 0.0 # verdiente Essenz, bei der das nächste Level-up kommt
+var next_at := 0.0 # XP, bei denen das nächste Level-up kommt
 var last_at := 0.0
 var taken := 0
 var kept := 0
@@ -225,7 +229,9 @@ var wave_left := 0.0
 var paused := true
 var over := false
 var won := false
-var essence := START_ESSENCE
+var xp_bonus := 0.0 # durch Auslassen verdient, gilt bis zum Ende des Runs
+var summon_cd := 0.0
+var summon_turn := 0
 var hp := K_HP
 var kettle_cd := 0.0
 var count: Array[int] = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
@@ -240,7 +246,7 @@ var top_stage := 0
 var boil_cd := 0.0
 var patched := false
 var steal := 0.0
-var stat: Array[int] = [0, 0, 0]
+var stat: Array[int] = [0, 0, 0, 0]
 var troops: Array[Unit] = []
 var enemies: Array[Unit] = []
 var minions: Array[Unit] = []
@@ -266,7 +272,7 @@ var boss: Unit
 var bosses := 0 # so viele sind besiegt
 var decision := false # nach einem Boss: aufhören oder weiter?
 var stopped := false
-var stolen := 0 # Essenz, die der Umrührer verschüttet hat
+var stolen := 0.0 # XP, die der Umrührer verschüttet hat
 var spawn_acc := 0.0
 var next_id := 1
 var events: Array = []
@@ -276,8 +282,7 @@ var hurt_by: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 var recent_hurt: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 var dealt: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 var kills := 0
-var earned := 0
-var spent := 0
+var earned := 0.0
 
 func _init(s: int, with_events := false) -> void:
 	seed_value = s
@@ -329,22 +334,22 @@ func stop() -> void:
 # ---------------------------------------------------------------- Käufe
 
 func stage() -> int:
-	return stage_for(essence)
-
-static func stage_for(e: int) -> int:
 	for i in range(3, 0, -1):
-		if e >= STAGE_AT[i]:
+		if player_level >= STAGE_LEVEL[i]:
 			return i
 	return 0
 
 func _gap(n: int) -> float:
 	return GAP_START + GAP_STEP * n
 
-func price() -> int:
-	return int(_gap(maxi(player_level - 2, 0)) * PRICE_SHARE)
+## Was Auslassen dauerhaft an XP dazugibt.
+func skip_gain() -> float:
+	return snappedf(SKIP_XP + SKIP_UP * player_level, 0.01) * (2.0 if has(SPAREN) else 1.0)
 
-func keep_bonus() -> int:
-	return int(price() * KEEP_BONUS * (2.0 if has(SPAREN) else 1.0))
+func _earn(x: float) -> float:
+	var g := x * (1.0 + xp_bonus)
+	earned += g
+	return g
 
 ## Karten: "t0".."t2" Einheit +1, "l0".."l2" Einheit eine Stufe höher, "s0".."s2" Wert +1.
 func available(id: String) -> bool:
@@ -397,7 +402,7 @@ static func all_cards() -> Array[String]:
 	for i in KINDS:
 		out.append("t%d" % i)
 		out.append("l%d" % i)
-	for i in 3:
+	for i in 4:
 		out.append("s%d" % i)
 	for i in MIX.size():
 		out.append("f%d" % i)
@@ -430,13 +435,11 @@ func _offer() -> void:
 	paused = not offer.is_empty()
 
 func can_take(id: String) -> bool:
-	return paused and not over and not decision and offer.has(id) and price() <= essence
+	return paused and not over and not decision and offer.has(id)
 
 func take(id: String) -> bool:
 	if not can_take(id):
 		return false
-	essence -= price()
-	spent += price()
 	taken += 1
 	var i := int(id[1])
 	match id[0]:
@@ -451,6 +454,7 @@ func take(id: String) -> bool:
 			_fuse(i)
 	_refresh_hp()
 	paused = false
+	_boil()
 	return true
 
 ## Beide Truppen springen in den Kessel, heraus kommt eine einzige, viel stärkere.
@@ -479,42 +483,44 @@ func _refresh_hp() -> void:
 			u.hp += m - u.max_hp
 			u.max_hp = m
 
-## Nichts nehmen: Die Essenz bleibt im Kessel.
+## Nichts nehmen: jetzt schwächer, dafür bis zum Ende des Runs mehr XP.
 func keep() -> void:
 	if paused and not over and not decision:
 		kept += 1
-		essence += keep_bonus()
+		xp_bonus += skip_gain()
 		paused = false
+		_boil()
 
 func _might(k: int) -> float:
-	return 1.0 if k < KINDS else 0.6 + 0.4 * power[k - KNOCHEN]
+	return 1.0 if k < KINDS else (0.9 if k == KNOCHEN else 0.6) + 0.4 * power[k - KNOCHEN]
 
 func _troop_hp(k: int) -> float:
 	return T_HP[k] * (1.0 + LEVEL_BONUS * (level[k] - 1)) * _might(k) * (1.0 + 0.25 * stat[ZAEH])
 
 func _troop_dmg(k: int) -> float:
-	return T_DMG[k] * (1.0 + LEVEL_BONUS * (level[k] - 1)) * _might(k) * (1.0 + 0.2 * stat[KRAFT])
+	return T_DMG[k] * (1.0 + LEVEL_BONUS * (level[k] - 1)) * _might(k) * POWER * (1.0 + 0.2 * stat[KRAFT])
 
 func _haste() -> float:
 	return 1.0 + 0.15 * stat[TEMPO]
 
 func _respawn(base: float) -> float:
-	return base * (1.0 - 0.12 * stat[ZAEH]) * (0.55 if has(UNRUHE) else 1.0)
+	return base * (0.55 if has(UNRUHE) else 1.0)
 
 func _dps_grow() -> float:
-	return (1.0 + K_GROW * (player_level - 1))
+	return (1.0 + K_GROW * (player_level - 1)) * (1.0 + 0.2 * stat[KRAFT])
 
-## Neuer Anführer: springt aus dem Kessel an seinen Platz.
+## Der Kessel lernt eine Art oder bekommt mehr davon: Die Neuen springen sofort heraus.
 func _add_troop(k: int) -> void:
-	var u := Unit.new()
-	u.id = next_id
-	next_id += 1
-	u.kind = k
-	u.slot = count[k] - 1
-	u.angle = u.slot * 2.4 + k * 0.8
-	u.max_hp = _troop_hp(k)
-	troops.append(u)
-	_arrive(u, true)
+	for i in BODIES[k]:
+		var u := Unit.new()
+		u.id = next_id
+		next_id += 1
+		u.kind = k
+		u.slot = (count[k] - 1) * BODIES[k] + i
+		u.angle = u.slot * 2.4 + k * 0.8
+		u.max_hp = _troop_hp(k)
+		troops.append(u)
+		_arrive(u, i == 0)
 
 func _arrive(u: Unit, first := false) -> void:
 	u.hp = u.max_hp
@@ -543,13 +549,14 @@ func _fling(u: Unit, a: Vector2, b: Vector2, dur: float) -> void:
 ## Revier jeder Truppe, immer bezogen auf den Kessel.
 func _post(u: Unit) -> Vector2:
 	match u.kind:
-		SKELETT: # Vorhut: der erste geht voraus oder an den Ort, die anderen sichern die Seiten und hinten
-			if u.slot == 0:
+		SKELETT: # Vorhut: die ersten gehen voraus oder an den Ort, die anderen sichern die Seiten und hinten
+			var side := u.slot % 4
+			if side == 0:
 				var d := place - kp
 				if d.length() < 13.0:
-					return kp + d.normalized() * maxf(4.0, d.length() - 2.0)
-				return kp + Vector2.from_angle(heading + 0.5 * sin(time * 0.3)) * 9.0
-			return kp + Vector2.from_angle(heading + [0.0, 1.5, -1.5, PI][u.slot] + 0.3 * sin(time * 0.21 + u.slot)) * 7.5
+					return kp + d.normalized().rotated(0.25 * (u.slot / 4)) * maxf(4.0, d.length() - 2.0)
+				return kp + Vector2.from_angle(heading + 0.5 * sin(time * 0.3) + 0.3 * (u.slot / 4)) * 9.0
+			return kp + Vector2.from_angle(heading + [0.0, 1.5, -1.5, PI][side] + 0.35 * (u.slot / 4) + 0.3 * sin(time * 0.21 + u.slot)) * (7.5 + 0.8 * (u.slot / 4))
 		SCHLEIM, VULKAN, SPOREN:
 			return kp + Vector2.from_angle(heading + PI + u.slot * 1.3 - 0.6) * 3.2
 		GOLEM, KNOCHEN:
@@ -613,7 +620,6 @@ func step() -> void:
 	if tick % 3 == 0:
 		_separate(enemies)
 		_separate(minions)
-	_boil()
 	enemies = _living(enemies)
 	minions = _living(minions)
 	hp = minf(K_HP, hp + K_REGEN[stage()] * TICK)
@@ -645,14 +651,11 @@ func _boss_place() -> void:
 	boss = _spawn([BOSS, DECKEL, SCHLEMMER][wave_kinds[wave] - 4], place + dir * 8.0)
 	boss.max_hp = difficulty * BOSS_HP[wave_kinds[wave] - 4] * (1.0 + bosses / 3)
 	boss.hp = boss.max_hp
-	stolen = 0
+	stolen = 0.0
 
 func _boss_down() -> void:
 	bosses += 1
-	essence += int(stolen * 0.6)
-	for u in troops: # Gefressene kommen zurück
-		if u.dead > 1000.0:
-			u.dead = 0.3
+	earned += stolen * 0.6 # das meiste kommt zurück
 	_open_chest(boss.pos, 2)
 	boss = null
 	wave_left = 6.0
@@ -939,14 +942,25 @@ func _densest(p: Vector2, r: float, not_this: Unit = null) -> Unit:
 
 # ---------------------------------------------------------------- Kessel und Diener
 
-## Der Kessel kämpft nicht selbst, er spuckt laufend Diener aus. Die Stufe bestimmt, wie viele.
+## Der Kessel kämpft nicht selbst. Er spuckt laufend Winzlinge aus und beschwört Gefallene neu.
 func _kettle() -> void:
 	kettle_cd -= TICK
-	if kettle_cd > 0.0 or lid_on(): # Deckel drauf, nichts kommt heraus
+	summon_cd -= TICK
+	if lid_on(): # Deckel drauf, nichts kommt heraus
 		return
-	kettle_cd = M_EVERY
+	if summon_cd <= 0.0 and not troops.is_empty():
+		for i in troops.size(): # reihum, damit keine Art zu kurz kommt
+			var j := (summon_turn + i) % troops.size()
+			if troops[j].dead > 0.0 and troops[j].dead <= 0.011:
+				summon_turn = j + 1
+				summon_cd = SUMMON_EVERY / (1.0 + 0.35 * stat[GLUTHITZE])
+				_arrive(troops[j])
+				break
+	if kettle_cd > 0.0:
+		return
+	kettle_cd = M_EVERY / (1.0 + 0.15 * stat[GLUTHITZE])
 	squad += 1
-	_spit(M_BURST[stage()])
+	_spit([M_BURST[0] + (2 if has(LOEFFEL) else 0), 0, 0, 0])
 
 func _spit(mix: Array) -> void:
 	# Abwechselnd: ein Schwall stürmt los, der nächste schließt sich einem Anführer an.
@@ -1001,7 +1015,7 @@ func _new_minion(k: int, src: int, form := WINZLING) -> Unit:
 	minions.append(u)
 	return u
 
-## Ein Besiegter steht als Diener wieder auf.
+## Ein besiegter Gegner steht für den Kessel wieder auf.
 func _raise(at: Vector2, look: int, src: int, wait := 0.0) -> void:
 	var have := 0
 	for u in minions:
@@ -1132,9 +1146,7 @@ func _hurt(e: Unit, dmg: float, src: int) -> void:
 		return
 	match e.kind:
 		DECKEL: # sitzt er, prallen Diener ab. Liegt er benommen da, tut alles mehr weh.
-			dmg *= (0.12 if src == SRC_KESSEL else 1.0) if e.look == 1 else (1.6 if e.look == 2 else 1.0)
-		SCHLEMMER: # Anführer findet er lecker, gegen die Horde hilft ihm das nichts
-			dmg *= 1.0 if src == SRC_KESSEL else 0.35
+			dmg *= (0.3 if src == SRC_KESSEL else 1.0) if e.look == 1 else (1.6 if e.look == 2 else 1.0)
 	if src == SRC_KRAEHEN and e.poison_t > 0.0: # Krähen picken Vergiftete härter
 		dmg *= 1.5
 	dealt[src] += minf(dmg, e.hp)
@@ -1147,8 +1159,7 @@ func _hurt(e: Unit, dmg: float, src: int) -> void:
 		var gain := E_ESS[e.kind] + (1 if src == SRC_SCHLEIM else 0)
 		if has(ZAEHLER) and kills % 10 == 0:
 			gain *= 5
-		essence += gain
-		earned += gain
+		_earn(gain)
 		if e.pack != null:
 			e.pack.n -= 1
 			e.pack.lost += 1
@@ -1253,15 +1264,11 @@ func _status() -> void:
 			_hurt(e, e.poison * dt, poison_src)
 			e.poison_t -= dt
 
-## Fundstück "Überkochen"
+## Fundstück "Überkochen": knallt bei jedem Level-up
 func _boil() -> void:
-	boil_cd -= TICK
-	var s := stage()
-	if s > top_stage and has(UEBERKOCHEN) and boil_cd <= 0.0:
-		boil_cd = 12.0
+	if has(UEBERKOCHEN) and not lid_on():
 		_blast(kp, 7.5, M_DMG * _dps_grow() * 6.0, SRC_FUND)
 		_spit([8, 0, 0, 0])
-	top_stage = s
 
 func _open_chest(p: Vector2, at_least := 0) -> void:
 	chests += 1
@@ -1295,9 +1302,7 @@ func _open_chest(p: Vector2, at_least := 0) -> void:
 		finds.append(f)
 		text.append("%s: %s" % FINDS[f])
 	if text.is_empty():
-		var gain := int((25.0 + price() * 0.6) * (1.0 + rare))
-		essence += gain
-		text.append("+%d Essenz" % gain)
+		text.append("+%d XP" % int(_earn((12.0 + _gap(player_level) * 0.25) * (1.0 + rare))))
 	if record_events:
 		events.append({"e": "chest", "pos": p, "rare": rare, "text": "\n".join(text)})
 
@@ -1323,8 +1328,8 @@ func _blast(p: Vector2, r: float, dmg: float, src: int, echo := false) -> void:
 
 func _troop(u: Unit) -> void:
 	if u.dead > 0.0:
-		u.dead -= TICK
-		if u.dead <= 0.0:
+		u.dead = maxf(0.01, u.dead - TICK) # bei 0.01 wartet er darauf, dass der Kessel ihn wieder ausspuckt
+		if u.kind == PILZ and u.home < 0.0 and u.dead <= 0.011: # nur umgezogen, kostet keine Beschwörung
 			_arrive(u)
 		return
 	if u.air > 0.0:
@@ -1495,7 +1500,7 @@ func _crows(u: Unit) -> void:
 			steal += 0.12
 			if steal >= 1.0:
 				steal -= 1.0
-				essence += 1
+				_earn(1.0)
 				if record_events:
 					events.append({"e": "steal", "pos": tg.pos})
 
@@ -1573,6 +1578,7 @@ func _mushroom(u: Unit) -> void:
 		_pop(u)
 		u.gone = false
 		u.dead = 0.5
+		u.home = -1.0
 		return
 	if u.cd <= 0.0:
 		u.cd = 0.5
@@ -1788,9 +1794,9 @@ func _enemy(e: Unit) -> void:
 			e.cd = E_INTERVAL[k]
 			_swing(e, kp)
 			_hurt_kettle(k, _enemy_dmg(e))
-			if k == BOSS: # rührt Essenz heraus
-				var loot := mini(essence, 5 + int(essence * 0.07))
-				essence -= loot
+			if k == BOSS: # rührt XP heraus
+				var loot := minf(maxf(0.0, earned - last_at), 5.0 + _gap(player_level) * 0.08)
+				earned -= loot
 				stolen += loot
 				if record_events:
 					events.append({"e": "stir", "n": loot})
@@ -1824,7 +1830,7 @@ func _lid(e: Unit) -> void:
 				e.look = 2
 				e.hold = 7.0
 				_fling(e, kp, kp + Vector2.from_angle(heading + rng.randf_range(-1.2, 1.2)) * 8.5, 0.9)
-				_spit(M_BURST[stage()]) # aufgestaut
+				_spit([10, 0, 0, 0]) # aufgestaut
 				if record_events:
 					events.append({"e": "lidoff"})
 		2:
@@ -1846,10 +1852,10 @@ func _gourmet(e: Unit) -> void:
 	var goal := prey.pos if prey != null else kp
 	if prey != null and bd < 4.4:
 		if e.hold <= 0.0:
-			e.hold = 4.0
+			e.hold = 2.5
 			e.look += 1
-			e.hp = minf(e.max_hp, e.hp + e.max_hp * 0.03)
-			prey.dead = 9999.0
+			e.hp = minf(e.max_hp, e.hp + e.max_hp * 0.01)
+			prey.dead = 12.0
 			_swing(e, prey.pos)
 			if record_events:
 				events.append({"e": "eat", "pos": prey.pos, "kind": prey.kind})
@@ -1956,24 +1962,21 @@ func defeat_reason() -> Dictionary:
 	var tip := ""
 	match top:
 		SCHLAEGER:
-			if stage() < 2:
-				tip = "Es kamen zu wenige Diener aus dem Kessel. Mehr Essenz drinlassen hätte geholfen."
-			else:
-				tip = "Diener gab es genug, aber es kamen zu viele durch. Bombenschleime, Pilze oder ein Golem helfen gegen Gruppen."
+			tip = "Es kamen zu viele durch. Bombenschleime, Pilze oder ein Golem helfen gegen Gruppen, Hitze bringt Gefallene schneller zurück."
 		WERFER:
 			tip = "Werfer bleiben auf Abstand. Krähen, Irrlichter und springende Schleime erreichen sie, ein Golem lenkt sie ab."
 		KOLOSS:
-			tip = "Kolosse halten viel aus. " + ("Es fehlte Schaden: Truppenstufen oder Kraft." if n > 4 else "Mehr Truppen hätten sie vor dem Kessel aufgehalten.")
+			tip = "Kolosse halten viel aus. " + ("Es fehlte Schaden: Stufen oder Kraft." if n > 8 else "Mehr Figuren hätten sie vor dem Kessel aufgehalten.")
 		BOSS:
-			tip = "Er rührt Essenz aus dem Kessel, je länger er steht, desto weniger Diener kommen. Schnelle, starke Truppen vertreiben ihn."
+			tip = "Er rührt dir XP aus dem Kessel, solange er steht. Hier fehlte Schaden: Stufen oder Kraft."
 		DECKEL:
-			tip = "Solange er auf dem Kessel sitzt, kommen keine Diener heraus. Nur Anführer bekommen ihn herunter, hier fehlten Truppen oder Stufen."
+			tip = "Solange er auf dem Kessel sitzt, kommt nichts heraus. Zähe Truppen halten durch und prügeln ihn herunter."
 		SCHLEMMER:
-			tip = "Er frisst deine Anführer. Gegen ihn hilft die Horde: Ein voller Kessel hätte geholfen."
+			tip = "Er frisst deine Truppen, eine nach der anderen. Dagegen helfen viele Figuren und Hitze, damit schnell Nachschub kommt."
 	return {"kind": top, "share": share, "tip": tip}
 
 func fingerprint() -> String:
-	var a: Array = [tick, essence, mixes, bosses, hp, kills, earned, dealt, hurt_by, won, finds, level]
+	var a: Array = [tick, xp_bonus, mixes, bosses, hp, kills, earned, dealt, hurt_by, won, finds, level]
 	for e in enemies:
 		a.append(e.pos)
 	return str(a).md5_text()

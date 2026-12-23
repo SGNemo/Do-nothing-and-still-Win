@@ -1,6 +1,6 @@
 extends Node
 ## Spielschleife. Ohne Eingabe läuft alles von selbst, nur Kaufpausen warten.
-## Für Agenten: -- auto="ein Favorit" keep="mind. brodelt" seed=3 speed=8 shots=/pfad shotat=5,60 skip=1
+## Für Agenten: -- auto="ein Favorit" keep="jedes 4." seed=3 speed=8 shots=/pfad shotat=5,60 skip=1
 
 const SPEEDS: Array[float] = [1.0, 2.0, 4.0]
 const NAG_AT: Array[float] = [45.0, 180.0]
@@ -85,7 +85,6 @@ func new_run(s: int) -> void:
 		sim.wave_left = 1.0
 		sim.time = sim.wave * Sim.WAVE_TIME
 		sim.player_level = sim.wave * 3
-		sim.essence = 500
 	acc = 0.0
 	waited = 0.0
 	nags = 0
@@ -135,7 +134,7 @@ func _advance(delta: float) -> void:
 			await snap(("level%02d" % sim.player_level) if not sim.decision else "boss%d" % sim.bosses)
 			hud.ask.hide()
 			var had := sim.level.duplicate()
-			Bots.choose(sim, opt.get("keep", "mind. brodelt"), opt.auto, auto_rng)
+			Bots.choose(sim, opt.get("keep", "jedes 4."), opt.auto, auto_rng)
 			var up := ""
 			for i in Sim.KINDS:
 				if sim.level[i] > had[i]:

@@ -1,8 +1,8 @@
 class_name Bots
 extends RefCounted
-## Spielweisen für die Simulation: wie oft behalten (KEEP) und welche Karte nehmen (STYLES).
+## Spielweisen für die Simulation: wie oft auslassen (KEEP) und welche Karte nehmen (STYLES).
 
-const KEEP: Array[String] = ["nie behalten", "mind. brodelt", "mind. kocht", "mind. glüht", "jedes 4. behalten", "jedes 2. behalten", "schwache Karten", "immer behalten"]
+const KEEP: Array[String] = ["nie auslassen", "erste 2", "erste 4", "erste 8", "jedes 4.", "jedes 2.", "ab Level 15 jedes 2.", "schwache Karten", "immer auslassen"]
 const STYLES: Array[String] = ["gleichmäßig", "ein Favorit", "zufällig", "Skelett", "Schleim", "Irrlicht", "Golem", "Krähen", "Geist", "Pilz", "Feuer", "Mischung 1", "Mischung 2", "Mischung 3", "Mischung 4", "Mischung 5", "Mischung 6"]
 
 ## Wert einer Karte für eine Truppe im Mittelpunkt: ausrasten, dafür nötige Werte, mehr davon.
@@ -12,6 +12,8 @@ static func _focus(sim: Sim, id: String, f: int) -> float:
 		"l":
 			return 10.0 if i == f else 5.0
 		"s":
+			if i == Sim.GLUTHITZE:
+				return 5.5 - sim.stat[i]
 			if sim.missing(f)[i] > 0:
 				return 8.0
 			var later: Array = Sim.NEEDS[f][2]
@@ -58,22 +60,24 @@ static func choose(sim: Sim, keep: String, style: String, r: RandomNumberGenerat
 		if s > bs:
 			bs = s
 			best = id
-	var after := Sim.stage_for(sim.essence - sim.price())
+	var n := sim.player_level - 1 # die erste Karte nimmt jeder
 	var hold := false
 	match keep:
-		"immer behalten":
+		"immer auslassen":
 			hold = true
-		"mind. brodelt":
-			hold = after < 1
-		"mind. kocht":
-			hold = after < 2
-		"mind. glüht":
-			hold = after < 3
-		"jedes 4. behalten":
-			hold = sim.player_level % 4 == 0
-		"jedes 2. behalten":
-			hold = sim.player_level % 2 == 0
-		"schwache Karten": # behält nur, wenn nichts Passendes dabei ist
+		"erste 2":
+			hold = n >= 1 and n <= 2
+		"erste 4":
+			hold = n >= 1 and n <= 4
+		"erste 8":
+			hold = n >= 1 and n <= 8
+		"jedes 4.":
+			hold = n % 4 == 3
+		"jedes 2.":
+			hold = n % 2 == 1
+		"ab Level 15 jedes 2.":
+			hold = n >= 15 and n % 2 == 1
+		"schwache Karten": # lässt nur aus, wenn nichts Passendes dabei ist
 			hold = bs < 5.5 and sim.player_level > 2
 	if hold or not sim.take(best):
 		sim.keep()

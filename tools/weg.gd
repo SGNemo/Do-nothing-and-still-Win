@@ -17,7 +17,7 @@ func _initialize() -> void:
 		var most := 0
 		while not sim.over and sim.time < 1320.0:
 			if sim.paused:
-				Bots.choose(sim, "mind. brodelt", "gleichmäßig", r)
+				Bots.choose(sim, "jedes 4.", "gleichmäßig", r)
 			sim.step()
 			turned += absf(angle_difference(last, sim.heading))
 			last = sim.heading

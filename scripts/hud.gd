@@ -20,11 +20,11 @@ const PAPER := Color("f6ebd2") # Karten sehen aus wie Tafeln in alten Stummfilme
 const PAPER_DIM := Color("7a675c")
 const RED := Color("e8402c")
 const LOBSTER: FontFile = preload("res://stil/lobster.ttf")
-const RAGE_TEXT: Array[String] = ["Steht sofort wieder auf", "Wirft drei Mini-Schleime", "Blitz springt fünfmal", "Zerbricht in Brocken", "Stiehlt Essenz", "Jeder Tote steht auf", "Gift springt weiter", "Brennende explodieren"]
+const RAGE_TEXT: Array[String] = ["Kommt fast sofort zurück", "Wirft drei Mini-Schleime", "Blitz springt fünfmal", "Zerbricht in Brocken", "Stiehlt XP", "Jeder Tote steht auf", "Gift springt weiter", "Brennende explodieren"]
 const NEW_TEXT: Array[String] = ["Geht als Vorhut", "Springt in Gruppen", "Beschützt den Kessel", "Steht wie eine Mauer", "Jagen weit draußen", "Weckt Besiegte auf", "Giftfeld am Weg", "Legt Feuerspuren"]
 const MIX_TEXT: Array[String] = ["Mauer, die Skelette abwirft", "Springt und hinterlässt Feuer", "Wolke voller Blitze", "Reitet durch, Tote folgen ihm", "Lässt Giftwolken stehen", "Speit Feuer von oben"]
-const S_TEXT: Array[String] = ["+20 % Schaden", "+15 % Tempo", "+25 % Leben"]
-const W_TEXT: Array[String] = ["", "viele Diener helfen", "Jäger helfen", "starke Anführer helfen", "rührt Essenz aus dem Kessel", "nur Anführer vertreiben ihn", "frisst Anführer, Diener helfen"]
+const S_TEXT: Array[String] = ["+20 % Schaden", "+15 % Tempo", "+25 % Leben", "Beschwört 35 % schneller"]
+const W_TEXT: Array[String] = ["", "Gruppenschaden hilft", "Jäger helfen", "hohe Stufen helfen", "rührt XP aus dem Kessel", "blockiert den Kessel", "frisst Truppen, Nachschub hilft"]
 const NAGS: Array[String] = [
 	"Blubb. Ich koche hier nicht zum Spaß.",
 	"Nimm dir Zeit. Ich bin nur ein Kessel mit Gefühlen.",
@@ -346,7 +346,7 @@ func refresh_units() -> void:
 		if i >= Sim.KINDS:
 			label(h, Sim.T_NAMES[i], 17, GOLD)
 			continue
-		label(h, "x%d" % sim.count[i], 20)
+		label(h, "x%d" % (sim.count[i] * Sim.BODIES[i]), 20)
 		label(h, "St.%d" % sim.level[i], 14, DIM)
 		_needs(h, i, 17)
 		if _brewing(i): # kleiner Hinweis: Da lässt sich etwas mischen
@@ -358,7 +358,7 @@ func refresh_units() -> void:
 		pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		unit_row.add_child(pc)
 	var st := _icons(unit_row, 4)
-	for k in 3:
+	for k in 4:
 		st.add_child(Icon.make("s%d" % k, 24))
 		label(st, "%d " % sim.stat[k], 20)
 
@@ -438,8 +438,8 @@ func _add_card(id: String) -> void:
 			head = Sim.S_NAMES[i]
 			text = S_TEXT[i]
 		"t":
-			head = "%s +1" % Sim.T_NAMES[i] if sim.count[i] > 0 else Sim.T_NAMES[i]
-			text = NEW_TEXT[i] if sim.count[i] == 0 else "%d ► %d" % [sim.count[i], sim.count[i] + 1]
+			head = "%s +%d" % [Sim.T_NAMES[i], Sim.BODIES[i]] if sim.count[i] > 0 else Sim.T_NAMES[i]
+			text = NEW_TEXT[i] if sim.count[i] == 0 else "%d ► %d" % [sim.count[i] * Sim.BODIES[i], (sim.count[i] + 1) * Sim.BODIES[i]]
 		"l":
 			var rage := sim.level[i] == Sim.MAX_LEVEL - 1
 			head = "%s" % Sim.T_NAMES[i]
@@ -453,7 +453,7 @@ func _add_card(id: String) -> void:
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(gap)
-	if id[0] == "s": # Wem fehlt dieser Wert für den Aufstieg?
+	if id[0] == "s" and i < 3: # Wem fehlt dieser Wert für den Aufstieg?
 		var h := _icons(v, 5)
 		for k in Sim.KINDS:
 			if sim.count[k] > 0 and sim.missing(k)[i] > 0:
@@ -470,9 +470,6 @@ func _add_card(id: String) -> void:
 		var gold := label(b, "GEHEIME MISCHUNG", 14, INK)
 		gold.add_theme_stylebox_override("normal", box(PAPER, INK, 8, 4))
 		gold.position = Vector2(12, -14)
-	var cost := label(v, "%d Essenz" % sim.price(), 15, PAPER_DIM)
-	cost.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-
 func _wrap(l: Label, h: int) -> Label:
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size = Vector2(250, h)
@@ -581,24 +578,15 @@ func open_shop() -> void:
 		_add_card(id)
 	shop_title.text = "Level %d" % sim.player_level
 	shop_wave.text = _wave_hint()
-	var after := sim.essence + sim.keep_bonus()
-	var s := Sim.stage_for(after)
-	keep_icon.tint = World.STAGE_COLOR[s]
+	keep_icon.tint = World.STAGE_COLOR[sim.stage()]
 	keep_icon.queue_redraw()
-	keep_label.text = "Im Kessel lassen: +%d Essenz, Kessel %s" % [sim.keep_bonus(), Sim.STAGE_NAMES[s]]
-	var low := Sim.stage_for(sim.essence - sim.price())
-	if low < s:
-		keep_label.text += "\nMit Karte: Kessel %s" % Sim.STAGE_NAMES[low]
-	else:
-		keep_label.text += "\nDiener: " + _crew(s)
+	keep_label.text = "Nichts nehmen: +%d %% XP bis zum Ende des Runs" % roundi(sim.skip_gain() * 100.0)
+	if sim.xp_bonus > 0.0:
+		keep_label.text += "\nBisher: +%d %%" % roundi(sim.xp_bonus * 100.0)
 	keep_label.add_theme_font_size_override("font_size", 20)
 	# Karten kurz aufploppen lassen
 	card_row.modulate.a = 0.0
 	create_tween().tween_property(card_row, "modulate:a", 1.0, 0.25)
-
-## Welche Diener ein Kessel dieser Stufe ausspuckt
-func _crew(s: int) -> String:
-	return ", ".join(Sim.F_NAMES.slice(0, s + 1))
 
 func close_shop(extra := "") -> void:
 	shop.hide()
@@ -634,7 +622,7 @@ func show_end() -> void:
 	var sum := 0.001
 	for d in sim.dealt:
 		sum += d
-	var parts: Array[String] = ["Kessel-Diener %d %%" % roundi(100 * sim.dealt[0] / sum)]
+	var parts: Array[String] = ["Winzlinge %d %%" % roundi(100 * sim.dealt[0] / sum)]
 	if sim.dealt[Sim.SRC_MIX] > 0.0:
 		parts.append("Mischungen %d %%" % roundi(100 * sim.dealt[Sim.SRC_MIX] / sum))
 	for i in Sim.KINDS:
@@ -651,7 +639,7 @@ func show_end() -> void:
 		if sim.bosses > 0:
 			end_text.text += "\nRuhm: %d (halbiert, weil der Kessel zerbrochen ist)" % sim.glory()
 	end_title.add_theme_color_override("font_color", GOLD if sim.won else Color("ff6a50"))
-	end_stats.text = "Welle %d, %s Minuten, %d Gegner besiegt, Level %d, %d-mal im Kessel gelassen, %d Kisten\nSchaden: %s" % [
+	end_stats.text = "Welle %d, %s Minuten, %d Gegner besiegt, Level %d, %d-mal nichts genommen, %d Kisten\nSchaden: %s" % [
 		sim.wave + 1, clock(sim.time / Sim.PACE), sim.kills, sim.player_level, sim.kept, sim.chests, ", ".join(parts)]
 	end_box.show()
 
@@ -665,8 +653,9 @@ func draw(delta: float) -> void:
 	var s := sim.stage()
 	stage_label.text = "Kessel " + Sim.STAGE_NAMES[s]
 	stage_label.add_theme_color_override("font_color", World.STAGE_COLOR[s].lightened(0.3))
-	ess_label.text = "%d Essenz" % sim.essence
-	next_label.text = "höchste Stufe" if s == 3 else "noch %d bis „%s“: dazu %s" % [Sim.STAGE_AT[s + 1] - sim.essence, Sim.STAGE_NAMES[s + 1], Sim.F_NAMES[s + 1]]
+	ess_label.text = "+%d %% XP" % roundi(sim.xp_bonus * 100.0)
+	ess_label.visible = sim.xp_bonus > 0.0
+	next_label.text = "voller geht es nicht" if s == 3 else "ab Level %d: %s" % [Sim.STAGE_LEVEL[s + 1], Sim.STAGE_NAMES[s + 1]]
 	var life := sim.hp / Sim.K_HP
 	hp_bar.value = life
 	var c := Color("74e048") if life > 0.6 else (GOLD if life > 0.3 else RED)
