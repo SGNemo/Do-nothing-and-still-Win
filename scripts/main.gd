@@ -462,7 +462,11 @@ func _advance(delta: float) -> void:
 		for ev: Dictionary in sim.events:
 			if mess.active():
 				mess.events.append(ev.e)
-			ton.ereignis(ev)
+			var wart := world.wartet(ev) # manches kommt erst zum nächsten Schlag, dann auch sein Geräusch
+			if wart > 0.0:
+				world.trick.spaeter(wart, ton.ereignis.bind(ev))
+			else:
+				ton.ereignis(ev)
 			if ev.e == "chest":
 				hud.show_chest(ev.rare, ev.lines)
 			elif ev.e == "place":

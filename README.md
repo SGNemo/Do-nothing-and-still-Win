@@ -102,4 +102,5 @@ Nach einem frischen Klon einmal `godot --headless --path . --import` ausführen.
 - Eigener Angriffsstil: eine Zeile in `STIL` (Bilddatei → hieb, stampf, spuck, sturz, biss, knall).
 - Eigenes Zucken und eigene Todes-Gags je Schadensquelle: `ZUCKEN` und `TOD`. Für Bosse: `BOSS_KOMMT` und `BOSS_GEHT`.
 - Zeichen wie Sterne, Staub und Kleckse laufen über `marke()` und `klecks()`, zusammen zwei Zeichenaufrufe.
+- Takt: Alle Figuren wippen und laufen nach der Uhr des Kessels (`takt()`, geht ohne Musik weiter), ab 200 Schlägen je Minute wippen sie nur auf jeden zweiten. Schläge, Nahkampftreffer, Tode und ihr Geräusch erscheinen erst zum nächsten Punkt im Takt (`rest()`, höchstens eine Viertelsekunde). Explosionen und Geschosse warten nie, im Zeitraffer wartet niemand.
 - Lesbarkeit: höchstens `MAX_GAGS` auffällige Tode zugleich, im kleinen Fenster `MAX_GAGS_KLEIN`. Diener lösen keine Sterne aus.
