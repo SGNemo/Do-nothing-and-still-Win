@@ -30,7 +30,11 @@ enum { P_FIELD = -5, P_SHADOW = -4, P_RING = -3, P_SCENE = -2, P_FIGURE = 0, P_D
 
 class Show: # was zu einer Figur auf dem Bildschirm gehört
 	var f: Figur
-	var name: String
+	var name: String:
+		set(n):
+			name = n
+			boss = n.begins_with("figuren/boss-")
+	var boss := false
 	var size := 0.1
 	var left := false
 	var act := 0.0 # so lange läuft noch ein Schlag oder Zucken
@@ -155,7 +159,7 @@ func _ready() -> void:
 	layer.add_child(grau)
 	add_child(layer)
 	film_layer = layer
-	for n in SERVANT + ENEMY.slice(0, 3) + RISEN + TROOP.slice(0, Sim.KINDS): # alles, was ständig gebraucht wird
+	for n in SERVANT + ENEMY.slice(0, 3) + ["gegner-waechter"] + RISEN + TROOP.slice(0, Sim.KINDS): # alles, was ständig gebraucht wird
 		held[n] = load("res://stil/figuren/%s.tres" % n)
 	# Ohne gehaltene Referenz lädt Godot ein Bild bei jedem Auftritt neu von der Platte.
 	for f in ResourceLoader.list_directory("res://stil/effekte"):
@@ -290,15 +294,9 @@ func _warm_up() -> void:
 	var at := v3(sim.kp, 0.1)
 	for r in keep:
 		if r is SpriteFrames:
-			var f := AnimatedSprite3D.new()
-			f.sprite_frames = r
-			f.pixel_size = 0.0003
-			f.basis = cam.basis
-			f.no_depth_test = true
-			f.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-			fx_root.add_child(f)
-			f.position = at
-			_later(f, 0.15)
+			zeig_kurz(r)
+	for n: String in held:
+		zeig_kurz(held[n])
 	var site := _figure("orte/ort-lagerfeuer")
 	site.pixel_size = 0.0003
 	site.material_override = _site_mat(site)
@@ -307,6 +305,19 @@ func _warm_up() -> void:
 	_later(site, 0.15)
 	_bolt(at, at + Vector3(0.2, 0, 0))
 	_shout(at, 0.0004)
+
+## Zeigt ein frisch geladenes Bild kurz und unsichtbar klein, damit es schon in der Grafikkarte liegt, wenn es gebraucht wird.
+func zeig_kurz(r: SpriteFrames) -> void:
+	var f := AnimatedSprite3D.new()
+	f.sprite_frames = r
+	f.animation = r.get_animation_names()[0]
+	f.pixel_size = 0.0003
+	f.basis = cam.basis
+	f.no_depth_test = true
+	f.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	fx_root.add_child(f)
+	f.position = v3(sim.kp, 0.1)
+	_later(f, 0.15)
 
 ## Für den Messlauf: einzelne Teile weglassen, siehe messung.gd.
 func probe(what: String) -> void:

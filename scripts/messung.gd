@@ -109,7 +109,7 @@ func frame(delta: float) -> void:
 	if last > 0 and rest <= 0.0:
 		frames.append(row)
 		if row[0] > slow:
-			hitches += "%.0f ms (Godot zeichnet %.0f, vorbereiten %.1f) bei Spielzeit %.0f, neu: %s, Ereignisse: %s\n" % [row[0], row[1 + SONST], row[1 + WELT], main.sim.time if main.sim != null else 0.0, ", ".join(main.world.fresh), ", ".join(events)]
+			hitches += "%.0f ms (Godot zeichnet %.0f, vorbereiten %.1f, Simulation %.1f, Anzeige %.1f) bei Spielzeit %.0f, neu: %s, Ereignisse: %s\n" % [row[0], row[1 + SONST], row[1 + WELT], row[1 + SIM], row[1 + ANZEIGE], main.sim.time if main.sim != null else 0.0, ", ".join(main.world.fresh), ", ".join(events)]
 	events.clear()
 	main.world.fresh.clear()
 	last = now
@@ -134,12 +134,18 @@ func _live() -> String:
 func _state() -> String:
 	var w := get_window()
 	var info := RenderingServer
-	return "Fenster %dx%d, Monitor %.0f Hz, Bremse %d, VSync %s, %s, Tempo x%d\n%d Figuren, %d Zeichenaufrufe, %d MB Bilder" % [
+	return "Fenster %dx%d, Monitor %.0f Hz, Bremse %d, VSync %s, %s, Tempo x%d\n%d Figuren, %d Zeichenaufrufe, %d MB Bilder, %d MB Arbeitsspeicher" % [
 		w.size.x, w.size.y, DisplayServer.screen_get_refresh_rate(w.current_screen), Engine.max_fps,
 		"an" if DisplayServer.window_get_vsync_mode() != DisplayServer.VSYNC_DISABLED else "aus",
 		"im Vordergrund" if main.focused else "im Hintergrund", int(main.speed), main.world.shows.size(),
 		info.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
-		info.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576]
+		info.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576, _ram()]
+
+## Was das Spiel dem Betriebssystem wirklich wegnimmt. In der fertigen Fassung zählt Godot selbst nicht mit.
+static func _ram() -> int:
+	if OS.get_name() == "Linux":
+		return int(FileAccess.open("/proc/self/statm", FileAccess.READ).get_line().get_slice(" ", 1)) * 4096 / 1048576
+	return OS.get_static_memory_usage() / 1048576
 
 static func _at(sorted: Array, q: float) -> float:
 	return sorted[mini(sorted.size() - 1, int(sorted.size() * q))]
