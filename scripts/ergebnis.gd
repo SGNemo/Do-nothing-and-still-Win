@@ -13,6 +13,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	grow_horizontal = Control.GROW_DIRECTION_BOTH
 	grow_vertical = Control.GROW_DIRECTION_BOTH
+	theme = Ui.theme()
 	body = Ui.rows(self, 10)
 	body.custom_minimum_size.x = 960
 	hide()
@@ -24,7 +25,7 @@ static func headline(sim: Sim) -> String:
 
 func open(sim: Sim, news: Dictionary) -> void:
 	Ui.clear(body)
-	var card := Ui.box(Color("241b21"), Ui.INK, 20, 34, "karte")
+	var card := Ui.box(Color("3b2731"), Ui.INK, 20, 34, "karte")
 	card.dick = 5.0
 	card.zier = 2
 	card.zier_farbe = Color("e6c987")
