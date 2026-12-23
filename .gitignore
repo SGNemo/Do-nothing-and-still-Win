@@ -2,3 +2,5 @@
 build/
 *.import
 !stil/**/*.import
+
+__pycache__/
