@@ -197,8 +197,8 @@ static var SUD_XP := 0.1
 const FONDUE_KINDS := 7
 const FONDUE_COUNT := 2
 const FONDUE_AB := 3
-static var FONDUE_UP := 0.05
-static var FONDUE_AB_WERK := 0.3 # um so viel sind alle zuerst schwächer
+static var FONDUE_UP := 0.06
+static var FONDUE_AB_WERK := 0.5 # um so viel sind alle zuerst schwächer
 # --- Schwierigkeitsstufen ("Vorstellungen"), jede behält die Regeln der vorigen. Namen und Texte: meta.gd ---
 enum { V_NORMAL, V_TRUPPS, V_WACHEN, V_ZUGABE, V_ZENSUR, V_FINALE }
 static var STUFE_HP := 0.09 # mehr Leben je Stufe

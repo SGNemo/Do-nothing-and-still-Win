@@ -35,7 +35,7 @@ Der Kessel wandert von Ort zu Ort und spuckt Diener aus. Weg und Orte: `_walk`, 
 - Bosse kommen bei x1 nach etwa 4,5, 9,6 und 15 Minuten. Danach wird es mit `ENDLESS_HP` und `ENDLESS_DMG` schnell härter.
 - Schwierigkeit: `HP_A`, `HP_B`, `HP_C` (Leben der Gegner über den Run). `LEAK` und `SOFT` bestimmen, wie der Kessel Schaden nimmt: einzelne Treffer zählen, im Gedränge bricht er langsam.
 - Schwung: ab Level 8, 15 und 22 werden Gang, Beschwören und alle Truppen je 5 Punkte schneller, im Takt der Musik (`scripts/schwung.gd`, im Kampf `drive`). Gegner nicht, dafür wächst ihr Leben steiler (`HP_B`). Die Stufen sind fest in die Musik eingespielt, also nie allein ändern.
-- Stand 0.21, je 40 Runs: Startausrüstung `blind` 22 %, `schlau` 55 %, alle Relikte 28 und 82 %. Runs vergleichen immer mit denselben Seeds (`FROM=900`), ganze Seed-Blöcke unterscheiden sich um bis zu 10 Punkte.
+- Stand 0.22, je 24 bis 32 Runs: Startausrüstung `blind` 16 %, `schlau` 59 %, alles frei 29 und 71 %. Acht angesteuerte Builds mit Merkzettel gewinnen im Schnitt 84 %. Runs vergleichen immer mit denselben Seeds (`FROM=900`), ganze Seed-Blöcke unterscheiden sich um bis zu 10 Punkte.
 - Ziele beim Einstellen (Startausrüstung / alle Relikte): `blind` höchstens 15 / 30 %, `ein Favorit` etwa 35 / 55 %, `schlau` etwa 65 / 85 %. Vorsicht: Einstellungen, die nur mit allem frei gemessen sind, können den allerersten Run viel zu leicht machen.
 
 ## Gewürze, Tauschgeschäfte, Meisterkarten
@@ -146,7 +146,7 @@ Welche Welt läuft, steht im Spielstand unter `welt` und in der Ausrüstung des 
 ## Werkzeuge (Godot 4.7.2 als `godot` im Pfad)
 - Simulation auf allen Kernen: `tools/schnell.sh 24 "styles=zufällig,Golem" "keep=nie auslassen,jedes 4."` (Runs je Feld). Dazu `ausr=start` oder `ausr=voll`, `endlos=1` und `set=POWER:1.3,T_DMG.3:60` zum Ausprobieren von Werten. Etwa 35 Runs je Minute, unter 200 Runs ist die Streuung groß.
 - Spielweisen zum Vergleichen: `blind` (irgendeine Karte), `erste Karte`, `ein Favorit` (einfacher Plan) und `schlau`, dazu `schlau Scharf` und je ein Plan für jeden Geschmack. Die schlauen stehen in `scripts/schlau.gd`, nutzen nur, was auf dem Bildschirm steht, und lassen selbst aus. Neue Kartenart: ein Fall in `Schlau.wert`.
-- Wie stark ist ein fester Build: Datei mit Zeilen wie `Name|t1:3:2 t10:2 s0:2 g4 p2 m3` (Art:Karten:Stufe), dann `tools/bau.sh datei seeds=4 kraft=1`. Ausgabe: Schaden je Seed, je Quelle, durch Zusammenspiele.
+- Wie stark ist ein fester Build: Datei mit Zeilen wie `Name|t1:3:2 t10:2 s0:2 g4 p2 m3` (Art:Karten:Stufe), dann `tools/bau.sh datei seeds=4 kraft=1 set=difficulty:6` (ohne das höhere Leben sterben alle Gegner, und jeder Build sieht gleich gut aus). Ausgabe: Schaden je Seed, je Quelle, durch Zusammenspiele.
 - Wie oft klappt ein angesteuerter Build: `tools/schnell.sh 24 plaene=datei zettel=1`, je Zeile `Name|t1 t10 g4 m3`, das Wichtigste zuerst. Ohne `zettel=1` steht nichts auf dem Merkzettel.
 - Ein Run als Protokoll: `godot --headless --path . --script tools/trace.gd -- 5 "jedes 4." zufällig`
 - Gleicher Seed, gleiches Ergebnis: `godot --headless --path . --script tools/simulate.gd -- check=1`
