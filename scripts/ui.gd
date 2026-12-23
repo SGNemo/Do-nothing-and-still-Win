@@ -26,7 +26,8 @@ static func box(c: Color, border: Color, r: int, pad: int, form := "blatt") -> T
 
 static func theme() -> Theme:
 	var th := Theme.new()
-	TEXT.fallbacks = [ThemeDB.fallback_font] # für Zeichen, die Fraunces nicht hat
+	var text: FontFile = TEXT
+	text.fallbacks = [ThemeDB.fallback_font] # für Zeichen, die Fraunces nicht hat
 	th.default_font = TEXT
 	th.default_font_size = 18
 	th.set_color("font_color", "Label", PALE)
