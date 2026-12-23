@@ -550,6 +550,7 @@ FIG.update({
  'mix-geisterschiff':(wolke(alt(T2.schiff),42,44,H('ffd6ec'),H('eaa0cc')),(172,146,76,124),(150,134,66,116),dict(KL,dehn=1,bieg=.5,hoch=100,wisch=(12,0))),
 })
 FIG['beschwoerer']=FIG['beschwoerer'][:2]+((88,82,40,74),)+FIG['beschwoerer'][3:]
+import zauberer; zauberer.dazu(FIG,NAMEN,BILDER,SCHLEIFE)   # rennen, jubeln, ducken, wedeln, werfen, lesen, kosten, stolpern
 # ---------------------------------------------------------------- Ansehen und Einbauen
 import types
 _p=open('paket.py').read(); PK={'Image':Image,'os':os,'np':np}; exec(_p[_p.index('def klein('):_p.index('def faerbe(')],PK); exec(_p[_p.index('def packe('):_p.index('def hol(')],PK)

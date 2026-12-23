@@ -1046,6 +1046,7 @@ func finale(gewonnen: bool) -> void:
 	if gewonnen:
 		w.schau = 2.6
 		w.kettle.freu(9.0)
+		w.helfer.jubeln(9.0)
 		fahrt(oben_.call() - Vector3(0, 1.6, 0), 0.16, 4.5)
 		for i in 5:
 			spaeter(0.1 + i * 0.45, func() -> void:
@@ -1057,6 +1058,7 @@ func finale(gewonnen: bool) -> void:
 		return
 	w.schau = 1.9
 	w.kettle.aus = true
+	w.helfer.ducken(9.0)
 	fahrt(oben_.call() - Vector3(0, 1.6, 0), 0.2, 3.6)
 	for i in 6:
 		spaeter(i * 0.16, func() -> void:
