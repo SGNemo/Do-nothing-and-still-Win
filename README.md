@@ -109,6 +109,8 @@ Nach einem frischen Klon einmal `godot --headless --path . --import` ausführen.
 - Neue Figuren machen von allein mit, sobald `swing`, `hurt` und `die` für sie kommen.
 - Eigener Angriffsstil: eine Zeile in `STIL` (Bilddatei → hieb, stampf, spuck, sturz, biss, knall).
 - Eigenes Zucken und eigene Todes-Gags je Schadensquelle: `ZUCKEN` und `TOD`. Für Bosse: `BOSS_KOMMT` und `BOSS_GEHT`.
+- Freiwillige Bewegungen einer Figur: `ausholen` (kurze Schleife vor dem Schlag, dann beginnt `angriff` bei Bild 0 mit dem Wischbild, und `trick.gd` federt nur noch leicht mit), `ko` (Haltung für die Todes-Gags), `witz` (eigener Abgang, Anteil `WITZ`). Ohne sie läuft alles wie vorher.
+- Alle normalen Gegner und die Auferstandenen zeichnet `tools/werkstatt/gegner.py` (braucht `toon.py`). `python3 gegner.py bogen probe.png gegner-tintenfass` zeigt alle Posen auf einem Bogen, `python3 gegner.py ../../stil tintenfass` packt sie ins Spiel, danach `--import`. Der dünne helle Rand außen trennt Gegner im Haufen.
 - Zeichen wie Sterne, Staub und Kleckse laufen über `marke()` und `klecks()`, zusammen zwei Zeichenaufrufe.
 - Takt: Alle Figuren wippen und laufen nach der Uhr des Kessels (`takt()`, geht ohne Musik weiter), ab 200 Schlägen je Minute wippen sie nur auf jeden zweiten. Schläge, Nahkampftreffer, Tode und ihr Geräusch erscheinen erst zum nächsten Punkt im Takt (`rest()`, höchstens eine Viertelsekunde). Explosionen und Geschosse warten nie, im Zeitraffer wartet niemand.
 - Lesbarkeit: höchstens `MAX_GAGS` auffällige Tode zugleich, im kleinen Fenster `MAX_GAGS_KLEIN`. Diener lösen keine Sterne aus.
