@@ -73,7 +73,7 @@ Der Kessel wandert von Ort zu Ort und spuckt Diener aus. Weg und Orte: `_walk`, 
 - Skills: Was jeder Kessel von selbst kann, samt allen Zahlen, steht in `scripts/kesselkunst.gd` (`takt()` einmal je Takt aus `_kettle`). Jeder soll einen anderen Build zum besten machen, das ist beim Nachstellen das Ziel:
   - Alter Kessel, Tritt: wirkt nach dem stärksten Geschmack, belohnt einen Geschmack auf hoher Stufe.
   - Schnellkochtopf, Dampf: verbrüht unter Druck (`Unit.dampf`), Knalle treffen Verbrühte härter und sind je Druck überall stärker. Belohnt Knalle.
-  - Suppentopf, Nachschlag: heilt und schützt (`Unit.satt`), die ganze Art schlägt härter zu, geteilt durch die Zahl der Arten. Belohnt wenige zähe Truppen.
+  - Suppentopf, Nachschlag: heilt und schützt (`Unit.satt`), die ganze Art schlägt härter zu, je weniger Arten im Topf, desto mehr. Belohnt wenige zähe Truppen.
   - Fonduetopf, Käsefäden: je Art hängt ein Gegner daran (`Unit.faden`), einzelne Treffer gehen anteilig an alle, je Art über drei mehr. Knalle, Brand und Gift nicht. Belohnt viele Arten.
 - Auftritt der Skills: `scripts/kunstbild.gd` hört auf das Ereignis `kesselskill`, der Kessel spielt mit über `Kesselwesen.kunst()`. Bilder: `tools/werkstatt/kesselkunst.py`. Ansehen: `tools/kunst.sh /tmp/dampf 500 2,6,10,16 topf=1 mal=2 truppen=0:3,3:3 wave=8 nah=0.7`.
 - Skills messen: `set=Kesselkunst/AN:0` schaltet alle ab, in `tools/bau.sh` wählt `k1 d2` den Kessel und seinen Druck.

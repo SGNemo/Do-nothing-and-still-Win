@@ -10,7 +10,7 @@ static var AN := 1.0 # 0 schaltet alle ab, zum Messen
 # --- Alter Kessel: tritt weg, wer ihm zu nahe kommt. Der Tritt schmeckt nach dem stärksten Geschmack im Topf. ---
 static var TRITT_ALLE := 3.5 # auf Stufe 3 des Geschmacks, ohne Geschmack doppelt so lang
 static var TRITT_WEIT := 4.2
-static var TRITT_DMG := 1.5 # in Hieben eines Winzlings, wie alles hier
+static var TRITT_DMG := 1.5 # in Hieben eines Winzlings, wie alles hier, mal der Wucht des Geschmacks
 static var TRITT_STOSS := 3.0
 static var TRITT_VIELE := 9 # so viele trifft er höchstens
 static var TRITT_BRAND := 1.4 # die folgenden je Wucht des Geschmacks, siehe wucht()
@@ -26,15 +26,15 @@ static var DAMPF_BREIT := 0.7 # halber Winkel
 static var DAMPF_DMG := 1.2
 static var DAMPF_STOSS := 1.2
 static var DAMPF_ZEIT := 4.0
-static var DAMPF_KNALL := 2.2
-static var DRUCK_KNALL := 0.25 # und so viel stärker ist jeder Knall überall je Druck
+static var DAMPF_KNALL := 2.4
+static var DRUCK_KNALL := 0.35 # und so viel stärker ist jeder Knall überall je Druck
 # --- Suppentopf: Oma gibt dem, der es am nötigsten hat, einen Nachschlag. Köchelt es, reicht er für mehr. ---
 static var SUPPE_ALLE := 4.0
 static var SUPPE_AB := 0.65 # erst unter so viel Leben
 static var SUPPE_HEILT := 0.8
 static var SUPPE_ZEIT := 6.0 # so lange ist er satt
 static var SUPPE_SATT := 0.3 # und steckt nur so viel ein
-static var SUPPE_KRAFT := 2.4 # so viel härter schlägt seine ganze Art zu, geteilt durch die Zahl der Arten, die mitessen
+static var SUPPE_KRAFT := 5.6 # so viel härter schlägt seine ganze Art zu, zweimal geteilt durch die Zahl der Arten: zu zweit 2,4-fach, zu viert 1,35-fach
 # --- Fonduetopf: hängt je Art einen Gegner an denselben Käsefaden. Ein Teil jedes einzelnen Treffers geht an alle daran. ---
 static var FADEN_ALLE := 8.0
 static var FADEN_ZEIT := 5.0
@@ -68,7 +68,7 @@ static func wucht(stufe: int) -> float:
 
 ## So viel härter schlägt eine satte Art zu.
 static func satt(s: Sim) -> float:
-	return 1.0 + SUPPE_KRAFT / maxi(1, s.kinds() + s.mixes.size())
+	return 1.0 + SUPPE_KRAFT / pow(maxi(2, s.kinds() + s.mixes.size()), 2.0)
 
 static func hieb(s: Sim) -> float:
 	return Sim.M_DMG * s._dps_grow()
@@ -128,7 +128,7 @@ static func _tritt(s: Sim) -> bool:
 						s._raise(e.pos, e.kind, Sim.SRC_KESSEL)
 					continue
 		s._shove(e, e.pos - s.kp, TRITT_STOSS)
-		s._hurt(e, d * TRITT_DMG, Sim.SRC_KESSEL)
+		s._hurt(e, d * TRITT_DMG * maxf(1.0, st), Sim.SRC_KESSEL)
 	if g == Geschmack.KNALLIG:
 		s._blast(tg.pos, 2.2 + 0.4 * stufe, d * TRITT_KNALL * st, Sim.SRC_KESSEL)
 	elif g == Geschmack.SPRITZIG:
