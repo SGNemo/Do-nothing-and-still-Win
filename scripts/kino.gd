@@ -394,6 +394,12 @@ func _ticket() -> void:
 		var e := Ui.button(props, "Run beenden und Ruhm mitnehmen", 14, func() -> void: finish_pressed.emit())
 		e.position = Vector2(956, 566)
 		e.size = Vector2(262, 40)
+	elif int(save.data.stufe_frei) > 0:
+		var e := _spot(Rect2(956, 540, 262, 70), "kessel", 0, Ui.PAPER)
+		var w := _fill(e, 6, -2)
+		w.alignment = BoxContainer.ALIGNMENT_CENTER
+		Ui.block(w, Meta.STUFEN[save.data.stufe].name, 22, Ui.INK, 240).add_theme_font_override("font", Ui.LOBSTER)
+		Ui.block(w, _stufe_pay(save.data.stufe), 14, Ui.PAPER_DIM, 240)
 	var pc := PanelContainer.new()
 	pc.position = Vector2(196, 540)
 	pc.custom_minimum_size = Vector2(286, 60)
@@ -543,14 +549,60 @@ func _book_page(p: Node) -> void:
 			Ui.block(v, sub, 13 if tight else 14, Ui.INK, wide, false)
 		Ui.block(v, text, (12 if tight else 14) if n > 9 else 16, Ui.PAPER_DIM, wide, false)
 
+static func _stufe_pay(i: int) -> String:
+	var ts := TranslationServer
+	return ts.translate("+%d %% Ruhm") % roundi(Sim.STUFE_RUHM * i * 100.0) if i > 0 else str(ts.translate("Schwierigkeit wählen"))
+
+## Sechs Vorstellungen, jede behält die Regeln der vorigen.
+func _stufen_row(p: Node) -> void:
+	var free := int(save.data.stufe_frei)
+	var h := Ui.line(p, 8)
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	for i in Meta.STUFEN.size():
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(174, 62)
+		b.disabled = i > free
+		var on := int(save.data.stufe) == i
+		Ui.paint(b, Color("d5e8b4") if on else (Ui.PAPER if i <= free else Color("cfc0a0")), Color.WHITE, 10, Ui.GOLD.darkened(0.15) if on else Ui.INK)
+		b.mouse_entered.connect(_explain_stufe.bind(i))
+		b.pressed.connect(func() -> void:
+			save.set_stufe(i)
+			refresh())
+		h.add_child(b)
+		var v := _fill(b, 4, -2)
+		v.alignment = BoxContainer.ALIGNMENT_CENTER
+		Ui.block(v, Meta.STUFEN[i].name if i <= free else "???", 17, Ui.INK, 160).add_theme_font_override("font", Ui.LOBSTER)
+		Ui.block(v, "Normal" if i == 0 else _stufe_pay(i), 13, Ui.PAPER_DIM, 160)
+	var foot := _card(p, Vector2(0, 92), Ui.PAPER)
+	var w := Ui.rows(foot, 2)
+	w.alignment = BoxContainer.ALIGNMENT_CENTER
+	detail = Ui.block(w, "", 17, Ui.INK)
+	detail_2 = Ui.block(w, "", 14, Ui.PAPER_DIM)
+	_explain_stufe(int(save.data.stufe))
+
+func _explain_stufe(i: int) -> void:
+	var free := int(save.data.stufe_frei)
+	if i > free:
+		detail.text = "Kommt nach einem Sieg in der Vorstellung davor."
+		detail_2.text = ""
+		return
+	var s: Dictionary = Meta.STUFEN[i]
+	detail.text = "%s: %s" % [tr(s.name), tr(s.text)]
+	if i == 0:
+		detail_2.text = "Nach dem ersten Sieg gibt es spätere Vorstellungen: härter, mit mehr Ruhm." if free == 0 else ""
+		return
+	var also: Array[String] = [tr("Alle Gegner halten %d %% mehr aus.") % roundi(Sim.STUFE_HP * i * 100.0)]
+	for k in range(1, i):
+		also.append(tr(Meta.STUFEN[k].text))
+	detail_2.text = tr("Dazu: %s") % " ".join(also)
+
 func _pot_page(p: Node) -> void:
-	Ui.push(p)
 	var g := _grid(p, 4)
 	for i in Meta.POTS.size():
 		var pot: Dictionary = Meta.POTS[i]
 		var open_ := save.pot_open(i)
 		var b := Button.new()
-		b.custom_minimum_size = Vector2(264, 380)
+		b.custom_minimum_size = Vector2(264, 338)
 		b.disabled = not open_
 		var on := save.pot() == i
 		Ui.paint(b, Color("d5e8b4") if on else (Ui.PAPER if open_ else Color("cfc0a0")), Color.WHITE, 12, Ui.GOLD.darkened(0.15) if on else Ui.INK)
@@ -558,16 +610,24 @@ func _pot_page(p: Node) -> void:
 			save.set_pot(i)
 			refresh())
 		g.add_child(b)
-		var v := _fill(b, 14, 10)
-		var pic := Icon.make("@topf-" + pot.id, 150)
+		var v := _fill(b, 12, 4)
+		var pic := Icon.make("@topf-" + pot.id, 104)
 		pic.modulate = Color.WHITE if open_ else Color(0.1, 0.08, 0.1, 0.75)
 		v.add_child(pic)
 		Ui.block(v, pot.name if open_ else "???", 27, Ui.INK, 200).add_theme_font_override("font", Ui.LOBSTER)
-		Ui.block(v, pot.text if open_ else tr("Gibt es für die Aufgabe „%s“.") % tr(Meta.unlocked_by("kessel", i).name), 17, Ui.INK, 200)
+		Ui.block(v, pot.text if open_ else tr("Gibt es für die Aufgabe „%s“.") % tr(Meta.unlocked_by("kessel", i).name), 15, Ui.INK, 236)
 		Ui.push(v)
+		if save.stamps(i) > 0: # ein Stern je gewonnener Vorstellung
+			var row := Ui.line(v, 2)
+			row.alignment = BoxContainer.ALIGNMENT_CENTER
+			for k in Meta.STUFEN.size():
+				var star := Icon.make("@z-ruhm", 24)
+				star.modulate = Color.WHITE if k < save.stamps(i) else Color(0.2, 0.17, 0.2, 0.25)
+				row.add_child(star)
 		if on:
-			Ui.block(v, "Läuft als Nächstes", 17, Color("3f7a22"), 200)
+			Ui.block(v, "Läuft als Nächstes", 15, Color("3f7a22"), 200)
 	Ui.push(p)
+	_stufen_row(p)
 
 func _relic_page(head: Node, p: Node) -> void:
 	var have := save.relics()

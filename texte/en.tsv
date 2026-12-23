@@ -239,11 +239,11 @@ Fällt der Kessel zum ersten Mal unter ein Drittel, knallt es gewaltig.	The firs
 Der alte Kessel	The Old Cauldron
 Kann alles ein bisschen. Vor allem laufen.	Can do a bit of everything. Mostly walking.
 Schnellkochtopf	Pressure Cooker
-Spuckt alles viel schneller aus, hält aber 30 % weniger aus.	Spits everything out much faster, but can take 30% less.
+Jede Karte macht Druck, und unter Druck spuckt er schneller. Die vierte knallt und kostet ihn ein Fünftel Leben. Nichts nehmen lässt Dampf ab.	Every card builds pressure, and under pressure it spits faster. The fourth goes bang and costs a fifth of its life. Taking nothing lets off steam.
 Omas Suppentopf	Grandma's Soup Pot
-Auslassen gibt die Hälfte mehr XP. Dafür nur drei Karten zur Wahl.	Skipping gives half as much XP again. But only three cards to choose from.
+Einmal nichts nehmen: Die nächste Karte zählt doppelt. Zweimal: vierfach. Dafür nur drei Karten zur Wahl und halb so viel XP fürs Auslassen.	Skip once and the next card counts double. Skip twice: fourfold. But only three cards to choose from, and skipping gives half the XP.
 Fonduetopf	Fondue Pot
-Platz für sechs Arten statt fünf, dafür weniger von jeder.	Room for six kinds instead of five, but fewer of each.
+Platz für sieben Arten, aber jede höchstens zweimal. Ab der vierten macht jede Art alle anderen stärker.	Room for seven kinds, but each only twice. From the fourth on, every kind makes all the others stronger.
 Trägt Unterhosen, weil Hosen rutschen.	Wears underpants because trousers fall down.
 Will niemandem wehtun. Kann aber nicht anders.	Doesn't want to hurt anyone. Can't help it.
 Fuchtelt gern. Hat selten einen Plan.	Loves waving. Rarely has a plan.
@@ -480,3 +480,42 @@ Geht zweimal am Tag richtig.	Right twice a day.
 Der älteste Witz der Welt. Funktioniert.	The oldest joke in the world. Still works.
 Noch vier Stempel bis zur Bratpfanne.	Four more stamps until the free frying pan.
 Zu jedem Kampf gehört ein Snack.	Every fight needs a snack.
+Nachteule	Night Owl
+Gewinne eine Mitternachtsvorstellung.	Win a Midnight Show.
+Bis zum Abspann	Until the Credits
+Gewinne die Letzte Vorstellung.	Win the Final Show.
+Topfgucker	Pot Watcher
+Gewinne mit jedem der vier Kessel.	Win with each of the four pots.
+Buffet	Buffet
+Hab im Fonduetopf sieben Arten gleichzeitig.	Have seven kinds in the Fondue Pot at once.
+Nachmittagsvorstellung	Matinee
+Das normale Programm.	The regular programme.
+Abendvorstellung	Evening Show
+Es kommen mehr Gegner, und in größeren Trupps.	More enemies come, and in bigger squads.
+Spätvorstellung	Late Show
+Kein Boss kommt mehr allein, und jeder hält mehr aus.	No boss comes alone any more, and each can take more.
+Mitternachtsvorstellung	Midnight Show
+Jeder siebte Besiegte gibt eine Zugabe und steht noch einmal auf.	Every seventh defeated enemy gives an encore and gets up again.
+Zensierte Fassung	Censored Cut
+Bei jedem Level-up fehlt eine Karte.	One card is missing from every level-up.
+Letzte Vorstellung	Final Show
+Unter halbem Leben schlägt jeder Boss härter zu und ruft Verstärkung.	Below half life every boss hits harder and calls for backup.
+Späte Vorstellung	Late showing
+Neue Vorstellung, härter und mit mehr Ruhm	New show, harder and with more fame
+%s ruft Verstärkung!	%s calls for backup!
+Druck: voll! Die nächste Karte knallt	Pressure: full! The next card goes bang
+Druck: %d von %d	Pressure: %d of %d
+Es köchelt: Die nächste Karte zählt %d-fach	Simmering: the next card counts %d times
+Vielfalt: alle %d %% stärker	Variety: everyone %d%% stronger
+Nächste Karte x%d, +%d %% XP	Next card x%d, +%d%% XP
+Köcheln lassen: Die nächste Karte zählt %d-fach, +%d %% XP	Let it simmer: the next card counts %d times, +%d%% XP
+Dampf ablassen, +%d %% XP	Let off steam, +%d%% XP
+Nichts nehmen: Dampf ablassen und +%d %% XP bis zum Ende des Runs	Take nothing: let off steam and +%d%% XP until the end of the run
+KNALL!	BANG!
++%d %% Ruhm	+%d%% Fame
+Schwierigkeit wählen	Choose difficulty
+Normal	Normal
+Kommt nach einem Sieg in der Vorstellung davor.	Comes after a win in the show before it.
+Nach dem ersten Sieg gibt es spätere Vorstellungen: härter, mit mehr Ruhm.	After your first win there are later shows: harder, with more fame.
+Alle Gegner halten %d %% mehr aus.	All enemies can take %d%% more.
+Dazu: %s	On top of that: %s

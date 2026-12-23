@@ -279,8 +279,7 @@ func _cards() -> void:
 	last.size_flags_stretch_ratio = 0.5 # neben zwei Reihen Karten eine halbe
 	var skip := _choice(last, hud.keep_pressed.emit, Color("b9b5ae") if hud.grau.visible else Color("cdee9a"))
 	var tight := sim.can_redeal() and last.get_parent() == g # fünf Karten und Neuziehen: wenig Platz
-	var gain := roundi(sim.skip_gain() * 100.0)
-	_centered(_words(skip, "Nichts nehmen", tr("+%d %% XP") % gain if tight else tr("+%d %% XP bis zum Ende") % gain))
+	_centered(_words(skip, "Nichts nehmen", tr("+%d %% XP") % roundi(sim.skip_gain() * 100.0) if tight and sim.pot != Sim.K_SUPPE else Hud.keep_words(sim, true)))
 	if sim.can_redeal():
 		var again := _choice(last, hud.redeal_pressed.emit, Hud.PAPER)
 		again.size_flags_stretch_ratio = 0.6
@@ -342,6 +341,14 @@ func _card(g: Node, id: String) -> void:
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	_fit(v.get_child(0), 18, 156)
 	(v.get_child(1) as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var mark := Hud.card_mark(sim, id)
+	if not mark.is_empty():
+		var m := hud.label(b, mark[0], 12, Hud.INK if mark[1] != Hud.RED else Color.WHITE)
+		m.add_theme_stylebox_override("normal", Hud.box(mark[1], Hud.INK, 6, 4))
+		m.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT)
+		m.grow_horizontal = GROW_DIRECTION_BEGIN
+		m.offset_right = -4
+		m.offset_top = 4
 	if id[0] == "s" and i < 3: # Wem fehlt dieser Wert?
 		var h := hud._icons(v, 3)
 		h.alignment = BoxContainer.ALIGNMENT_BEGIN
