@@ -29,6 +29,7 @@ enum { P_FIELD = -5, P_SHADOW = -4, P_RING = -3, P_SCENE = -2, P_FIGURE = 0, P_D
 
 class Show: # was zu einer Figur auf dem Bildschirm gehört
 	var f: Figur
+	var id := 0
 	var name: String:
 		set(n):
 			name = n
@@ -59,6 +60,7 @@ var sim: Sim
 var shows := {} # id -> Show
 var trick := Trick.new(self) # Inszenierung: Haltung, Gags, Auftritte
 var bosse := Bosse.new(self) # Schauspiel der Bosse
+var wuerze := Wuerze.new(self) # Geschmäcker, Gewürze und Meisterkarten im Kampf
 var schau := 0.0 # so lange läuft noch ein Bosstod oder Schlussbild, erst danach kommt eine Tafel
 var drops: Array[Drop] = []
 var unit_root := Node3D.new()
@@ -127,6 +129,8 @@ func _ready() -> void:
 	add_child(fx_root)
 	add_child(trick)
 	trick.bereit()
+	add_child(wuerze)
+	wuerze.bereit()
 	kulisse = Umgebung.new(_kulisse(), cam.basis)
 	add_child(kulisse)
 	var flat := PlaneMesh.new()
@@ -284,6 +288,7 @@ func start(s: Sim) -> void:
 		c.queue_free()
 	shows.clear()
 	trick.start()
+	wuerze.start()
 	bosse.start()
 	schau = 0.0
 	drops.clear()
@@ -377,6 +382,7 @@ func draw(delta: float, alpha: float, moving: bool) -> void:
 			_farewell(shows[id])
 			shows.erase(id)
 	trick.laufen(delta)
+	wuerze.laufen(delta, moving)
 	schau = maxf(0.0, schau - delta)
 	_draw_ground_marks()
 	_draw_drops(delta)
@@ -512,6 +518,7 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 		s = Show.new()
 		s.name = n
 		s.f = _figure(n)
+		s.id = u.id
 		s.feet = p
 		s.wide = maxf(1.1, float(s.f.masse.get("breit", s.f.masse.bild[0])) * s.f.pixel_size * 0.55) # Bilder mit Platz für Wischer sind breiter als die Figur
 		s.mitte = float(s.f.masse.get("hoch", s.f.masse.fuss[1])) * s.f.pixel_size * 0.42
@@ -894,6 +901,8 @@ func _draw_drops(delta: float) -> void:
 # ---------------------------------------------------------------- Effekte
 
 func play(ev: Dictionary) -> void:
+	if ev.get("warten", 0.0) <= 0.0 or ev.e == "die": # was wartet, kommt gleich noch einmal
+		wuerze.ereignis(ev)
 	match ev.e:
 		"shot":
 			if ev.src == Sim.SRC_IRRLICHT:
@@ -941,7 +950,7 @@ func play(ev: Dictionary) -> void:
 			var rauch := 0 # knallt es überall, bleiben die Wolken kleiner, sonst sieht man die Horde nicht mehr
 			for f in fx_root.get_children():
 				rauch += 1 if f.has_meta("rauch") else 0
-			big *= clampf(1.12 - 0.08 * rauch, 0.6, 1.0)
+			big *= clampf(1.12 - 0.08 * rauch, 0.6, 1.0) * (0.62 if wuerze.knallt else 1.0)
 			trick.knall = ev.pos
 			var gold: bool = ev.src in [Sim.SRC_FEUER, Sim.SRC_FUND, Sim.SRC_MIX]
 			_fx("explosion-gold" if gold else "explosion-gruen", v3(ev.pos, 0.6), big)
