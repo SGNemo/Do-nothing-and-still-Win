@@ -65,6 +65,15 @@ Eigener Start: `godot --path . res://western.tscn`. Welt 1 merkt davon nichts, g
 - Spielstand prüfen: `godot --headless --path . --script tools/spielstand.gd`
 - Bildrate und Lasten messen: im Spiel F3 (Anzeige) und F4 (Messlauf, schreibt `Messung.txt` neben das Spiel), ohne Bedienung `tools/messen.sh 5 8 128x72`. Der Messlauf steht in `scripts/messung.gd`, der Bildtakt in `pacing` in `scripts/main.gd`.
 - Spiel mit echter Maus bedienen: `tools/maus.sh /tmp/bilder /tmp/stand "klick 808 575; warte 3; bild start"`
+- Inszenierung ansehen: `tools/clip.sh /tmp/boss.mp4 3 "ein Favorit" 600 wave=6 bossleben=0.02 nah=0.75` (Boss nach einer Sekunde, fällt schnell um), `ab=1000` spult zu dieser Spielzeit vor
 - Windows-Datei: `mkdir -p build && godot --headless --path . --export-release Windows build/Brew-Another-Day.exe`
 
 Nach einem frischen Klon einmal `godot --headless --path . --import` ausführen.
+
+## Inszenierung im Trickfilm-Stil
+`scripts/trick.gd` spielt alles, was albern federt: Ausholen, Schläge, Zucken, Todes-Gags, Mischungen, Auftritt und Ende der Bosse, Schlussbild. Reine Darstellung, `sim.gd` weiß nichts davon.
+- Neue Figuren machen von allein mit, sobald `swing`, `hurt` und `die` für sie kommen.
+- Eigener Angriffsstil: eine Zeile in `STIL` (Bilddatei → hieb, stampf, spuck, sturz, biss, knall).
+- Eigenes Zucken und eigene Todes-Gags je Schadensquelle: `ZUCKEN` und `TOD`. Für Bosse: `BOSS_KOMMT` und `BOSS_GEHT`.
+- Zeichen wie Sterne, Staub und Kleckse laufen über `marke()` und `klecks()`, zusammen zwei Zeichenaufrufe.
+- Lesbarkeit: höchstens `MAX_GAGS` auffällige Tode zugleich, im kleinen Fenster `MAX_GAGS_KLEIN`. Diener lösen keine Sterne aus.
