@@ -24,6 +24,9 @@ var rest := 0.0 # nach dem Umschalten kurz warten
 var report := ""
 var path := ""
 var note := ""
+var events: Array[String] = [] # was in diesem Bild passiert ist
+var hitches := "" # lange Bilder mit dem, was darin passiert ist
+var slow := 30.0 # ab so vielen Millisekunden
 var probe := "" # Name der laufenden Einstellung
 var quit_after := false
 var only := false
@@ -69,6 +72,7 @@ func run_all(sec: float) -> void:
 ## Für tools/messen.sh: eine Einstellung messen, ausgeben, beenden.
 func run_once(sec: float) -> void:
 	quit_after = true
+	slow = float(main.opt.get("grenze", "30"))
 	only = not main.opt.has("alle")
 	run_all(sec)
 
@@ -104,6 +108,10 @@ func frame(delta: float) -> void:
 		rest = 0.7
 	if last > 0 and rest <= 0.0:
 		frames.append(row)
+		if row[0] > slow:
+			hitches += "%.0f ms (Godot zeichnet %.0f, vorbereiten %.1f) bei Spielzeit %.0f, neu: %s, Ereignisse: %s\n" % [row[0], row[1 + SONST], row[1 + WELT], main.sim.time if main.sim != null else 0.0, ", ".join(main.world.fresh), ", ".join(events)]
+	events.clear()
+	main.world.fresh.clear()
 	last = now
 	if running < 0 and frames.size() > KEEP:
 		frames = frames.slice(frames.size() - KEEP)
@@ -190,7 +198,8 @@ func _write() -> void:
 		OS.get_processor_name(), OS.get_processor_count()]
 	for i in DisplayServer.get_screen_count():
 		head += "Monitor %d: %s, %.1f Hz\n" % [i + 1, DisplayServer.screen_get_size(i), DisplayServer.screen_get_refresh_rate(i)]
-	report = head + report
+	report = head + "\n## Lange Bilder\n" + (hitches if hitches != "" else "keine\n") + report
+	hitches = ""
 	# Neben das Spiel, dort findet man sie leicht. Geht das nicht, in den Ordner der Spielstände.
 	path = OS.get_executable_path().get_base_dir().path_join("Messung.txt")
 	var f: FileAccess = null

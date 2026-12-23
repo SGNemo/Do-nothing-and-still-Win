@@ -355,6 +355,8 @@ func _advance(delta: float) -> void:
 			mess.add(Messung.SIM, before)
 			mess.steps += 1
 		for ev: Dictionary in sim.events:
+			if mess.active():
+				mess.events.append(ev.e)
 			if ev.e == "chest":
 				hud.show_chest(ev.rare, ev.lines)
 				sound(snd_chest[ev.rare])
