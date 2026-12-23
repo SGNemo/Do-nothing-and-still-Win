@@ -109,7 +109,7 @@ func _laden() -> void:
 				satz.append(null)
 				listen.append(PackedFloat32Array())
 				continue
-			var s: AudioStreamOggVorbis = load("res://ton/ki/%s%d.ogg" % [n, i] if _ki else "res://ton/musik-%s-%s.ogg" % [n, "alt" if i == 0 else "voll%d" % i])
+			var s: AudioStreamOggVorbis = load("res://ton/ki/%s%d.ogg" % [n, i] if _ki else "res://ton/musik-%s-%s.ogg" % [n, ["alt", "voll1", "voll2", "voll3", "voll4"][i]])
 			s.loop = not _ki
 			satz.append(s)
 			listen.append(PackedFloat32Array(JSON.parse_string(FileAccess.get_file_as_string("res://ton/ki/%s%d.json" % [n, i]))) if _ki else PackedFloat32Array())
