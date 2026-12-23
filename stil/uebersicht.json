@@ -1056,5 +1056,100 @@
   ],
   "speicher_kb": 4932,
   "faktor": 1.0
+ },
+ "figuren/gegner-krimi-ganove": {
+  "bild": [
+   300,
+   224
+  ],
+  "fuss": [
+   108,
+   192
+  ],
+  "speicher_kb": 4865,
+  "faktor": 1.08
+ },
+ "figuren/gegner-krimi-langfinger": {
+  "bild": [
+   300,
+   200
+  ],
+  "fuss": [
+   108,
+   168
+  ],
+  "speicher_kb": 6393,
+  "faktor": 1.08
+ },
+ "figuren/gegner-krimi-motte": {
+  "bild": [
+   240,
+   176
+  ],
+  "fuss": [
+   120,
+   124
+  ],
+  "speicher_kb": 3781,
+  "faktor": 1.0
+ },
+ "figuren/boss-krimi-schattenmann": {
+  "bild": [
+   620,
+   428
+  ],
+  "fuss": [
+   300,
+   372
+  ],
+  "speicher_kb": 34336,
+  "faktor": 1.12
+ },
+ "figuren/auferstanden-krimi-ganove": {
+  "bild": [
+   300,
+   224
+  ],
+  "fuss": [
+   108,
+   192
+  ],
+  "speicher_kb": 4865,
+  "faktor": 1.0
+ },
+ "figuren/auferstanden-krimi-langfinger": {
+  "bild": [
+   300,
+   200
+  ],
+  "fuss": [
+   108,
+   168
+  ],
+  "speicher_kb": 6393,
+  "faktor": 1.0
+ },
+ "figuren/auferstanden-krimi-motte": {
+  "bild": [
+   240,
+   176
+  ],
+  "fuss": [
+   120,
+   124
+  ],
+  "speicher_kb": 3781,
+  "faktor": 0.95
+ },
+ "figuren/krimi-laterne": {
+  "bild": [
+   88,
+   208
+  ],
+  "fuss": [
+   44,
+   172
+  ],
+  "speicher_kb": 180
  }
 }

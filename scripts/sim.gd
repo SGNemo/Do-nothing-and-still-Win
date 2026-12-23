@@ -272,6 +272,8 @@ class Unit:
 	var encore := false # steht schon zum zweiten Mal hier, bringt keine XP mehr
 	var boost := 0.0 # nur eigene: so lange feuert die Trommel noch an
 	var done: Variant = null # Rollmops: wen er in dieser Runde schon umgeworfen hat
+	var lit := true # steht im Licht, nur in Welt 3 von Belang
+	var glow := 0.0 # so lange verrät ihn sein eigener Angriff
 
 class Hit:
 	var t: float
@@ -625,6 +627,13 @@ func wave_tip(_k: int) -> String:
 func enemy_name(k: int) -> String:
 	return E_NAMES[k]
 
+func place_name(k: int) -> String:
+	return O_NAMES[k]
+
+## XP für einen besiegten Gegner.
+func worth(k: int) -> int:
+	return E_ESS[k]
+
 func last_wave() -> int:
 	return WAVES
 
@@ -935,7 +944,7 @@ func step() -> void:
 	_walk()
 	_spawning()
 	_packs()
-	_spots()
+	_our_turn()
 	_hits()
 	_eggs()
 	_kettle()
@@ -952,6 +961,7 @@ func step() -> void:
 	for u in troops:
 		if (u.kind == GOLEM or u.kind == KNOCHEN) and u.dead <= 0.0 and u.air <= 0.0:
 			golems.append(u)
+	_foes_turn()
 	for e in enemies:
 		if not e.gone:
 			_enemy(e)
@@ -986,6 +996,14 @@ func step() -> void:
 			_next_place()
 	if earned >= next_at:
 		_offer()
+
+## Ab hier handeln Kessel und Truppen. Welt 3 zeigt ihnen nur, was im Licht steht.
+func _our_turn() -> void:
+	_spots()
+
+## Ab hier die Gegner.
+func _foes_turn() -> void:
+	pass
 
 ## Der Boss wartet an einem eigenen Ort, dort bleibt der Kessel bis zum Ende des Kampfs.
 func _boss_place() -> void:
@@ -1581,7 +1599,7 @@ func _hurt(e: Unit, dmg: float, src: int) -> void:
 			spots[e.slot] = Vector2.INF
 			crowd[e.slot] = Vector2.INF
 		kills += 1
-		var gain := E_ESS[e.kind] + (1 if src == SRC_SCHLEIM else 0)
+		var gain := worth(e.kind) + (1 if src == SRC_SCHLEIM else 0)
 		if has(ZAEHLER) and kills % 10 == 0:
 			gain *= 5
 		if stufe == V_NORMAL:

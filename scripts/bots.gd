@@ -27,6 +27,8 @@ static func score(sim: Variant, id: String, style: String, r: RandomNumberGenera
 	var i := Sim.num(id)
 	if id[0] == "w": # Welt 2: noch ein Waggon, sobald alles besetzt ist
 		return 8.5 if sim.wagons.size() < Western.bot_wagons and sim.seats_taken() >= sim.seats() - 1 else -0.5
+	if id[0] == "h": # Welt 3: mehr Licht, nach und nach
+		return r.randf() * 10.0 if style == "zufällig" and sim.helle < Krimi.bot_licht else (7.0 if sim.helle < mini(Krimi.bot_licht, 1 + sim.player_level / 4) else -0.5)
 	if id[0] == "f": # Goldkarten nimmt fast jeder
 		return 11.0 if style != "zufällig" else 5.0 + r.randf() * 5.0
 	match style:
@@ -103,8 +105,10 @@ static func choose(sim: Sim, keep: String, style: String, r: RandomNumberGenerat
 	if hold or not sim.take(best):
 		sim.keep()
 
-static func play(seed_value: int, keep: String, style: String, endless := false, lows: Array = [], load_out := {}, western := false) -> Sim:
-	var sim: Sim = Western.new(seed_value, false, load_out) if western else Sim.new(seed_value, false, load_out)
+static func play(seed_value: int, keep: String, style: String, endless := false, lows: Array = [], load_out := {}, welt := "") -> Sim:
+	load_out = load_out.duplicate()
+	load_out.welt = welt
+	var sim := Meta.new_sim(seed_value, false, load_out)
 	var r := RandomNumberGenerator.new()
 	r.seed = seed_value * 7919 + 13
 	while not sim.over and sim.time < 6000.0:

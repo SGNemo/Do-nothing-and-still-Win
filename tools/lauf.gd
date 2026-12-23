@@ -10,8 +10,8 @@ static func run(args: PackedStringArray) -> void:
 	var sc: GDScript = load("res://scripts/sim.gd")
 	for part: String in o.set.split(",", false):
 		var name := part.get_slice(":", 0)
-		sc = load("res://scripts/western.gd") if name.begins_with("Western/") else load("res://scripts/sim.gd")
-		name = name.trim_prefix("Western/")
+		sc = load("res://scripts/%s.gd" % (name.get_slice("/", 0).to_lower() if name.contains("/") else "sim"))
+		name = name.get_slice("/", 1) if name.contains("/") else name
 		var v := float(part.get_slice(":", 1))
 		if name.contains("."):
 			var arr: Array = sc.get(name.get_slice(".", 0))
@@ -28,8 +28,10 @@ static func run(args: PackedStringArray) -> void:
 				continue # kauft nie, der Stil ist egal
 			for s in range(int(o.from), int(o.from) + int(o.runs)):
 				var lows: Array = []
-				var m := Bots.play(s, keep, style, o.endlos == "1", lows, gear(o.ausr, int(o.topf), int(o.stufe)), o.welt == "western")
+				var m := Bots.play(s, keep, style, o.endlos == "1", lows, gear(o.ausr, int(o.topf), int(o.stufe)), o.welt)
 				print(line(m, s, keep, style) + ";" + join(lows))
+				if m is Krimi:
+					print("K;%d;%d;%d;%d;%d;%d;%d" % [int(m.won), m.helle, m.ausgefressen, m.gerettet, m.verpasst, m.erwischt, int(100.0 * m.dunkel_zeit / maxf(1.0, m.gegner_zeit))])
 				if m is Western:
 					print("W;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d" % [int(m.won), m.wagons.size(), m.seats_taken(), m.wrecks, m.crashes, m.duels[0], m.duels[1], m.torn, m.gold_got, m.booms, m.first_crashes])
 
