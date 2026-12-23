@@ -22,6 +22,7 @@ class F(T):
         s.dehn=1.; s.kipp=0.; s.weg=(0.,0.)   # ganze Figur strecken (>1 lang und duenn), neigen, verschieben
         s.wisch=None            # (dx,dy,streifen): verwischt gegen die Bewegungsrichtung
         s.zitter=.3; r=np.random.RandomState(977+nr*31); s._p=r.uniform(0,2*pi,6); s._b=r.uniform(.1,1,64)
+        s.kopf=[]               # Stellen, an denen eine Kopfbedeckung sitzt, siehe anker
         s.druck=.5              # so viel dicker ist der Strich auf der Schattenseite
     def _w(s,x,y):
         h=max(0.,y)/s.hoch; x+=s.bieg(h)*s.hoch*.5
@@ -51,6 +52,9 @@ class F(T):
         # runde Gelenke, sonst reissen dicke Schlaeuche in Kurven auf
         super().line(p,w,c); k=S*SS
         if w*k>8: [s.d.ellipse((x-w*k,y-w*k,x+w*k,y+w*k),fill=c+(255,)) for x,y in s.P(p)[1:-1]]
+    def anker(s,x,y):
+        # Hier sitzt der Hut (rang.py). Merkt sich Ort und Neigung samt aller Verformungen, zeichnet nichts
+        a,b,c,d,e,f=s.M[-1]; o,h=(s._w(a*u+b*v+e,c*u+d*v+f) for u,v in((x,y),(x,y-9))); s.kopf.append((o[0],o[1],atan2(h[0]-o[0],o[1]-h[1])))
     # ---- Zutaten
     def bogen(s,m,r,a0,a1,b,c,sh=None,strich=3):
         # Wischbogen einer Waffe oder Faust um m, von a0 (duenner Schwanz) nach a1 (volle Breite b)

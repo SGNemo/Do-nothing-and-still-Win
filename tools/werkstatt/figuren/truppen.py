@@ -42,7 +42,7 @@ def skelett(c,an,u,e):
         if t>.86: sx=1-.5*huegel(t,.86,.93)
     c.push(0,20+hop,r,1.13*sx,1.13); 
     if an=='gag' and .1<t<.46: c.push(1,4); [c.line([(12*cos(a+r),12*sin(a+r)) for a in np.linspace(q,q+.8,6)],.5) for q in(0,2.1,4.2)]; c.pop()
-    c.shape(cat([(-9,5),(-7,12),(1,14.4),(9,11),(10.6,4),(8,-1.6),(7,-6),(-1,-6),(-3.6,-1.4),(-8,0)]),bone,None,bd,(-1.4,1.8))
+    c.shape(cat([(-9,5),(-7,12),(1,14.4),(9,11),(10.6,4),(8,-1.6),(7,-6),(-1,-6),(-3.6,-1.4),(-8,0)]),bone,None,bd,(-1.4,1.8)); c.anker(1,12.5)
     if an=='gag' and t>.46 and t<.84: g.eye='zu' if .60<t<.64 else 'auf'
     augen(c,2.8,5.4,4.1,4,2.9,g,(.25,0) if an!='hol' else (.45,.1)); auf=1.6+1.6*sin(g.w*2)
     if k: auf=3.4*max(k,0)+(.2 if an=='hol' else 0)
@@ -71,7 +71,7 @@ def schleim(c,an,u,e):
     else: c.grin(4,9.4,10,6.5,2); c.shape(cat([(3,5.4),(9,5.6),(13+sw,-1-abs(sw)*.6+hoch),(9.6+sw*1.3,-4.6-abs(sw)*.5+hoch*1.7),(5+sw*.6,-1.6+hoch*.5)]),H('ff7a8c'),c.ink*.8,H('d04a64'),(-.8,.8)); c.line([(6.6,4),(8.6+sw*.8,-1.6+hoch*.6)],.35,H('d04a64'))
     if zu: c.line([(-5,20),(1,17.4),(-5,15)],1); c.line([(15,20),(9.5,17.4),(15,15)],1)
     else: augen(c,4.6+sh*.7,17.6,6.6,6.4,4.2,g,(.1,.1) if an!='atk' else (.0,.5),1.15)
-    c.shape(cat(s1([(-7,24.6),(-6.5,31),(0,33),(6.5,31),(7,24.6),(0,23.2)])),H('3b3b50'),None,H('26263a'),(-1,1.2)); c.pop()
+    c.shape(cat(s1([(-7,24.6),(-6.5,31),(0,33),(6.5,31),(7,24.6),(0,23.2)])),H('3b3b50'),None,H('26263a'),(-1,1.2)); c.anker(*s1([(0,31)])[0]); c.pop()
     tt=(sh*1.6*W,y+32*q); la=3*sin(w-1.2)+(-1.6*sh); c.line(q3(tt,(tt[0]+1+la,tt[1]+5),(tt[0]+6+la*1.4,tt[1]+7)),.95,H('d8b070'))
     r=3.8+1.2*sin(u*40)+(3*u if an=='atk' else 0); c.shape(star(tt[0]+6.4+la*1.4,tt[1]+7.4,r*1.5,r*.6,7,u*8),H('ffe04a'),c.ink*.8)
     if an=='gag' and .5<u<.9: v=ph(u,.5,.9); c.shape(star(20+14*v,16+20*v,7*sin(pi*v**.6)+1,3*sin(pi*v**.6)+.4,5,v*3),H('ffe04a'),c.ink*.8); [c.ell(18+9*v+i*4,12+16*v-i*5,2.4*(1-v),2.4*(1-v),H('dff06a'),0,c.ink*.6) for i in range(2) if v<.8]
@@ -94,7 +94,7 @@ def golem(c,an,u,e):
         felsfaust(c,h,sch,L,s,st,sd,z,r)
     faust(0); legs(c,g,hip,10,2.2,4.6,H('4f74d8'),H('2f4a9c'),7)
     sq=1 if an!='gag' else KEY(t,(.3,1),(.5,1.12),(.56,1.15),(.6,.82),(.7,.92),(.8,1.03),(1,1)); c.push(0,hip+g.y,g.lean+wb+(-.12*ph(t,.3,.55)*(t<.57)+.16*(ni)),g.sx/sq,g.sy*sq); c.shape(cat([(-20,3),(-25,17),(-19,33),(-4,39),(13,38),(24,28),(24,10),(15,-1),(-8,-2)],7),st,None,sd,(-3.6,4))
-    mo=1.4*sin(w*2-1); c.shape(cat([(-21,27+mo),(-15,37),(0,42),(14,39),(22,30-mo),(14,32),(8,28.5+mo),(1,33.5),(-6,29-mo),(-13,32.5)]),bew,None,H('2f8a3a'),(-.8,1.4))
+    mo=1.4*sin(w*2-1); c.shape(cat([(-21,27+mo),(-15,37),(0,42),(14,39),(22,30-mo),(14,32),(8,28.5+mo),(1,33.5),(-6,29-mo),(-13,32.5)]),bew,None,H('2f8a3a'),(-.8,1.4)); c.anker(-1,40)
     c.line([(-17,12),(-13,15),(-14.5,19)],.5); c.line([(17,4),(13,7)],.5)
     fx=5.5*sin(2*w-1.7)+4*sin(w-1) if an=='move' else 3*sin(w*2-1.2) if an=='idle' else 8+sin(w*2) if an=='hol' else KEY(u,(0,-13),(.15,-15),(.4,11),(.6,-6),(.8,3),(1,0)) if an=='atk' else KEY(u,(0,12),(.3,-10),(.6,6),(1,0)) if an=='hit' else 0
     bl=(-1.4+fx,49-abs(fx)*.35); s0=(-1,41)
@@ -127,7 +127,7 @@ def kraehen(c,an,u,e):
         if an=='gag' and i==1:
             v=ease(ph(u,.12,.72)); a=2*pi*v; px+=0+17*sin(a); py+=-15+17-17*cos(a)*1-2 if 0<v<1 else 0; r=a; fl=.9 if .1<v<.9 else fl; look=(.2,.2)
             if .05<v<.95: c.line([(11+17*sin(q),53-15+15-17*cos(q)) for q in np.linspace(max(0,a-1.9),max(.02,a-.5),10)],.7)
-        kraehe(c,px,py,fl,s,r,a2 if a2 in('atk','hit','die') else 'move',look,i)
+        kraehe(c,px,py,fl,s,r,a2 if a2 in('atk','hit','die') else 'move',look,i); c.push(px,py,r,s,s); c.anker(3,13.8); c.pop()
 def geist(c,an,u,e):
     # Schleicht auf Zehenspitzen, macht sich klein und dann riesig: BUH. Faxe: Guck-guck hinter den Haenden
     g=Gang(an,u,12,13,3.6,e=e); w=g.w; k=g.k; hip=13; Wd=H('e07ab4'); W1=H('ffbfe0'); t=u if an=='gag' else 0; y=9+g.y; o=max(k,0); wo=2.6
@@ -154,7 +154,7 @@ def geist(c,an,u,e):
         c.hose(a,h,17+(KEY(u,(0,14),(.45,12),(1,1)) if an=='atk' else 14 if an=='flug' else 10*buh),-s,1.6); c.glove(h[0],h[1],z,r,'offen')
     vorn=an=='hol' or zu_*(an=='gag')>.5
     if not vorn: hand(1)
-    c.shape(cat(L+[(2+8.5*lean,y+H0+5)]+R+bot[::-1],7),W1,None,Wd,(-3,2.6)); c.shape([(-8,y+9),(-1,y+8),(0,y+15),(-7,y+16)],H('ffe04a'),c.ink*.6); [c.line([(-8.6+q,y+17.4),(-7.4+q,y+15)],.4) for q in(2,5)]
+    c.shape(cat(L+[(2+8.5*lean,y+H0+5)]+R+bot[::-1],7),W1,None,Wd,(-3,2.6)); c.shape([(-8,y+9),(-1,y+8),(0,y+15),(-7,y+16)],H('ffe04a'),c.ink*.6); c.push(1.5+8.2*lean,y+H0+2.5,-.5*lean); c.anker(0,0); c.pop(); [c.line([(-8.6+q,y+17.4),(-7.4+q,y+15)],.4) for q in(2,5)]
     s0=1+.35*(o if an=='atk' else buh); augen(c,ex,ey,5.6*s0,5.4*s0,3.9*s0,g,(.2,-.1) if an!='move' else (.45,.1*sin(w)),1.35); mo=max(o if an=='atk' else 0,buh)
     if an=='hol': c.line(q3((ex-4,ey-11),(ex+1,ey-8.5),(ex+6,ey-11)),.9)
     else: c.ell(ex+1,ey-13-1.5*mo,4.2+3.4*mo,3.6+5.6*mo,H('6b1420'),0,c.ink*.8); c.ell(ex+.8,ey-15-4*mo,2.8+1.4*mo,1.6+.8*mo,H('ff7a8c'),0,0)
@@ -187,7 +187,7 @@ def teufel(c,an,u,e):
     if an=='hol': wurf()
     legs(c,g,hip,13,1.7,4.6,H('4fae5a'),H('2f7a3c')); g.body(c,hip); zug=(5 if an=='move' else 0)+(-9 if an=='hol' else KEY(u,(0,-14),(.112,-10),(.4,6),(.7,-3),(1,0)) if an=='atk' else 0); fl=lambda q:3.6*sin(w*2+q*1.9); fx=lambda q:-zug*q
     lo=1+(.25 if an=='atk' and u<.3 else -.12 if an=='hol' else .3 if an=='flug' else 0)
-    c.shape(cat([(-12,1),(-15,11),(-14,22),(-15+fx(.5),31+fl(0)),(-7+fx(.3),30),(-5+fx(1),43*lo+fl(1)),(1+fx(.4),34),(5+fx(1.2),47*lo+fl(2)),(9+fx(.3),33),(14+fx(.7),38*lo+fl(3)),(14,24),(15,11),(12,1),(0,-3)],7),F1,None,F2,(-2.6,2))
+    c.shape(cat([(-12,1),(-15,11),(-14,22),(-15+fx(.5),31+fl(0)),(-7+fx(.3),30),(-5+fx(1),43*lo+fl(1)),(1+fx(.4),34),(5+fx(1.2),47*lo+fl(2)),(9+fx(.3),33),(14+fx(.7),38*lo+fl(3)),(14,24),(15,11),(12,1),(0,-3)],7),F1,None,F2,(-2.6,2)); c.anker(0,33)
     c.shape(cat([(-13.4,6),(0,4),(13.6,6),(12,0),(4,-3.4),(0,-1.6),(-4,-3.4),(-12,0)],5),H('4f9be8'),c.ink*.9,H('2f6cb4'),(-1,1)); [c.ell(x_,y_,1.1,1.1,WHITE,0,0) for x_,y_ in((-8,2.6),(-2,1),(4,2),(9.4,2.6))]
     for s in(-1,1): c.shape(cat([(1+s*8,28),(1+s*14,30),(1+s*16,40),(1+s*11,34),(1+s*6,32)]),CREAM,None,H('cdb98a'),(-.5,1))
     if an=='gag' and .2<t<.8: g.eye='halb'; c.lid=F1
@@ -217,7 +217,7 @@ def pilz(c,an,u,e):
     if an!='hol' or 1: c.grin(3.4,4.4,5.6 if an!='hol' else 3,3.6+3.4*max(k,0) if an!='hol' else 1.4,0); [c.shape([(3.4+s*1.5-1.4,4.4),(3.4+s*1.5+1.4,4.4),(3.4+s*1.5+1.2,1.6),(3.4+s*1.5-1.2,1.6)],WHITE,c.ink*.45) for s in(-1,1)]
     augen(c,3,11.4,4.2,3.9+.8*max(k,0),3+.6*max(k,0),g,(.3,-.2) if an!='atk' else (.1,.3),1.2); nase(c,4.4,7.4,3.2,2.6,H('ff9aa0'),H('d8606c'))
     c.push(-2+dx,17.6+hy,th+.08,1/hs**.5,hs); rand=lambda x:-3-4.5*sin(2*w-2.6)*(abs(x)/24)**2*(an=='move')+(-6*(abs(x)/24)**2 if an in('atk','flug') and hy>4 else 0)
-    c.shape(cat([(-23,rand(-23)),(-21,8+rand(-21)*.3),(-11,18),(2,21),(15,17),(24,7+rand(24)*.3),(24,rand(24)),(11,-3),(-9,-3)]),P,None,Pd,(-3,2.8)); [c.ell(a_,b_,r,r*.8,WHITE,0,c.ink*.55) for a_,b_,r in((-12,8,4.2),(1,14.6,4.6),(14,7.4,4),(1,3,2.6))]; c.pop(); c.pop()
+    c.shape(cat([(-23,rand(-23)),(-21,8+rand(-21)*.3),(-11,18),(2,21),(15,17),(24,7+rand(24)*.3),(24,rand(24)),(11,-3),(-9,-3)]),P,None,Pd,(-3,2.8)); [c.ell(a_,b_,r,r*.8,WHITE,0,c.ink*.55) for a_,b_,r in((-12,8,4.2),(1,14.6,4.6),(14,7.4,4),(1,3,2.6))]; c.anker(2,19); c.pop(); c.pop()
     if hinten: c.hose(a,h,15,-1,1.5); c.glove(h[0],h[1],4.4,r1)
     a=(8,hip+9+g.y); h=(20+5*g.arm,hip+5+g.y+2*abs(g.arm)); z=4.4; L=12; r2=.2
     if an=='hol': h=(21,hip+13); L=15; r2=1.8
@@ -240,7 +240,7 @@ def irrlicht(c,an,u,e):
     if an=='atk' and u<.26:
         n=9; c.shape(star(x+1,y+7,(33 if u<.05 else 28),(18 if u<.05 else 21),n,.2+u*3),H('fff59a') if u<.05 else H('d6fcff'),c.ink*.9)
     c.push(x,y,kipp,s/q**.6,s*q); zz=lambda v:-zug*v
-    c.shape(cat([(-10,-3),(-12,5),(-10+zz(.3),13),(-12+zz(1.1),21+f(0)),(-4+zz(.5),17),(0+zz(1.7),31+f(1)),(5+zz(.4),17),(11+zz(1),23+f(2)),(10,12),(12,5),(9,-4),(0,-7)],7),F1_,None,F2_,(-2.2,1.6)); c.shape(cat([(-6,-2),(-7,4),(0,9),(8,4),(6,-2),(0,-4)]),H('d6fcff') if not aus else H('c8d8dc'),0)
+    c.shape(cat([(-10,-3),(-12,5),(-10+zz(.3),13),(-12+zz(1.1),21+f(0)),(-4+zz(.5),17),(0+zz(1.7),31+f(1)),(5+zz(.4),17),(11+zz(1),23+f(2)),(10,12),(12,5),(9,-4),(0,-7)],7),F1_,None,F2_,(-2.2,1.6)); c.anker(.5,17); c.shape(cat([(-6,-2),(-7,4),(0,9),(8,4),(6,-2),(0,-4)]),H('d6fcff') if not aus else H('c8d8dc'),0)
     if aus: g.eye='zu' if t<.5 else 'auf'
     if an=='hol' or aus: c.line(q3((-1,-1),(2.4,1.4),(6,-1)),.9)
     else: c.grin(2.4,1,6.4,4.4+3*max(k,0),2)
@@ -257,7 +257,7 @@ def irrlicht(c,an,u,e):
     if an=='gag' and .62<t<.72: [c.line([(x+22*cos(a),y+9+22*sin(a)),(x+30*cos(a),y+9+30*sin(a))],.9) for a in np.linspace(.3,2*pi-.6,7)]
 def kugel(c,g,x,y,r,dreh,q,zug=0,gesicht=True):
     # zusammengerollter Mops
-    c.push(x,y,0,q,1/q); c.push(0,0,dreh)
+    c.push(x,y,0,q,1/q); c.anker(0,r-1); c.push(0,0,dreh)
     for a in(3.6,4.3): c.push(r*cos(a),r*sin(a),a-pi/2); c.ell(0,2,3,4.2,FE1,0,None,FE2); c.pop()
     c.line(q3((-r+1,4),(-r-6,9),(-r-3,1),8),1.3,FE1); c.pop(); c.ell(0,0,r,r,P1,0,None,P2,(-2.4,2.6)); c.push(0,0,dreh)
     for a in(-.9,.1): c.shape(el(0,0,r,r,0,10,pi+a-.18,pi+a+.18)+[(-4+1*cos(a),-3)],CR,c.ink*.4)
@@ -290,7 +290,7 @@ def mops(c,an,u,e):
     for y,b in((3,15.4),(10,15.6)): c.shape(cat([(-b,y+5*sr),(0,y-3),(b,y-5*sr),(b-.4,y+3.2-5*sr),(0,y+.4),(-b+.4,y+3.2+5*sr)],5),CR,c.ink*.4)
     ga=huegel(t,.06,.48)**.7 if an=='gag' else 0; kopf=24+(1.2*sin(w*2-.8) if an=='idle' else 0)+(4 if flug else 0)
     c.push(2-7*sr,kopf,.07*sin(w-.8)-.9*sr+.22*ga,1+.12*abs(sr),1); g.eye='zu' if ga>.35 or abs(sr)>.05 else g.eye
-    mopskopf(c,g,1.4*sin(w*2-1.5)-14*sr,ga<.3)
+    mopskopf(c,g,1.4*sin(w*2-1.5)-14*sr,ga<.3); c.anker(0,12.6)
     if ga>.3: c.ell(1,-7,5*ga+1,7*ga,H('6b1420')); c.shape(el(1,-10.5*ga,3.4*ga,2.4*ga),H('ff7a8c'),0); [c.shape([(1+s*3-1.2,-1.6),(1+s*3+1.2,-1.6),(1+s*3,-4.4)],WHITE,c.ink*.45) for s in(-1,1)]
     c.pop(); c.pop(); c.pop(); c.pop()
     if abs(sr)>.12: [c.shape(cat([(x,y),(x-1.6,y-3),(x,y-4.2),(x+1.6,y-3)],4),H('bfeaff'),c.ink*.7) for x,y in((-24-5*c._b[1],38),(25+4*c._b[2],41),(-15,51+4*c._b[3]),(17,53))]
@@ -307,7 +307,7 @@ def hase(c,an,u,e):
         a=ok*(1 if s>0 else .8)+.09*sin(w*2+s-1)+s*-.16; m=(s*7,8+l*.55); sp=(m[0]-l*.62*sin(a*1.7),m[1]+l*.52*cos(a*1.5)); kn=an in('idle','gag') and s>0
         if kn: sp=(m[0]+9,m[1]+1.5+1.5*sin(w*2-1))
         q=q3((s*4,8),(m[0],m[1]+4),sp,16); c.line(q,3.6+c.ink); c.line(q,3.6,B1); c.line(q[2:-2],1.5,H('ffb8cc'))
-    c.shape(cat([(-11,0),(-9,9),(0,12.4),(10,9),(12,0),(7,-7),(-5,-7)]),B1,None,B2,(-1.8,2))
+    c.shape(cat([(-11,0),(-9,9),(0,12.4),(10,9),(12,0),(7,-7),(-5,-7)]),B1,None,B2,(-1.8,2)); c.anker(.5,10)
     if an=='hol': c.line([(-5.6,6),(1,3.4),(-5.6,1)],1); c.line([(10.4,6),(4.6,3.4),(10.4,1)],1)
     else: augen(c,2.4,3.6,4.4,4.6,3.4,g,(.25,0) if an!='gag' else (.35,.45*huegel(t,.12,.85)),1.3)
     c.grin(4,-2.4,5,3+3*max(k,0),0,False); [c.shape([(4+s*1.6-1.5,-2.4),(4+s*1.6+1.5,-2.4),(4+s*1.6+1.3,-6),(4+s*1.6-1.3,-6)],WHITE,c.ink*.5) for s in(-1,1)]; nase(c,4.6,-.4,2,1.6,H('ff7a9c'),H('d04a70')); c.pop()
@@ -357,7 +357,7 @@ def krake(c,an,u,e):
     if an not in('hol','atk'): tentakel(c,0,14,g,u,an)
     c.push(0,13+(3*max(0,sin(2*w-1.4)) if an=='move' else 0)-(3 if an=='hol' else 0)+(6 if an=='flug' else 0),-kip*1.3); c.push(0,0,0,ks,1/ks if ks<1 else 1); c.push(0,0,0,g.sx**.7,g.sy**.7); g2k=max(k,0)+(1.4 if sp else 0)
     if an=='hol' : g.eye='auf'
-    krakenkopf(c,g,g2k-(.2 if an=='hol' else 0)); c.pop(); c.pop(); c.pop()
+    krakenkopf(c,g,g2k-(.2 if an=='hol' else 0)); c.anker(-1,34.5); c.pop(); c.pop(); c.pop()
     if an=='atk': tentakel(c,0,14,g,u,an)
     sw=3.4*sin(2*w-2) if an=='move' else 1.2*sin(w*2)
     c.shape(cat([(-23,15),(-20,0),(0,-4),(20,0),(23,15),(0,11)],7),HO,None,HD,(-3,2)); [c.line([(x*1.1,12.6-abs(x)*-.05),(x*.98,-1.6)],.5,HD) for x in(-13,-5,4,13)]
@@ -395,7 +395,7 @@ def huhn(c,an,u,e):
         if t>.9: dreh=1; kx=0; ky=0
     if an=='gag' and .14<t<.44: g.eye='kreuz' if t>.26 else 'zu'
     x0,y0=9+bob+kx,22+ky; c.line(q3((7,14),(8+bob*.3,18),(x0-1,y0-2),8),5.4+c.ink); c.line(q3((7,14),(8+bob*.3,18),(x0-1,y0-2),8),5.4,U1)
-    c.push(x0,y0,kr,dreh,1); huhnkopf(c,g,(k if an=='atk' else 0)+(1.1 if an=='gag' and .62<t<.88 else 0)+(.5 if an=='flug' else 0)); c.pop(); c.pop()
+    c.push(x0,y0,kr,dreh,1); huhnkopf(c,g,(k if an=='atk' else 0)+(1.1 if an=='gag' and .62<t<.88 else 0)+(.5 if an=='flug' else 0)); c.anker(-.5,11.5); c.pop(); c.pop()
     if an=='gag' and .62<t<.8: [c.line([(-6+18*cos(a)-2,hip+30+18*sin(a)+6),(-6+25*cos(a)-2,hip+30+25*sin(a)+6)],.9) for a in(1.2,1.7,2.2)]
 # ---------------------------------------------------------------- Diener: klein und viele, deshalb grosse einfache Posen
 SO,SD=D.SO,D.SD

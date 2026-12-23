@@ -51,6 +51,7 @@ class Show: # was zu einer Figur auf dem Bildschirm gehört
 	var trieb := Vector2.ZERO # so schnell rückt sie gerade, Meter je Sekunde
 	var schub := Vector2.ZERO # so viel davon kam in diesem Bild dazu
 	var z := Trick.Zug.new() # Haltung, siehe trick.gd
+	var tracht: Rang.Tracht # Hüte, siehe rang.gd
 
 class Drop:
 	var from: Vector3
@@ -65,6 +66,7 @@ var sim: Sim
 var shows := {} # id -> Show
 var trick := Trick.new(self) # Inszenierung: Haltung, Gags, Auftritte
 var bosse := Bosse.new(self) # Schauspiel der Bosse
+var rang := Rang.new(self) # Hüte je Stufe und Strahlenkranz
 var platz := Platz.new(self) # Abstände im Getümmel
 var kleider := {} # Bilddatei -> Material der Gegner
 var wuerze := Wuerze.new(self) # Geschmäcker, Gewürze und Meisterkarten im Kampf
@@ -365,6 +367,7 @@ func start(s: Sim) -> void:
 	trick.start()
 	wuerze.start()
 	bosse.start()
+	rang.start(s)
 	schau = 0.0
 	drops.clear()
 	heroes.clear()
@@ -397,6 +400,10 @@ func _warm_up() -> void:
 			zeig_kurz(r)
 	for n: String in held:
 		zeig_kurz(held[n])
+	var hut := rang.probe()
+	fx_root.add_child(hut)
+	hut.position = at
+	_later(hut, 0.15)
 	var site := _figure("orte/ort-lagerfeuer")
 	site.pixel_size = 0.0003
 	site.material_override = _site_mat(site)
@@ -460,6 +467,7 @@ func draw(delta: float, alpha: float, moving: bool) -> void:
 			_farewell(shows[id])
 			shows.erase(id)
 	trick.laufen(delta)
+	rang.lauf(delta)
 	wuerze.laufen(delta, moving)
 	schau = maxf(0.0, schau - delta)
 	_draw_ground_marks()
@@ -750,7 +758,7 @@ func _hut(q: int, p: Vector3, s: Show, squash: float) -> void:
 ## Was einer Truppe am Boden folgt: Ring und Kreise
 func _marks(u: Sim.Unit, p: Vector3, leader: bool) -> void:
 	if leader and u.air <= 0.0:
-		if sim.raging(u.kind) or u.kind >= Sim.KINDS: # nur Ausgerastete stehen auf einem Ring
+		if u.kind >= Sim.KINDS: # nur Mischungen stehen auf einem Ring, Ausgerastete haben ihren Kranz
 			_ring_at(p, 1.1 + 0.08 * sin(t * 5.0), GOLD)
 		if u.kind == Sim.PILZ:
 			_field_at(p, u.home, Color("e06ad0"))
@@ -777,6 +785,7 @@ func _fallen(u: Sim.Unit, s: Show) -> void:
 	g.left = s.left
 	g.f.schau(s.left)
 	unit_root.add_child(g.f)
+	rang.erben(g, u.kind)
 	trick.abgang(g, art)
 	if art == "bissen":
 		trick.akte[-1].zu = s.z.maul
