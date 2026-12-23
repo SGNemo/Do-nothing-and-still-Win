@@ -52,6 +52,23 @@ def honk(f=233, d=0.28):
     t = T(d); x = np.tanh(3 * osc(f * (1 + 0.03 * np.exp(-t * 30)), t, (1, .9, .8, .7, .5, .4)))
     return ends(band(x, 400, 2600, 2) * curve(t, ((0, 0), (0.02, 1), (d * 0.7, 0.9), (d, 0))), 0.004, 0.05)
 
+def kesselschlag():
+    """Schwerer gusseiserner Topf, halb voll: tiefer Schlag, dunkler langer Ton, die Suppe schwappt nach"""
+    d = 1.7; t = T(d); eiern = 0.004 * np.sin(2 * np.pi * 5 * t)
+    ton = sum(a * np.sin(2 * np.pi * f * (t + eiern / f * 6)) * np.exp(-t * k) for f, a, k in ((92, 1.0, 2.6), (97, 0.6, 2.9), (171, 0.7, 3.4), (268, 0.45, 5), (391, 0.28, 7), (540, 0.14, 11)))
+    ton *= 1 - np.exp(-t * 500)
+    guss = band(real("impactBell_heavy_001", 0.5), 60, 900, 2) # echte Glocke, eine Oktave tiefer, ohne Blech
+    wucht = band(real("impactPunch_heavy_000", 0.8), 50, 1200, 2)
+    return mix((0, ends(ton) * 0.42), (0, guss * 0.75), (0, wucht * 0.6), (0.34, plop(120, 1.7, 0.14, 0.16)), (0.52, plop(155, 1.6, 0.12, 0.12)), (0.78, plop(135, 1.6, 0.12, 0.07)))
+
+def scheibe(i, a):
+    """Fingerknöchel an einer Fensterscheibe: harter Glasklang, dumpfer Knöchel, die Scheibe klirrt kurz im Rahmen"""
+    rate = (1.0, 1.04, 0.98, 1.03)[i]; t = T(0.3)
+    glas = sum(g * np.sin(2 * np.pi * f * rate * t) * np.exp(-t * k) for f, g, k in ((870, 1, 38), (1490, .7, 45), (2310, .45, 55), (3420, .25, 70)))
+    klirr = real("impactGlass_light_002", 1.15, 1.0)
+    return a * mix((0, real(("impactGlass_medium_004", "impactGlass_medium_000", "impactGlass_medium_004", "impactGlass_medium_003")[i], rate, 0.8)), (0, ends(glas, 0.0008) * 0.28),
+        (0, real("impactGlass_heavy_001", 1.0, 0.35)), (0.021, klirr * 0.16), (0.039, klirr * 0.09), (0.055, klirr * 0.05))
+
 def kesselruelpser(lang, tief=1.0):
     """Echter Rülpser, eine Oktave tiefer, gedehnt, mit Flattern und dem Nachhall eines großen Topfs"""
     k = real("misc_burp")[int(0.17 * RATE):int(0.48 * RATE)]; rnd = np.random.default_rng(6) # nur der laute Kern
@@ -80,10 +97,11 @@ def played(bpm, fn, tmp):
 def satz(s, at, d, v, **parts):
     """Ein Akkord für mehrere Bläser, jeder setzt einen Hauch anders ein"""
     for w, p in parts.items(): s.note(w, at, d, pitch(p), v, 0.02)
-def s_level(s): # gezupft statt geklimpert
-    for at, p in ((0, "c4"), (0.33, "g4")): s.note("zupf", at, .3, pitch(p), 88, 0); s.note("bass", at, .3, pitch(p) - 12, 70, 0)
-def s_quak(s): # winziger Trichter, rutscht ab
-    s.note("trompete", 0, 0.42, pitch("f4"), 100, 0); s.bend("trompete", 0.05, 0.4, 1.2, -2.0, 10)
+def s_level(s): # Spannung: leiser Wirbel und gezupfte Schritte nach oben, dann die Auflösung
+    for i in range(20): s.note("drums", i * 0.2, .1, 38, 22 + int(i * 1.7), 0)
+    for i, p in enumerate("c4 db4 d4 eb4 e4 f4 f#4 g4".split()): s.note("zupf", i * 0.5, .3, pitch(p), 66 + 5 * i, 0); s.note("bass", i * 0.5, .3, pitch(p) - 12, 56 + 3 * i, 0)
+    for w, p, v in (("zupf", "c4", 110), ("zupf", "e4", 104), ("zupf", "g4", 104), ("zupf", "c5", 112), ("bass", "c3", 96), ("bass", "c2", 90)): s.note(w, 4.5, .8, pitch(p), v, 0)
+    s.note("drums", 4.5, .5, 49, 44)
 def s_farbe(s):
     for i, p in enumerate("c4 e4 g4 a4 c5 e5 g5 a5 c6 e6 g6 c7".split()): s.note("harfe", i * 0.125, 1.5, pitch(p), 70 + i * 3, 0)
     s.note("drums", 1.5, 1, 49, 62)
@@ -124,29 +142,22 @@ def s_win(s):
     tutti(8.9, .25, 118, "f5 c5 a4 d4 a3 f3"); B(8.9, "f1"); s.note("drums", 8.9, .3, 49, 90)
 
 def build(tmp):
-    jobs = dict(level=(150, s_level), quak=(150, s_quak), farbe=(120, s_farbe), kiste=(132, s_kiste), boss=(116, s_boss), lose=(112, s_lose), win=(176, s_win))
+    jobs = dict(level=(176, s_level), farbe=(120, s_farbe), kiste=(132, s_kiste), boss=(116, s_boss), lose=(112, s_lose), win=(176, s_win))
     with ThreadPoolExecutor(4) as ex: b = dict(zip(jobs, ex.map(lambda k: played(*jobs[k], f"{tmp}/g-{k}"), jobs)))
     f = b["farbe"]; t = np.arange(len(f)) / RATE; b["farbe"] = f * 10 ** (-np.clip(t - 1.5, 0, None) * 14 / 20) # gleichmäßig verklingen statt abreißen
-    knock = lambda i, a, r=0.86: real(f"impactGlass_medium_00{i}", r, a)
     patsch = mix((0, real("impactPunch_heavy_000", 1.5, 0.75)), (0.0, real("footstep_snow_000", 1.25, 0.9)), (0.05, real("footstep_grass_001", 0.75, 0.45)), (0.09, real("footstep_snow_003", 1.7, 0.4)))
-    topf = real("metalPot1", 0.72); t = np.arange(len(topf)) / RATE; topf *= 1 + 0.55 * np.sin(2 * np.pi * 11 * t) * np.exp(-t * 2) # Blech eiert nach
-    gong = real("impactBell_heavy_001", 1.25); t = np.arange(len(gong)) / RATE
-    gong = np.interp(np.clip(t + 0.0016 * np.sin(2 * np.pi * 8.5 * t) * np.exp(-t * 1.5), 0, None), t, gong)
     deckel = mix((0, real("metalLatch", 0.7, 0.3)), (0.12, band(real("creak3", 0.36, 1.0), 90, 1300, 2) * 0.9), (0.55, band(real("creak2", 0.42, 1.0), 90, 1100, 2) * 0.7), (1.0, real("doorOpen_1", 0.8, 0.75)))
     # Name: (Klang, Spitze in dB)
     return {
-"level-up": (room(mix((0, b["level"]), (0.12, flute(0.34, 480, 980, 7) * 0.2))), -13),
+"level-up": (room(mix((0, b["level"]), (0.35, flute(1.1, 330, 1050, 8) * 0.17))), -11),
         "farbe": (room(mix((0, flute(0.75, 420, 1500) * 0.45), (0.78, plop(260, 3.2, 0.14, 0.9)), (0.8, splash(0.6, 0.6)), (0.05, b["farbe"] * 0.95)), 0.12, 0.9), -4),
         "neue-truppe": (room(mix((0, real("impactWood_light_000", 0.9, 0.35)), (0.01, plop(210, 2.0, 0.09, 0.6))), 0.12, 0.15), -15),
         "gegner-platzt": (room(patsch, 0.12, 0.2), -7),
-        "gegner-quak": (room(mix((0, patsch * 0.8), (0.06, b["quak"][:int(0.5 * RATE)] * 0.45)), 0.12, 0.2), -7),
         "kiste": (mix((0, room(deckel)), (1.35, film(b["kiste"]))), -6),
-        "kessel-getroffen": (room(mix((0, topf * 0.9), (0, real("chop", 0.8, 0.25))), 0.12, 0.3), -8),
-        "kessel-dong": (room(mix((0, gong * 0.9), (0, real("metalPot3", 0.8, 0.45))), 0.12, 0.3), -8),
+        "kessel-getroffen": (room(kesselschlag(), 0.18, 0.5), -6),
         "ruelpser": (kesselruelpser(1.0), -7),
-        "ruelpser-riese": (kesselruelpser(1.35, 0.85), -7),
         "boss-kommt": (film(b["boss"]), -4),
-        "kessel-wartet": (room(mix((0, knock(0, 0.8)), (0.42, knock(2, 0.75)), (0.86, knock(3, 0.95)), (2.1, knock(1, 0.8)), (2.55, knock(0, 0.95, 0.84))), 0.12, 0.3), -10),
+        "kessel-wartet": (room(mix((0, scheibe(0, 0.85)), (0.27, scheibe(1, 1.0)), (1.45, scheibe(2, 0.85)), (1.72, scheibe(3, 1.0))), 0.1, 0.25), -8),
         "gewonnen": (film(b["win"]), -5),
         "verloren": (mix((0, b["lose"]), (2.2, flute(0.8, 1100, 260) * 0.25)), -5)}
 if __name__ == "__main__":

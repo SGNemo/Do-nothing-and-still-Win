@@ -6,14 +6,14 @@ extends CanvasLayer
 signal changed # Lautstärke oder Ton an/aus, bitte sichern
 
 const STUECKE: Array[String] = ["schleich", "loeffel", "mitternacht", "tour"] # das erste eröffnet, danach gemischt
-const RUNDEN := 2 # so oft läuft ein Stück, dann ist Ruhe
+const RUNDEN: Array[int] = [2, 1] # so oft läuft ein Stück grau und bunt, dann ist Ruhe
 const RUHE := Vector2(25.0, 45.0) # Sekunden Pause zwischen zwei Durchgängen
 const LEISER := -9.0 # Musik, solange auf eine Entscheidung gewartet wird
 ## Geräusch: Mindestabstand in Sekunden, Streuung der Tonhöhe
 const REGELN := {"gegner-platzt": [1.8, 0.12], "kessel-getroffen": [10.0, 0.06], "neue-truppe": [0.5, 0.08], "kiste": [2.0, 0.0]}
 const NAMEN: Array[String] = ["level-up", "farbe", "neue-truppe", "gegner-platzt", "kiste", "kessel-getroffen", "ruelpser", "boss-kommt", "kessel-wartet", "gewonnen", "verloren"]
 
-const SCHLAG := 0.5 # Sekunden je Schlag. Alle Stücke haben 120 Schläge pro Minute, der Kessel läuft danach
+const TEMPO: Array[float] = [132.0, 208.0] # Schläge pro Minute, grau und bunt, in allen Stücken gleich. Der Kessel läuft danach
 
 var an := true
 var musik := 60
@@ -28,11 +28,13 @@ var _duck := 0.0
 var _klang := {}
 var _zuletzt := {}
 var _stimmen: Array[AudioStreamPlayer] = []
-var _band := AudioStreamPlayer.new()
-var _stuecke: Array[AudioStreamSynchronized] = []
+var _band := AudioStreamPlayer.new() # was gerade läuft
+var _alt := AudioStreamPlayer.new() # was beim Wechsel zwischen Grau und Farbe verklingt
+var _stuecke: Array = [] # je Stück zwei Fassungen, grau und bunt
 var _folge: Array[int] = [] # was als Nächstes drankommt
-var _beide: AudioStreamSynchronized
-var _bunt := 0.0 # 0 Grammofon, 1 volle Band
+var _stueck := -1
+var _art := 0 # 0 Grammofon, 1 volle Band
+var _weg := 0.0 # 1 bis 0: wie viel vom alten noch zu hören ist
 var _pegel := 0.0 # 0 still, 1 normal
 var _dauer := 1.0
 var _spielt := 0.0 # Sekunden im laufenden Durchgang
@@ -52,16 +54,16 @@ func _ready() -> void:
 	for n in NAMEN:
 		_klang[n] = load("res://ton/%s.ogg" % n)
 	for n in STUECKE:
-		var beide := AudioStreamSynchronized.new()
-		beide.stream_count = 2
-		for i in 2:
-			var s: AudioStreamOggVorbis = load("res://ton/musik-%s-%s.ogg" % [n, ["alt", "voll"][i]])
+		var paar: Array[AudioStreamOggVorbis] = []
+		for art: String in ["alt", "voll"]:
+			var s: AudioStreamOggVorbis = load("res://ton/musik-%s-%s.ogg" % [n, art])
 			s.loop = true
-			beide.set_sync_stream(i, s)
-		_stuecke.append(beide)
+			paar.append(s)
+		_stuecke.append(paar)
 	_folge.append(0)
-	_band.bus = "Musik"
-	add_child(_band)
+	for p: AudioStreamPlayer in [_band, _alt]:
+		p.bus = "Musik"
+		add_child(p)
 	for i in 8:
 		var p := AudioStreamPlayer.new()
 		p.bus = "Geraeusche"
@@ -92,7 +94,11 @@ func spiel(n: String, db := 0.0) -> void:
 func schlag() -> float:
 	if not _band.playing or _ruhe > 0.0:
 		return -1.0
-	return maxf(0.0, _band.get_playback_position() + AudioServer.get_time_since_last_mix() - _verzug) / SCHLAG
+	return maxf(0.0, _band.get_playback_position() + AudioServer.get_time_since_last_mix() - _verzug) / schlagdauer()
+
+## Sekunden je Schlag des laufenden Stücks
+func schlagdauer() -> float:
+	return 60.0 / TEMPO[_art]
 
 ## Macht der Musik für ein paar Sekunden Platz
 func platz(sekunden: float) -> void:
@@ -122,15 +128,31 @@ func ereignis(ev: Dictionary) -> void:
 
 ## Jedes Stück einmal, dann neu gemischt, nie zweimal dasselbe hintereinander
 func _naechstes() -> void:
-	var vorher := _stuecke.find(_beide)
 	if _folge.is_empty():
 		_folge.assign(range(_stuecke.size()))
 		_folge.shuffle()
-		if _folge[0] == vorher:
+		if _folge[0] == _stueck:
 			_folge.push_back(_folge.pop_front())
-	_beide = _stuecke[_folge.pop_front()]
-	_dauer = _beide.get_sync_stream(0).get_length()
-	_band.stream = _beide
+	_stueck = _folge.pop_front()
+	_auflegen()
+
+## Beginnt die passende Fassung bei Schlag 1
+func _auflegen() -> void:
+	_art = 1 if farbe else 0
+	_spielt = 0.0
+	_band.stream = _stuecke[_stueck][_art]
+	_dauer = _band.stream.get_length()
+	_band.pitch_scale = 1.0
+	_band.play()
+
+## Zwischen Grau und Farbe: Das Grammofon dreht hoch und die Band springt an, zurück läuft die Platte aus
+func _wechsel() -> void:
+	var neu := _alt
+	_alt = _band
+	_band = neu
+	_weg = 1.0
+	_auflegen()
+	_pegel = 1.0
 
 func _process(delta: float) -> void:
 	_uhr += delta
@@ -141,24 +163,27 @@ func _process(delta: float) -> void:
 		_ruhe -= delta
 	elif not _band.playing:
 		if ziel > 0.0:
-			_spielt = 0.0
 			_pegel = 0.0
 			_naechstes()
-			_band.play()
 	else:
+		if farbe != (_art == 1):
+			_wechsel()
 		_spielt += delta
-		if _spielt > _dauer * RUNDEN - 3.0: # ausklingen lassen
+		if _spielt > _dauer * RUNDEN[_art] - 3.0: # ausklingen lassen
 			ziel = 0.0
 			if _pegel <= 0.0:
 				_band.stop()
 				_ruhe = randf_range(RUHE.x, RUHE.y)
 	_pegel = move_toward(_pegel, ziel, delta / (2.0 if ziel > 0.0 else 0.8 if _uhr < stumm_bis or not an else 2.5))
-	_bunt = move_toward(_bunt, 1.0 if farbe else 0.0, delta / 0.6)
 	if _band.playing:
 		_duck = move_toward(_duck, LEISER if wartet else 0.0, delta * 18.0)
 		_band.volume_db = linear_to_db(maxf(_pegel, 0.0001)) + _duck
-		_beide.set_sync_stream_volume(0, linear_to_db(maxf(1.0 - _bunt, 0.0001)))
-		_beide.set_sync_stream_volume(1, linear_to_db(maxf(_bunt, 0.0001)))
+	if _alt.playing:
+		_weg = move_toward(_weg, 0.0, delta / 0.6)
+		_alt.volume_db = linear_to_db(maxf(_weg * _pegel, 0.0001)) + _duck
+		_alt.pitch_scale = lerpf(TEMPO[1] / TEMPO[0] if _art == 1 else 0.4, 1.0, _weg)
+		if _weg <= 0.0:
+			_alt.stop()
 
 # ---------------------------------------------------------------- Regler
 
