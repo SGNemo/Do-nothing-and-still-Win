@@ -3,7 +3,7 @@ extends RefCounted
 ## Alles, was zwischen den Runs zählt: Aufgaben, Relikte, Kesselarten, Rezeptbuch.
 ## Die Kürzel ("id") stehen im Spielstand und dürfen sich nie ändern, Texte und Zahlen schon.
 
-const START_TROOPS: Array[int] = [Sim.SKELETT, Sim.SCHLEIM, Sim.IRRLICHT, Sim.GOLEM, Sim.KRAKE] # vier davon hängen über Zusammenspiele aneinander
+const START_TROOPS: Array[int] = [Sim.SKELETT, Sim.SCHLEIM, Sim.IRRLICHT, Sim.GOLEM, Sim.MOPS] # zwei Paare davon spielen zusammen
 const START_FINDS: Array[int] = [Sim.ZAEHLER, Sim.FLICKEN, Sim.LOEFFEL, Sim.GLUT, Sim.SPAREN, Sim.RACHE]
 
 const T_IDS: Array[String] = ["skelett", "schleim", "irrlicht", "golem", "kraehen", "geist", "pilz", "feuer", "mops", "hase", "krake", "huhn"]

@@ -6,7 +6,7 @@ extends RefCounted
 
 const TICK := 0.1
 ## Lebenspunkte aller Gegner. 1.0 = Prototyp-Level.
-static var difficulty := 2.05
+static var difficulty := 3.0
 ## Ein Abschnitt: zwei gewöhnliche Wellen, eine leichte mit Beute oder Hilfe, noch eine gewöhnliche,
 ## ein Höhepunkt, eine kurze Ruhe und dann der Boss. Drei Abschnitte bis zum Sieg, danach endlos.
 const SECTION := 7
@@ -151,8 +151,8 @@ static var GAP_START := 36.0 # XP bis zum nächsten Level-up
 static var GAP_STEP := 8.0
 static var GAP_CURVE := 0.1
 static var DUO_ZUG := 1.6 # so viel öfter liegt eine Truppe aus, die mit einer im Topf zusammenspielt
-static var REZEPT_ART := 5.0 # so viel öfter liegt aus, was auf dem Merkzettel steht: Truppen
-static var REZEPT_KARTE := 6.0 # und Gewürze, Tauschgeschäfte, Meisterkarten
+static var REZEPT_ART := 3.0 # so viel öfter liegt aus, was auf dem Merkzettel steht: Truppen
+static var REZEPT_KARTE := 3.5 # und Gewürze, Tauschgeschäfte, Meisterkarten
 const REDEALS := 2 # so oft darf man je Run neu ziehen, je besiegtem Boss einmal mehr
 static var SKIP_XP := 0.06 # Auslassen: so viel mehr XP bis zum Ende des Runs
 static var SKIP_UP := 0.0065 # und so viel zusätzlich je Level, sonst lohnt es sich nur ganz am Anfang
