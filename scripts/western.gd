@@ -186,6 +186,14 @@ func _tier() -> float:
 func _late() -> int:
 	return 0
 
+## Noch ohne Schwung: diese Welt ist eigens eingestellt und wird erst getestet.
+func _drive() -> float:
+	return 1.0
+
+func _hp_grow() -> float: # Kurve aus 0.11, dazu passt TOUGH. Welt 1 ist seitdem steiler, weil der Kessel dort schneller wird
+	var t := _tier()
+	return 1.0 + t * (HP_A + t * (2.0 + t * HP_C))
+
 func _walk() -> void:
 	heading = 0.0
 	var want := 1.0 + 0.25 * sin(time * 0.13 + seed_value)
