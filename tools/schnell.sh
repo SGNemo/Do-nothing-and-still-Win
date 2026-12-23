@@ -3,7 +3,7 @@
 # tools/schnell.sh <Runs je Feld> [styles=…] [keep=…] [set=…] [endlos=1] [ausr=start|voll] [welt=western|krimi]. ROH=datei hebt die Einzelwerte auf.
 # Braucht `godot` im Pfad und die Vorlage linux_release.x86_64.
 cd "$(dirname "$0")/.."; HERE=$PWD; W=$(mktemp -d); N=$1; shift; J=$(nproc)
-mkdir -p "$W/p/scripts" "$W/p/tools"; cp scripts/sim.gd scripts/western.gd scripts/krimi.gd scripts/bots.gd scripts/meta.gd scripts/schwung.gd "$W/p/scripts/"; cp tools/lauf.gd "$W/p/tools/"; cd "$W/p"
+mkdir -p "$W/p/scripts" "$W/p/tools"; cp scripts/sim.gd scripts/western.gd scripts/krimi.gd scripts/bots.gd scripts/schlau.gd scripts/meta.gd scripts/schwung.gd "$W/p/scripts/"; cp tools/lauf.gd "$W/p/tools/"; cd "$W/p"
 printf 'config_version=5\n[application]\nconfig/name="schnell"\nrun/main_scene="res://run.tscn"\n' > project.godot
 printf '[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://run.gd" id="1"]\n[node name="r" type="Node"]\nscript = ExtResource("1")\n' > run.tscn
 printf 'extends Node\nfunc _ready() -> void:\n\tpreload("res://tools/lauf.gd").run(OS.get_cmdline_user_args())\n\tget_tree().quit()\n' > run.gd

@@ -4,7 +4,8 @@ extends RefCounted
 
 const KEEP: Array[String] = ["nie auslassen", "erste 2", "erste 4", "erste 8", "jedes 4.", "jedes 3.", "jedes 2.", "Mitte", "spät", "ab Level 15 jedes 2.", "schwache Karten", "zum Kessel", "immer auslassen"]
 const STYLES: Array[String] = ["gleichmäßig", "ein Favorit", "zufällig", "Skelett", "Schleim", "Irrlicht", "Golem", "Krähen", "Geist", "Pilz", "Feuer", "Mops", "Hase", "Krake", "Huhn",
-	"Mischung 1", "Mischung 2", "Mischung 3", "Mischung 4", "Mischung 5", "Mischung 6", "Mischung 7", "Mischung 8", "Mischung 9", "Mischung 10", "Mischung 11", "Mischung 12", "Vielfalt"]
+	"Mischung 1", "Mischung 2", "Mischung 3", "Mischung 4", "Mischung 5", "Mischung 6", "Mischung 7", "Mischung 8", "Mischung 9", "Mischung 10", "Mischung 11", "Mischung 12", "Vielfalt",
+	"blind", "erste Karte", "schlau", "schlau Mauer", "schlau Knall", "schlau Flug"]
 
 ## Wert einer Karte für eine Truppe im Mittelpunkt: ausrasten, dafür nötige Werte, mehr davon.
 static func _focus(sim: Sim, id: String, f: int) -> float:
@@ -61,6 +62,15 @@ static func choose(sim: Sim, keep: String, style: String, r: RandomNumberGenerat
 			sim.stop()
 		else:
 			sim.go_on()
+		return
+	if Schlau.PLAENE.has(style): # entscheidet auch selbst, wann er auslässt
+		Schlau.choose(sim, style)
+		return
+	if style == "blind": # klickt irgendwo hin, "erste Karte" immer ganz links
+		sim.take(sim.offer[r.randi_range(0, sim.offer.size() - 1)])
+		return
+	if style == "erste Karte":
+		sim.take(sim.offer[0])
 		return
 	var best := ""
 	var bs := -1.0
