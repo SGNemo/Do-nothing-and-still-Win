@@ -15,7 +15,9 @@ static func fresh() -> Dictionary:
 	return {"version": VERSION, "ruhm": 0, "aufgaben": [], "relikte": [], "kessel": "alt",
 		"buch": {"truppen": [], "mischungen": [], "fundstuecke": [], "bosse": []},
 		"zahlen": {"runs": 0, "siege": 0, "gegner": 0, "welle": 0},
-		"sprache": "", "ton": true, "film": true, "letzter_lauf": ""}
+		"sprache": "", "ton": true, "film": true,
+		"klein": {"groesse": 0, "schirm": -1, "x": 1.0, "y": 1.0}, # kleines Fenster, siehe fenster.gd
+		"letzter_lauf": ""}
 
 func _init(where := "user://") -> void:
 	dir = where if where.ends_with("/") else where + "/"

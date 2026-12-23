@@ -31,6 +31,11 @@ Der Kessel wandert von Ort zu Ort und spuckt Diener aus. Weg und Orte: `_walk`, 
 - `Sim.new(seed, events, load_out)`: Ohne `load_out` ist alles frei und kein Relikt aktiv, so misst die Simulation. Ruhm: `glory_parts`.
 - Texte: Deutsch steht im Code, Englisch in `texte/en.tsv`. Neue Texte dort eintragen, `python3 tools/texte.py` findet Lücken.
 
+## Kleines Fenster
+- `scripts/fenster.gd`: Fenster in der Ecke (Knopf `Klein`, F9). Immer oben, nimmt nie den Tastaturfokus. Größe nach Höhe des Monitors, Platz als Anteil der freien Fläche, beides im Spielstand unter `klein`.
+- `scripts/klein.gd`: eigene Anzeige, gerechnet auf 480 x 270. Liest nur aus `Sim` und `Hud`, wählt über dieselben Signale. Neue Kartenarten bekommen ihre Texte in `Hud.card_words`, das gilt für beide Ansichten.
+- Prüfen: `godot --headless --path . --script tools/fenster.gd` rechnet erdachte Monitore durch. Bilder wie unten mit `EXTRA=klein=1 tools/shots.sh …`.
+
 ## Werkzeuge (Godot 4.7.2 als `godot` im Pfad)
 - Simulation auf allen Kernen: `tools/schnell.sh 24 "styles=zufällig,Golem" "keep=nie auslassen,jedes 4."` (Runs je Feld). Dazu `ausr=start` oder `ausr=voll`, `endlos=1` und `set=POWER:1.3,T_DMG.3:60` zum Ausprobieren von Werten. Etwa 35 Runs je Minute, unter 200 Runs ist die Streuung groß.
 - Ein Run als Protokoll: `godot --headless --path . --script tools/trace.gd -- 5 "jedes 4." zufällig`

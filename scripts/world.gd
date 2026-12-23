@@ -54,6 +54,7 @@ var drops: Array[Drop] = []
 var unit_root := Node3D.new()
 var fx_root := Node3D.new()
 var rig := Node3D.new() # Kamera und Boden wandern mit dem Kessel
+const CAM := Vector3(0, 38, 28)
 var cam := Camera3D.new()
 var kettle := Kessel.new()
 var summoner: Figur
@@ -101,7 +102,7 @@ func _ready() -> void:
 	add_child(we)
 	add_child(rig)
 	cam.fov = 40.5
-	cam.position = Vector3(0, 38, 28)
+	cam.position = CAM
 	rig.add_child(cam)
 	cam.look_at(Vector3(0, 0, 0.6))
 	add_child(unit_root)
@@ -405,6 +406,10 @@ func colour_hole() -> Vector3:
 		r = 0.055
 	var c := cam.unproject_position(p) / full
 	return Vector3(c.x, c.y, r)
+
+## Im kleinen Fenster geht die Kamera näher heran, damit man den Kessel erkennt.
+func near(on: bool) -> void:
+	cam.position = CAM * (0.68 if on else 1.0)
 
 ## Radius der bunten Fläche am Boden: platzt groß auf und zieht sich dann um den Kessel zusammen.
 func _ground_goal(s: int) -> float:
