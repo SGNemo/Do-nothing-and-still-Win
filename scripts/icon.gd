@@ -71,7 +71,7 @@ func _draw() -> void:
 			draw_texture_rect(held[kind], Rect2(Vector2.ZERO, size), false)
 		"#": # irgendeine Figur
 			_figure(kind.substr(1), "warten", 1.0)
-		"g", "p", "m": # Gewürze, Tauschgeschäfte, Meisterkarten
+		"g", "p", "m", "u", "r": # Gewürze, Tauschgeschäfte, Meisterkarten, Fundstücke, Relikte
 			if not held.has(kind):
 				held[kind] = load("res://stil/karten/%s.png" % kind)
 			draw_texture_rect(held[kind], Rect2(size * 0.04, size * 0.92), false)
