@@ -88,6 +88,7 @@ var wave_room := 0.0
 var klein := Klein.new() # Anzeige für das kleine Fenster
 var kino_btn: Button
 var news := {} # Auswertung des letzten Runs
+var szene := false # ein Boss fällt um oder das Schlussbild läuft: noch keine Tafel und kein Schleier, siehe main.gd
 var grau := ColorRect.new() # nimmt am Anfang eines Runs die Farbe weg
 var t := 0.0
 var shown_stage := -1
@@ -723,6 +724,6 @@ func draw(delta: float) -> void:
 	danger.modulate.a = clampf((0.45 - life) / 0.35, 0.0, 1.0) * (0.45 + 0.2 * sin(t * 4.0)) if not sim.over else 0.0
 	left.visible = not sim.paused and not sim.over
 	banner.visible = not sim.paused and not sim.over
-	veil.visible = sim.paused or sim.over
-	glow.visible = sim.paused and not sim.over and not grau.visible
+	veil.visible = (sim.paused or sim.over) and not szene
+	glow.visible = sim.paused and not szene and not sim.over and not grau.visible
 	glow.modulate.a = 0.4 + 0.2 * sin(t * 1.5)
