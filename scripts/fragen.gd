@@ -1,0 +1,58 @@
+class_name Fragen
+## Was eine Welle vom Aufbau verlangt. Vier Fragen, jede hat mehrere gute Antworten, auch in der Startausrüstung.
+## Jeder Abschnitt hat eine Leitfrage: Sie prägt seine vierte Welle, den Höhepunkt und das Gefolge des Bosses.
+## Man sieht sie vom ersten Augenblick des Abschnitts an. Gestellt werden die Fragen in sim.gd (`praegung`, `_praegen`).
+
+enum { SCHWARM, PANZER, FERN, SCHNELL }
+const ANZAHL := 4
+const NAMES: Array[String] = ["Schwarm", "Gepanzerte", "Fernkämpfer", "Schnelle"]
+const COLOR: Array[Color] = [Color("e07ab8"), Color("8f9bb0"), Color("e8703c"), Color("3fb8c8")]
+## Ein Satz zur Vorschau
+const TEXT: Array[String] = ["Sehr viele Kleine. Triff mehrere auf einmal.", "Klingen prallen am Blech ab. Knall, Blitz, Feuer und Gift gehen durch.",
+	"Sie werfen von weit weg. Geh zu ihnen hin oder lenk sie ab.", "Sie rennen an Winzlingen vorbei. Halte sie auf oder brems sie."]
+## Nach einer Niederlage
+const FEHLT: Array[String] = ["Gefehlt hat etwas, das viele auf einmal trifft.", "Gefehlt hat etwas, das durch Blech geht.",
+	"Gefehlt hat jemand, der Werfer in der Ferne erreicht oder ablenkt.", "Gefehlt hat jemand, der Schnelle aufhält oder bremst."]
+const SCHWACH: Array[String] = ["Deine Antwort auf den Schwarm war noch zu schwach: mehr Stufen, mehr Figuren.", "Deine Antwort auf Gepanzerte war noch zu schwach: mehr Stufen, mehr Figuren.",
+	"Deine Antwort auf Fernkämpfer war noch zu schwach: mehr Stufen, mehr Figuren.", "Deine Antwort auf Schnelle war noch zu schwach: mehr Stufen, mehr Figuren."]
+## Truppen, die gut darauf antworten
+const HILFT: Array = [
+	[Sim.SCHLEIM, Sim.GOLEM, Sim.PILZ, Sim.FEUER, Sim.MOPS, Sim.HUHN],
+	[Sim.SCHLEIM, Sim.IRRLICHT, Sim.GOLEM, Sim.PILZ, Sim.FEUER, Sim.HUHN],
+	[Sim.IRRLICHT, Sim.GOLEM, Sim.KRAEHEN, Sim.GEIST, Sim.KRAKE, Sim.SCHLEIM],
+	[Sim.SKELETT, Sim.GOLEM, Sim.PILZ, Sim.HASE, Sim.KRAKE, Sim.MOPS]]
+## Geschmäcker, die gut darauf antworten
+const WUERZE: Array = [[Geschmack.KNALLIG, Geschmack.SCHARF], [Geschmack.SCHARF, Geschmack.SCHLEIMIG],
+	[Geschmack.HERZHAFT, Geschmack.SPUKIG], [Geschmack.SCHLEIMIG, Geschmack.SPRITZIG]]
+## Welche Wellenart eine Frage stellt
+const WELLE: Array[int] = [Sim.W_ANSTURM, Sim.W_KOLOSSE, Sim.W_WERFER, Sim.W_SCHNELL]
+
+# --- Stärken ---
+static var ANTEIL := 0.6 # so viele Trupps im Höhepunkt stellen die Leitfrage
+static var GEFOLGE := 22.0 # beim Boss kommt so oft ein Trupp, der die Leitfrage stellt
+static var SCHWARM_MAL := 2.2 # so viel mehr Figuren je Trupp
+static var SCHWARM_HP := 0.5
+static var BLECH: Array[float] = [0.2, 0.3, 0.45] # so viel kommt von einer Klinge auf Stufe 1, 2 und 3 durch
+static var PANZER_HP := 1.0
+static var WURF := 10.5 # Wurfweite der Fernkämpfer, sonst 7
+static var FERN_DMG := 1.25
+static var TEMPO := 2.0
+static var SCHNELL_HP := 0.8
+
+## Wie gut antwortet diese Karte auf die Frage? 0 gar nicht, 1 gut. Mischungen bleiben geheim und zählen nie.
+static func hilft(sim: Sim, id: String, frage: int) -> float:
+	if frage < 0 or id[0] != "t" and id[0] != "l":
+		return 0.0
+	var k := Sim.num(id)
+	return 1.0 if HILFT[frage].has(k) and (id[0] == "l" or sim.count[k] < sim.max_count()) else 0.0
+
+## Wie gut ist der Aufbau gerade auf die Frage vorbereitet? Ab 3 ordentlich.
+static func antwort(sim: Sim, frage: int) -> float:
+	var sum := 0.0
+	for k: int in HILFT[frage]:
+		sum += sim.count[k] * 0.5 * sim.level[k]
+	for i in sim.mixes.size():
+		sum += 3.0
+	for g: int in WUERZE[frage]:
+		sum += 0.5 * sim.combo(g)
+	return sum
