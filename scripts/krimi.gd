@@ -4,7 +4,7 @@ extends Sim
 ## Erbt alle Regeln von Sim und ändert nur, was anders ist. Vorerst eine kurze Probevorstellung mit einem Boss.
 ## Der Trick: Solange deine Seite handelt, stehen in `enemies` nur die Gegner im Licht, siehe _our_turn.
 
-const PROGRAMM: Array[int] = [W_GEMISCHT, W_ANSTURM, W_WERFER, W_GOLD, W_KOLOSSE, W_RING, W_ANSTURM, W_ALLES, W_RUHE, W_BOSS1]
+const LAENGE := 10 # Wellen bis zum Schluss
 const HELLE_MAX := 5
 const STRASSE := Vector2(-9.5, 13.0) # so breit ist die Straße, oben stehen Häuser
 const ABSTAND := 11.0 # von Laterne zu Laterne
@@ -34,13 +34,13 @@ static var bot_licht := 3 # für die Simulation: so oft nimmt ein Spieler höchs
 const LEUCHTET := {IRRLICHT: 3.2, FEUER: 2.8, VULKAN: 3.0, GEWITTER: 5.0, DRACHE: 5.0, PHOENIX: 4.5, DISCO: 6.5}
 const FLIEHT := 1 # steht bei Langfingern in `look`: hat Beute und will weg
 
-const NAMES: Dictionary = {W_GEMISCHT: "Üble Gegend", W_ANSTURM: "Lange Finger", W_WERFER: "Schüsse im Dunkeln", W_KOLOSSE: "Mottenplage", W_RING: "Umstellt",
+const NAMES: Dictionary = {W_GEMISCHT: "Üble Gegend", W_SCHNELL: "Lange Finger", W_WERFER: "Schüsse im Dunkeln", W_ANSTURM: "Mottenplage", W_KOLOSSE: "Schwere Jungs", W_RING: "Umstellt",
 	W_ALLES: "Die ganze Unterwelt", W_GOLD: "Der große Coup", W_RUHE: "Zu still", W_BOSS1: "Der Schattenmann"}
-const TIPS: Dictionary = {W_GEMISCHT: "wer im Dunkeln steht, ist nicht zu treffen", W_ANSTURM: "Langfinger klauen XP aus dem Kessel", W_WERFER: "Mündungsfeuer verrät die Ganoven",
-	W_KOLOSSE: "Motten fressen das Licht", W_RING: "von allen Seiten zugleich", W_ALLES: "alles gleichzeitig", W_GOLD: "irgendwo steht ein goldenes Schloss",
+const TIPS: Dictionary = {W_GEMISCHT: "wer im Dunkeln steht, ist nicht zu treffen", W_SCHNELL: "Langfinger klauen XP aus dem Kessel", W_WERFER: "Mündungsfeuer verrät die Ganoven",
+	W_ANSTURM: "Motten fressen das Licht", W_RING: "von allen Seiten zugleich", W_ALLES: "alles gleichzeitig", W_GOLD: "irgendwo steht ein goldenes Schloss",
 	W_RUHE: "Zeit zum Flicken", W_BOSS1: "nur im Licht verwundbar"}
 ## Anteil Motten, Ganoven und Überfälle aus dem Gully, der Rest sind Langfinger
-const PARTS: Dictionary = {W_GEMISCHT: [0.05, 0.2, 0.1], W_ANSTURM: [0.08, 0.1, 0.25], W_WERFER: [0.08, 0.6, 0.05], W_KOLOSSE: [0.5, 0.15, 0.05], W_RING: [0.1, 0.25, 0.25],
+const PARTS: Dictionary = {W_GEMISCHT: [0.05, 0.2, 0.1], W_SCHNELL: [0.05, 0.05, 0.3], W_WERFER: [0.05, 0.75, 0.05], W_ANSTURM: [0.6, 0.05, 0.3], W_KOLOSSE: [0.0, 0.1, 0.35], W_RING: [0.1, 0.25, 0.25],
 	W_ALLES: [0.2, 0.35, 0.2], W_GOLD: [0.1, 0.2, 0.1], W_RUHE: [0.1, 0.0, 0.0], W_BOSS1: [0.15, 0.25, 0.1]}
 
 class Laterne:
@@ -124,7 +124,7 @@ func boss_kinds() -> Array[int]:
 	return [BOSS, BOSS, BOSS]
 
 func last_wave() -> int:
-	return PROGRAMM.size()
+	return LAENGE
 
 func wave_name(k: int) -> String:
 	return NAMES.get(k, "")
@@ -146,9 +146,21 @@ func win_text() -> String:
 
 # ---------------------------------------------------------------- Straße und Licht
 
-func _plan_waves() -> void:
-	while wave_kinds.size() < PROGRAMM.size() + 3:
-		wave_kinds.append(PROGRAMM[mini(wave_kinds.size(), PROGRAMM.size() - 1)])
+func _plan_waves() -> void: # alle vier Fragen, eine davon läuft bis zum Schattenmann durch
+	if not wave_kinds.is_empty():
+		wave_kinds.append(W_BOSS1)
+		fragen.append(fragen[-1])
+		return
+	var leit := _neue_leitfrage()
+	fragen.assign([-1, _neue_leitfrage(), _neue_leitfrage(), -1, _neue_leitfrage(), leit, leit, leit, -1, leit])
+	wave_kinds.assign(range(LAENGE).map(func(i: int) -> int:
+		return {0: W_GEMISCHT, 3: W_GOLD, 6: W_RING, 7: W_ALLES, 8: W_RUHE, 9: W_BOSS1}.get(i, Fragen.WELLE[maxi(0, fragen[i])])))
+	for i in 3:
+		wave_kinds.append(W_BOSS1)
+		fragen.append(leit)
+
+func boss_wave() -> int:
+	return LAENGE - 1
 
 func _walk() -> void:
 	super()

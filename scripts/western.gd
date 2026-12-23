@@ -31,13 +31,13 @@ static var CRASH := 0.33 # so viel vom Kessel kostet ein Zusammenstoß
 static var bot_wagons := 4 # für die Simulation: so viele Waggons hängt ein Spieler höchstens an
 enum { KAKTUS, REITER } # steht bei Schlägern in `look`
 
-const NAMES: Dictionary = {W_GEMISCHT: "Gesindel", W_ANSTURM: "Zugüberfall", W_WERFER: "Bleihaltige Luft", W_KOLOSSE: "Dicke Luft", W_RING: "Kreuzfeuer",
+const NAMES: Dictionary = {W_GEMISCHT: "Gesindel", W_ANSTURM: "Kaktusmarsch", W_SCHNELL: "Zugüberfall", W_WERFER: "Bleihaltige Luft", W_KOLOSSE: "Dicke Luft", W_RING: "Kreuzfeuer",
 	W_ALLES: "Alle gegen einen", W_GOLD: "Goldtransport", W_RUHE: "Wasserpause", W_BOSS1: "Der Duellant", W_BOSS2: "Der Abkuppler", W_BOSS3: "Der Gegenzug"}
-const TIPS: Dictionary = {W_ANSTURM: "Reiter jagen den letzten Waggon", W_WERFER: "Revolver schießen von Weitem", W_RING: "von beiden Seiten zugleich",
+const TIPS: Dictionary = {W_ANSTURM: "", W_SCHNELL: "Reiter jagen den letzten Waggon", W_WERFER: "Revolver schießen von Weitem", W_RING: "von beiden Seiten zugleich",
 	W_KOLOSSE: "Pulverfässer laufen auf dich zu", W_ALLES: "alles gleichzeitig", W_GOLD: "lass die Kiste nicht entwischen", W_RUHE: "Zeit zum Flicken",
 	W_BOSS1: "zieht schneller, als du denkst", W_BOSS2: "hat es auf den letzten Waggon abgesehen", W_BOSS3: "kommt auf deinem Gleis"}
 ## Anteil Reiter, Schützen und Pulverfässer, der Rest sind Kakteen
-const PARTS: Dictionary = {W_GEMISCHT: [0.35, 0.2, 0.05], W_ANSTURM: [0.75, 0.05, 0.05], W_WERFER: [0.2, 0.5, 0.05], W_KOLOSSE: [0.2, 0.1, 0.45], W_RING: [0.25, 0.2, 0.05],
+const PARTS: Dictionary = {W_GEMISCHT: [0.35, 0.2, 0.05], W_ANSTURM: [0.05, 0.05, 0.0], W_SCHNELL: [0.9, 0.05, 0.0], W_WERFER: [0.1, 0.75, 0.0], W_KOLOSSE: [0.15, 0.05, 0.6], W_RING: [0.25, 0.2, 0.05],
 	W_ALLES: [0.35, 0.25, 0.15], W_GOLD: [0.5, 0.1, 0.0], W_RUHE: [0.3, 0.0, 0.0], W_BOSS1: [0.45, 0.1, 0.05], W_BOSS2: [0.35, 0.2, 0.05], W_BOSS3: [0.5, 0.1, 0.1]}
 
 class Wagon:
@@ -541,7 +541,7 @@ func _enemy(e: Unit) -> void:
 		if e.pos.distance_squared_to(to) < 196.0: # läuft neben dem Zug her
 			e.pos += (kp - kp_prev) * 0.92
 		if rides and e.target == null and e.pos.distance_squared_to(to) > 7.0:
-			e.pos = e.pos.move_toward(to, 2.2 * TICK * (0.5 if e.slow_t > 0.0 else 1.0))
+			e.pos = e.pos.move_toward(to, 2.2 * TICK * (0.5 if e.slow_t > 0.0 else 1.0) * (1.3 if e.frage == Fragen.SCHNELL else 1.0))
 		if e.kind == KOLOSS and e.shove_t <= 0.0 and e.stun <= 0.0:
 			if frozen <= 0.0:
 				_barrel(e, to)
@@ -560,6 +560,8 @@ func _hurt_kettle(k: int, dmg: float) -> void:
 	if aim < 0:
 		super(k, dmg)
 		return
+	_merken(k, dmg)
+	recent_hurt[k] += dmg * 0.5
 	var w := wagons[aim]
 	w.hit = 0.0
 	w.hp -= dmg * _shield() * clampf(0.15 + 0.85 * time / GRACE, 0.0, 1.0)

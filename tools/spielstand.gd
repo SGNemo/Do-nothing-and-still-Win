@@ -167,7 +167,11 @@ func _initialize() -> void:
 	s.set_world(1)
 	s = Save.new(D)
 	ok("Western nach dem ersten Boss offen und gemerkt", s.world() == 1 and s.load_out().welt == "western")
-	var ride := _run({"troops": range(Sim.KINDS), "finds": range(Sim.FINDS.size()), "relics": range(15), "pot": 0, "welt": "western"}, 9999)
+	var ride := []
+	for versuch in range(21, 41): # dieser Spieler wählt stur, gebraucht wird ein Run mit mindestens einem Boss
+		ride = _run({"troops": range(Sim.KINDS), "finds": range(Sim.FINDS.size()), "relics": range(15), "pot": 0, "welt": "western"}, 9999, versuch)
+		if ride[0].bosses > 0:
+			break
 	s.finish(ride[0], "c-1")
 	ok("Western-Bosse zählen nur im Western (%d besiegt)" % ride[0].bosses, ride[0].bosses > 0 and s.done("duellant") and not s.done("deckel") and s.data.buch.bosse[0] == "duellant" and s.data.zahlen.western == 1)
 	# Dritte Welt: Ein Sieg in der Probevorstellung zählt nicht als ganzer Film
@@ -208,8 +212,8 @@ func _pick(sim: Sim) -> String:
 	sim.take(id)
 	return id
 
-func _run(load_out: Dictionary, n: int) -> Array:
-	var sim := Meta.new_sim(21, true, load_out)
+func _run(load_out: Dictionary, n: int, seed_ := 21) -> Array:
+	var sim := Meta.new_sim(seed_, true, load_out)
 	var log_: Array = []
 	while not sim.over and log_.size() < n and sim.time < 2500.0:
 		if sim.paused:
