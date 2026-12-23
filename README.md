@@ -201,3 +201,10 @@ Alles nur im Bild, die Orte in `sim.gd` bleiben gleich.
 - Was dauert, liegt auf dem Boden (`BODEN`) oder hinter den Figuren (`HINTEN`) und verdeckt niemanden. Nur was kurz aufblitzt, liegt `VORN`. Treffer ersetzen den üblichen Stern und teilen sich sein Budget (`Trick.frei`), Knalle und Sprünge haben eigene (`knall_frei`, `kleb_frei`).
 - Alles liegt auf einer Bildtafel und braucht zusammen drei Zeichenaufrufe. Gezeichnet mit `tools/werkstatt/geschmack.py [Vorschauordner]` (braucht dasselbe wie `effekte.py`), danach `--import`. Neues Zeichen: Funktion schreiben, hinten an `ZEILEN` hängen, gleicher Platz im `enum` von `wuerze.gd`.
 - Einen Aufbau ansehen: `tools/aufbau.sh /tmp/scharf 860 90,150,210 truppen=2:3,7:3,9:3,10:3 wave=9 nah=0.6 hat=g0,m4` macht in gut zehn Sekunden Bilder aus dem laufenden Kampf.
+
+## Skills der Truppen
+Jede der zwölf Truppen hat einen Skill, der von selbst auslöst, siehe `scripts/skill.gd` (Namen, Texte, Zahlen, Wirkung). `sim.gd` ruft ihn nur aus der Funktion der Truppe auf. Ab Stufe 3 (`GROSS`) kann er spürbar mehr, auf Stufe 4 rastet die Truppe zusätzlich aus wie bisher. Mischungen haben keinen.
+- `Unit.skill` zählt je Figur, ab `VOLL` ist der Skill bereit und wartet, bis er wirklich jemanden trifft. Verspätete Treffer (`Hit.skill`) suchen sich ein neues Ziel, falls das alte schon weg ist.
+- Gemessen wird in `skill_dmg` und `skill_mal`, beides druckt `tools/bau.sh`. `set=SKILL/AN:0` schaltet alle Skills ab, `set=SKILL/KOPF_MAL:2` ändert einen Wert.
+- Gezeichnet werden sie in `scripts/skillbild.gd` aus dem Ereignis `skill` (`k` Art, `gross`). Bilder: `tools/werkstatt/skills.py [Vorschauordner]`, danach `--import`. Beim ersten Mal im Run steht der Name über der Truppe.
+- Ansehen: `tools/aufbau.sh /tmp/x 600 60,90,120 truppen=2:3,4:3 wave=9 nah=0.6`.

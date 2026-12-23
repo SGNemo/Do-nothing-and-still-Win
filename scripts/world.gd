@@ -70,6 +70,7 @@ var bosse := Bosse.new(self) # Schauspiel der Bosse
 var rang := Rang.new(self) # Hüte je Stufe und Strahlenkranz
 var platz := Platz.new(self) # Abstände im Getümmel
 var kleider := {} # Bilddatei -> Material der Gegner
+var skills := Skillbild.new(self) # Auftritte der Truppen-Skills
 var wuerze := Wuerze.new(self) # Geschmäcker, Gewürze und Meisterkarten im Kampf
 var schau := 0.0 # so lange läuft noch ein Bosstod oder Schlussbild, erst danach kommt eine Tafel
 var drops: Array[Drop] = []
@@ -146,6 +147,8 @@ func _ready() -> void:
 	grau.material.set_shader_parameter("truppen", 1.0)
 	add_child(wuerze)
 	wuerze.bereit()
+	add_child(skills)
+	skills.bereit()
 	kulisse = Umgebung.new(_kulisse(), cam.basis)
 	add_child(kulisse)
 	var flat := PlaneMesh.new()
@@ -371,6 +374,7 @@ func start(s: Sim) -> void:
 	shows.clear()
 	trick.start()
 	wuerze.start()
+	skills.start()
 	bosse.start()
 	rang.start(s)
 	schau = 0.0
@@ -499,6 +503,7 @@ func draw(delta: float, alpha: float, moving: bool) -> void:
 	rang.lauf(delta)
 	uhr = Messung.teil("Hüte", uhr)
 	wuerze.laufen(delta, moving)
+	skills.laufen(delta, moving)
 	uhr = Messung.teil("Geschmack", uhr)
 	schau = maxf(0.0, schau - delta)
 	_draw_ground_marks()
@@ -702,6 +707,8 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 	var leader := not enemy and u.kind < Sim.ALL_KINDS
 	if leader:
 		goal = 0.94 + 0.05 * sim.level[u.kind]
+		if u.kind == Sim.MOPS and u.hold > 0.0 and u.done != null: # Lawine: wächst mit jedem, den er umwirft
+			goal += minf(0.6, 0.07 * u.done.size())
 	elif not enemy and u.kind == Sim.BLUBB:
 		goal = clampf(u.ttl / 1.2 + 0.25, 0.25, 1.0)
 	elif enemy and u.frage == Fragen.SCHWARM and not Sim.is_boss(u.kind): # viele Kleine
@@ -733,6 +740,8 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 			y = sin(k * PI) * (5.0 if not s.name.ends_with("gegenzug") else 0.6) # der Gegenzug schlittert
 	elif not enemy and u.kind < Sim.DIENER and Sim.FLYING[u.kind]:
 		y = 0.5 + sin(t * 2.5 + u.id) * 0.2
+	if enemy and u.fall > 0.0: # aus den Krallen der Krähen
+		y = sin(clampf(1.0 - (u.fall - alpha * Sim.TICK) / Skill.FALL_ZEIT, 0.0, 1.0) * PI) * 4.5
 	if u.emerge > 0.0: # steigt aus dem Boden
 		squash = clampf(1.0 - u.emerge / 0.9, 0.05, 1.0)
 		s.z.q = 1.25 # schießt dann über und federt zurück
@@ -776,7 +785,9 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 	if s.flash > 0.0:
 		c = Color(1.7, 1.7, 1.7)
 	elif enemy:
-		if u.burn_t > 0.0:
+		if u.spuk > 0.0:
+			c = Color(1.35, 0.95, 1.2)
+		elif u.burn_t > 0.0:
 			c = Color(1.15, 0.95, 0.7)
 		elif u.poison_t > 0.0:
 			c = Color(1.0, 0.86, 1.12)
@@ -1003,6 +1014,8 @@ func _draw_ground_marks() -> void:
 		_field_at(v3(cl.pos), cl.r * minf(1.0, cl.ttl * 0.7), Color("e06ad0"))
 	var laid: Array[int] = [0, 0]
 	for g in sim.eggs:
+		if g.gross: # zeichnet skillbild.gd
+			continue
 		var k := 1 if g.hot else 0
 		if laid[k] < egg_mm[k].instance_count:
 			var wob := 1.0 + 0.09 * sin(t * (22.0 if g.ttl < 2.5 else 3.0) + g.id) # kurz vor dem Schlüpfen zittert es
@@ -1057,6 +1070,7 @@ func _draw_drops(delta: float) -> void:
 func play(ev: Dictionary) -> void:
 	if ev.get("warten", 0.0) <= 0.0 or ev.e == "die": # was wartet, kommt gleich noch einmal
 		wuerze.ereignis(ev)
+		skills.ereignis(ev)
 	match ev.e:
 		"shot":
 			if ev.src == Sim.SRC_IRRLICHT:
