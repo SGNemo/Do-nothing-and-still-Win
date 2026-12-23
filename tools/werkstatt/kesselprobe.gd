@@ -1,6 +1,6 @@
 extends SceneTree
-## Kessel allein ansehen: godot --path . -s tools/werkstatt/kesselprobe.gd -- <Ordner> <Ablauf> [Stufe] [Kesselbild]
-## Ablauf: laufen, wenden, stehen, tricks
+## Kessel allein ansehen: godot --path . -s tools/werkstatt/kesselprobe.gd -- <Ordner> <Ablauf> [Stufe] [Kesselbild] [erste Marotte]
+## Ablauf: laufen, wenden, stehen, tricks (alle Marotten), regel (zeigt, wie der Kessel seine Regel spielt)
 var k: Kessel
 var cam := Camera3D.new()
 var at := Vector2.ZERO
@@ -12,6 +12,8 @@ var us := 0.0
 const NAH := 0.32
 var boden := ShaderMaterial.new()
 var film: Film
+var dran := -1
+const ART: Array[Color] = [Color("fff0b4"), Color("cdee2e"), Color("24e0f0"), Color("f09a44"), Color("3f6bff"), Color("ffbfe0"), Color("f0402c")]
 
 func _initialize() -> void:
 	a = OS.get_cmdline_user_args()
@@ -47,6 +49,8 @@ func _initialize() -> void:
 		root.add_child(film)
 	k = Kessel.new()
 	root.add_child(k)
+	if a.size() > 4: # mit welcher Marotte es losgeht
+		dran = int(a[4]) - 1
 	head = 0.3 if a[1] != "vorn" else PI * 0.5
 	k.reset(a[3] if a.size() > 3 else "kessel", head)
 	if a[1] == "wenden":
@@ -67,7 +71,8 @@ func _process(_d: float) -> bool:
 	pace = move_toward(pace, goal, 1.3 * dt)
 	at += Vector2.from_angle(head) * 2.75 * pace * dt
 	if a[1] == "tricks" and pace <= 0.0 and k.trick < 0 and k.stand > 0.3:
-		k.last_trick = (k.last_trick + 1) % 6
+		dran += 1
+		k.last_trick = k.wesen.tricks[dran % k.wesen.tricks.size()]
 		k.trick = k.last_trick
 		k.trick_t = 0.0
 	if a[1] == "zeigen" and pace <= 0.0 and k.trick < 0 and k.stand > 0.3 and k.stand < k.next_trick:
@@ -76,6 +81,9 @@ func _process(_d: float) -> bool:
 		k.trick_t = 0.0
 	cam.position.x = lerpf(cam.position.x, at.x, 0.08)
 	cam.position.z = 28 * (NAH) + at.y
+	var r := int(t / 2.0) if a[1] == "regel" else 0 # alle zwei Sekunden eine Karte, der Druckkessel platzt bei der vierten, danach wird ausgelassen
+	if a[1] == "regel":
+		k.wesen.regel([0, 1, 2, 3, 0, 1, 2, 0][r % 8], [0, 1, 2, 0, 0, 1, 2, 0][r % 8], ART.slice(0, mini(7, r + 1)), [0, 1, 2, 3, 4, 5, 6, 6][r % 8])
 	var t0 := Time.get_ticks_usec()
 	k.update(dt, Vector3(at.x, 0, at.y), head, int(a[2]) if a.size() > 2 else 1, 0.95, cam.global_basis)
 	us += Time.get_ticks_usec() - t0
@@ -85,7 +93,7 @@ func _process(_d: float) -> bool:
 	n += 1
 	if n > 2 and a[0] != "-":
 		root.get_texture().get_image().save_jpg("%s/%04d.jpg" % [a[0], n], 0.9)
-	if n >= {"laufen": 120, "vorn": 90, "wenden": 210, "stehen": 330, "tricks": 480, "zeigen": 570}[a[1]]:
+	if n >= {"laufen": 120, "vorn": 90, "wenden": 210, "stehen": 330, "tricks": 480, "regel": 480, "zeigen": 570}[a[1]]:
 		print("Kessel je Bild %.0f µs" % (us / n))
 		quit()
 	return false

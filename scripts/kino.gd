@@ -37,8 +37,7 @@ var wall := ShaderMaterial.new()
 var seats := ShaderMaterial.new()
 var film := Film.new()
 var licht := Kulisse.Licht.new()
-var kettle: AnimatedSprite2D
-var kettle_size := Vector2.ONE
+var kettle: Node2D # der Kinokessel
 var hops := Vector2.ZERO # Federung des Kessels: Streckung und Tempo
 var jubel := 0.0 # so lange hüpft das Publikum noch
 var relic_at: Array[Vector2] = []
@@ -129,7 +128,7 @@ func _ready() -> void:
 	shadow.scale = Vector2(150.0, 44.0) / shadow.texture.get_size()
 	shadow.modulate.a = 0.5
 	stage.add_child(shadow)
-	kettle = AnimatedSprite2D.new()
+	kettle = Node2D.new()
 	kettle.position = FOOT
 	stage.add_child(kettle)
 	var poke := Control.new() # wer den Kessel anstupst, bekommt eine Antwort
@@ -198,7 +197,9 @@ func draw(delta: float) -> void:
 	hops.y += (-hops.x * 340.0 - hops.y * 11.0) * d
 	hops.x += hops.y * d
 	if is_instance_valid(kettle):
-		kettle.scale = kettle_size * Vector2(1.0 - hops.x * 0.6, 1.0 + hops.x)
+		if kettle is Kinokessel:
+			(kettle as Kinokessel).lauf(d)
+		kettle.scale = Vector2(1.0 - hops.x * 0.6, 1.0 + hops.x)
 		kettle.position.y = FOOT.y - maxf(0.0, hops.x) * 60.0
 	jubel = maxf(0.0, jubel - delta)
 	for s: Node2D in crowd.get_children():
@@ -297,10 +298,10 @@ func _kettle_and_crowd() -> void:
 	var at := kettle.get_index()
 	stage.remove_child(kettle)
 	kettle.queue_free()
-	kettle = _sprite("figuren/" + Meta.POTS[save.pot()].bild, stage, FOOT, 0.6, World.STAGE_ANIM[clampi(int(save.share() * 4.0), 0, 3)])
+	kettle = Kinokessel.new(Meta.POTS[save.pot()].bild, clampi(int(save.share() * 4.0), 0, 3), 1.25)
+	kettle.position = FOOT
+	stage.add_child(kettle)
 	stage.move_child(kettle, at)
-	kettle.speed_scale = 0.6
-	kettle_size = kettle.scale
 	Ui.clear(crowd)
 	# Wen man kennt, der sitzt im Publikum, jede Art auf ihrem Platz: die Mischungen hinten, die Truppen vorn.
 	const CHAIRS: Array[int] = [3, 8, 2, 9, 4, 10, 1, 7, 11, 0, 5, 6]

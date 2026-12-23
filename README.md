@@ -64,6 +64,9 @@ Der Kessel wandert von Ort zu Ort und spuckt Diener aus. Weg und Orte: `_walk`, 
   - Schnellkochtopf: jede Karte +1 Druck, mehr Druck heißt schneller beschwören, die vierte knallt (`_bang`). Auslassen senkt den Druck um zwei.
   - Suppentopf: nach ein- oder zweimal Auslassen zählt die nächste Karte zwei- oder vierfach (`card_times`, `card_gain`).
   - Fonduetopf: sieben Arten zu höchstens zwei, ab der vierten macht jede Art alle stärker (`variety`).
+- Aussehen und Charakter: `scripts/kesselwesen.gd`, je Kessel eine Klasse mit Maßen, Miene, Marotten im Stehen (`tricks`, `marotte`) und Beiwerk. `regel()` bekommt in jedem Bild Druck, Sud, gelernte Arten und die Zahl der Karten, daraus kommen alle Reaktionen. `scripts/kessel.gd` läuft und zeichnet für alle vier gleich, die Beine sind bei allen dieselben. Teile: `tools/werkstatt/kesselteile.py`, ansehen mit `tools/werkstatt/kesselprobe.gd` (`regel`, `tricks`).
+- Im Kino steht derselbe Kessel (`scripts/kinokessel.gd`). Nach Änderungen am Aussehen die kleinen Bilder neu machen: `tools/kesselsymbole.gd`.
+- Der Beschwörer: `scripts/beschwoerer.gd` entscheidet, was er tut (`ducken`, `jubeln`, `einmal`, `MUSSE` für die Langeweile), gezeichnet in `tools/werkstatt/figuren/zauberer.py`.
 - Schwierigkeit: sechs Vorstellungen (`Sim.V_…`, `Meta.STUFEN`), jede behält die Regeln der vorigen und gibt mehr Ruhm (`STUFE_RUHM`). Die nächste öffnet ein Sieg auf der höchsten offenen. Im Spielstand: `stufe`, `stufe_frei`, `zahlen.stempel` (je Kessel die höchste gewonnene plus eins).
 - Andere Welten: `boss_mul()` auf Boss-Leben malnehmen und `_boss_guards()` nach dem Aufstellen aufrufen, der Rest gilt über `super`.
 - Messen: `tools/schnell.sh 16 "styles=zufällig,Vielfalt" "keep=jedes 4.,zum Kessel" topf=3 stufe=2 ausr=voll`. „zum Kessel" spielt so, wie der Kessel es belohnt. Ansehen: Startoptionen `topf=1 stufe=2`.
@@ -159,6 +162,13 @@ Nach einem frischen Klon einmal `godot --headless --path . --import` ausführen.
 - Nach einem Boss schließt sich die Blende mit der Akt-Karte (`_naechster_akt` in `main.gd`). Im Dunkeln läuft `world.neuer_akt(n)`, dort darf die Umgebung hart umschalten.
 - `scripts/schlussbild.gd`: Bühne mit dem echten Kessel aus `kessel.gd` (eigenes kleines 3D-Bild), beim Sieg mit allen Arten aus dem Topf, bei einer Niederlage mit dem, was `defeat_reason()` nennt. Ein Klick springt zur Auswertung.
 - Ansehen ohne Run: `tools/szenen.sh /tmp/szenen was=boss welt=western`, was: titel, boss, akt, schluss. Dazu `lang=en`, `klein=1`.
+
+## Getümmel lesbar halten
+Alles nur im Bild, die Orte in `sim.gd` bleiben gleich.
+- `scripts/platz.gd` rückt Figuren im Gedränge auseinander (`WEIT`), Freund und Feind etwas mehr (`FRONT`), und hält den Platz vor und hinter dem Kessel frei (`TOPF_WEIT`). Der Versatz steht in `Show.platz`, `Show.feet` enthält ihn schon. Wer nicht rücken darf (Bosse, Nester, Pilz, Strudel, Sitzplätze im Zug), steht in `sitzt_fest`.
+- Gewöhnliche Gegner sind matter als gezeichnet (`feind.gdshader`, im Krimi `matt` in `nacht_figur.gdshader`), die roten Augen leuchten weiter. In Grau hebt `truppen` in `grau.gdshader` kräftige Farben an, also deine Truppen.
+- Kessel und Bosse haben einen hellen Hof (`_schein`, Farbe `HOF`), im Krimi beim Boss nur im Licht.
+- Effekte (`_vorn` in `world.gd`): Der erste große Knall liegt vor den Figuren, weitere am selben Fleck dahinter, vor dem Bauch des Kessels keiner. Zeichen aus `marke()` werden dort durchsichtig. In großen Momenten (`Trick.fahrt`) gilt das nicht.
 
 ## Inszenierung im Trickfilm-Stil
 `scripts/trick.gd` spielt alles, was albern federt: Ausholen, Schläge, Zucken, Todes-Gags, Mischungen, Auftritt und Ende der Bosse, Schlussbild. Reine Darstellung, `sim.gd` weiß nichts davon.

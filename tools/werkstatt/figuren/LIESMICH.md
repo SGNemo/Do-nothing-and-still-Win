@@ -8,6 +8,7 @@ Quelltext aller Figuren. Braucht Python mit pillow, numpy, scipy. Alles selbst g
 | `trickfilm.py` | baut darauf auf: Haltungslinie, Nachschwingen, Wischbilder, lebendiger Strich, Gang mit Gewicht |
 | `truppen.py` | alle eigenen Figuren im Spiel, damit wird gepackt |
 | `neu.py`, `mehr.py`, `diener.py`, `truppen2.py`, `figuren_alt.py` | ältere Zeichnungen, dienen noch als Bausteine |
+| `zauberer.py` | was der Beschwörer sonst noch treibt, hängt sich an `truppen.py` an |
 | `paket.py`, `pruef.py`, `fx.py` | alter Packer, Rahmenprüfung, alte Effekte |
 
 - Ansehen: `python3 truppen.py probe /tmp/a.png golem` (eine Zeile je Bewegung), nur bestimmte: `... golem atk hol`
