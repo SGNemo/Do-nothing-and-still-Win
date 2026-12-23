@@ -7,7 +7,7 @@ extends Control
 signal big_pressed
 signal size_pressed
 
-const PAD := 12
+const PAD := 14
 const GUARD := 0.5 # so lange nach dem Aufgehen zählen Klicks nicht, falls man gerade etwas anderes anklicken wollte
 
 var hud: Hud
@@ -16,14 +16,14 @@ var state := "" # was gerade aufgebaut ist
 var opened := 0.0
 var t := 0.0
 var fight := Control.new()
+var sign_: Requisite.Tafel
 var wave: Label
-var boss: ProgressBar
-var life: ProgressBar
-var life_text: Label
-var xp: ProgressBar
+var boss: Requisite.Rohr
+var life: Requisite.Topf
+var xp: Requisite.Rohr
 var level: Label
 var banner: Label
-var toast: PanelContainer
+var toast: Requisite.Tafel
 var toast_icon: Icon
 var toast_title: Label
 var toast_text: Label
@@ -32,6 +32,8 @@ var panel := VBoxContainer.new() # Karten, Boss-Frage oder Ergebnis
 var hint: Label
 var buttons := HBoxContainer.new()
 var sound_btn: Button
+var lamps := Requisite.Lampen.new(11.0, 26.0)
+var teeth := Requisite.Zacken.new(20.0)
 var frame := Panel.new()
 var frame_box := StyleBoxFlat.new()
 
@@ -40,28 +42,32 @@ func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_STOP # hier lässt sich das Fenster ziehen
 	theme = hud.root.theme
 	_fill(fight, self)
-	wave = hud.title(fight, "", 20)
-	hud._shadow(wave)
-	wave.position = Vector2(PAD + 4, 8)
-	boss = hud.bar(fight, Hud.RED, Vector2(200, 13))
-	boss.position = Vector2(PAD + 4, 36)
-	var low := VBoxContainer.new()
-	low.mouse_filter = MOUSE_FILTER_IGNORE
-	low.add_theme_constant_override("separation", 3)
-	fight.add_child(low)
-	low.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
-	low.grow_vertical = GROW_DIRECTION_BEGIN
-	low.offset_left = PAD + 2
-	low.offset_right = -PAD - 2
-	low.offset_bottom = -PAD
-	life = hud.bar(low, Color("74e048"), Vector2(0, 21))
-	life_text = _on_bar(life, 14)
-	xp = hud.bar(low, Hud.GOLD.darkened(0.1), Vector2(0, 17))
-	level = _on_bar(xp, 12)
+	fight.add_child(teeth)
+	sign_ = Requisite.Tafel.new(Vector4(12, 0, 12, 3))
+	sign_.schnur = 20.0
+	sign_.rad = 7.0
+	sign_.wurf = 2.0
+	sign_.position = Vector2(PAD, 12)
+	fight.add_child(sign_)
+	wave = hud.title(sign_, "", 20, Hud.INK)
+	boss = hud.bar(fight, Hud.RED, Vector2(210, 15))
+	boss.position = Vector2(PAD + 2, 48)
+	life = Requisite.Topf.new(78.0)
+	fight.add_child(life)
+	life.set_anchors_and_offsets_preset(PRESET_BOTTOM_LEFT)
+	life.position = Vector2(PAD - 4, size.y - 78 - 9)
+	xp = hud.bar(fight, Hud.GOLD, Vector2(0, 19), "stern")
+	xp.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
+	xp.offset_left = PAD + 84
+	xp.offset_right = -PAD - 2
+	xp.offset_top = -PAD - 19
+	xp.offset_bottom = -PAD
+	level = _on_bar(xp, 14)
 	banner = hud.title(fight, "", 28)
 	hud._shadow(banner)
+	banner.add_child(Requisite.Band.new())
 	banner.set_anchors_and_offsets_preset(PRESET_TOP_WIDE)
-	banner.offset_top = 40
+	banner.offset_top = 66
 	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_build_toast()
 	veil.color = Color(0.1, 0.07, 0.09, 0.72)
@@ -72,6 +78,7 @@ func _ready() -> void:
 	panel.offset_top = 6
 	panel.offset_right = -PAD
 	panel.offset_bottom = -PAD
+	_fill(lamps, self)
 	frame_box.draw_center = false
 	frame_box.set_corner_radius_all(12)
 	frame.add_theme_stylebox_override("panel", frame_box)
@@ -84,9 +91,8 @@ func _fill(c: Control, p: Node) -> void:
 	p.add_child(c)
 	c.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 
-func _on_bar(b: ProgressBar, size_: int) -> Label:
-	b.mouse_filter = MOUSE_FILTER_IGNORE
-	var l := hud.label(b, "", size_, Color.WHITE)
+func _on_bar(b: Requisite.Rohr, size_: int) -> Label:
+	var l := hud.title(b, "", size_, Color.WHITE)
 	l.add_theme_color_override("font_outline_color", Hud.INK)
 	l.add_theme_constant_override("outline_size", 5)
 	l.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -95,14 +101,13 @@ func _on_bar(b: ProgressBar, size_: int) -> Label:
 	return l
 
 func _build_toast() -> void:
-	toast = PanelContainer.new()
-	toast.mouse_filter = MOUSE_FILTER_IGNORE
+	toast = Requisite.Tafel.new(Vector4(10, 4, 10, 6))
 	fight.add_child(toast)
 	toast.set_anchors_and_offsets_preset(PRESET_BOTTOM_RIGHT)
 	toast.grow_horizontal = GROW_DIRECTION_BEGIN
 	toast.grow_vertical = GROW_DIRECTION_BEGIN
 	toast.offset_right = -PAD - 2
-	toast.offset_bottom = -PAD - 48
+	toast.offset_bottom = -PAD - 32
 	var h := hud._icons(toast, 8)
 	toast_icon = Icon.make("kiste", 34)
 	h.add_child(toast_icon)
@@ -110,8 +115,8 @@ func _build_toast() -> void:
 	v.add_theme_constant_override("separation", -2)
 	v.mouse_filter = MOUSE_FILTER_IGNORE
 	h.add_child(v)
-	toast_title = hud.title(v, "", 18)
-	toast_text = hud.label(v, "", 13)
+	toast_title = hud.title(v, "", 18, Hud.INK)
+	toast_text = hud.label(v, "", 13, Hud.INK)
 	toast_text.custom_minimum_size.x = 170
 	toast_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
@@ -123,16 +128,9 @@ func _build_buttons() -> void:
 	buttons.grow_horizontal = GROW_DIRECTION_BEGIN
 	buttons.offset_right = -PAD
 	buttons.offset_top = 7
-	_button("Größe", size_pressed.emit)
-	sound_btn = _button("Ton an", hud.sound_pressed.emit)
-	Ui.paint(_button("Groß", big_pressed.emit), Hud.GOLD, Color("fff0b0"))
-
-func _button(text: String, f: Callable) -> Button:
-	var b := hud._small(buttons, text, f)
-	b.add_theme_font_size_override("font_size", 13)
-	for st: String in ["normal", "hover", "pressed"]:
-		b.add_theme_stylebox_override(st, Hud.box(Hud.GOLD if st != "normal" else Hud.PAPER, Hud.INK, 8, 4))
-	return b
+	hud._small(buttons, "Größe", "groesse", size_pressed.emit, "", 32.0)
+	sound_btn = hud._small(buttons, "Ton an", "ton", hud.sound_pressed.emit, "", 32.0)
+	hud._small(buttons, "Groß", "gross", big_pressed.emit, "F9", 32.0)
 
 func _gui_input(e: InputEvent) -> void:
 	var m := e as InputEventMouseButton
@@ -159,17 +157,20 @@ func draw(delta: float) -> void:
 		state = want
 		_open(want)
 	var share := sim.hp / sim.max_hp
-	var pulse := 0.5 + 0.5 * sin(t * (2.2 if sim.paused else 4.5))
+	var pulse := 0.5 + 0.5 * sin(t * 4.5)
 	var c := Hud.INK
 	if sim.over:
 		c = Hud.GOLD.darkened(0.3) if sim.won else Hud.RED.darkened(0.3)
 	elif sim.paused:
-		c = Hud.GOLD.lerp(Color("fff3c4"), pulse * 0.6)
+		c = Hud.INK
 	elif share < 0.4:
 		c = Hud.RED.lerp(Color("5a0f0a"), pulse * 0.7)
 	if frame_box.border_color != c:
 		frame_box.border_color = c
-	frame_box.set_border_width_all(5 if sim.paused or share < 0.4 else 3)
+	frame_box.set_border_width_all(4 if share < 0.4 and not sim.paused else 3)
+	lamps.visible = sim.paused and not hud.szene and not sim.over and not hud.grau.visible
+	teeth.visible = share < 0.4
+	teeth.tief = lerpf(18.0, 7.0, clampf(share / 0.4, 0.0, 1.0)) # je knapper, desto länger
 	var over := fenster.hovered() and not fenster.dragging()
 	buttons.visible = over
 	if hint != null:
@@ -180,11 +181,13 @@ func draw(delta: float) -> void:
 	fight.visible = (not sim.paused or hud.szene) and not sim.over
 	veil.visible = not fight.visible and not hud.szene
 	if fight.visible:
-		_fight(sim, share, over)
+		life.lauf(share, delta)
+		_fight(sim, over)
 
-func _fight(sim: Sim, share: float, over: bool) -> void:
+func _fight(sim: Sim, over: bool) -> void:
 	var there := sim.boss != null
-	wave.visible = not over
+	sign_.visible = not over
+	var had := wave.text
 	boss.visible = there and not over
 	if there:
 		wave.text = sim.enemy_name(sim.boss.kind)
@@ -192,33 +195,31 @@ func _fight(sim: Sim, share: float, over: bool) -> void:
 	else:
 		var n := "%d/%d" % [sim.wave + 1, sim.last_wave()] if sim.wave < sim.last_wave() else "%d" % (sim.wave + 1)
 		wave.text = "%s  %s" % [n, tr(sim.wave_name(sim.wave_kinds[sim.wave]))]
-	life.value = share
-	var fill: StyleBoxFlat = life.get_theme_stylebox("fill")
-	var c := Color("74e048") if share > 0.6 else (Hud.GOLD if share > 0.3 else Hud.RED)
-	if fill.bg_color != c:
-		fill.bg_color = c
-	life_text.text = "%d %%" % ceili(share * 100.0)
+	if wave.text != had:
+		sign_.reset_size()
 	xp.value = hud.xp_bar.value
 	level.text = hud.xp_label.text
 	# Ansagen und Kisten kommen fertig aus der großen Anzeige
 	banner.modulate.a = hud.banner.modulate.a
+	banner.pivot_offset = banner.size * 0.5
+	banner.scale = hud.banner.scale
 	if banner.text != hud.banner.text:
 		banner.text = hud.banner.text
-		_fit(banner, 28, 440)
+		_fit(banner, 28, 380)
+		(banner.get_child(0) as Control).queue_redraw()
 	toast.modulate.a = hud.toast.modulate.a
+	toast.position = size - Vector2(PAD + 2, PAD + 30) - toast.size
 	if toast_title.text != hud.toast_title.text or toast_text.text != hud.toast_text.text:
 		toast_title.text = hud.toast_title.text
 		toast_text.text = hud.toast_text.text
-		toast_title.add_theme_color_override("font_color", hud.toast_icon.tint)
 		toast_icon.kind = hud.toast_icon.kind
 		toast_icon.tint = hud.toast_icon.tint
 		toast_icon.queue_redraw()
-		toast.add_theme_stylebox_override("panel", Hud.box(Color(Hud.PANEL, 0.95), hud.toast_icon.tint, 10, 6))
+		toast.farbe = hud.toast.farbe
 		toast.size = Vector2.ZERO
 
 func _fit(l: Label, size_: int, wide: float) -> void:
-	var w := l.get_theme_font("font").get_string_size(tr(l.text), HORIZONTAL_ALIGNMENT_LEFT, -1, size_).x
-	l.add_theme_font_size_override("font_size", mini(size_, int(size_ * wide / maxf(w, 1.0))))
+	Requisite.passend(l, size_, wide)
 
 # ---------------------------------------------------------------- Wahl
 
@@ -292,19 +293,24 @@ func _cards() -> void:
 			l.add_theme_font_size_override("font_size", 16)
 			l.add_theme_constant_override("line_spacing", -4)
 			w.get_child(1).hide()
+			var s := skip.get_child(0) as VBoxContainer
+			Requisite.passend(s.get_child(0), 17, 108.0)
+			(s.get_child(1) as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 func _centered(v: VBoxContainer) -> void:
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	for l: Label in v.get_children():
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
-func _choice(p: Node, f: Callable, c: Color) -> Button:
-	var b := Button.new()
+func _choice(p: Node, f: Callable, c: Color) -> Requisite.Karte:
+	var b := Requisite.Karte.new()
+	b.farbe = c
+	b.rad = 7.0
+	b.stolz = 1.02
+	b.neigung = 0.0
+	b.wurf = 2.0
 	b.size_flags_horizontal = SIZE_EXPAND_FILL
 	b.size_flags_vertical = SIZE_EXPAND_FILL
-	b.clip_contents = true
-	b.add_theme_stylebox_override("normal", Hud.box(c, Hud.INK, 10, 4))
-	b.add_theme_stylebox_override("hover", Hud.box(c.lightened(0.45), Hud.GOLD, 10, 4))
 	b.pressed.connect(_pick.bind(f))
 	p.add_child(b)
 	return b
@@ -339,33 +345,36 @@ func _card(g: Node, id: String) -> void:
 	face.position = Vector2(8, -25)
 	var v := _words(b, words[0], words[1], 56)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	_fit(v.get_child(0), 18, 156)
 	(v.get_child(1) as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var mark := Hud.card_mark(sim, id)
 	if not mark.is_empty():
-		var m := hud.label(b, mark[0], 12, Hud.INK if mark[1] != Hud.RED else Color.WHITE)
-		m.add_theme_stylebox_override("normal", Hud.box(mark[1], Hud.INK, 6, 4))
+		var m := Requisite.Marke.new(tr(mark[0]), mark[1], 13)
+		b.add_child(m)
 		m.set_anchors_and_offsets_preset(PRESET_BOTTOM_RIGHT)
-		m.grow_horizontal = GROW_DIRECTION_BEGIN
-		m.grow_vertical = GROW_DIRECTION_BEGIN
-		m.offset_right = -4
-		m.offset_bottom = -4
 	if id[0] == "s" and i < 3: # Wem fehlt dieser Wert?
-		var h := hud._icons(v, 3)
-		h.alignment = BoxContainer.ALIGNMENT_BEGIN
+		var h := _corner(b)
 		for k in Sim.KINDS:
 			if sim.count[k] > 0 and sim.missing(k)[i] > 0:
 				if h.get_child_count() == 0:
-					hud.label(h, "Aufstieg:", 12, Hud.PAPER_DIM)
+					hud.label(h, "▲", 12, Hud.PAPER_DIM) # damit steigt auf
 				h.add_child(Icon.make("t%d" % k, 20))
 	elif id[0] == "t":
 		if sim.count[i] == 0:
-			var neu := hud.label(b, "NEU", 11, Hud.INK)
-			neu.add_theme_stylebox_override("normal", Hud.box(Icon.COLOR[own], Hud.INK, 6, 1))
-			neu.position = Vector2(4, 3)
-		var h := hud._icons(v)
-		h.alignment = BoxContainer.ALIGNMENT_BEGIN
-		hud._needs(h, i, 15, true)
+			var neu := Requisite.Marke.new(tr("NEU"), Icon.COLOR[own].lightened(0.2), 12)
+			b.add_child(neu)
+			neu.position = Vector2(-5, -5)
+		hud._needs(_corner(b), i, 16, true)
+	var corner := b.get_child(-1) as HBoxContainer
+	Requisite.passend(v.get_child(0), 18, 150.0 - (corner.get_combined_minimum_size().x if corner != null else 0.0))
+
+## Zeichen oben rechts auf einer Karte, neben dem Namen
+func _corner(b: Control) -> HBoxContainer:
+	var h := hud._icons(b, 2)
+	h.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT)
+	h.grow_horizontal = GROW_DIRECTION_BEGIN
+	h.offset_right = -10
+	h.offset_top = 6
+	return h
 
 func _boss() -> void:
 	var sim := hud.sim
