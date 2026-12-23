@@ -598,7 +598,7 @@ von allen Seiten zugleich	from all sides at once
 irgendwo steht ein goldenes Schloss	there's a golden lock somewhere
 nur im Licht verwundbar	only vulnerable in the light
 Mehr Licht	More Light
-Lichtkreis %s ► %s Meter. Lockt aber auch mehr Motten an.	Circle of light %s ► %s metres. Attracts more moths, too.
+Lichtkreis %s ► %s Meter, +%d %% Schaden. Lockt mehr Motten an.	Circle of light %s ► %s metres, +%d %% damage. Attracts more moths.
 Er lauert im Dunkeln	He lurks in the dark
 Er ist im Licht, drauf!	He's in the light, get him!
 Geblendet, drauf!	Dazzled, get him!

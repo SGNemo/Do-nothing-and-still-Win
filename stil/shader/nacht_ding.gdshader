@@ -29,7 +29,7 @@ void fragment() {
 	float gelb = fenster * smoothstep(0.62, 0.8, s.r) * smoothstep(0.15, 0.3, s.r - s.b);
 	vec3 an = mix(vec3(l) * 1.1, mix(vec3(l), s, 1.4), nah);
 	vec3 aus = l * mix(vec3(1.0), vec3(0.78, 0.86, 1.3), nah) * dunkel;
-	vec3 o = max(mix(aus, an, max(hell, gelb * 0.85)), vec3(0.0));
+	vec3 o = max(mix(aus, an, max(hell, gelb * 0.55)), vec3(0.0));
 	ALBEDO = OUTPUT_IS_SRGB ? o : pow(o, vec3(2.2));
 	ALPHA = c.a;
 }

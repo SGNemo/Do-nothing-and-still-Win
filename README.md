@@ -65,6 +65,14 @@ Welche Welt läuft, steht im Spielstand unter `welt` und in der Ausrüstung des 
 - Einstellen: `tools/schnell.sh 40 welt=western "styles=zufällig,ein Favorit" "keep=nie auslassen" set=Western/TOUGH:0.4`. `Western/bot_wagons:1` begrenzt die Waggons. Ziel wie in Welt 1.
 - Bilder: `EXTRA="welt=western wave=6" tools/shots.sh …`
 
+
+### Krimi (Probevorstellung)
+
+- `scripts/krimi.gd` erbt von `Sim`, `scripts/krimi_welt.gd` von `World`. Zehn Wellen, ein Boss, danach ist Schluss. Zählt nicht als ganzer Sieg und nur in der Schwierigkeit Normal.
+- Regel: Kessel und Truppen treffen nur, was im Licht steht. Solange die eigene Seite handelt, stehen in `enemies` nur die Gegner im Licht (`_our_turn`, `_foes_turn`), `alle` enthält jeden.
+- Licht machen der Kessel (`licht`), Laternen (`laternen`) und alles aus `LEUCHTET`. Eine neue Art, die leuchten soll, kommt dort dazu. Der Boden zeichnet genau diese Kreise.
+- Einstellen: `tools/schnell.sh 40 welt=krimi "styles=zufällig,ein Favorit" "keep=jedes 4." set=Krimi/TOUGH:1.5`. `Krimi/bot_licht:0` verzichtet auf die Karte "Mehr Licht".
+- Zeichnungen: `tools/werkstatt/krimi.py`.
 ## Musik und Geräusche
 - `scripts/ton.gd`: spielt alles ab, hört auf die Ereignisse der Sim (`ereignis`) und zeigt die Regler. Musik und Geräusche haben eigene Busse, gespeichert unter `ton`, `musik`, `geraeusche`. Mindestabstände häufiger Geräusche: `REGELN`.
 - Musik: je Stück `ton/musik-<name>-alt.ogg` (Grammofon, graues Spiel) und `-voll1.ogg` bis `-voll4.ogg` (Band, ab der ersten Farbe). Jedes Stück hat eigene Tempi (`TEMPO`). Von Grau zu Farbe beginnt die neue Fassung bei Schlag 1, zwischen den Stufen geht es beim nächsten Takt an derselben Stelle weiter.
@@ -78,7 +86,7 @@ Welche Welt läuft, steht im Spielstand unter `welt` und in der Ausrüstung des 
 - Ein Run als Protokoll: `godot --headless --path . --script tools/trace.gd -- 5 "jedes 4." zufällig`
 - Gleicher Seed, gleiches Ergebnis: `godot --headless --path . --script tools/simulate.gd -- check=1`
 - Screenshots vom laufenden Spiel: `tools/shots.sh /tmp/bilder 3 "ein Favorit" "jedes 4." 70,450,560`
-- Prüfwert ohne Grafik, muss zu dem von `shots.sh` passen: `godot --headless --path . --script tools/fingerprint.gd -- 3 "jedes 4." "ein Favorit"` (Welt 2: dahinter `western`)
+- Prüfwert ohne Grafik, muss zu dem von `shots.sh` passen: `godot --headless --path . --script tools/fingerprint.gd -- 3 "jedes 4." "ein Favorit"` (andere Welten: dahinter `western` oder `krimi`)
 - Weg und Bewegung der Horde in Zahlen: `godot --headless --path . --script tools/weg.gd`
 - Relikt-Baum leer gegen voll: `tools/fortschritt.sh baum 24`, Fortschritt über viele Runs: `tools/fortschritt.sh weg 8`
 - Sind alle Aufgaben schaffbar: `godot --headless --path . --script tools/aufgaben.gd`

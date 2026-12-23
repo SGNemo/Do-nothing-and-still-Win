@@ -10,6 +10,7 @@ const STRASSE := Vector2(-9.5, 13.0) # so breit ist die Straße, oben stehen Hä
 const ABSTAND := 11.0 # von Laterne zu Laterne
 static var LICHT := 5.6 # Radius des Kessellichts am Anfang
 static var LICHT_UP := 1.5 # je Karte "Mehr Licht"
+static var GRELL := 0.14 # und so viel mehr Schaden nehmen alle, die im Licht stehen
 static var LICHT_MIN := 4.4 # dunkler machen ihn auch Motten nicht: Wer am Kessel steht, ist immer zu sehen
 static var LAMPE := 6.6 # Radius einer Laterne
 static var VERRAT := 0.9 # wer angreift, ist so lange zu sehen
@@ -21,9 +22,9 @@ static var LAMPE_REST := 16.0 # danach geht sie wieder an, wenn der Kessel da is
 static var GRIFFE := 2 # nach so vielen Schlägen hat der Langfinger genug und haut ab
 static var BEUTE := 0.05 # Anteil am nächsten Level-up, den er mitnimmt
 static var RATE := 1.1 # Andrang im Vergleich zu Welt 1
-static var TOUGH := 1.25 # Leben der Gegner im Vergleich zu Welt 1
+static var TOUGH := 1.5 # Leben der Gegner im Vergleich zu Welt 1
 static var HARM := 1.1 # Schaden der Gegner im Vergleich zu Welt 1
-static var BOSS_LIFE := 26000.0
+static var BOSS_LIFE := 38000.0
 static var LAUER := 11.5 # so weit schleicht der Schattenmann um den Kessel
 static var PACKT := 13.0 # so lange bleibt er höchstens im Licht
 static var ERWISCHT := 0.15 # nach so viel verlorenem Leben ist er geblendet
@@ -88,7 +89,7 @@ func _learn(sort: String, i: int) -> void:
 		super(sort, i)
 
 func extra_card(_id: String) -> Array:
-	return ["Mehr Licht", tr("Lichtkreis %s ► %s Meter. Lockt aber auch mehr Motten an.") % [_meter(0), _meter(1)]]
+	return ["Mehr Licht", tr("Lichtkreis %s ► %s Meter, +%d %% Schaden. Lockt mehr Motten an.") % [_meter(0), _meter(1), roundi(GRELL * 100.0)]]
 
 func _meter(more: int) -> String:
 	return str(roundi(LICHT + LICHT_UP * (helle + more)))
@@ -236,7 +237,7 @@ func _foes_turn() -> void:
 
 func _hurt(e: Unit, dmg: float, src: int) -> void:
 	if e.lit:
-		super(e, dmg, src)
+		super(e, dmg * (1.0 + GRELL * helle), src)
 
 func _troop(u: Unit) -> void:
 	if u.target != null and not u.target.lit: # im Dunkeln verschwunden
