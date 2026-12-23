@@ -71,6 +71,8 @@ var keep_btn: Requisite.Karte
 var keep_icon: Icon
 var keep_label: Label
 var xp_bar: Requisite.Rohr
+var leiste: Array[Control] = [] # Truppen, Werte und Level am unteren Rand, jedes scheint für sich durch
+var durch: Array[float] = [0.0, 0.0, 0.0] # so lange noch
 var xp_label: Label
 var unten := VBoxContainer.new() # Truppen, Combos, Level
 var unit_row: HBoxContainer
@@ -253,6 +255,7 @@ func _build_units() -> void:
 	h.add_child(stat_sign)
 	stat_row = _icons(stat_sign, 4)
 	xp_bar = bar(v, GOLD, Vector2(0, 24), "stern")
+	leiste = [film, stat_sign, xp_bar]
 	xp_label = title(xp_bar, "", 21, Color.WHITE)
 	_shadow(xp_label)
 	xp_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -968,6 +971,16 @@ func _grau_ordnen() -> void:
 	p.move_child(grau, -1)
 	if not farblos:
 		p.move_child(grau, (klein.veil if p == klein else shop).get_index())
+
+## Steht jemand hinter einem Teil der Leiste, scheint der durch (nur im Krimi, siehe KrimiWelt.dahinter).
+func durchscheinen(world: World, delta: float) -> void:
+	var frei := sim.paused or sim.over
+	for i in leiste.size():
+		var c := leiste[i]
+		durch[i] = maxf(0.0, durch[i] - delta)
+		if not frei and c.is_visible_in_tree() and world.dahinter(c.get_global_rect()):
+			durch[i] = 0.5
+		c.modulate.a = move_toward(c.modulate.a, 0.5 if durch[i] > 0.0 else 1.0, delta * 2.5)
 
 ## Die Anzeigen bekommen ihre Farbe bis Level 10 zurück, früher, wenn der Kessel in Gefahr ist.
 func draw_grey(world: World) -> void:
