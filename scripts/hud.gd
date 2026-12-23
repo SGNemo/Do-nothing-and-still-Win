@@ -26,7 +26,8 @@ const RAGE_TEXT: Array[String] = ["Kommt fast sofort zurück", "Wirft drei Mini-
 const NEW_TEXT: Array[String] = ["Geht als Vorhut", "Springt in Gruppen", "Beschützt den Kessel", "Steht wie eine Mauer", "Jagen weit draußen", "Weckt Besiegte auf", "Giftfeld am Weg", "Legt Feuerspuren"]
 const MIX_TEXT: Array[String] = ["Mauer, die Skelette abwirft", "Springt und hinterlässt Feuer", "Wolke voller Blitze", "Reitet durch, Tote folgen ihm", "Lässt Giftwolken stehen", "Speit Feuer von oben"]
 const S_TEXT: Array[String] = ["+20 % Schaden", "+15 % Tempo", "+25 % Leben", "Beschwört 35 % schneller"]
-const W_TEXT: Array[String] = ["", "Gruppenschaden hilft", "Jäger helfen", "hohe Stufen helfen", "rührt XP aus dem Kessel", "blockiert den Kessel", "frisst Truppen, Nachschub hilft"]
+const W_TEXT: Array[String] = ["", "Gruppenschaden hilft", "Jäger helfen", "hohe Stufen helfen", "rührt XP aus dem Kessel", "blockiert den Kessel", "frisst Truppen, Nachschub hilft",
+	"leicht, viele Kisten", "die Toten helfen dir", "Nester am Weg", "Gegner von allen Seiten", "alles gleichzeitig", "der Kessel erholt sich"]
 const NAGS: Array[String] = [
 	"Blubb. Ich koche hier nicht zum Spaß.",
 	"Nimm dir Zeit. Ich bin nur ein Kessel mit Gefühlen.",
@@ -666,11 +667,10 @@ func draw(delta: float) -> void:
 	hp_label.text = tr("Kessel hält zu %d %%") % ceili(life * 100.0)
 	var k := sim.wave_kinds[sim.wave]
 	wave_label.text = (tr("Welle %d von %d: %s") % [sim.wave + 1, Sim.WAVES, tr(Sim.W_NAMES[k])]) if sim.wave < Sim.WAVES else tr("Endlos, Welle %d: %s") % [sim.wave + 1, tr(Sim.W_NAMES[k])]
-	wave_bar.visible = k != 4
-	wave_bar.value = 1.0 - sim.wave_left / Sim.WAVE_TIME
-	wave_bar.visible = k < 4
-	next_wave.visible = k < 4 and not sim.paused
-	next_wave.text = "" if k >= 4 else tr("danach: %s") % tr(Sim.W_NAMES[sim.wave_kinds[sim.wave + 1]])
+	wave_bar.value = 1.0 - sim.wave_left / sim.wave_len()
+	wave_bar.visible = not sim.is_boss_wave()
+	next_wave.visible = not sim.is_boss_wave() and not sim.paused
+	next_wave.text = "" if sim.is_boss_wave() else tr("danach: %s") % tr(Sim.W_NAMES[sim.wave_kinds[sim.wave + 1]])
 	xp_bar.value = clampf((sim.earned - sim.last_at) / maxf(1.0, sim.next_at - sim.last_at), 0.0, 1.0) if not sim.paused else 1.0
 	xp_label.text = tr("Level %d") % sim.player_level
 	refresh_units()

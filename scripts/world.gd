@@ -491,6 +491,8 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 			y = sin(k * PI) * 5.0
 	elif not enemy and u.kind < Sim.DIENER and Sim.FLYING[u.kind]:
 		y = 0.5 + sin(t * 2.5 + u.id) * 0.2
+	if enemy and u.kind == Sim.SCHLEMMER and u.home > 0.0: # satt: liegt platt da und atmet tief
+		squash = 0.62 + 0.06 * sin(t * 3.0)
 	if u.emerge > 0.0: # steigt aus dem Boden
 		squash = clampf(1.0 - u.emerge / 0.9, 0.05, 1.0)
 	if enemy and u.kind == Sim.DECKEL and u.look == 1 and u.air <= 0.0: # sitzt oben auf dem Kessel und wackelt
@@ -729,6 +731,11 @@ func play(ev: Dictionary) -> void:
 			for i in 10:
 				_splat(v3(ev.pos, 1.0), kind_color(ev.kind), 1.8, 0.5)
 			shake = maxf(shake, 0.5)
+		"burp":
+			_fx("explosion-gruen", v3(ev.pos, 1.5), 3.2)
+			for i in 14:
+				_splat(v3(ev.pos, 1.5), brew, 4.0, 0.6)
+			shake = maxf(shake, 0.7)
 		"breath":
 			for i in 3:
 				_drop(v3(ev.from, 3.0), v3(ev.to, 0.4) + Vector3(randf_range(-0.8, 0.8), 0, randf_range(-0.8, 0.8)), DROPS[4] if i % 2 else DROPS[0], 1.0, 0.6 + 0.12 * i, 0.3)
