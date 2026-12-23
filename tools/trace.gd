@@ -26,7 +26,7 @@ func _initialize() -> void:
 					if e.kind != Sim.ORT_BOSS:
 						print("       %s %s" % [clock.call(), Sim.O_NAMES[e.kind]])
 				"chest":
-					print("       %s Kiste: %s" % [clock.call(), e.text.replace("\n", ", ")])
+					print("       %s Kiste: %s" % [clock.call(), e.lines])
 				"fuse", "lid", "burp", "patched":
 					print("       %s %s" % [clock.call(), e.e])
 	print("       ", status.call())

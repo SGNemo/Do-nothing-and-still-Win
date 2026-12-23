@@ -133,7 +133,7 @@ static var FULL := 5.0 # so viele Truppen frisst der Feinschmecker, bis er satt 
 static var NAP := 8.0 # so lange döst er dann
 static var E_DMG_UP := 0.4
 static var HP_A := 1.3 # Zuwachs an Leben je Härtestufe
-static var HP_B := 2.0
+static var HP_B := 2.4
 static var HP_C := 1.0
 static var ENDLESS_HP := 1.35
 static var ENDLESS_DMG := 1.2
@@ -294,6 +294,7 @@ var bag: Array[int] = []
 var halt := 0.0 # Restzeit am Ort, 0 = unterwegs
 var prize: Unit # Nest oder Goldener, um den gekämpft wird
 var pace_now := 1.0
+var drive := 1.0 # Tempo nach Level, siehe schwung.gd: Musik, Gang und alles auf deiner Seite
 var kp := Vector2.ZERO # wo der Kessel steht
 var kp_prev := Vector2.ZERO
 var heading := 0.0
@@ -535,6 +536,7 @@ func extra_line() -> String:
 func _offer() -> void:
 	player_level += 1
 	level_times.append(time)
+	drive = _drive()
 	last_at = next_at
 	next_at += _gap(player_level - 1)
 	_deal()
@@ -669,8 +671,12 @@ func _troop_hp(k: int) -> float:
 func _troop_dmg(k: int) -> float:
 	return T_DMG[k] * (1.0 + LEVEL_BONUS * (level[k] - 1)) * _might(k) * POWER * (1.0 + 0.2 * stat[KRAFT])
 
+## Der Gegenwert zur schnelleren Musik: Kessel, Beschwören und Truppen ziehen mit an. Gegner nicht.
+func _drive() -> float:
+	return Schwung.faktor(player_level)
+
 func _haste() -> float:
-	return 1.0 + 0.15 * stat[TEMPO]
+	return drive * (1.0 + 0.15 * stat[TEMPO])
 
 func _respawn(base: float) -> float:
 	return base * (0.4 if has(UNRUHE) else 1.0)
@@ -754,7 +760,7 @@ func _threat_point(r: float, turn: float) -> Vector2:
 		if l < 18.0 and l > 0.1 and e.kind != NEST:
 			sum += d / l * (18.0 - l) * (3.0 if e.kind == KOLOSS else 1.0)
 	var a := sum.angle() + (turn if turn < 0.1 else (0.9 if int(turn * 10) % 2 else -0.9)) if sum.length() > 4.0 else heading + turn
-	return kp + Vector2.from_angle(a) * r + Vector2.from_angle(heading) * WALK_SPEED * pace_now * 5.0
+	return kp + Vector2.from_angle(a) * r + Vector2.from_angle(heading) * WALK_SPEED * pace_now * drive * 5.0
 
 # ---------------------------------------------------------------- Ablauf
 
@@ -889,7 +895,7 @@ func _walk() -> void:
 		heading = rotate_toward(heading, (place - kp).angle() + weave, 0.5 * TICK)
 		if d < STOP_AT:
 			_arrive_at()
-	kp += Vector2.from_angle(heading) * WALK_SPEED * pace_now * TICK
+	kp += Vector2.from_angle(heading) * WALK_SPEED * pace_now * drive * TICK
 
 func _next_place() -> void:
 	var themed := W_PLACE.has(wave_kinds[wave])
@@ -1167,12 +1173,12 @@ func _kettle() -> void:
 			var j := (summon_turn + i) % troops.size()
 			if troops[j].dead > 0.0 and troops[j].dead <= 0.011:
 				summon_turn = j + 1
-				summon_cd = SUMMON_EVERY / (1.0 + 0.35 * stat[GLUTHITZE]) * _hurry()
+				summon_cd = SUMMON_EVERY / (1.0 + 0.35 * stat[GLUTHITZE]) * _hurry() / drive
 				_arrive(troops[j])
 				break
 	if kettle_cd > 0.0:
 		return
-	kettle_cd = M_EVERY / (1.0 + 0.15 * stat[GLUTHITZE]) * _hurry()
+	kettle_cd = M_EVERY / (1.0 + 0.15 * stat[GLUTHITZE]) * _hurry() / drive
 	squad += 1
 	_spit([M_BURST[0] + (2 if has(LOEFFEL) else 0), 0, 1 if relic(R_BROCKEN) and squad % 6 == 0 else 0, 0])
 
