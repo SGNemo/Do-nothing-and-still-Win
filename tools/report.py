@@ -8,10 +8,10 @@ for l in sys.stdin:
     d[(k, st)].append((int(won), float(t), int(top), float(kd), int(lv), int(kept), int(rage), int(ch)))
     rows.append((k, int(won), [int(c) for c in cnt.split("-")], [int(f) for f in fi.split("-") if f], [int(x) for x in dealt.split("-")]))
 keeps = list(dict.fromkeys(k[0] for k in d)); styles = list(dict.fromkeys(k[1] for k in d))
-print("%-18s" % "Siegquote" + "".join("%12s" % s[:11] for s in styles) + "%9s | %6s %8s %9s %7s %12s  %s" % ("Schnitt", "Zeit", "Level", "behalten", "Kisten", "Kesselanteil", "früh tot (vor 330 s) | zerstört von Schläger/Werfer/Koloss/Boss"))
+print("%-18s" % "Siegquote" + "".join("%12s" % s[:11] for s in styles) + "%9s | %6s %8s %9s %7s %12s  %s" % ("Schnitt", "Zeit", "Level", "behalten", "Kisten", "Kesselanteil", "früh tot (vor 330 s), frühester Tod | zerstört von Schläger/Werfer/Koloss/Boss"))
 for k in keeps:
     c = [d.get((k, s)) for s in styles]; a = [x for y in c if y for x in y]; m = lambda i: sum(x[i] for x in a) / len(a)
-    print("%-18s" % k + "".join("%12s" % ("-" if not y else "%.0f%%" % (100 * sum(x[0] for x in y) / len(y))) for y in c) + "%8.0f%% | %5.0fs %8.1f %9.1f %7.1f %11.0f%%  %.0f%% | %s" % (100 * m(0), m(1), m(4), m(5), m(7), 100 * m(3), 100 * sum(1 for x in a if not x[0] and x[1] < 330) / len(a), [sum(1 for x in a if not x[0] and x[2] == i) for i in range(4)]))
+    print("%-18s" % k + "".join("%12s" % ("-" if not y else "%.0f%%" % (100 * sum(x[0] for x in y) / len(y))) for y in c) + "%8.0f%% | %5.0fs %8.1f %9.1f %7.1f %11.0f%%  %.0f%%, %.0fs | %s" % (100 * m(0), m(1), m(4), m(5), m(7), 100 * m(3), 100 * sum(1 for x in a if not x[0] and x[1] < 330) / len(a), min([x[1] for x in a if not x[0]] or [0]), [sum(1 for x in a if not x[0] and x[2] == i) for i in range(4)]))
 rows = [r for r in rows if r[0] != "immer behalten"]
 T = ["Skelett", "Schleim", "Irrlicht", "Golem", "Krähen", "Geist", "Pilz", "Feuer"]
 F = ["Zählschädel", "Überkochen", "Flicken", "Fünfter Finger", "Langer Löffel", "Nachbeben", "Glut", "Giftiger Dampf", "Sparschwein", "Rache", "Unruhige Knochen", "Seelenfänger"]

@@ -26,6 +26,7 @@ var opt := {}
 var auto_rng := RandomNumberGenerator.new()
 var shots: Array[float] = []
 var busy := false
+var perf: Array[float] = [0.0, 0.0, 0.0]
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
@@ -84,7 +85,13 @@ func _process(delta: float) -> void:
 		_advance(delta)
 	var moving := not sim.paused and not sim.over
 	world.pace = speed * Sim.PACE
+	var before := Time.get_ticks_usec()
 	world.draw(delta, clampf(acc / Sim.TICK, 0.0, 1.0), moving)
+	if opt.has("perf"): # Aufwand je Bild, ohne die Grafikkarte
+		var used := (Time.get_ticks_usec() - before) / 1000.0
+		perf[0] += 1.0
+		perf[1] += used
+		perf[2] = maxf(perf[2], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
 	hud.draw(delta)
 	# Bildrate gedeckelt: im Vordergrund 60, im Hintergrund oder in der Pause 30.
 	if not opt.has("auto"):
@@ -100,6 +107,8 @@ func _advance(delta: float) -> void:
 				remember()
 			if opt.has("auto"):
 				print("Ende: Sieg=%s Zeit=%.1f Leben=%.1f Prüfwert=%s" % [sim.won, sim.time, sim.hp, sim.fingerprint()])
+				if opt.has("perf"):
+					print("Je Bild %.2f ms Rechnen, höchstens %d Zeichenaufrufe" % [perf[1] / perf[0], int(perf[2])])
 				await snap("ende")
 				get_tree().quit()
 		return
@@ -135,6 +144,12 @@ func _advance(delta: float) -> void:
 			if ev.e == "chest":
 				hud.show_chest(ev.rare, ev.text)
 				sound(snd_chest[ev.rare])
+			elif ev.e == "ambush":
+				hud.show_banner("Hinterhalt!")
+			elif ev.e == "place":
+				hud.show_banner(Sim.O_NAMES[ev.kind])
+				if ev.kind == Sim.ORT_FRIEDHOF:
+					sound(snd_chest[1])
 			elif ev.e == "patched":
 				hud.show_banner("Geflickt!")
 			if ev.e == "wave":

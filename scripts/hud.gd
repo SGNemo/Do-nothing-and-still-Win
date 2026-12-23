@@ -12,10 +12,10 @@ signal fullscreen_pressed
 const GOLD := Color(1.0, 0.82, 0.35)
 const PALE := Color(0.93, 0.92, 1.0)
 const DIM := Color(0.68, 0.66, 0.8)
-const RAGE_TEXT: Array[String] = ["Steht sofort wieder auf", "Wirft drei Mini-Schleime", "Blitz springt weiter", "Zerbricht in Brocken", "Stiehlt Essenz", "Besiegte helfen dir", "Gift springt weiter", "Brennende explodieren"]
-const NEW_TEXT: Array[String] = ["Jagt Werfer", "Platzt in Gruppen", "Blitzt weit hinaus", "Zieht Gegner auf sich", "Picken Werfer weg", "Bremst Gegner", "Giftfeld, das wächst", "Zündet Gegner an"]
+const RAGE_TEXT: Array[String] = ["Steht sofort wieder auf", "Wirft drei Mini-Schleime", "Blitz springt fünfmal", "Zerbricht in Brocken", "Stiehlt Essenz", "Jeder Tote steht auf", "Gift springt weiter", "Brennende explodieren"]
+const NEW_TEXT: Array[String] = ["Geht als Vorhut", "Springt in Gruppen", "Beschützt den Kessel", "Steht wie eine Mauer", "Jagen weit draußen", "Weckt Besiegte auf", "Giftfeld am Weg", "Legt Feuerspuren"]
 const S_TEXT: Array[String] = ["+20 % Schaden", "+15 % Tempo", "+25 % Leben"]
-const W_TEXT: Array[String] = ["", "Kessel hilft", "Truppen helfen", "Truppen und Kessel", "Truppen helfen"]
+const W_TEXT: Array[String] = ["", "viele Diener helfen", "Jäger helfen", "starke Anführer helfen", "starke Anführer helfen"]
 const NAGS: Array[String] = [
 	"Blubb. Ich koche hier nicht zum Spaß.",
 	"Nimm dir Zeit. Ich bin nur ein Kessel mit Gefühlen.",
@@ -537,7 +537,7 @@ func show_end() -> void:
 	var sum := 0.001
 	for d in sim.dealt:
 		sum += d
-	var parts: Array[String] = ["Kessel %d %%" % roundi(100 * sim.dealt[0] / sum)]
+	var parts: Array[String] = ["Kessel-Diener %d %%" % roundi(100 * sim.dealt[0] / sum)]
 	for i in Sim.KINDS:
 		if sim.count[i] > 0:
 			parts.append("%s %d %%" % [Sim.T_NAMES[i], roundi(100 * sim.dealt[i + 1] / sum)])

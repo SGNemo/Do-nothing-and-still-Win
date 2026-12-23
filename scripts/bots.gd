@@ -17,7 +17,7 @@ static func _focus(sim: Sim, id: String, f: int) -> float:
 			var later: Array = Sim.NEEDS[f][2]
 			return 6.0 if later[i] > sim.stat[i] else 3.0
 	if i == f:
-		return 9.0 if sim.count[i] < 3 else 7.0
+		return 9.0 if sim.count[i] < 3 else 6.5
 	return 7.5 if sim.count[i] == 0 and sim.player_level > 4 else 2.5
 
 static func score(sim: Sim, id: String, style: String, r: RandomNumberGenerator) -> float:

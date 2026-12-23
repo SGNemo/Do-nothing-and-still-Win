@@ -3,7 +3,7 @@ extends SceneTree
 ## Ausgabe je Strategie als CSV. check=1 prüft: gleicher Seed, gleiches Ergebnis.
 
 func _initialize() -> void:
-	var o := {"runs": "50", "from": "1", "styles": ",".join(Bots.STYLES), "keep": ",".join(Bots.KEEP), "check": "0", "hp": "1.3"}
+	var o := {"runs": "50", "from": "1", "styles": ",".join(Bots.STYLES), "keep": ",".join(Bots.KEEP), "check": "0", "hp": "2.4"}
 	for a in OS.get_cmdline_user_args():
 		var kv := a.split("=")
 		o[kv[0]] = kv[1]
