@@ -44,7 +44,7 @@ Der Kessel wandert von Ort zu Ort und spuckt Diener aus. Weg und Orte: `_walk`, 
 - Höchstens eine Meisterkarte je Run. Nach dem ersten Boss liegt sicher eine dabei, bis man etwas nimmt oder auslässt. Häufigkeit und erstes Level: `G_…`, `P_…`, `M_…`, `S_GEWICHT` (Zahlenkarten).
 - Neu ziehen: `redeal()`, zweimal je Run, einmal mehr je Boss, zweimal mehr mit dem Relikt. Vormerken: `pin(id)`, die Karte liegt dann bei jedem Angebot, bis man sie nimmt oder löst, und nimmt einer neuen den Platz weg. In der gespeicherten Wahl stehen dafür `neu` und `merk:<Kürzel>`.
 - Neue Spieler: im ersten Run nur Gewürze, im zweiten auch Tauschgeschäfte, ab dem dritten Meisterkarten (`Einstieg.kartensorten`).
-- Neue Karte: Zeile und Nummer in `karten.gd`, `_hilft` und `passt` ergänzen, Wirkung in `sim.gd`, Bild in `tools/werkstatt/karten.py`, englischer Text. Prüfen: `godot --headless --path . --script tools/karten.gd` (wirkt jede Karte?). Ansehen: Startoptionen `karten=g0,p1,m2` (liegen zuerst aus) und `hat=g3,p0` (schon genommen).
+- Neue Karte: Zeile und Nummer in `karten.gd`, `_hilft` und `passt` ergänzen, Wirkung in `sim.gd`, Bild in `tools/werkstatt/karten.py` und Szene in `szenen.py`, englischer Text. Prüfen: `godot --headless --path . --script tools/karten.gd` (wirkt jede Karte?). Ansehen: Startoptionen `karten=g0,p1,m2` (liegen zuerst aus) und `hat=g3,p0` (schon genommen).
 
 ## Zwischen den Runs
 - `scripts/meta.gd`: Aufgaben, Relikte mit Preisen, Kesselarten, Rezeptbuch. Reine Daten und Regeln.
@@ -121,6 +121,8 @@ Welche Welt läuft, steht im Spielstand unter `welt` und in der Ausrüstung des 
 - Kino und Menüs ansehen, ohne das Spiel zu bedienen: `tools/kinobilder.sh /tmp/bilder was=kino,relikte stand=mitte` (auch `neu`, `voll`, `lang=en`), Bildfolge mit `folge=12 takt=0.05`.
 
 ### Anzeigen im Kampf
+- Bilder der Karten: `stil/szenen/<Kürzel>.png`, gezeichnet von `python3 tools/werkstatt/szenen.py stil/szenen [Kürzel oder Sorte ...]`. Sorten: `t` neue Art, `n` mehr davon, `l` Stufe, `x` rastet aus, `f` Mischung, `s` Werte, `w`, `h`, `g` Gewürz (Küchentisch), `p` Tausch (Riss in der Mitte, links Gewinn, rechts Preis), `m` Meisterkarte (Bühne mit Vorhang). `scripts/szenen.gd` wählt die Szene und den Ausschnitt fürs kleine Fenster. Fehlt ein Bild, zeigt die Karte ihr Symbol auf Strahlen. Keine Schrift und keine Zahlen in die Bilder.
+- Fundstücke (`u0` bis `u15`) und Relikte (`r0` bis `r14`): `tools/werkstatt/fundstuecke.py stil/karten`. Neue Bilder in beiden Ordnern mit `mipmaps/generate=true` importieren.
 - `scripts/requisite.gd` zeichnet, was kein Kasten ist: `Karte` (Eintrittskarte zum Anklicken, `hinein()` wirft sie in den Kessel), `Tafel` (hängt an Schnüren oder wird von einer Hand gehalten), `Band` (Banderole hinter einem Label), `Rohr`, `Topf` (Leben), `Streifen` und `Filmbild` (Truppenleiste), `Knopf` (rund mit Zeichen, Text erst unter der Maus), `Lampen` (hier wartet eine Wahl), `Zacken` (Kessel knapp).
 - Eigene Formen in `_draw` mit `Requisite.form`, `linie`, `punkt` zeichnen und am Ende `Requisite.raus(self)` aufrufen, das bündelt alles zu einem Zeichenaufruf. Was leben soll, kommt in die Gruppe `Requisite.LEBT` (acht Zeichnungen je Sekunde).
 - Neues Zeichen für einen runden Knopf: ein Fall in `Knopf._draw`. Neue Welt: ihre Bosse in `Ui.BOSS_PIC` eintragen, das Bild an der Bossleiste kommt von dort.

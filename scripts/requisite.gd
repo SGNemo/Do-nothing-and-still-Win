@@ -290,6 +290,8 @@ class Karte extends Button:
 	var farbe := PAPER
 	var bildfarbe := Color.TRANSPARENT # Strahlen hinter dem Bild
 	var bildhoch := 130.0
+	var szene: Texture2D # kleines Filmplakat statt der Strahlen, siehe szenen.gd
+	var ausschnitt := Vector3.ZERO # im kleinen Fenster: Mitte und Breite in Einheiten, dann sitzt das Bild links
 	var abriss := 0.0 # Höhe des Abschnitts unten, 0: keiner
 	var kerben := false # Kerben in der Mitte, für liegende Karten
 	var rad := 13.0
@@ -350,13 +352,37 @@ class Karte extends Button:
 		bewegt.tween_interval(warten)
 		bewegt.tween_property(self, "scale", Vector2.ONE, 0.42).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
 		bewegt.parallel().tween_property(self, "rotation", 0.0, 0.5).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+	## Die Szene füllt ihr Feld ganz. Was zu hoch ist, fällt vor allem oben weg, denn die Füße sollen drauf bleiben.
+	func _plakat(s: int) -> void:
+		var r := Rect2(11, 11, size.x - 22, bildhoch)
+		var gross := szene.get_size()
+		var teil := Vector2.ONE * minf(gross.x / r.size.x, gross.y / r.size.y) * r.size
+		var ab := (gross - teil) * Vector2(0.5, 0.75)
+		if ausschnitt.z > 0.0:
+			r = Rect2(7, size.y * 0.5 - 26, 52, 52)
+			var e := gross.x / 100.0 # eine Einheit in Bildpunkten
+			teil = Vector2.ONE * ausschnitt.z * e
+			ab = (Vector2(ausschnitt.x * e, gross.y - ausschnitt.y * e) - teil * 0.5).clamp(Vector2.ZERO, gross - teil)
+		if drauf: # unter der Maus fährt die Kamera heran und wackelt etwas
+			var ran := teil * 0.07
+			ab += ran * (Vector2.ONE + 0.5 * Vector2.from_angle(Requisite.bild * 0.9))
+			teil -= ran * 2.0
+		var feld := Requisite.eckig(r, 9.0 if ausschnitt.z == 0.0 else 5.0, true)
+		var uv := PackedVector2Array()
+		for p in feld:
+			uv.append((ab + (p - r.position) / r.size * teil) / gross)
+		Requisite.raus(self) # erst das Papier, dann das Bild, darüber der Rahmen
+		draw_colored_polygon(feld, Color("9a9088") if disabled else Color.WHITE, uv, szene)
+		Requisite.linie(Requisite.versetzt(Requisite.fein(feld), 0.0, 0.7, s), INK, 2.4 if ausschnitt.z == 0.0 else 1.6, true)
 	func _draw() -> void:
 		var s := get_index() * 5 + (Requisite.bild % 3 if drauf else 0)
 		var f := Color("a89c8a") if disabled else (farbe.lerp(Color.WHITE, 0.45) if drauf else farbe)
 		var ny := size.y - abriss if abriss > 0.0 else (size.y * 0.5 if kerben else -1.0)
 		Requisite.form(Requisite.eckig(Rect2(Vector2.ZERO, size), rad, true, ny, minf(9.0, size.y * 0.12)), f, 3.6 if drauf else 3.0, s, 0.13, wurf * (2.0 if drauf else 1.0))
 		var linie := Color(INK, 0.55)
-		if bildfarbe.a > 0.0:
+		if szene != null:
+			_plakat(s)
+		elif bildfarbe.a > 0.0:
 			var feld := Requisite.eckig(Rect2(11, 11, size.x - 22, bildhoch), 9.0, true)
 			var b := bildfarbe if not disabled else Color("8f8578")
 			Requisite.flaeche(feld, b.lerp(PAPER, 0.35))
