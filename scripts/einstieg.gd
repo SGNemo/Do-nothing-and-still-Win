@@ -17,6 +17,7 @@ const TEXT := {
 	"auslassen": "Nichts dabei? Dann nimm nichts. Ab jetzt füllt sich die Leiste dafür schneller. Ab und zu lohnt sich das, ständig nicht.",
 	"zeichen": "Die kleinen Zeichen verraten, welche Werte eine Art noch braucht, um aufzusteigen.",
 	"gold": "Eine gelbe Karte! Damit steigt eine Art auf. Auf Stufe 4 rastet sie aus.",
+	"fragen": "Oben siehst du, was kommt. Trägt eine Karte denselben Hut, trifft sie genau diese Gegner doppelt.",
 	"klein": "Hast du nebenbei zu tun? Dieser Knopf schiebt mich in die Ecke. Ich melde mich, wenn es Karten gibt.",
 	"ruhm": "Ruhm gibst du später im Kino aus. Den gibt es auch, wenn ich zerbreche.",
 	# Im Kampf
@@ -193,11 +194,16 @@ func karten() -> void:
 		_zeig("gold", _karte(func(id: String) -> bool: return id[0] == "l"), Vector2.UP)
 	elif _neu("zeichen") and l >= AB.zeichen and _karte(_hat_zeichen) != null:
 		_zeig("zeichen", _karte(_hat_zeichen), Vector2.UP)
+	elif _neu("fragen") and l >= AB.wellen + 1 and _karte(_hat_hut) != null:
+		_zeig("fragen", hud.programm, Vector2.LEFT)
 	elif _neu("klein") and l >= AB.klein:
 		_zeig("klein", hud.small_btn, Vector2.DOWN)
 
 func _hat_zeichen(id: String) -> bool:
 	return id[0] == "t" and hud.sim.missing(Sim.num(id)).max() > 0
+
+func _hat_hut(id: String) -> bool:
+	return Fragen.gesucht(hud.sim, id) > 0.0
 
 func _karte(passt: Callable) -> Control:
 	for i in hud.sim.offer.size():

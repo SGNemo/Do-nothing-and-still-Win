@@ -81,6 +81,8 @@ var flame_mm: MultiMesh
 var drop_mm: MultiMesh
 var egg_mm: Array[MultiMesh] = [] # Eier vom Suppenhuhn, daneben die brennenden
 var shadows := 0
+var hut_mm: Array[MultiMesh] = []
+var hute: Array[int] = [0, 0, 0]
 var rings := 0
 var fields := 0
 var sites := {} # Friedhöfe und Lagerfeuer
@@ -139,6 +141,18 @@ func _ready() -> void:
 	fq.size = Vector2(1.0, 1.15)
 	fq.center_offset = Vector3(0, 0.5, 0)
 	flame_mm = _multi(fq, _flat_mat(2, P_SCENE), 160, false)
+	for i in range(1, 4):
+		var hq := QuadMesh.new()
+		hq.size = Vector2.ONE
+		hq.center_offset = Vector3(0, 0.12, 0)
+		var hm := StandardMaterial3D.new()
+		hm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		hm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		hm.albedo_texture = load("res://stil/hut/frage-%d.png" % i)
+		hm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		hm.no_depth_test = true
+		hm.render_priority = P_SCENE + 1
+		hut_mm.append(_multi(hq, hm, 64, false))
 	for n: String in ["ei", "ei-feuer"]:
 		egg_mm.append(_egg_mesh(load("res://stil/landschaft/%s.png" % n)))
 	drop_mm = _multi(QuadMesh.new(), _flat_mat(3, P_DROP), 220, true)
@@ -334,6 +348,7 @@ func draw(delta: float, alpha: float, moving: bool) -> void:
 		return
 	t += delta
 	shadows = 0
+	hute.fill(0)
 	rings = 0
 	fields = 0
 	kpos = v3(sim.kp_prev.lerp(sim.kp, alpha))
@@ -362,6 +377,8 @@ func draw(delta: float, alpha: float, moving: bool) -> void:
 	_draw_ground_marks()
 	_draw_drops(delta)
 	shadow_mm.visible_instance_count = shadows
+	for i in 3:
+		hut_mm[i].visible_instance_count = hute[i]
 	if warm > 0:
 		warm -= 1
 		var dot := Transform3D(Basis.from_scale(Vector3.ONE * 0.1), kpos)
@@ -535,6 +552,8 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 		goal = 0.94 + 0.05 * sim.level[u.kind]
 	elif not enemy and u.kind == Sim.BLUBB:
 		goal = clampf(u.ttl / 1.2 + 0.25, 0.25, 1.0)
+	elif enemy and u.frage == Fragen.SCHWARM and not Sim.is_boss(u.kind): # viele Kleine
+		goal = 0.74
 	elif enemy and u.kind == Sim.SCHLEMMER:
 		goal = 1.0 + minf(0.6, 0.06 * u.look)
 	s.size = lerpf(s.size, goal, minf(1.0, delta * 9.0))
@@ -612,8 +631,21 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 		elif u.slow_t > 0.0:
 			c = Color(0.7, 1.0, 1.25)
 	f.modulate = c
+	if enemy and u.frage > Fragen.SCHWARM and f.visible and not Sim.is_boss(u.kind):
+		_hut(u.frage, p + Vector3(0, y, 0), s, squash)
 	if f.visible:
 		_marks(u, p, leader)
+
+## Gegner tragen den Hut ihrer Frage, dieselben Bilder stehen in der Vorschau und auf den Karten.
+func _hut(q: int, p: Vector3, s: Show, squash: float) -> void:
+	var m := hut_mm[q - 1]
+	if hute[q - 1] >= m.instance_count:
+		return
+	var g := clampf(s.wide * 0.62, 0.8, 2.0) * s.size
+	var b := cam.global_basis
+	var kopf := p + b.y * (s.mitte / 0.42 * s.size * squash * 0.86)
+	m.set_instance_transform(hute[q - 1], Transform3D(b.scaled(Vector3.ONE * g), kopf))
+	hute[q - 1] += 1
 
 ## Was einer Truppe am Boden folgt: Ring und Kreise
 func _marks(u: Sim.Unit, p: Vector3, leader: bool) -> void:

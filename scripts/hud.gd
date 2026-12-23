@@ -31,7 +31,7 @@ const MIX_TEXT: Array[String] = ["Mauer, die Skelette abwirft", "Springt und hin
 	"Hört nie auf zu rollen", "Lärm schubst alle weg", "Saugt alle an und vergiftet sie", "Wirft brennende Eier ab", "Wer sie sieht, muss tanzen", "Feuert nach beiden Seiten"]
 const S_TEXT: Array[String] = ["Alle: +20 % Schaden", "Alle: +15 % Tempo", "Alle: +25 % Leben", "Nachschub kommt 35 % schneller"]
 const W_TEXT: Array[String] = ["", "viele auf einmal", "sie werfen von weitem", "wenige, aber dicke", "rührt XP aus dem Kessel", "blockiert den Kessel", "frisst Truppen, Nachschub hilft",
-	"leicht, viele Kisten", "die Toten helfen dir", "Nester am Weg", "Gegner von allen Seiten", "alles gleichzeitig", "der Kessel erholt sich"]
+	"leicht, viele Kisten", "die Toten helfen dir", "Nester am Weg", "Gegner von allen Seiten", "alles gleichzeitig", "der Kessel erholt sich", ""]
 const NAGS: Array[String] = [
 	"Blubb. Ich koche hier nicht zum Spaß.",
 	"Nimm dir Zeit. Ich bin nur ein Kessel mit Gefühlen.",
@@ -52,6 +52,8 @@ var ess_label: Label
 var stage_label: Label
 var next_label: Label
 var next_wave: Label
+var next_icon: Icon
+var programm := Programm.new()
 var boss_box: HBoxContainer
 var boss_face: Icon
 var boss_bar: Requisite.Rohr
@@ -194,8 +196,10 @@ func _build_top() -> void:
 	wave_label = title(w, "", 26, INK)
 	wave_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	wave_bar = bar(w, Color("ee8a2c"), Vector2(330, 13), "rolle")
-	next_wave = label(w, "", 14, Color("5a4a40"))
-	next_wave.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var nx := _icons(w, 6)
+	next_wave = label(nx, "", 14, Color("5a4a40"))
+	next_icon = Icon.make("q0", 26)
+	nx.add_child(next_icon)
 	boss_box = Ui.line(mid, 0)
 	boss_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	boss_box.custom_minimum_size.y = 62
@@ -407,8 +411,8 @@ func _brewing(i: int) -> bool:
 func _build_shop() -> void:
 	shop = VBoxContainer.new()
 	_center(shop)
-	shop.offset_top = -40
-	shop.offset_bottom = -40
+	shop.offset_top = -46
+	shop.offset_bottom = -46
 	shop.add_theme_constant_override("separation", 12)
 	shop_title = title(shop, "", 46, PALE)
 	_shadow(shop_title)
@@ -417,6 +421,7 @@ func _build_shop() -> void:
 	shop_wave = label(shop, "", 19)
 	_shadow(shop_wave)
 	shop_wave.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	shop.add_child(programm)
 	card_row = _icons(shop, 18)
 	keep_btn = Requisite.Karte.new()
 	keep_btn.kerben = true
@@ -561,6 +566,15 @@ func _add_card(id: String) -> void:
 		stub.add_child(Requisite.Schnoerkel.new())
 	if id[0] == "t" and sim.count[i] == 0:
 		_sticker(b, "NEU", c.lightened(0.2), 17, 0.0)
+	if shop_wave.visible: # Diese Karte hilft gegen das, was kommt
+		var hilfe := HBoxContainer.new()
+		hilfe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hilfe.add_theme_constant_override("separation", -4)
+		for q in Fragen.offen(sim):
+			if Fragen.hilft(sim, id, q) > 0.0:
+				hilfe.add_child(Icon.make("q%d" % q, 42))
+		b.add_child(hilfe)
+		hilfe.position = Vector2(b.custom_minimum_size.x - 16.0 - 38.0 * hilfe.get_child_count(), 99.0)
 	var mark := card_mark(sim, id)
 	if not mark.is_empty():
 		_sticker(b, mark[0], mark[1], 21, 1.0)
@@ -682,6 +696,9 @@ func open_shop() -> void:
 	redeal_btn.visible = sim.can_redeal()
 	keep_btn.visible = einstieg.zeigt("auslassen")
 	shop_wave.visible = einstieg.zeigt("wellen")
+	programm.visible = shop_wave.visible
+	if programm.visible:
+		programm.zeig(sim)
 	small_btn.visible = einstieg.zeigt("klein")
 	speed_btn.visible = not Einstieg.erster_run(einstieg.save)
 	film_btn.visible = speed_btn.visible
@@ -709,7 +726,10 @@ func _wave_hint() -> String:
 	if sim.boss != null:
 		return tr("%s ist da!") % tr(sim.enemy_name(sim.boss.kind))
 	var k := sim.wave_kinds[sim.wave + 1]
+	var q := sim.fragen[sim.wave + 1]
 	var tip := sim.wave_tip(k) if sim.wave_tip(k) != "" else W_TEXT[k]
+	if q >= 0:
+		tip = tr(Fragen.TEXT[q]).trim_suffix(".")
 	return tr("Als Nächstes: %s") % tr(sim.wave_name(k)) + (" (%s)" % tr(tip) if tip != "" else "")
 
 func show_banner(text: String) -> void:
@@ -810,6 +830,11 @@ func draw(delta: float) -> void:
 	wave_bar.value = 1.0 - sim.wave_left / sim.wave_len()
 	wave_bar.visible = not sim.is_boss_wave()
 	next_wave.visible = not sim.is_boss_wave() and not sim.paused and einstieg.zeigt("wellen")
+	var q := sim.fragen[sim.wave + 1] if next_wave.visible else -1
+	next_icon.visible = q >= 0
+	if q >= 0 and next_icon.kind != "q%d" % q:
+		next_icon.kind = "q%d" % q
+		next_icon.queue_redraw()
 	next_wave.text = "" if sim.is_boss_wave() else tr("danach: %s") % tr(sim.wave_name(sim.wave_kinds[sim.wave + 1]))
 	xp_bar.value = clampf((sim.earned - sim.last_at) / maxf(1.0, sim.next_at - sim.last_at), 0.0, 1.0) if not sim.paused else 1.0
 	xp_label.text = tr("Level %d") % sim.player_level

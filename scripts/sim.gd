@@ -1729,7 +1729,7 @@ func _on_death(e: Unit, src: int) -> void:
 				if not o.gone and o.pos.distance_squared_to(e.pos) < 4.8:
 					_ignite(o, e.burn)
 		_trigger_slimes(e.pos, 2.2) # Feuer zündet Bombenschleime
-	if e.poison_t > 0.0 and count[PILZ] > 0 and raging(PILZ):
+	if e.poison_t > 0.0 and count[PILZ] > 0 and (raging(PILZ) or e.frage == Fragen.SCHWARM): # im Schwarm steckt einer den anderen an
 		var n := 0
 		for o in enemies:
 			if not o.gone and o.pos.distance_squared_to(e.pos) < 12.0:

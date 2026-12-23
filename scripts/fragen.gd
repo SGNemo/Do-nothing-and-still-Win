@@ -65,6 +65,24 @@ static func hilft(sim: Sim, id: String, frage: int) -> float:
 	var k := Sim.num(id)
 	return 1.0 if HILFT[frage].has(k) and (id[0] == "l" or sim.count[k] < sim.max_count()) else 0.0
 
+## Die Fragen, die gerade zählen: die Leitfrage und die nächste Welle, die eine stellt.
+static func offen(sim: Sim) -> Array[int]:
+	var out: Array[int] = []
+	for w in range(sim.wave + (0 if sim.paused and sim.boss != null else 1), sim.fragen.size()):
+		if sim.fragen[w] >= 0:
+			out.append(sim.fragen[w])
+			break
+	if not out.has(sim.leitfrage()):
+		out.append(sim.leitfrage())
+	return out
+
+## So gut passt die Karte zu dem, was kommt, 0 bis 1. Die Leitfrage zählt voll, die nächste Welle halb.
+static func gesucht(sim: Sim, id: String) -> float:
+	var best := 0.0
+	for q in offen(sim):
+		best = maxf(best, hilft(sim, id, q) * (1.0 if q == sim.leitfrage() else 0.5))
+	return best
+
 ## Wie gut ist der Aufbau gerade auf die Frage vorbereitet? Ab 3 ordentlich.
 static func antwort(sim: Sim, frage: int) -> float:
 	var sum := 0.0
