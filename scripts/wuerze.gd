@@ -30,6 +30,7 @@ class Zeichen:
 	var spiegel := 0.0
 	var zu := Vector3.INF # springt dorthin
 	var schleife := false
+	var bogen := 2.2 # so hoch fliegt es dorthin
 	var steif := false # neigt sich im Sprung nicht in Flugrichtung
 
 var w: World
@@ -466,8 +467,8 @@ func _einmalige(delta: float) -> void:
 		var p := z.pos
 		var dreh := z.dreh
 		if z.zu != Vector3.INF:
-			p = z.pos.lerp(z.zu, k) + w.trick.by * sin(k * PI) * 2.2
-			var v := (z.zu - z.pos) + w.trick.by * cos(k * PI) * PI * 2.2
+			p = z.pos.lerp(z.zu, k) + w.trick.by * sin(k * PI) * z.bogen
+			var v := (z.zu - z.pos) + w.trick.by * cos(k * PI) * PI * z.bogen
 			if not z.steif:
 				dreh = Vector2(v.dot(w.trick.bx), v.dot(w.trick.by)).angle()
 		_setz(z.lage, z.form, int(t * 14.0) % 8 if z.schleife else mini(7, int(k * 8.0)), p, z.size, z.size * z.flach, dreh, z.spiegel)

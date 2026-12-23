@@ -316,6 +316,7 @@ func new_run(s: int) -> void:
 	save.store_run(run)
 	announced.clear()
 	print("Run gestartet, Seed ", s)
+	Sim.DUOS = 0.0 if opt.has("ohneduo") else 1.0 # zum Vorführen, damit kein Clip ein Zusammenspiel verrät
 	if opt.has("truppen"): # zum Ansehen: Start mit diesen Arten, "8:3" gleich auf Stufe 3
 		for part: String in opt.truppen.split(","):
 			var k := int(part.get_slice(":", 0))

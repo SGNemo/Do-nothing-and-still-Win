@@ -78,14 +78,6 @@ Stiehlt XP	Steals XP
 Jeder Tote steht auf	Every victim rises
 Gift springt weiter	Poison spreads
 Brennende explodieren	Burning enemies explode
-Geht als Vorhut	Leads the way
-Springt in Gruppen	Leaps into groups
-Beschützt den Kessel	Protects the cauldron
-Steht wie eine Mauer	Stands like a wall
-Jagen weit draußen	Hunt far out
-Weckt Besiegte auf	Wakes the defeated
-Giftfeld am Weg	Poison field along the road
-Legt Feuerspuren	Leaves trails of fire
 Mauer, die Skelette abwirft	A wall that sheds skeletons
 Springt und hinterlässt Feuer	Leaps and leaves fire
 Wolke voller Blitze	A cloud full of lightning
@@ -426,10 +418,6 @@ Prallt ab und rollt weiter	Bounces off and keeps rolling
 Trommelwirbel: alle schlagen zu	Drum roll: everyone strikes
 Packt alle, bis ihnen schwindlig ist	Squeezes everyone dizzy
 Aus jedem Ei schlüpft einer	Every egg hatches a helper
-Kegelt Gruppen um	Bowls over groups
-Trommelt alle schneller	Drums everyone faster
-Zieht Gegner auf einen Haufen	Pulls enemies into a pile
-Legt Eier, die platzen	Lays eggs that burst
 Hört nie auf zu rollen	Never stops rolling
 Lärm schubst alle weg	Its racket shoves everyone away
 Saugt alle an und vergiftet sie	Sucks everyone in and poisons them
@@ -855,3 +843,53 @@ Es wird ja doch noch hell.	Look at that, daylight after all.
 Sandsturm in der Geisterstadt	Sandstorm in the ghost town
 Nacht an der Silbermine	Night at the silver mine
 Neuer Morgen, neuer Ärger.	New morning, new trouble.
+# Skills der Truppen
+Geht als Vorhut und wirft seinen Kopf	Leads the way and tosses its head
+Springt in Gruppen und hüpft weiter	Leaps into groups and bounces on
+Blitzt am Kessel, jeder fünfte donnert	Zaps near the cauldron, every fifth one thunders
+Steht wie eine Mauer und zahlt es heim	Stands like a wall and pays them back
+Jagen weit draußen und lassen Gegner fallen	Hunt far out and drop enemies from above
+Weckt Besiegte auf und fährt in Gegner	Wakes the defeated and possesses enemies
+Giftfeld am Weg, und er muss niesen	Poison field by the path, and it has to sneeze
+Legt Feuerspuren und eine Stichflamme	Leaves fire trails and a pillar of flame
+Kegelt Gruppen um, am Ende kracht es	Bowls groups over, ends with a crash
+Trommelt alle schneller und macht Skills bereit	Drums everyone faster and readies skills
+Zieht Gegner heran und ohrfeigt sie	Pulls enemies in and slaps them
+Legt Eier, jedes fünfte ist ein Riesenei	Lays eggs, every fifth is a giant one
+Kopfwurf	Head Toss
+Flummi	Bouncy Ball
+Donnerwetter	Thunderstruck
+Retourkutsche	Payback
+Fallobst	Windfall
+Besessen	Possessed
+Hatschi!	Achoo!
+Stichflamme	Flare-up
+Lawine	Avalanche
+Backpfeifen	Slapstick
+Riesenei	Giant Egg
+Jeder fünfte Hieb ist ein Kopfwurf quer durch die Reihe	Every fifth blow is a head toss right through the line
+Trifft der Knall drei oder mehr, hüpft er noch einmal weiter	If the bang hits three or more, it bounces on once
+Jeder fünfte Blitz donnert auf den Stärksten herab	Every fifth bolt thunders down on the strongest enemy
+Steckt er genug ein, gibt er alles auf einmal zurück	Once it has taken enough, it gives it all back at once
+Heben Gegner hoch und lassen sie auf andere fallen	Lift enemies up and drop them on the others
+Fährt in einen Gegner, der dann seine Kumpane verhaut	Slips into an enemy, who then beats up his pals
+Muss niesen, und alle Vergifteten spüren es auf einmal	Has to sneeze, and all the poisoned feel it at once
+Nach zwei Runden schießt in der Mitte eine Flamme hoch	After two laps a flame shoots up in the middle
+Ab vier Umgeworfenen kracht es am Ende der Bahn	Knock over four or more and the roll ends in a crash
+Bei jedem sechsten Schlag ist der Skill einer Truppe sofort bereit	Every sixth beat readies one troop's skill at once
+Jeder dritte Griff endet mit acht Ohrfeigen	Every third grab ends with eight slaps
+Jedes fünfte Ei ist riesig und kullert zu den Gegnern	Every fifth egg is huge and rolls to the enemies
+Der Kopf trifft auch auf dem Rückweg	The head also hits on its way back
+Hüpft bis zu zweimal weiter	Bounces on up to twice
+Donnert auf die drei Stärksten	Thunders on the three strongest
+Reicht weiter und heilt ihn	Reaches further and heals it
+Heben sogar Kolosse hoch	Lift even Colossi
+Besessene stehen danach für dich auf	The possessed rise for you afterwards
+Niest weiter und steckt alle an	Sneezes further and infects everyone
+Die Flamme legt einen Ring aus Feuer	The flame leaves a ring of fire
+Ab drei, und alle bleiben benommen liegen	From three on, and everyone stays dazed
+Gleich drei Skills sind bereit	Readies three skills at once
+Zwölf Ohrfeigen, auch für den Nebenmann	Twelve slaps, the neighbour gets some too
+Das Riesenei ist voller kleiner Eier	The giant egg is full of little eggs
+► Stufe	► Rank
+Ab Stufe	From rank

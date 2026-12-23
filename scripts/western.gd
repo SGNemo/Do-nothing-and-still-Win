@@ -485,6 +485,7 @@ func _riding_mushroom(u: Unit) -> void:
 		for e in enemies:
 			if not e.gone and e.pos.distance_squared_to(u.pos) < u.home * u.home:
 				_poison(e, d)
+		Skill.hatschi(self, u, d)
 
 func _go(u: Unit, to: Vector2, speed: float) -> void:
 	if not bent:
