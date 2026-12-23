@@ -418,7 +418,7 @@ func _build_shop() -> void:
 	nag = PanelContainer.new()
 	nag.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	nag.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	nag.offset_top = 86
+	nag.offset_top = 574
 	nag.add_theme_stylebox_override("panel", box(PAPER, INK, 18, 10))
 	root.add_child(nag)
 	nag_label = label(nag, "", 19, INK)

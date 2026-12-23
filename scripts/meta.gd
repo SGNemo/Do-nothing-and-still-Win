@@ -126,7 +126,7 @@ static func _kinds(entry: Dictionary) -> Array[int]:
 
 ## Drei Äste zu je fünf. "braucht": eins davon muss man haben.
 const BRANCHES: Array[String] = ["Drehbuch", "Besetzung", "Requisite"]
-const COST: Array[int] = [60, 150, 200, 400, 700]
+const COST: Array[int] = [60, 250, 400, 900, 1600]
 const NEED: Array = [[], [0], [0], [1, 2], [3]]
 const RELICS: Array[Dictionary] = [ # Reihenfolge wie Sim.R_...
 	{"id": "karten", "name": "Große Speisekarte", "text": "Die ersten drei Level-ups zeigen eine Karte mehr."},

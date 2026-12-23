@@ -346,7 +346,7 @@ Winzlinge %d %%	Tinies %d%%
 Mischungen %d %%	Mixes %d%%
 Fundstücke %d %%	Finds %d%%
 %s %d %%	%s %d%%
-Welle %d, %s Minuten, %d Gegner besiegt, Level %d, %d-mal nichts genommen, %d Kisten	Wave %d, %s minutes, %d enemies defeated, level %d, took nothing %d times, %d chests
+Welle %d, %s Minuten, %d Gegner besiegt, Level %d, %d-mal nichts genommen, Kisten: %d	Wave %d, %s minutes, %d enemies defeated, level %d, took nothing %d times, chests: %d
 Schaden: %s	Damage: %s
 Neue Art: %s	New kind: %s
 Neues Fundstück: %s	New find: %s

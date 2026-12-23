@@ -108,5 +108,5 @@ func _stats(sim: Sim) -> String:
 			parts.append(tr("%s %d %%") % [tr(Sim.T_NAMES[i]), roundi(100 * sim.dealt[i + 1] / sum)])
 	if sim.dealt[Sim.SRC_FUND] > 0.0:
 		parts.append(tr("Fundstücke %d %%") % roundi(100 * sim.dealt[Sim.SRC_FUND] / sum))
-	return tr("Welle %d, %s Minuten, %d Gegner besiegt, Level %d, %d-mal nichts genommen, %d Kisten") % [
+	return tr("Welle %d, %s Minuten, %d Gegner besiegt, Level %d, %d-mal nichts genommen, Kisten: %d") % [
 		sim.wave + 1, Hud.clock(sim.time / Sim.PACE), sim.kills, sim.player_level, sim.kept, sim.chests] + "\n" + tr("Schaden: %s") % ", ".join(parts)
