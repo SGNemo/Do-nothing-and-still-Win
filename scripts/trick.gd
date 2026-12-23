@@ -127,6 +127,7 @@ var topf_stark := 0.75
 var unten: MultiMesh
 var bx := Vector3.RIGHT # Achsen des Bildes, die Kamera dreht sich nie
 var by := Vector3.UP
+var bz := Vector3.BACK
 var plan: Array = [] # [Restzeit, Aufruf]
 var klein := false # kleines Fenster: weniger Trubel
 var gags := 0
@@ -161,6 +162,7 @@ func _init(world: World) -> void:
 func bereit() -> void:
 	bx = w.cam.global_basis.x
 	by = w.cam.global_basis.y
+	bz = bx.cross(by)
 	oben = _mm(110, World.P_DROP)
 	unten = _mm(64, World.P_FIELD)
 
@@ -245,13 +247,16 @@ func will_treffen(s: World.Show, src: int) -> void:
 
 ## Welches Bild zeigt diese Figur gerade? Ihr tiefster Punkt liegt auf dem Schlag, jede zweite beginnt mit dem anderen Bein.
 func bild(f: Figur, name_: String, id: int, geht: bool, eigen := 0.0) -> void:
-	var n := f.sprite_frames.get_frame_count(f.animation)
 	var je: Dictionary = tief.get_or_add(name_, {})
-	if not je.has(f.animation):
-		je[f.animation] = _tiefstes(f.sprite_frames, f.animation, n)
+	var anim := f.animation
+	if not je.has(anim):
+		var viele := f.sprite_frames.get_frame_count(anim)
+		je[anim] = Vector2i(viele, _tiefstes(f.sprite_frames, anim, viele))
+	var was: Vector2i = je[anim]
+	var n := was.x
 	var phase := (schritt * (2.0 if frei_tempo and w.kettle.beat_time > SCHNELL else 1.0) if geht else wipp) + eigen
 	f.speed_scale = 0.0
-	var k := posmod(int(je[f.animation]) + int(floor(fposmod((phase + id % 2) * 0.5, 1.0) * n + 0.5)), n)
+	var k := posmod(was.y + int(floor(fposmod((phase + id % 2) * 0.5, 1.0) * n + 0.5)), n)
 	if f.frame != k:
 		f.frame = k
 
@@ -524,7 +529,7 @@ func fuehren(s: World.Show, u: Sim.Unit, enemy: bool, delta: float, moving: bool
 	var gt := 0.0
 	var go := Vector2.ZERO
 	var gh := 0.0
-	var vor := 0.3 if not Sim.is_boss(u.kind) or not enemy else 0.6
+	var vor := 0.6 if enemy and Sim.is_boss(u.kind) else 0.3
 	z.holt = false
 	if not enemy and u.kind in [Sim.SCHLEIM, Sim.VULKAN, Sim.SPOREN]:
 		if u.cd < 0.6: # duckt sich vor dem Sprung
@@ -567,13 +572,15 @@ func fuehren(s: World.Show, u: Sim.Unit, enemy: bool, delta: float, moving: bool
 		return
 	z.quer = lerpf(z.quer, 1.0, minf(1.0, dt * 9.0))
 	var h := dt * 0.5 * _tempo()
+	var rutscht := go != Vector2.ZERO or z.off != Vector2.ZERO or z.ov != Vector2.ZERO
 	for i in 2:
 		z.qv += ((gq - z.q) * 420.0 - z.qv * 15.0) * h
 		z.q = clampf(z.q + z.qv * h, 0.3, 1.75)
 		z.tv += ((gt - z.tilt) * 300.0 - z.tv * 15.0) * h
 		z.tilt = clampf(z.tilt + z.tv * h, -1.1, 1.1)
-		z.ov += ((go - z.off) * 260.0 - z.ov * 20.0) * h
-		z.off += z.ov * h
+		if rutscht:
+			z.ov += ((go - z.off) * 260.0 - z.ov * 20.0) * h
+			z.off += z.ov * h
 		if gh > 0.0:
 			z.hop = lerpf(z.hop, gh, minf(1.0, h * 22.0))
 			z.hv = 0.0
@@ -584,6 +591,9 @@ func fuehren(s: World.Show, u: Sim.Unit, enemy: bool, delta: float, moving: bool
 				z.qv = minf(z.qv, z.hv * 0.75)
 				z.hop = 0.0
 				z.hv = 0.0
+	if rutscht and go == Vector2.ZERO and z.off.length_squared() < 0.000001 and z.ov.length_squared() < 0.0001:
+		z.off = Vector2.ZERO
+		z.ov = Vector2.ZERO
 	z.wach = z.holt or absf(z.q - 1.0) + absf(z.tilt) + absf(z.off.x) + absf(z.off.y) + z.hop > 0.01 or absf(z.qv) + absf(z.tv) + absf(z.hv) > 0.05 or z.quer > 1.01
 
 func _landen(s: World.Show, u: Sim.Unit, enemy: bool) -> void:
@@ -707,11 +717,19 @@ func stelle(s: World.Show, p: Vector3, hoch: float, stauch: float, geht := false
 	z.geht = lerpf(z.geht, 1.0 if geht else 0.0, 0.15)
 	if hoch < 3.0 and stauch == 1.0:
 		var b := wipp + z.eigen
-		var stark := lerpf(0.16, 0.09, z.geht) * (0.2 if Bosse.ist(s) else 0.6 if s.wide > 3.0 else 1.0) * (1.0 - hoch / 3.0)
+		var stark := lerpf(0.16, 0.09, z.geht) * (0.2 if s.boss else 0.6 if s.wide > 3.0 else 1.0) * (1.0 - hoch / 3.0)
 		hub = stark * (1.6 * absf(sin(b * PI)) - 1.0)
-		neig = (0.09 if not Bosse.ist(s) else 0.02) * (1.0 - z.geht) * cos(b * PI) * (1.0 if z.eigen > 0.0 else -1.0)
+		neig = (0.02 if s.boss else 0.09) * (1.0 - z.geht) * cos(b * PI) * (1.0 if z.eigen > 0.0 else -1.0)
 	var q := z.q * (1.0 + hub)
-	var breit := minf(1.25, 1.0 / sqrt(stauch)) * minf(1.0, 0.25 + stauch * 2.5) * minf(1.6, 1.0 / sqrt(q)) * z.quer
+	var breit := minf(1.6, 1.0 / sqrt(q)) * z.quer
+	if stauch != 1.0:
+		breit *= minf(1.25, 1.0 / sqrt(stauch)) * minf(1.0, 0.25 + stauch * 2.5)
+	if z.spin == 0.0: # der Normalfall, gleich hier statt über _setz
+		var a := z.tilt + neig
+		var c := cos(a)
+		var n := sin(a)
+		s.f.transform = Transform3D((bx * c + by * n) * (s.size * breit), (by * c - bx * n) * (s.size * stauch * q), bz, Vector3(p.x + z.off.x, p.y + hoch + z.hop, p.z + z.off.y))
+		return
 	_setz(s.f, p + Vector3(z.off.x, hoch + z.hop, z.off.y), s.size * breit, s.size * stauch * q, z.tilt + neig, z.spin, s.mitte)
 
 ## Bild gerade zur Kamera, geneigt um den Fuß und gedreht um die Mitte
@@ -724,7 +742,7 @@ func _setz(f: Figur, p: Vector3, sx: float, sy: float, tilt := 0.0, spin := 0.0,
 		y = by * cos(a) - bx * sin(a)
 	if spin != 0.0:
 		p += (by - y) * mitte * sy
-	f.transform = Transform3D(x * sx, y * sy, bx.cross(by), p)
+	f.transform = Transform3D(x * sx, y * sy, bz, p)
 
 # ---------------------------------------------------------------- Abgänge
 

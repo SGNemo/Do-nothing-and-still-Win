@@ -11,7 +11,7 @@ const TIEF := 0.62 # nach oben und unten im Bild reicht weniger Abstand, man sie
 const TAKT := 40.0
 const FRONT := 1.25 # so viel mehr Abstand halten Freund und Feind
 
-const RUNDUM: Array[Vector2i] = [Vector2i(-1, -1), Vector2i(0, -1), Vector2i(1, -1), Vector2i(-1, 0), Vector2i(0, 0), Vector2i(1, 0), Vector2i(-1, 1), Vector2i(0, 1), Vector2i(1, 1)]
+const HALB: Array[Vector2i] = [Vector2i(-1, -1), Vector2i(0, -1), Vector2i(1, -1), Vector2i(-1, 0)] # die andere Hälfte schaut zurück
 
 var w: World
 var ort := PackedVector2Array() # wahrer Ort
@@ -88,13 +88,24 @@ func _paare(n: int) -> void:
 			gross.append(i)
 			continue
 		var c := Vector2i((bild[i] / ZELLE).floor())
-		for d in RUNDUM: # wer schon im Raster liegt, so kommt jedes Paar genau einmal dran
+		naechster[i] = kopf.get(c, -1)
+		kopf[c] = i
+	for c: Vector2i in kopf: # jedes Paar kommt genau einmal dran
+		var nachbarn: Array[int] = []
+		for d in HALB:
 			var j: int = kopf.get(c + d, -1)
+			while j >= 0:
+				nachbarn.append(j)
+				j = naechster[j]
+		var i: int = kopf[c]
+		while i >= 0:
+			for j in nachbarn:
+				_schieb(i, j)
+			var j := naechster[i]
 			while j >= 0:
 				_schieb(i, j)
 				j = naechster[j]
-		naechster[i] = kopf.get(c, -1)
-		kopf[c] = i
+			i = naechster[i]
 	for g in gross:
 		for j in n:
 			if j != g and (breit[j] <= ZELLE * 0.6 or j > g):
@@ -102,7 +113,11 @@ func _paare(n: int) -> void:
 
 func _schieb(i: int, j: int) -> void:
 	var d := bild[i] - bild[j]
-	var r := (breit[i] + breit[j]) * (FRONT if seite[i] != seite[j] else 1.0)
+	var r := breit[i] + breit[j]
+	if absf(d.x) >= r * FRONT: # die meisten scheiden hier schon aus
+		return
+	if seite[i] != seite[j]:
+		r *= FRONT
 	d.y /= TIEF
 	var q := d.length_squared()
 	if q >= r * r:

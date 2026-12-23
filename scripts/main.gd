@@ -564,7 +564,7 @@ func _advance(delta: float) -> void:
 					ton.spiel(line[1])
 			if ev.e == "wave":
 				if sim.is_boss_wave():
-					if not mess.active(): # der Messlauf misst den Kampf
+					if not mess.active() or opt.has("titel"): # der Messlauf misst den Kampf
 						hud.titel.boss(sim, save.in_book(3, Programm.boss_bild(sim, sim.wave_kinds[sim.wave] - Sim.W_BOSS1)), speed)
 				else:
 					hud.titel.welle(sim, speed)

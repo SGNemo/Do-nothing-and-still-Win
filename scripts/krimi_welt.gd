@@ -135,21 +135,26 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 		return
 	if u.kind == Sim.KOLOSS and enemy or not enemy and u.kind == Sim.DIENER and u.look == 2: # Motten fliegen
 		s.f.position.y += 1.5 + 0.3 * sin(t * 6.0 + u.id)
-	if not enemy: # im Dunkeln sind auch deine Leute matter, aber immer gut zu sehen
-		if s.flash <= 0.0 and not krimi._shines(u.pos, 0.6):
-			s.f.modulate = s.f.modulate * Color(0.66, 0.70, 0.86)
+	if not enemy:
 		return
-	if s.f.material_override == null:
+	var neu := s.f.material_override == null
+	if neu:
 		s.f.material_override = _nacht(s.f)
 		s.f.material_override.set_shader_parameter("augen", 0.0 if u.chest else 1.0)
 		s.f.material_override.set_shader_parameter("matt", 1.0 if u.chest or Sim.is_boss(u.kind) else 0.8)
-	var h: float = move_toward(helle.get(u.id, 0.0), 1.0 if u.lit or u.emerge > 0.0 and krimi._shines(u.pos, 0.5) else 0.0, delta * 7.0)
+	var war: float = helle.get(u.id, 0.0)
+	var h := move_toward(war, 1.0 if u.lit or u.emerge > 0.0 and krimi._shines(u.pos, 0.5) else 0.0, delta * 7.0)
 	helle[u.id] = h
-	if s.hof != null: # im Dunkeln verrät ihn nichts
-		s.hof.modulate.a = HOF.a * h
-	(s.f.material_override as ShaderMaterial).set_shader_parameter("hell", maxf(h, 0.5) if u.chest else h) # das goldene Schloss glänzt auch im Dunkeln
+	if neu or h != war:
+		if s.hof != null: # im Dunkeln verrät ihn nichts
+			s.hof.modulate.a = HOF.a * h
+		(s.f.material_override as ShaderMaterial).set_shader_parameter("hell", maxf(h, 0.5) if u.chest else h) # das goldene Schloss glänzt auch im Dunkeln
 	if u.kind == Sim.BOSS and u.look == 2 and s.act <= 0.05: # steht geblendet da und hält sich die Augen
 		_act(s, "getroffen", 0.6)
+
+## Im Dunkeln sind auch deine Leute matter, aber immer gut zu sehen.
+func _ton(s: Show, u: Sim.Unit, enemy: bool, c: Color) -> Color:
+	return c if enemy or s.flash > 0.0 or krimi._shines(u.pos, 0.6) else c * Color(0.66, 0.70, 0.86)
 
 ## Diebesgut leuchtet golden, bis zuletzt.
 func _beute() -> void:
