@@ -23,6 +23,7 @@ var braue := 0.0
 var griff := 32.5 # 0: keine
 var griff_y := 24.5
 var narbe_y := 0.0
+var hoch := 0.0 # so viel ragt er über den Rand der anderen hinaus, in Metern
 var eigen := false # eigene Brauen und Lider statt der gemeinsamen je Kesselstand
 var lid := 99.0 # Höhe der Lider über dem Auge, ab 9 ganz offen
 var dick := Vector2.ONE
@@ -160,6 +161,7 @@ class Druck extends Kesselwesen:
 		braue = -3.0
 		griff = 0.0
 		narbe_y = 2.0
+		hoch = 0.9
 		eigen = true
 		tricks = [1, 2, TIPPEN, TOBEN]
 

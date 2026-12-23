@@ -279,7 +279,7 @@ func treffer(sh: World.Show, src: int) -> bool:
 
 ## Stelle über dem Topf, x von -1 bis 1
 func _rand(x: float) -> Vector3:
-	return w.kpos + w.trick.bx * x * 1.3 * w.shown_scale + Vector3(0, 4.3 * w.shown_scale, 0)
+	return w.kpos + w.trick.bx * x * 1.3 * w.shown_scale + Vector3(0, (4.3 + w.kettle.wesen.hoch) * w.shown_scale, 0)
 
 func laufen(delta: float, moving: bool) -> void:
 	var s := w.sim
