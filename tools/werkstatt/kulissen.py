@@ -159,8 +159,10 @@ def windrad(b):
     for a,c in(((-24,-3),(-5,104)),((26,-3),(6,104)),((-9,3),(-2,104)),((11,3),(3,104))): b.ast([a,c],4,3,F,S,linie=.6)
     for y,w in((18,20),(46,15),(74,10)): b.ast([(-w,y),(w,y+1)],3,3,F,S,linie=.5); b.st([(-w,y),(w*.75,y+26)],1.8,'5a4048',.8)
     b.fl([(8,116),(34,126),(36,106),(9,112)],'b8705a','6e3c48')
-    for k in range(9): a=k*2*pi/9+.2; b.fl([(-1+5*cos(a-.3),114+5*sin(a-.3)),(-1+25*cos(a-.17),114+25*sin(a-.17)),(-1+25*cos(a+.2),114+25*sin(a+.2)),(-1+5*cos(a+.3),114+5*sin(a+.3))],'c8c0b0','6c6474',linie=.6,wack=.4)
     b.fl(el(-1,114,5,5),F,S); b.gras(0,30,10,9,HALM)
+def windrad_rad(b): # dreht sich, siehe Umgebung._raeder
+    for k in range(9): a=k*2*pi/9+.2; b.fl([(5*cos(a-.3),5*sin(a-.3)),(25*cos(a-.17),25*sin(a-.17)),(25*cos(a+.2),25*sin(a+.2)),(5*cos(a+.3),5*sin(a+.3))],'c8c0b0','6c6474',linie=.6,wack=.4)
+    b.fl(el(0,0,5,5),'8a6a58','4c3848')
 def wasserturm(b):
     b.fleck(6,0,48,13,WB,.5); F,S='8a6450','4a3444'
     for x0,x1 in((-32,-24),(34,26),(-12,-9),(14,11)): b.ast([(x0,-3),(x1,60)],6,5,F,S)
@@ -242,12 +244,13 @@ WELT={'friedhof':{'baum-1':(lambda b:baum(b,0),170,200,85,18),'baum-2':(lambda b
  'blatt-1':(F(blatt,0),24,16,12,8),'blatt-2':(F(blatt,1),24,16,12,8),'blatt-3':(F(blatt,2),24,16,12,8)},
 'western':{'tafel-1':(F(tafelberg,0),330,124,165,12),'tafel-2':(F(tafelberg,1),216,136,108,12),'tafel-3':(F(tafelberg,2),330,108,165,12),
  'saguaro':(saguaro,88,142,44,14),'kugel':(kugelkaktus,74,52,36,12),'agave':(agave,76,44,38,12),'fels-1':(F(felsen,0),124,94,62,16),'fels-2':(F(felsen,1),94,48,46,14),'bogen':(bogen,196,126,94,20),
- 'schaedel':(schaedel,80,62,40,12),'planwagen':(planwagen,164,112,78,18),'rad':(radb,60,56,30,12),'windrad':(windrad,96,160,46,14),'wasserturm':(wasserturm,116,168,56,16),'mast':(mast,66,146,33,10),'schild':(schild,72,64,36,12),
+ 'schaedel':(schaedel,80,62,40,12),'planwagen':(planwagen,164,112,78,18),'rad':(radb,60,56,30,12),'windrad':(windrad,96,160,46,14),'windrad-rad':(windrad_rad,60,60,30,30),'wasserturm':(wasserturm,116,168,56,16),'mast':(mast,66,146,33,10),'schild':(schild,72,64,36,12),
  'duerr':(duerr,68,42,34,10),'halme-1':(halme,46,32,23,8),'halme-2':(halme,46,32,23,8),'roller':(roller,48,48,24,24)},
 'krimi':{'haus-1':(F(haus,0),300,352,150,10),'haus-2':(F(haus,1),268,394,134,10),'haus-3':(F(haus,2),300,332,150,10),'tonne':(tonne,64,66,30,12),'hydrant':(hydrant,46,58,22,12),'kiste':(kiste,68,62,31,14),'briefkasten':(briefkasten,46,66,22,12),
  'bank':(bank,94,54,46,14),'zeitung':(zeitung,44,28,21,10),'gully':(gully,44,28,22,10),'saeule':(saeule,82,130,38,14),'auto':(auto,190,98,94,18),'dampf-1':(F(dampf,0),96,88,48,38),'dampf-2':(F(dampf,1),96,88,48,38)}}
-import akte # was erst in spaeteren Akten auftaucht
-for w in akte.NEU: WELT[w].update(akte.NEU[w])
+import akte, leben # was erst in spaeteren Akten auftaucht, dazu Tiere und Fernsicht
+for m in(akte,leben):
+    for w in m.NEU: WELT[w].update(m.NEU[w])
 def eins(a): w,n=a; f,B,h,ox,oy=WELT[w][n]; b=Bild(B,h,ox,oy,w+n); f(b); return b.aus()
 def packen(w,bilder,ziel):
     # regalweise in ein Bild, mit Abstand fuer die Verkleinerungsstufen

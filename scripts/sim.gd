@@ -277,6 +277,8 @@ class Egg: # vom Suppenhuhn, platzt unter dem ersten Gegner
 	var ttl: float
 	var hot := false # vom Phönix
 	var reif := false # platzt sofort
+	var gross := false # Riesenei, kullert zu den Gegnern
+	var ziel: Unit
 
 class Flame:
 	var id: int
@@ -323,6 +325,11 @@ class Unit:
 	var frage := -1 # welche Frage er stellt, siehe fragen.gd
 	var wert := 1.0 # Anteil an den üblichen XP
 	var griff := 0.0 # bis dahin hat ihn eine Krake gepackt
+	var skill := 0.0 # nur Truppen: wie voll der Skill ist, siehe skill.gd
+	var sprung := 0 # Bombenschleim: wie oft er schon weitergehüpft ist
+	var spuk := 0.0 # so lange steckt noch ein Geist in ihm
+	var seele := false # und steht danach für dich auf
+	var fall := 0.0 # fällt gerade aus den Krallen der Krähen, mit shove_t
 	var awake := 0.0 # vorher wirft ihn kein Knall mehr um
 	var encore := false # steht schon zum zweiten Mal hier, bringt keine XP mehr
 	var boost := 0.0 # nur eigene: so lange feuert die Trommel noch an
@@ -343,6 +350,7 @@ class Hit:
 	var src: int
 	var echo := false
 	var duo := -1 # aus welchem Zusammenspiel er kommt
+	var skill := -1 # oder aus dem Skill welcher Truppe
 
 # Quellen für die Statistik
 ## 0 Kessel, dann die Truppen (Art + 1), Fundstücke, Mischungen
@@ -386,6 +394,11 @@ var duos: Array[bool] = [] # welche Zusammenspiele gerade gelten, siehe duo.gd. 
 var duo_dmg: Array[float] = [] # was sie an Schaden gebracht haben
 var _duo_gezeigt: Array[float] = [] # nur für die Anzeige
 var duo_jetzt := -1 # der Schaden gerade kommt von diesem Zusammenspiel
+var skill_dmg: Array[float] = [] # was die Skills je Truppe an Schaden gebracht haben, siehe skill.gd
+var skill_mal: Array[int] = [] # und wie oft sie kamen
+var skill_jetzt := -1 # der Schaden gerade kommt von diesem Skill
+var besessene: Array[Unit] = []
+var zugabe_dran := 0
 var aroma: Array[int] = [0, 0, 0, 0, 0, 0] # Arten je Geschmack, siehe geschmack.gd. Nur _taste() schreibt hier.
 var zunge: Array[int] = [] # je Schadensquelle, siehe _tongue()
 var treffer := 0 # Stufe 1 von Spritzig zählt mit
@@ -506,6 +519,8 @@ func _init(s: int, with_events := false, load_out := {}) -> void:
 	power.resize(MIX.size())
 	duos.resize(Duo.ANZAHL)
 	duo_dmg.resize(Duo.ANZAHL)
+	skill_dmg.resize(KINDS)
+	skill_mal.resize(KINDS)
 	dealt.resize(SRC_MIX + 1)
 	zunge.resize(SRC_MIX + 1)
 	gewuerze.resize(Karten.GEWUERZE.size())
@@ -1193,6 +1208,7 @@ func _arrive(u: Unit, first := false) -> void:
 	u.target = null
 	u.cd = 0.3
 	u.home = 2.2
+	u.sprung = 0
 	u.hold = 0.0
 	u.goal = _post(u)
 	if u.kind in [SCHLEIM, VULKAN, SPOREN]:
@@ -1281,6 +1297,7 @@ func step() -> void:
 	for u in minions:
 		if not u.gone:
 			_minion(u)
+	Skill.takt(self)
 	if tick % 5 == 0:
 		_status()
 	if tick % 2 == 0:
@@ -1976,13 +1993,20 @@ func _hits() -> void:
 			hits.append(h)
 			continue
 		duo_jetzt = h.duo
+		skill_jetzt = h.skill
+		if h.skill >= 0 and h.target.gone and h.radius == 0.0:
+			var neu := _nearest(h.target.pos, 5.0)
+			h.target = neu if neu != null else h.target
 		if h.radius > 0.0:
 			_blast(h.target.pos, h.radius, h.dmg, h.src, h.echo)
 		elif not h.target.gone:
 			if h.src == SRC_IRRLICHT and h.target.burn_t > 0.0:
 				_spread_fire(h.target) # Blitz trägt Feuer weiter
 			_hurt(h.target, h.dmg, h.src)
+			if h.skill == KRAKE and Skill.gross(self, KRAKE):
+				Skill.nebenmann(self, h.target, h.dmg)
 		duo_jetzt = -1
+		skill_jetzt = -1
 
 func _hurt(e: Unit, dmg: float, src: int) -> void:
 	if e.gone:
@@ -2012,12 +2036,14 @@ func _hurt(e: Unit, dmg: float, src: int) -> void:
 		return
 	dmg *= _wuerzen(e, src)
 	dealt[src] += minf(dmg, e.hp)
+	if skill_jetzt >= 0:
+		skill_dmg[skill_jetzt] += minf(dmg, e.hp)
 	if duo_jetzt >= 0:
 		duo_dmg[duo_jetzt] += minf(dmg, e.hp)
 		_duo_zeigen(duo_jetzt, e)
 	e.hp -= dmg
 	if record_events:
-		events.append({"e": "hurt", "id": e.id, "src": src})
+		events.append({"e": "hurt", "id": e.id, "src": src, "skill": skill_jetzt})
 	if e.hp <= 0.0:
 		e.gone = true
 		if e.slot < spots.size():
@@ -2111,6 +2137,8 @@ func _on_death(e: Unit, src: int) -> void:
 			chance = maxf(chance, Karten.AUFSTEHEN)
 		if meister == Karten.GEISTERSTUNDE:
 			chance = maxf(chance, Karten.STUNDE)
+		if e.seele:
+			chance = 1.0
 		if rng.randf() < chance:
 			_raise(e.pos, e.kind, SRC_GEIST if src == SRC_GEIST else SRC_KESSEL)
 			if feurig and minions[-1].kind == DIENER and minions[-1].pos == e.pos:
@@ -2253,7 +2281,7 @@ func _blast(p: Vector2, r: float, dmg: float, src: int, echo := false) -> void:
 	if big:
 		r *= KNALL_WEIT
 	if record_events:
-		events.append({"e": "blast", "pos": p, "r": r, "src": src})
+		events.append({"e": "blast", "pos": p, "r": r, "src": src, "skill": skill_jetzt})
 	var was := [in_blast, in_dot] # ein Knall kann mitten im Brennen kommen
 	in_dot = false
 	for e in enemies:
@@ -2353,6 +2381,7 @@ func _guard(u: Unit) -> void:
 				n += 1
 				if n >= 3:
 					break
+		Skill.kopfwurf(self, u, tg)
 
 ## Bombenschleim: wartet am Kessel und springt dann mitten in die dichteste Gruppe.
 func _leaper(u: Unit) -> void:
@@ -2400,6 +2429,7 @@ func _wisp(u: Unit) -> void:
 		_ableiten(t, d * ABLEITER_TEIL)
 	if duos[Duo.STROM]:
 		_laden()
+	Skill.donner(self, u)
 
 ## Golem, die Mauer: stellt sich zwischen Kessel und Andrang, pflanzt sich auf und bleibt stehen.
 func _wall(u: Unit) -> void:
@@ -2410,6 +2440,8 @@ func _wall(u: Unit) -> void:
 		u.hold = 11.0
 	if u.pos.distance_squared_to(u.goal) > 0.2:
 		_go(u, u.goal, T_SPEED[GOLEM] * _haste())
+	if u.kind == GOLEM:
+		Skill.retour(self, u)
 	if u.cd > 0.0:
 		return
 	var any := false
@@ -2474,6 +2506,7 @@ func _crows(u: Unit) -> void:
 				n += 1
 				if n >= 3:
 					break
+		Skill.fallobst(self, u)
 		if raging(KRAEHEN):
 			steal += 0.12
 			if steal >= 1.0:
@@ -2544,10 +2577,14 @@ func _ghost(u: Unit) -> void:
 	if u.cd <= 0.0:
 		u.cd = 0.4 / _haste()
 		var d := _troop_dmg(GEIST)
+		var trifft := false
 		for e in enemies:
 			if not e.gone and e.emerge <= 0.0 and e.pos.distance_squared_to(u.pos) < 3.2:
 				e.slow_t = 2.0
 				_hurt(e, d, SRC_GEIST)
+				trifft = true
+		if trifft:
+			Skill.besessen(self, u)
 
 ## Pilz: steht fest, sein Feld wächst. Unterwegs wächst er weiter vorn neu, sobald der Kessel vorbei ist.
 func _mushroom(u: Unit) -> void:
@@ -2564,6 +2601,7 @@ func _mushroom(u: Unit) -> void:
 		for e in enemies:
 			if not e.gone and e.pos.distance_squared_to(u.pos) < u.home * u.home:
 				_poison(e, d)
+		Skill.hatschi(self, u, d)
 
 ## Feuerteufel: rennt Kreise um eine Gruppe und lässt eine brennende Spur liegen.
 func _runner(u: Unit) -> void:
@@ -2577,6 +2615,8 @@ func _runner(u: Unit) -> void:
 	var d := u.pos - center
 	var a := d.angle() + 0.6
 	_go(u, center + Vector2.from_angle(a) * r, T_SPEED[FEUER] * _haste())
+	if u.target != null and not u.target.gone:
+		Skill.runde(self, u, center, angle_difference(d.angle(), (u.pos - center).angle()))
 	if u.cd <= 0.0:
 		u.cd = 0.35 / _haste()
 		_flame(u.pos)
@@ -2645,6 +2685,7 @@ func _roller(u: Unit) -> void:
 			_hurt(e, d, SRC_MOPS)
 	if u.hold > 0.0:
 		return
+	Skill.lawine(self, u, n.size())
 	var next := _densest(kp, 16.0) if u.look > 0 else null
 	if next != null: # ausgerastet prallt er ab und rollt gleich weiter
 		u.look = 0
@@ -2710,6 +2751,8 @@ func _drummer(u: Unit) -> void:
 			_hurt(e, _troop_dmg(u.kind) * (1.6 if roll else 1.0), SRC_MIX if big else SRC_HASE)
 	if duos[Duo.KNOCHENTANZ] or duos[Duo.EIERTANZ]:
 		_mittanzen(u, r)
+	if not big:
+		Skill.zugabe(self, u, r)
 
 ## Krake, der Sammler: greift weit hinaus und zieht Gegner auf einen Haufen, auch Werfer. Dort treffen alle anderen besser.
 func _puller(u: Unit) -> void:
@@ -2724,11 +2767,13 @@ func _puller(u: Unit) -> void:
 	var rage := raging(KRAKE)
 	var spot := u.pos + (u.pos - kp).normalized() * 1.8
 	var from: Array[Vector2] = []
+	var wen: Array[Unit] = []
 	for e in enemies:
 		if e.gone or e.emerge > 0.0 or e.pos.distance_squared_to(u.pos) > (100.0 if rage else 72.0):
 			continue
 		var d := e.pos.distance_to(spot)
 		from.append(e.pos)
+		wen.append(e)
 		_shove(e, spot - e.pos, maxf(0.0, d - 0.9), 0.8)
 		e.griff = time + GRIFF
 		if rage: # ausgerastet drückt er so fest zu, dass ihnen schwindlig wird
@@ -2742,6 +2787,7 @@ func _puller(u: Unit) -> void:
 	_swinging(u)
 	if record_events:
 		events.append({"e": "pull", "pos": u.pos, "from": from})
+	Skill.ohrfeigen(self, u, wen)
 	if from.size() >= 3: # so ein Haufen lockt die Bombenschleime an
 		for o in troops:
 			if o.kind == SCHLEIM and o.dead <= 0.0:
@@ -2757,6 +2803,7 @@ func _hen(u: Unit) -> void:
 		u.cd = 1.9 / _haste()
 		_swinging(u)
 		_lay(u.pos, false)
+		eggs[-1].gross = Skill.riesenei(self, u)
 
 func _lay(at: Vector2, hot: bool) -> void:
 	var g := Egg.new()
@@ -2776,11 +2823,14 @@ func _eggs() -> void:
 	in_eggs = true
 	for g in eggs:
 		g.ttl -= TICK
+		if g.gross:
+			Skill.kullern(self, g)
 		if g.ttl <= 0.0:
 			if g.hot:
 				_crack(g)
 			else:
-				_hatch(g.pos)
+				for i in 3 if g.gross else 1:
+					_hatch(g.pos + Vector2.from_angle(i * 2.1) * 0.5 * i)
 			continue
 		if (tick + g.id) % 3 == 0:
 			if g.pos.distance_squared_to(kp) > 900.0:
@@ -2815,7 +2865,10 @@ func _crack(g: Egg) -> void:
 			break
 	if lid_on():
 		_hurt(boss, _troop_dmg(HUHN), SRC_HUHN)
-	_blast(g.pos, 3.2 if fried else 2.4, _troop_dmg(HUHN) * (1.5 if fried else 1.0), SRC_HUHN)
+	if g.gross:
+		Skill.ei_platzt(self, g, 1.5 if fried else 1.0)
+	else:
+		_blast(g.pos, 3.2 if fried else 2.4, _troop_dmg(HUHN) * (1.5 if fried else 1.0), SRC_HUHN)
 	if raging(HUHN):
 		_hatch(g.pos)
 	if duos[Duo.KETTE]:
@@ -2956,7 +3009,13 @@ func _burst(u: Unit) -> void:
 			if g.pos.distance_squared_to(u.pos) < 16.0:
 				g.reif = true
 	else:
-		_blast(u.pos, 2.8, d, SRC_SCHLEIM)
+		var n := Skill.drin(self, u.pos, 2.8)
+		if u.sprung > 0: # weitergehüpft
+			Skill._knall(self, u.pos, 2.5, d * Skill.HUPF_MAL, SCHLEIM)
+		else:
+			_blast(u.pos, 2.8, d, SRC_SCHLEIM)
+		if Skill.huepft(self, u, n):
+			return
 	if raging(SCHLEIM): # drei Mini-Schleime fliegen zu weiteren Gegnern
 		var n := 0
 		for e in enemies:
@@ -2975,6 +3034,8 @@ func _hurt_friend(u: Unit, dmg: float) -> void:
 		dmg *= 0.5
 	if u.satt > time:
 		dmg *= Kesselkunst.SUPPE_SATT
+	if u.kind == GOLEM:
+		Skill.einstecken(u, dmg)
 	u.hp -= dmg
 	if u.hp > 0.0:
 		return
@@ -3067,6 +3128,7 @@ func _enemy(e: Unit) -> void:
 	var k := e.kind
 	if e.shove_t > 0.0:
 		e.shove_t -= TICK
+		e.fall = maxf(0.0, e.fall - TICK) if e.shove_t > 0.0 else 0.0
 		e.pos += e.vel * TICK
 		_around(e, KETTLE_R + 0.6)
 		return
@@ -3576,7 +3638,7 @@ func defeat_reason() -> Dictionary:
 	return {"kind": top, "share": share, "tip": tip, "frage": q, "helfer": helfer}
 
 func fingerprint() -> String:
-	var a: Array = [tick, xp_bonus, mixes, bosses, hp, kills, earned, dealt, hurt_by, won, finds, level, gewuerze, handel_, meister, duo_dmg]
+	var a: Array = [tick, xp_bonus, mixes, bosses, hp, kills, earned, dealt, hurt_by, won, finds, level, gewuerze, handel_, meister, duo_dmg, skill_dmg]
 	for e in enemies:
 		a.append(e.pos)
 	return str(a).md5_text()
