@@ -36,11 +36,17 @@ var overlay := Control.new()
 var wall := ShaderMaterial.new()
 var seats := ShaderMaterial.new()
 var film := Film.new()
+var licht := Kulisse.Licht.new()
 var kettle: AnimatedSprite2D
+var kettle_size := Vector2.ONE
+var hops := Vector2.ZERO # Federung des Kessels: Streckung und Tempo
+var jubel := 0.0 # so lange hüpft das Publikum noch
+var relic_at: Array[Vector2] = []
 var crowd := Node2D.new()
 var sign_: Marquee
 var bubble: Label
-var corner: HBoxContainer
+var balloon: PanelContainer
+var corner: VBoxContainer
 var sound_btn: Button
 var film_btn: Button
 var open_panel := "" # aufgaben, buch, relikte, kessel
@@ -106,6 +112,7 @@ func _ready() -> void:
 	sign_ = Marquee.new()
 	sign_.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage.add_child(sign_)
+	stage.add_child(licht)
 	var name_ := Ui.title(stage, str(ProjectSettings.get_setting("application/config/name")), 50, Color("ffe9a0"))
 	name_.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	Ui.shadow(name_, 10)
@@ -125,12 +132,21 @@ func _ready() -> void:
 	kettle = AnimatedSprite2D.new()
 	kettle.position = FOOT
 	stage.add_child(kettle)
+	var poke := Control.new() # wer den Kessel anstupst, bekommt eine Antwort
+	poke.position = FOOT + Vector2(-60, -145)
+	poke.size = Vector2(120, 145)
+	poke.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.pressed:
+			hop()
+			if tipp == "":
+				say())
+	stage.add_child(poke)
 	stage.add_child(crowd)
 	_picture("sitze", seats, Rect2(-1280.0 / 6.0, 606, 5120.0 / 3.0, 160))
 	stage.add_child(hand)
 	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	corner = Ui.line(root, 6)
+	corner = Ui.rows(root, 5)
 	root.add_child(overlay)
 	corner.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	corner.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -175,6 +191,18 @@ func draw(delta: float) -> void:
 	if sign_.beat != int(t * 1.6):
 		sign_.beat = int(t * 1.6)
 		sign_.queue_redraw()
+	var step := floorf(t * 12.0) / 12.0
+	wall.set_shader_parameter("zeit", step)
+	licht.lauf(t)
+	var d := minf(delta, 0.033)
+	hops.y += (-hops.x * 340.0 - hops.y * 11.0) * d
+	hops.x += hops.y * d
+	if is_instance_valid(kettle):
+		kettle.scale = kettle_size * Vector2(1.0 - hops.x * 0.6, 1.0 + hops.x)
+		kettle.position.y = FOOT.y - maxf(0.0, hops.x) * 60.0
+	jubel = maxf(0.0, jubel - delta)
+	for s: Node2D in crowd.get_children():
+		s.position.y = s.get_meta("sitz") - absf(sin(t * 9.0 + s.position.x)) * 16.0 * minf(1.0, jubel)
 	talk -= delta
 	if talk < 0.0:
 		say()
@@ -198,6 +226,12 @@ func say() -> void:
 	elif save.fresh_film() > 0:
 		text = "Wir haben einen neuen Film! Frag am Kartenschalter."
 	bubble.text = text
+	if is_instance_valid(balloon):
+		Kulisse.plopp(balloon, 0.0, 0.6)
+		hops.y -= 1.6
+
+func hop() -> void:
+	hops.y -= 3.4
 
 # ---------------------------------------------------------------- Kino
 
@@ -227,12 +261,16 @@ func refresh() -> void:
 		show_panel(open_panel, tab)
 
 func _corner() -> void:
-	var b := Ui.button(corner, "English" if TranslationServer.get_locale() == "de" else "Deutsch", 14, func() -> void: language_pressed.emit())
+	var up := Ui.line(corner, 6)
+	var down := Ui.line(corner, 6)
+	up.alignment = BoxContainer.ALIGNMENT_END
+	down.alignment = BoxContainer.ALIGNMENT_END
+	var b := Ui.button(up, "English" if TranslationServer.get_locale() == "de" else "Deutsch", 14, func() -> void: language_pressed.emit())
 	b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	sound_btn = Ui.button(corner, "Ton an" if save.data.ton else "Ton aus", 14, func() -> void: sound_pressed.emit())
-	film_btn = Ui.button(corner, "Film an" if Film.an else "Film aus", 14, func() -> void: film_pressed.emit())
-	Ui.button(corner, "Vollbild (F11)", 14, func() -> void: fullscreen_pressed.emit())
-	Ui.button(corner, "Beenden", 14, func() -> void: quit_pressed.emit())
+	sound_btn = Ui.button(up, "Ton an" if save.data.ton else "Ton aus", 14, func() -> void: sound_pressed.emit())
+	film_btn = Ui.button(up, "Film an" if Film.an else "Film aus", 14, func() -> void: film_pressed.emit())
+	Ui.button(down, "Vollbild (F11)", 14, func() -> void: fullscreen_pressed.emit())
+	Ui.button(down, "Beenden", 14, func() -> void: quit_pressed.emit())
 
 static var sizes := {}
 
@@ -258,6 +296,7 @@ func _kettle_and_crowd() -> void:
 	kettle = _sprite("figuren/" + Meta.POTS[save.pot()].bild, stage, FOOT, 0.6, World.STAGE_ANIM[clampi(int(save.share() * 4.0), 0, 3)])
 	stage.move_child(kettle, at)
 	kettle.speed_scale = 0.6
+	kettle_size = kettle.scale
 	Ui.clear(crowd)
 	# Wen man kennt, der sitzt im Publikum, jede Art auf ihrem Platz: die Mischungen hinten, die Truppen vorn.
 	const CHAIRS: Array[int] = [3, 8, 2, 9, 4, 10, 1, 7, 11, 0, 5, 6]
@@ -268,6 +307,7 @@ func _kettle_and_crowd() -> void:
 				var s := _sprite("figuren/" + World.TROOP[k + chapter * Sim.KINDS], crowd, Vector2(44 + seat * 106 + chapter * 46, 712 - chapter * 6), 0.72 - chapter * 0.34, "warten")
 				s.frame = (k * 5) % 12
 				s.flip_h = seat > 5
+				s.set_meta("sitz", s.position.y)
 
 func _spot(r: Rect2, panel: String, at_tab := 0, back := Color.TRANSPARENT) -> Button:
 	var b := Button.new()
@@ -279,9 +319,11 @@ func _spot(r: Rect2, panel: String, at_tab := 0, back := Color.TRANSPARENT) -> B
 		for st: String in ["normal", "pressed", "disabled"]:
 			b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
 		var h := Ui.box(Color(Ui.GOLD, 0.14), Ui.GOLD, 10, 4)
+		h.wurf = Vector2.ZERO
 		b.add_theme_stylebox_override("hover", h)
 	b.pressed.connect(func() -> void: show_panel(panel, at_tab))
 	props.add_child(b)
+	Feder.an(b, 0.01)
 	if not spots.has(panel):
 		spots[panel] = b
 	return b
@@ -298,31 +340,56 @@ func _fill(b: Control, pad := 8, sep := 4) -> VBoxContainer:
 func _posters() -> void:
 	var ids := save.suggested()
 	for i in 3:
-		var r := Rect2(26 + (i % 2) * 142, 98 + (i / 2) * 184, 132, 174)
+		var r := Rect2(24 + (i % 2) * 142, 98 + (i / 2) * 184, 134, 176)
 		if i >= ids.size():
-			var e := _spot(r, "aufgaben", i, Color("d8c69c"))
+			var e := _poster(r, i, Kulisse.ART_FARBE[i], Ui.PAPER)
+			e.bild = Rect2(9, 9, 116, 158)
 			var ev := _fill(e)
 			Ui.push(ev)
 			ev.add_child(Icon.make("@z-haken", 60))
 			Ui.push(ev)
 			continue
 		var task := Meta.task(ids[i])
-		var b := _spot(r, "aufgaben", task.art, Ui.PAPER)
-		var v := _fill(b, 7, 1)
-		Ui.block(v, task.name, 18, Ui.INK, 100).add_theme_font_override("font", Ui.LOBSTER)
-		var pic := Icon.make(Ui.reward_pic(task.lohn), 42)
-		pic.disc = Color("e8d8a8")
-		v.add_child(pic)
-		Ui.push(v)
-		Ui.block(v, Ui.task_text(task), 12, Ui.INK, 100)
-		Ui.push(v)
-	var all := _spot(Rect2(168, 282, 132, 174), "aufgaben", 0, Color("c8413e"))
+		var b := _poster(r, task.art, Kulisse.ART_FARBE[task.art], Ui.PAPER)
+		var pic := Icon.make(Ui.reward_pic(task.lohn), 58)
+		pic.disc = Color("fff0c0")
+		b.bild = Rect2(8, 8, 118, 92)
+		b.add_child(pic)
+		var head := Ui.shadow(Ui.block(b, task.name, 18, Color("fff6dd"), 112), 6)
+		head.add_theme_font_override("font", Ui.LOBSTER)
+		head.add_theme_constant_override("line_spacing", -5)
+		head.position = Vector2(11, 12)
+		head.size = Vector2(112, 0)
+		var two := head.get_line_count() > 1
+		pic.position = Vector2(43, 50) if two else Vector2(40, 40)
+		pic.size = Vector2(48, 48) if two else Vector2(54, 54)
+		var text := Ui.block(b, Ui.task_text(task), 12, Ui.INK, 116)
+		text.add_theme_constant_override("line_spacing", -1)
+		text.position = Vector2(9, 102)
+		text.size = Vector2(116, 68)
+		text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var all := _poster(Rect2(166, 282, 134, 176), 0, Ui.RED, Ui.PAPER)
+	all.bild = Rect2(8, 8, 118, 160)
 	spots.alle = all
 	var av := _fill(all)
 	Ui.push(av)
-	Ui.shadow(Ui.block(av, "Alle Aufgaben", 25, Ui.PALE, 100), 6).add_theme_font_override("font", Ui.LOBSTER)
-	Ui.block(av, tr("%d von %d") % [save.data.aufgaben.size(), Meta.TASKS.size()], 17, Ui.PALE, 100)
+	Ui.shadow(Ui.block(av, "Alle Aufgaben", 27, Color("fff6dd"), 100), 8).add_theme_font_override("font", Ui.LOBSTER)
+	Ui.shadow(Ui.block(av, tr("%d von %d") % [save.data.aufgaben.size(), Meta.TASKS.size()], 17, Color("fff6dd"), 100), 6)
 	Ui.push(av)
+
+func _poster(r: Rect2, at_tab: int, back: Color, paper: Color) -> Kulisse.Plakat:
+	var b := Kulisse.Plakat.new()
+	b.position = r.position
+	b.size = r.size
+	b.farbe = back
+	Ui.paint(b, paper, Color("fff9e8"), 3)
+	b.pressed.connect(func() -> void: show_panel("aufgaben", at_tab))
+	props.add_child(b)
+	var f := Feder.an(b, 0.05)
+	f.haengt(randf_range(0.008, 0.024) * (1.0 if int(r.position.x + r.position.y) % 4 < 2 else -1.0))
+	if not spots.has("aufgaben"):
+		spots["aufgaben"] = b
+	return b
 
 ## Mitte eines Relikts in einem Baum von 1 mal 1 je Ast
 static func _node_at(i: int) -> Vector2:
@@ -342,13 +409,13 @@ func _screen() -> void:
 	var b := _spot(Rect2(412, 146, 456, 278), "relikte")
 	var have := save.relics()
 	var where := func(i: int) -> Vector2:
-		return Vector2(28 + (i / 5) * 136, 58) + _node_at(i) * Vector2(128, 150)
-	_tree_lines(b, have, where, 2.0)
+		return Vector2(28 + (i / 5) * 136, 50) + _node_at(i) * Vector2(128, 172)
+	_tree_lines(b, have, where, 2.6)
 	for i in Meta.RELICS.size():
-		var ic := Icon.make(Ui.RELIC_PIC[i], 26)
+		var ic := Icon.make(Ui.RELIC_PIC[i], 32)
 		ic.disc = Ui.GOLD if have.has(i) else Color("cfc3a6")
-		ic.position = where.call(i) - Vector2(13, 13)
-		ic.size = Vector2(26, 26)
+		ic.position = where.call(i) - Vector2(16, 16)
+		ic.size = Vector2(32, 32)
 		ic.modulate = Color.WHITE if have.has(i) else Color(0.75, 0.72, 0.68)
 		b.add_child(ic)
 	var h := Ui.title(b, "Relikte", 34, Ui.INK)
@@ -366,7 +433,8 @@ func _screen() -> void:
 	row.add_child(Icon.make("@z-ruhm", 34))
 	Ui.title(row, tr("%d Ruhm") % free, 27, Ui.INK)
 	if can > 0:
-		Ui.label(row, tr("(etwas zu holen!)"), 16, Color("b0301c"))
+		var hint := Ui.label(row, tr("(etwas zu holen!)"), 16, Color("b0301c"))
+		Feder.an(hint).atmen()
 
 ## Vor dem ersten Run: Zwischentitel wie im Stummfilm statt Relikten
 func _first_screen() -> void:
@@ -431,6 +499,7 @@ func _shelf() -> void:
 
 func _tag(r: Rect2, text: String, panel: String) -> void:
 	var b := _spot(r, panel, 0, Ui.PAPER)
+	Ui.paint(b, Ui.PAPER, Ui.GOLD, 0, Ui.INK, "band")
 	b.text = text
 	b.add_theme_font_override("font", Ui.LOBSTER)
 	b.add_theme_font_size_override("font_size", 19)
@@ -440,11 +509,18 @@ func _tag(r: Rect2, text: String, panel: String) -> void:
 func _ticket() -> void:
 	var b := Ui.button(props, "", 30, func() -> void:
 		_tipp_done()
+		hop()
+		jubel = 1.0
 		(resume_pressed if running else start_pressed).emit())
 	spots.start = b
 	b.position = Vector2(676, 538)
-	b.size = Vector2(264, 74)
-	Ui.paint(b, Ui.GOLD, Color("fff0b0"), 14)
+	b.size = Vector2(264, 78)
+	var ticket := Ui.box(Ui.GOLD, Ui.INK, 12, 8, "ticket")
+	ticket.zier = 1
+	ticket.zier_farbe = Color("8a5a10", 0.8)
+	ticket.dick = 4.0
+	Ui.look(b, ticket, Color("ffe27a"))
+	(b.get_child(0, true) as Feder).atmen()
 	var v := _fill(b, 6, -4)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	Ui.block(v, "Weiterspielen" if running else "Vorhang auf!", 34, Ui.INK, 200).add_theme_font_override("font", Ui.LOBSTER)
@@ -454,18 +530,23 @@ func _ticket() -> void:
 		e.position = Vector2(956, 566)
 		e.size = Vector2(262, 40)
 	elif int(save.data.stufe_frei) > 0 and Meta.WORLDS[save.world()].id != "krimi": # die Probe gibt es nur in einer Schwierigkeit
-		var e := _spot(Rect2(956, 540, 262, 70), "kessel", 0, Ui.PAPER)
+		var e := _spot(Rect2(956, 540, 262, 74), "kessel", 0, Ui.PAPER)
+		Ui.paint(e, Ui.PAPER, Color("fff9e8"), 12, Ui.INK, "ticket")
 		spots.stufe = e
 		var w := _fill(e, 6, -2)
 		w.alignment = BoxContainer.ALIGNMENT_CENTER
 		Ui.block(w, Meta.STUFEN[save.data.stufe].name, 22, Ui.INK, 240).add_theme_font_override("font", Ui.LOBSTER)
 		Ui.block(w, _stufe_pay(save.data.stufe), 14, Ui.PAPER_DIM, 240)
 	var pc := PanelContainer.new()
-	pc.position = Vector2(196, 540)
-	pc.custom_minimum_size = Vector2(286, 60)
-	pc.add_theme_stylebox_override("panel", Ui.box(Ui.PAPER, Ui.INK, 18, 10))
+	pc.position = Vector2(178, 536)
+	pc.custom_minimum_size = Vector2(290, 62)
+	var air := Ui.box(Color("fffaf0"), Ui.INK, 24, 12, "blase")
+	air.zipfel = Vector2(212, -46)
+	pc.add_theme_stylebox_override("panel", air)
 	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pc.grow_vertical = Control.GROW_DIRECTION_BOTH
 	props.add_child(pc)
+	balloon = pc
 	bubble = Ui.block(pc, bubble.text if is_instance_valid(bubble) else "", 16, Ui.INK, 260)
 	bubble.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 
@@ -474,6 +555,17 @@ func _ticket() -> void:
 func close() -> void:
 	var was := open_panel
 	open_panel = ""
+	if was != "" and board != null and is_instance_valid(board): # die alte Tafel fährt nach oben weg
+		var old := board
+		board = null
+		overlay.remove_child(old)
+		root.add_child(old)
+		root.move_child(old, overlay.get_index() + 1)
+		old.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var out := old.create_tween()
+		out.tween_property(old, "offset_transform_position:y", 26.0, 0.07)
+		out.tween_property(old, "offset_transform_position:y", -820.0, 0.2).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		out.tween_callback(old.queue_free)
 	Ui.clear(overlay)
 	if was != "" and tipp == "": # der nächste Tipp, falls einer wartet
 		_point()
@@ -485,7 +577,14 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		close()
 		get_viewport().set_input_as_handled()
 
+var board: Kulisse.Tafel
+var falling := false
+var fresh := false # Tafel oder Seite wurde gerade aufgeschlagen
+
 func show_panel(which: String, at_tab := 0) -> void:
+	var falls := open_panel != which
+	falling = falls
+	fresh = falls or tab != at_tab
 	open_panel = which
 	tab = at_tab
 	if tipp == "k-" + which or tipp == "k-stufe" and which == "kessel":
@@ -500,17 +599,33 @@ func show_panel(which: String, at_tab := 0) -> void:
 		veil.add_theme_stylebox_override(st, s)
 	veil.pressed.connect(close)
 	overlay.add_child(veil)
-	var pc := PanelContainer.new()
+	var pc := Kulisse.Tafel.new()
+	pc.sorte = which
+	board = pc
 	pc.set_anchors_preset(Control.PRESET_CENTER)
 	pc.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	pc.grow_vertical = Control.GROW_DIRECTION_BOTH
-	pc.custom_minimum_size = Vector2(1130, 640)
+	pc.custom_minimum_size = Vector2(1150, 664)
 	pc.mouse_filter = Control.MOUSE_FILTER_STOP
-	pc.add_theme_stylebox_override("panel", Ui.box(Color("e9dcbc"), Ui.INK, 14, 18))
+	pc.offset_transform_enabled = true
+	pc.offset_transform_pivot_ratio = Vector2(0.5, 0.0)
 	overlay.add_child(pc)
-	var v := Ui.rows(pc, 10)
+	if falls: # fällt aus dem Schnürboden, schlägt kurz durch und pendelt aus
+		pc.offset_transform_position.y = -780.0
+		var tw := pc.create_tween()
+		tw.tween_property(pc, "offset_transform_position:y", 16.0, 0.24).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		tw.tween_property(pc, "offset_transform_position:y", -11.0, 0.1).set_ease(Tween.EASE_OUT)
+		tw.tween_property(pc, "offset_transform_position:y", 0.0, 0.1).set_ease(Tween.EASE_IN)
+		var sw := pc.create_tween()
+		sw.tween_interval(0.22)
+		for k: float in [0.012, -0.007, 0.003, 0.0]:
+			sw.tween_property(pc, "offset_transform_rotation", k, 0.13).set_trans(Tween.TRANS_SINE)
+	var v := Ui.rows(pc, 8)
 	var head := Ui.line(v, 10)
-	Ui.title(head, {"aufgaben": "Aufgaben", "buch": "Rezeptbuch", "relikte": "Relikte", "kessel": "Welcher Kessel läuft los?", "filme": "Was läuft heute?"}[which], 40, Ui.INK)
+	var band := PanelContainer.new()
+	band.add_theme_stylebox_override("panel", Ui.box(Ui.RED, Ui.INK, 0, 0, "band").rand_innen(34, 1))
+	head.add_child(band)
+	Ui.shadow(Ui.title(band, {"aufgaben": "Aufgaben", "buch": "Rezeptbuch", "relikte": "Relikte", "kessel": "Welcher Kessel läuft los?", "filme": "Was läuft heute?"}[which], 36, Color("fff3d6")), 7)
 	Ui.push(head)
 	match which:
 		"aufgaben":
@@ -527,7 +642,7 @@ func show_panel(which: String, at_tab := 0) -> void:
 			_film_page(v)
 	var x := Ui.button(head, "Zurück", 18, close)
 	x.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	Ui.paint(x, Color("c8413e").lightened(0.35))
+	Ui.paint(x, Color("e58a80"), Color("ffb3a6"))
 
 func _tabs(p: Node, names: Array[String]) -> void:
 	for i in names.size():
@@ -552,51 +667,95 @@ func _card(p: Node, sz: Vector2, c: Color, border := Ui.INK) -> PanelContainer:
 	p.add_child(pc)
 	return pc
 
+## Karten springen beim Aufschlagen nacheinander auf, schräg angepinnt sind sie immer.
+func _pop(k: Control, i: int, tilt := 0.0) -> void:
+	k.offset_transform_enabled = true
+	k.offset_transform_pivot_ratio = Vector2(0.5, 0.5)
+	k.offset_transform_rotation = tilt * (1.0 if (i * 7) % 5 < 2 else -1.0) * (0.5 + 0.5 * float((i * 3) % 4) / 3.0)
+	if fresh:
+		Kulisse.plopp(k, (0.26 if falling else 0.0) + i * 0.018, 0.7)
+
 func _task_page(p: Node) -> void:
 	var g := _grid(p, 4)
+	g.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	g.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var hot := save.suggested()
+	var i := 0
 	for task in Meta.TASKS:
 		if task.art != tab:
 			continue
 		var done := save.done(task.id)
-		var pc := _card(g, Vector2(264, 166), Color("d5e8b4") if done else Ui.PAPER, Ui.GOLD.darkened(0.15) if hot.has(task.id) else Ui.INK)
+		var pc := _card(g, Vector2(264, 164), Color("dfe8c2") if done else (Color("ffe9a6") if hot.has(task.id) else Ui.PAPER))
+		_pop(pc, i, 0.008)
+		i += 1
 		var v := Ui.rows(pc, 3)
-		Ui.title(v, task.name, 22, Ui.INK).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		Ui.title(v, task.name, 23, Ui.INK).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		var h := Ui.line(v, 8)
 		h.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		var pic := Icon.make("@z-haken" if done else Ui.reward_pic(task.lohn), 58)
-		if not done:
-			pic.disc = Color("e8d8a8")
+		var pic := Icon.make(Ui.reward_pic(task.lohn), 54)
+		pic.disc = Kulisse.ART_FARBE[task.art].lightened(0.2)
 		h.add_child(pic)
+		if done: # abgehakt, quer über das Bild
+			var tick := Icon.make("@z-haken", 46)
+			tick.position = Vector2(17, 20)
+			tick.size = Vector2(46, 46)
+			pic.modulate = Color(1, 1, 1, 0.75)
+			pic.add_child(tick)
 		var side := Ui.rows(h, 2)
 		side.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		Ui.block(side, Ui.task_text(task), 15, Ui.INK, 172, false)
+		Ui.block(side, Ui.task_text(task), 14, Ui.INK, 180, false).add_theme_constant_override("line_spacing", 0)
 		var pr := Meta.progress(task.id, null, save.data.zahlen)
 		if not done and pr[1] > 1:
-			Ui.block(side, tr("%d von %d") % pr, 14, Color("b0301c"), 172, false)
-		Ui.block(v, Ui.reward_text(task.lohn), 14, Color("3f7a22") if done else Ui.PAPER_DIM, 236)
-	Ui.block(p, "Goldener Rand: ein Vorschlag für den nächsten Run. Es zählen aber immer alle.", 15, Ui.PAPER_DIM)
+			Ui.block(side, tr("%d von %d") % pr, 14, Color("b0301c"), 180, false)
+		Ui.block(v, Ui.reward_text(task.lohn), 14, Color("3f7a22") if done else Color("8a4a24"), 236)
+		var pin := Pin.new() # Reißzwecke, golden bei Vorschlägen
+		pin.farbe = Ui.GOLD if hot.has(task.id) else Kulisse.ART_FARBE[task.art]
+		pc.add_child(pin)
+	Ui.block(p, "Gelber Zettel: ein Vorschlag für den nächsten Run. Es zählen aber immer alle.", 15, Ui.INK)
 
+## Reißzwecke oben in der Mitte einer Karte
+class Pin extends Control:
+	var farbe := Color("ffc93a")
+	func _init() -> void:
+		mouse_filter = MOUSE_FILTER_IGNORE
+	func _draw() -> void:
+		var p := Vector2(size.x * 0.5, -8)
+		draw_circle(p + Vector2(2, 3), 7.0, Color(Ui.INK, 0.35), true, -1.0, true)
+		draw_circle(p, 7.0, Ui.INK, true, -1.0, true)
+		draw_circle(p, 5.0, farbe, true, -1.0, true)
+		draw_circle(p + Vector2(-1.5, -1.5), 1.6, Color(1, 1, 1, 0.8), true, -1.0, true)
+
+## Zwei aufgeschlagene Seiten, dazwischen der Falz
 func _book_page(p: Node) -> void:
 	var n := Meta.BOOK_SIZE[tab]
-	var tight := n > 12 # vier Spalten
-	var cols := 4 if tight else 3
-	var g := _grid(p, cols)
-	var wide := 176.0 if tight else (236.0 if n > 9 else 220.0)
-	var high := 122.0 if n > 9 else 162.0
+	var per := ceili(n / 4.0) * 2 # Einträge je Seite
+	var high := {4: 120.0, 3: 172.0, 2: 250.0}[per / 2] as float
+	var big := high > 200.0
+	var pages := Ui.line(p, 44)
+	pages.alignment = BoxContainer.ALIGNMENT_CENTER
+	pages.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var g: Array[GridContainer] = [_grid(pages, 2, 8), _grid(pages, 2, 8)]
 	for i in n:
 		var known := save.in_book(tab, i)
-		var pc := _card(g, Vector2(264 if tight else 356, high), Ui.PAPER if known else Color("cfc0a0"))
-		var h := Ui.line(pc, 8 if tight else 12)
+		var pc := _card(g[i / per], Vector2(252, high), Color("fffaf0") if known else Color("ddcfae"))
+		var look := pc.get_theme_stylebox("panel") as Tusche
+		look.wurf = Vector2.ZERO
+		look.dick = 2.4
+		_pop(pc, i)
+		var h: BoxContainer = Ui.rows(pc, 6) if big else Ui.line(pc, 8)
+		h.alignment = BoxContainer.ALIGNMENT_CENTER
 		var secret := not known and tab == 1 # bei Mischungen verriete schon der Umriss zu viel
-		var pic := Icon.make("@z-frage" if secret else Ui.book_pic(tab, i), (54 if tight else 76) if n > 9 else 92)
+		var pic := Icon.make("@z-frage" if secret else Ui.book_pic(tab, i), 96 if big else (72 if high > 130.0 else 52))
 		if known and tab == 0:
 			pic.disc = World.TROOP_COLOR[i]
 		pic.modulate = Color.WHITE if known or secret else Color(0.02, 0.01, 0.02, 0.7)
 		h.add_child(pic)
-		var v := Ui.rows(h, 3)
+		var wide := 226.0 if big else (148.0 if high > 130.0 else 168.0)
+		var v := Ui.rows(h, 2)
 		v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		Ui.title(v, Ui.book_name(tab, i) if known else "???", 19 if tight else 23, Ui.INK)
+		var name_ := Ui.block(v, Ui.book_name(tab, i) if known else "???", 22 if big else 19, Ui.INK, wide, big)
+		name_.add_theme_font_override("font", Ui.LOBSTER)
+		name_.add_theme_constant_override("line_spacing", -4)
 		var text := ""
 		var sub := ""
 		if known:
@@ -616,8 +775,8 @@ func _book_page(p: Node) -> void:
 				3:
 					text = Meta.B_HINT[i]
 		if sub != "":
-			Ui.block(v, sub, 13 if tight else 14, Ui.INK, wide, false)
-		Ui.block(v, text, (12 if tight else 14) if n > 9 else 16, Ui.PAPER_DIM, wide, false)
+			Ui.block(v, sub, 13, Ui.INK, wide, false).add_theme_constant_override("line_spacing", -1)
+		Ui.block(v, text, 12 if tab == 2 else (15 if big else 13), Ui.PAPER_DIM, wide, big).add_theme_constant_override("line_spacing", -1)
 
 static func _stufe_pay(i: int) -> String:
 	var ts := TranslationServer
@@ -633,7 +792,9 @@ func _stufen_row(p: Node) -> void:
 		b.custom_minimum_size = Vector2(174, 62)
 		b.disabled = i > free
 		var on := int(save.data.stufe) == i
-		Ui.paint(b, Color("d5e8b4") if on else (Ui.PAPER if i <= free else Color("cfc0a0")), Color.WHITE, 10, Ui.GOLD.darkened(0.15) if on else Ui.INK)
+		Ui.paint(b, Ui.GOLD if on else (Ui.PAPER if i <= free else Color("cfc0a0")), Color("fff9e8"), 10, Ui.INK, "ticket")
+		Feder.an(b, 0.02)
+		_pop(b, i)
 		b.mouse_entered.connect(_explain_stufe.bind(i))
 		b.pressed.connect(func() -> void:
 			save.set_stufe(i)
@@ -641,7 +802,7 @@ func _stufen_row(p: Node) -> void:
 		h.add_child(b)
 		var v := _fill(b, 4, -2)
 		v.alignment = BoxContainer.ALIGNMENT_CENTER
-		Ui.block(v, Meta.STUFEN[i].name if i <= free else "???", 17, Ui.INK, 160).add_theme_font_override("font", Ui.LOBSTER)
+		Ui.block(v, Meta.STUFEN[i].name if i <= free else "???", 15, Ui.INK, 150).add_theme_font_override("font", Ui.LOBSTER)
 		Ui.block(v, "Normal" if i == 0 else _stufe_pay(i), 13, Ui.PAPER_DIM, 160)
 	var foot := _card(p, Vector2(0, 92), Ui.PAPER)
 	var w := Ui.rows(foot, 2)
@@ -666,21 +827,46 @@ func _explain_stufe(i: int) -> void:
 		also.append(tr(Meta.STUFEN[k].text))
 	detail_2.text = tr("Dazu: %s") % " ".join(also)
 
+## Auswahlkarte: die gewählte strahlt und hat einen goldenen Rahmen
+func _choice(b: Button, i: int, on: bool, open_: bool) -> void:
+	var s := Ui.box(Color("fff3cf") if on else (Ui.PAPER if open_ else Color("cfc0a0")), Ui.INK, 12, 8)
+	s.zier = 2 if open_ else 1
+	s.zier_farbe = Color("c98a14") if on else Color(Ui.INK, 0.35)
+	s.dick = 4.5 if on else 3.2
+	Ui.look(b, s, Color("fffaf0"))
+	if open_:
+		Feder.an(b, 0.012)
+	_pop(b, i)
+
+## Schleife quer über den unteren Rand
+func _next_up(b: Control) -> void:
+	var pc := PanelContainer.new()
+	pc.add_theme_stylebox_override("panel", Ui.box(Ui.RED, Ui.INK, 0, 0, "band").rand_innen(30, 1))
+	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(pc)
+	Ui.shadow(Ui.title(pc, "Läuft als Nächstes", 22, Color("fff3d6")), 5)
+	pc.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	pc.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	pc.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	pc.offset_bottom = 20
+
 func _pot_page(p: Node) -> void:
 	var g := _grid(p, 4)
 	for i in Meta.POTS.size():
 		var pot: Dictionary = Meta.POTS[i]
 		var open_ := save.pot_open(i)
 		var b := Button.new()
-		b.custom_minimum_size = Vector2(264, 338)
+		b.custom_minimum_size = Vector2(266, 352)
 		b.disabled = not open_
 		var on := save.pot() == i
-		Ui.paint(b, Color("d5e8b4") if on else (Ui.PAPER if open_ else Color("cfc0a0")), Color.WHITE, 12, Ui.GOLD.darkened(0.15) if on else Ui.INK)
+		_choice(b, i, on, open_)
 		b.pressed.connect(func() -> void:
 			save.set_pot(i)
 			refresh())
 		g.add_child(b)
-		var v := _fill(b, 12, 4)
+		var v := _fill(b, 14, 4)
+		if on: # Platz für die Schleife
+			v.offset_bottom = -36
 		var pic := Icon.make("@topf-" + pot.id, 104)
 		pic.modulate = Color.WHITE if open_ else Color(0.1, 0.08, 0.1, 0.75)
 		v.add_child(pic)
@@ -695,9 +881,11 @@ func _pot_page(p: Node) -> void:
 				star.modulate = Color.WHITE if k < save.stamps(i) else Color(0.2, 0.17, 0.2, 0.25)
 				row.add_child(star)
 		if on:
-			Ui.block(v, "Läuft als Nächstes", 15, Color("3f7a22"), 200)
+			_next_up(b)
 	Ui.push(p)
 	_stufen_row(p)
+
+var bought := -1 # gerade gekauftes Relikt, für den Knall
 
 func _relic_page(head: Node, p: Node) -> void:
 	var have := save.relics()
@@ -711,14 +899,14 @@ func _relic_page(head: Node, p: Node) -> void:
 	back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	back.disabled = have.is_empty()
 	var area := Control.new()
-	area.custom_minimum_size = Vector2(1090, 452)
+	area.custom_minimum_size = Vector2(1106, 458)
 	p.add_child(area)
 	for k in 3: # drei Leinwände nebeneinander
-		var pc := _card(area, Vector2(352, 452), Ui.PAPER)
-		pc.position = Vector2(k * 369, 0)
+		var pc := _card(area, Vector2(346, 456), Color("fffaf0"))
+		pc.position = Vector2(27 + k * 353, 0)
 		Ui.title(Ui.rows(pc), Meta.BRANCHES[k], 26, Ui.PAPER_DIM)
 	var where := func(i: int) -> Vector2:
-		return Vector2((i / 5) * 369 + 6, 0) + _node_at(i) * Vector2(340, 430) + Vector2(0, 4)
+		return Vector2((i / 5) * 353 + 30, 0) + _node_at(i) * Vector2(340, 430) + Vector2(0, 4)
 	_tree_lines(area, have, where, 5.0)
 	for i in Meta.RELICS.size():
 		var mine := have.has(i)
@@ -737,23 +925,36 @@ func _relic_page(head: Node, p: Node) -> void:
 		b.add_child(ic)
 		b.mouse_entered.connect(func() -> void: _explain(i))
 		b.pressed.connect(func() -> void:
+			var owned := have.has(i)
 			if save.toggle_relic(i):
+				bought = -1 if owned else i
 				refresh()
+				bought = -1
 			_explain(i))
 		area.add_child(b)
+		var f := Feder.an(b, 0.04)
+		if can and not mine: # bezahlbar: macht auf sich aufmerksam
+			f.atmen()
+		if bought == i:
+			f.stoss(-6.0, 1.2)
+			Kulisse.Knall.bei(area, where.call(i), 58.0)
+			jubel = 1.6
+			hop()
 		var n := Ui.block(area, Meta.RELICS[i].name, 15, Ui.INK, 160)
 		n.autowrap_mode = TextServer.AUTOWRAP_OFF
 		n.custom_minimum_size.x = 0.0
-		var back_ := Ui.box(Ui.PAPER, Ui.PAPER, 6, 0)
-		back_.content_margin_left = 5
-		back_.content_margin_right = 5
-		n.add_theme_stylebox_override("normal", back_)
+		n.add_theme_color_override("font_outline_color", Color("fffaf0")) # hält die Linien auf Abstand
+		n.add_theme_constant_override("outline_size", 9)
 		n.reset_size()
-		n.position = where.call(i) + Vector2(-n.size.x * 0.5, 34)
+		n.position = where.call(i) + Vector2(-n.size.x * 0.5, 36)
 		if not mine:
 			var price := Ui.label(area, str(Meta.cost(i)), 17, Color("3f7a22") if can else Ui.PAPER_DIM)
 			price.position = where.call(i) + Vector2(42, -14)
-	var foot := _card(p, Vector2(0, 74), Ui.PAPER)
+	var side := MarginContainer.new()
+	side.add_theme_constant_override("margin_left", 27)
+	side.add_theme_constant_override("margin_right", 27)
+	p.add_child(side)
+	var foot := _card(side, Vector2(0, 74), Color("fffaf0"))
 	var v := Ui.rows(foot, 2)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	detail = Ui.block(v, "Relikte gelten in jedem Run. Klick zum Kaufen, noch ein Klick gibt den vollen Ruhm zurück.", 19, Ui.INK)
@@ -784,7 +985,7 @@ func _now_showing() -> void:
 	var fresh := neu > 0 and i != neu
 	_tag(Rect2(676, 496, 264, 36), tr("Neu im Programm: %s") % tr(Meta.WORLDS[neu].genre) if fresh else tr("Heute läuft: %s") % tr(Meta.WORLDS[i].genre), "filme")
 	if fresh:
-		Ui.paint(props.get_child(props.get_child_count() - 1), Ui.GOLD, Color("fff0b0"), 6)
+		Ui.paint(props.get_child(props.get_child_count() - 1), Ui.GOLD, Color("fff0b0"), 0, Ui.INK, "band")
 
 func _film_page(p: Node) -> void:
 	Ui.push(p)
@@ -794,9 +995,9 @@ func _film_page(p: Node) -> void:
 		var open_ := save.world_open(i)
 		var on := save.world() == i
 		var b := Button.new()
-		b.custom_minimum_size = Vector2(358, 500)
+		b.custom_minimum_size = Vector2(358, 452)
 		b.disabled = not open_
-		Ui.paint(b, Color("d5e8b4") if on else (Ui.PAPER if open_ else Color("cfc0a0")), Color.WHITE, 12, Ui.GOLD.darkened(0.15) if on else Ui.INK)
+		_choice(b, i, on, open_)
 		b.pressed.connect(func() -> void:
 			save.set_world(i)
 			refresh())
@@ -810,9 +1011,21 @@ func _film_page(p: Node) -> void:
 		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		pic.modulate = Color.WHITE if open_ else Color(0.16, 0.13, 0.16)
 		v.add_child(pic)
+		var rim := Panel.new() # vergoldeter Rahmen um das Plakat
+		var gold := Ui.box(Color.TRANSPARENT, Ui.GOLD if on else Color("8a6a3a"), 4, 0)
+		gold.wurf = Vector2.ZERO
+		gold.dick = 6.0
+		rim.add_theme_stylebox_override("panel", gold)
+		rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		rim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, -4)
+		pic.add_child(rim)
 		Ui.block(v, film_.name if open_ else "Demnächst", 27, Ui.INK, 322).add_theme_font_override("font", Ui.LOBSTER)
 		Ui.block(v, film_.text if open_ else tr("Läuft an, sobald du die Aufgabe „%s“ geschafft hast.") % tr(Meta.task("umruehrer").name), 16, Ui.INK, 322)
 		Ui.push(v)
 		if on:
-			Ui.block(v, "Läuft als Nächstes", 17, Color("3f7a22"), 322)
+			_next_up(b)
 	Ui.push(p)
+
+## Wo der Kessel im Fenster steht, dorthin schließt sich die Blende
+func focus() -> Vector2:
+	return stage.global_position + FOOT + Vector2(0, -78)
