@@ -11,7 +11,7 @@ const TIEF := 0.62 # nach oben und unten im Bild reicht weniger Abstand, man sie
 const TAKT := 40.0
 const FRONT := 1.25 # so viel mehr Abstand halten Freund und Feind
 
-const RUNDUM: Array[Vector2i] = [Vector2i(-1, -1), Vector2i(0, -1), Vector2i(1, -1), Vector2i(-1, 0), Vector2i(0, 0), Vector2i(1, 0), Vector2i(-1, 1), Vector2i(0, 1), Vector2i(1, 1)]
+const HALB: Array[Vector2i] = [Vector2i(-1, -1), Vector2i(0, -1), Vector2i(1, -1), Vector2i(-1, 0)] # die andere Hälfte schaut zurück
 
 var w: World
 var ort := PackedVector2Array() # wahrer Ort
@@ -39,6 +39,7 @@ func rechne(delta: float) -> void:
 	seite.clear()
 	fest.clear()
 	nummer.clear()
+	var boss_nah := false
 	for list: Array in [w.sim.troops, w.sim.minions, w.sim.enemies]:
 		var feind := is_same(list, w.sim.enemies)
 		for u: Sim.Unit in list:
@@ -49,6 +50,8 @@ func rechne(delta: float) -> void:
 				s.trieb = Vector2.ZERO
 				continue
 			var starr := w.sitzt_fest(u, feind)
+			if s.boss and u.pos.distance_squared_to(w.sim.kp) < 100.0:
+				boss_nah = true
 			if starr:
 				s.platz = Vector2.ZERO
 				s.trieb = Vector2.ZERO
@@ -58,6 +61,9 @@ func rechne(delta: float) -> void:
 			seite.append(1 if feind else 0)
 			fest.append(1 if starr else 0)
 			nummer.append(u.id)
+	# Hohe Hüte dicht davor verschwinden hinter dem Kessel. Nur Bosse dürfen nach ihm greifen.
+	if w.kettle.sorting_offset < 10.0: # im Schlussbild steht er ohnehin ganz vorn
+		w.kettle.sorting_offset = 1.0 if boss_nah else 2.6
 	var n := ort.size()
 	druck.resize(n)
 	druck.fill(Vector2.ZERO)
@@ -69,7 +75,7 @@ func rechne(delta: float) -> void:
 		var s: World.Show = w.shows[nummer[i]]
 		var p := s.platz * (1.0 - 1.6 * dt) + (druck[i] * minf(9.0 * dt, 0.25)).limit_length(5.0 * dt)
 		var grenze := WEIT
-		var weg := _vom_topf(bild[i], breit[i])
+		var weg := _vom_topf(bild[i], breit[i], _hoch(s))
 		if weg != 0.0:
 			p.x += clampf(weg * 6.0, -7.0, 7.0) * dt
 			grenze = TOPF_WEIT
@@ -88,13 +94,24 @@ func _paare(n: int) -> void:
 			gross.append(i)
 			continue
 		var c := Vector2i((bild[i] / ZELLE).floor())
-		for d in RUNDUM: # wer schon im Raster liegt, so kommt jedes Paar genau einmal dran
+		naechster[i] = kopf.get(c, -1)
+		kopf[c] = i
+	for c: Vector2i in kopf: # jedes Paar kommt genau einmal dran
+		var nachbarn: Array[int] = []
+		for d in HALB:
 			var j: int = kopf.get(c + d, -1)
+			while j >= 0:
+				nachbarn.append(j)
+				j = naechster[j]
+		var i: int = kopf[c]
+		while i >= 0:
+			for j in nachbarn:
+				_schieb(i, j)
+			var j := naechster[i]
 			while j >= 0:
 				_schieb(i, j)
 				j = naechster[j]
-		naechster[i] = kopf.get(c, -1)
-		kopf[c] = i
+			i = naechster[i]
 	for g in gross:
 		for j in n:
 			if j != g and (breit[j] <= ZELLE * 0.6 or j > g):
@@ -102,7 +119,11 @@ func _paare(n: int) -> void:
 
 func _schieb(i: int, j: int) -> void:
 	var d := bild[i] - bild[j]
-	var r := (breit[i] + breit[j]) * (FRONT if seite[i] != seite[j] else 1.0)
+	var r := breit[i] + breit[j]
+	if absf(d.x) >= r * FRONT: # die meisten scheiden hier schon aus
+		return
+	if seite[i] != seite[j]:
+		r *= FRONT
 	d.y /= TIEF
 	var q := d.length_squared()
 	if q >= r * r:
@@ -122,11 +143,21 @@ func _schieb(i: int, j: int) -> void:
 		druck[i] += k * 0.5
 		druck[j] -= k * 0.5
 
-## Wie weit zur Seite muss jemand, damit der Kessel frei steht? Davor zählen die Beine, dahinter der Bauch.
-func _vom_topf(p: Vector2, r: float) -> float:
+## Höhe samt Hüten, in Metern
+func _hoch(s: World.Show) -> float:
+	var h := s.mitte / 0.42
+	if s.tracht != null:
+		for hut in s.tracht.hute:
+			if not hut.faellt:
+				h = maxf(h, hut.y + hut.b.region_rect.size.y * hut.b.pixel_size)
+	return h * s.size
+
+## Wie weit zur Seite muss jemand, damit der Kessel frei steht? Dahinter und davor zählt der Bauch, dicht davor auch die Beine.
+## Wer hoch ist, verdeckt den Bauch auch noch von weiter vorn: 0.8 Meter im Bild je Meter am Boden.
+func _vom_topf(p: Vector2, r: float, hoch: float) -> float:
 	var d := p - Vector2(w.kpos.x, w.kpos.z)
 	var g := w.shown_scale
-	if d.y > 1.5 * g or d.y < -5.4 * g:
+	if d.y > maxf(1.5 * g, (hoch - 2.5 * g) / 0.8) or d.y < -5.4 * g:
 		return 0.0
 	var halb := (1.7 if d.y < -1.2 * g else 1.35) * g + r * 0.8
 	if absf(d.x) >= halb:

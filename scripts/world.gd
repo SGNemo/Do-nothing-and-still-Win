@@ -31,6 +31,7 @@ enum { P_FIELD = -5, P_SHADOW = -4, P_RING = -3, P_SCENE = -2, P_FIGURE = 0, P_D
 class Show: # was zu einer Figur auf dem Bildschirm gehört
 	var f: Figur
 	var id := 0
+	var art := -1 # daran erkennt _place schnell, ob es noch dieselbe Zeichnung ist
 	var name: String:
 		set(n):
 			name = n
@@ -119,6 +120,7 @@ var walk := 0.0
 var keep: Array[Resource] = [] # Effekte und Orte, immer geladen
 var seen := {}
 var fresh: Array[String] = []
+var gezeigt: Array[MultiMesh] = [] # was dafür gerade einen Punkt zeigt
 var warm := 0 # so viele Bilder lang wird noch vorgewärmt
 var bolt_mat := StandardMaterial3D.new()
 var film_layer: CanvasLayer
@@ -291,7 +293,7 @@ func _egg_mesh(tx: Texture2D) -> MultiMesh:
 
 func _shadow(p: Vector3, wide: float) -> void:
 	if shadows < shadow_mm.instance_count:
-		shadow_mm.set_instance_transform(shadows, Transform3D(Basis.from_scale(Vector3(wide, 1, wide * 0.62)), Vector3(p.x, 0.03, p.z)))
+		shadow_mm.set_instance_transform(shadows, Transform3D(Vector3(wide, 0, 0), Vector3.UP, Vector3(0, 0, wide * 0.62), Vector3(p.x, 0.03, p.z)))
 		shadows += 1
 
 func _ring_at(p: Vector3, r: float, c: Color) -> void:
@@ -315,12 +317,15 @@ func _feindkleid(s: Show, u: Sim.Unit) -> Material:
 	if u.chest or u.kind == Sim.NEST or Sim.is_boss(u.kind):
 		return null
 	if not kleider.has(s.name):
-		var m := ShaderMaterial.new()
-		m.shader = preload("res://scripts/feind.gdshader")
-		m.set_shader_parameter("bild", (s.f.sprite_frames.get_frame_texture(s.f.animation, 0) as AtlasTexture).atlas)
-		m.set_shader_parameter("matt", 0.92 if u.kind == Sim.KOLOSS else 0.78)
-		kleider[s.name] = m
+		kleider[s.name] = _mattes(s.f, 0.92 if u.kind == Sim.KOLOSS else 0.78)
 	return kleider[s.name]
+
+func _mattes(f: Figur, matt: float) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://scripts/feind.gdshader")
+	m.set_shader_parameter("bild", (f.sprite_frames.get_frame_texture(f.animation, 0) as AtlasTexture).atlas)
+	m.set_shader_parameter("matt", matt)
+	return m
 
 ## Was eine andere Welt anders zeichnet, siehe western_welt.gd: welche Kulisse aus umgebung.gd.
 func _kulisse() -> String:
@@ -400,6 +405,12 @@ func _warm_up() -> void:
 			zeig_kurz(r)
 	for n: String in held:
 		zeig_kurz(held[n])
+	var feind := _figure("figuren/" + ENEMY[0]) # Gegner haben ihren eigenen Shader
+	feind.pixel_size = 0.0003
+	feind.material_override = _mattes(feind, 0.78)
+	fx_root.add_child(feind)
+	feind.position = at
+	_later(feind, 0.15)
 	var hut := rang.probe()
 	fx_root.add_child(hut)
 	hut.position = at
@@ -426,6 +437,15 @@ func zeig_kurz(r: SpriteFrames) -> void:
 	f.position = v3(sim.kp, 0.1)
 	_later(f, 0.15)
 
+## Regen, Kränze, Eier, Hüte: Was noch leer ist, zeigt für ein Bild einen unsichtbar kleinen Punkt.
+func _punkte() -> void:
+	for mi: MultiMeshInstance3D in find_children("*", "MultiMeshInstance3D", true, false):
+		var mm := mi.multimesh
+		if mm.visible_instance_count == 0:
+			mm.set_instance_transform(0, Transform3D(cam.global_basis.scaled(Vector3.ONE * 0.001), kpos))
+			mm.visible_instance_count = 1
+			gezeigt.append(mm)
+
 ## Für den Messlauf: einzelne Teile weglassen, siehe messung.gd.
 func probe(what: String) -> void:
 	film_layer.visible = what != "ohne Filmkorn"
@@ -440,6 +460,9 @@ func draw(delta: float, alpha: float, moving: bool) -> void:
 	if sim == null:
 		return
 	t += delta
+	for mm in gezeigt:
+		mm.visible_instance_count = 0
+	gezeigt.clear()
 	shadows = 0
 	hute.fill(0)
 	rings = 0
@@ -447,11 +470,15 @@ func draw(delta: float, alpha: float, moving: bool) -> void:
 	kpos = v3(sim.kp_prev.lerp(sim.kp, alpha))
 	var ahead := _ahead()
 	rig.position = rig.position.lerp(kpos + ahead, 1.0 if rig.position.distance_to(kpos + ahead) > 30.0 else minf(1.0, delta * 3.0))
+	var uhr := Time.get_ticks_usec()
 	_draw_sites()
 	_draw_kettle(delta, moving)
+	uhr = Messung.teil("Kessel", uhr)
 	trick.takt()
 	bosse.vorladen()
+	uhr = Messung.teil("Sonst", uhr)
 	platz.rechne(delta)
+	uhr = Messung.teil("Platz", uhr)
 	var alive := {}
 	for u in sim.troops:
 		alive[u.id] = true
@@ -466,9 +493,13 @@ func draw(delta: float, alpha: float, moving: bool) -> void:
 		if not alive.has(id):
 			_farewell(shows[id])
 			shows.erase(id)
+	uhr = Messung.teil("Figuren", uhr)
 	trick.laufen(delta)
+	uhr = Messung.teil("Trick", uhr)
 	rang.lauf(delta)
+	uhr = Messung.teil("Hüte", uhr)
 	wuerze.laufen(delta, moving)
+	uhr = Messung.teil("Geschmack", uhr)
 	schau = maxf(0.0, schau - delta)
 	_draw_ground_marks()
 	_draw_drops(delta)
@@ -486,9 +517,12 @@ func draw(delta: float, alpha: float, moving: bool) -> void:
 		drop_mm.visible_instance_count = drops.size() + 1
 	ring_mm.visible_instance_count = rings
 	field_mm.visible_instance_count = fields
+	if warm > 0:
+		_punkte()
 	_draw_colour(delta)
 	film.kraft = move_toward(film.kraft, 1.0 if farbe_t < DROP_T else 0.6, delta * 0.5)
 	film.lauf(delta)
+	Messung.teil("Sonst", uhr)
 	shake = maxf(0.0, shake - delta * 1.6)
 	cam.h_offset = sin(t * 47.0) * shake * shake * 0.35 + trick.ruck.x + film.wackeln.x * 35.0
 	cam.v_offset = cos(t * 39.0) * shake * shake * 0.35 + trick.ruck.y + film.wackeln.y * 35.0
@@ -596,13 +630,18 @@ func _name_of(u: Sim.Unit, enemy: bool) -> String:
 	return "figuren/" + TROOP[u.kind]
 
 func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) -> void:
-	var n := _name_of(u, enemy)
 	var s: Show = shows.get(u.id)
-	var p := v3(u.prev.lerp(u.pos, alpha))
+	var wo := u.prev.lerp(u.pos, alpha)
+	var p := Vector3(wo.x, 0.0, wo.y)
+	var art := u.kind | u.look << 8 | (1 << 30 if u.chest else 0)
+	var n := s.name if s != null and s.art == art else _name_of(u, enemy)
+	if s != null:
+		s.art = art
 	if s == null or s.name != n:
 		var old := s
 		s = Show.new()
 		s.name = n
+		s.art = art
 		s.f = _figure(n)
 		s.id = u.id
 		s.feet = p
@@ -644,16 +683,21 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 			s.z.art = ""
 			s.z.tod = ""
 		return
-	if trick.steht(s, u): # großer Moment, gleich geht es weiter
+	if trick.halt_t > 0.0 and trick.steht(s, u): # großer Moment, gleich geht es weiter
 		trick.starr(s, delta)
 		_marks(u, s.feet, not enemy and u.kind < Sim.ALL_KINDS)
 		_shadow(s.feet, 1.1 if s.wide < 1.3 else s.wide * minf(s.size, 1.2))
 		return
 	s.schub = s.trieb * minf(delta, 0.05)
 	s.platz += s.schub
-	p = trick.aufholen(s, p + v3(s.platz), delta)
+	p.x += s.platz.x
+	p.z += s.platz.y
+	if s.z.eis or s.z.nach != Vector3.ZERO:
+		p = trick.aufholen(s, p, delta)
 	trick.fuehren(s, u, enemy, delta, moving)
-	f.visible = s.z.art == "" or trick.auftritt(s, p, delta)
+	var da := s.z.art == "" or trick.auftritt(s, p, delta)
+	if f.visible != da:
+		f.visible = da
 	var goal := 1.0
 	var leader := not enemy and u.kind < Sim.ALL_KINDS
 	if leader:
@@ -665,7 +709,7 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 	elif enemy and u.kind == Sim.SCHLEMMER:
 		goal = 1.0 + minf(0.6, 0.06 * u.look)
 	s.size = lerpf(s.size, goal, minf(1.0, delta * 9.0))
-	var step := p - s.feet - v3(s.schub) # Ausweichen allein dreht niemanden um
+	var step := Vector3(p.x - s.feet.x - s.schub.x, p.y - s.feet.y, p.z - s.feet.z - s.schub.y) # Ausweichen allein dreht niemanden um
 	s.feet = p
 	var walking := moving and (step.length() > 0.24 * delta or s.schub.length() > 1.2 * delta) # je Sekunde gerechnet, sonst hängt es von der Bildrate ab
 	# Blickrichtung: beim Laufen dahin, wo es hingeht, sonst zum Ziel. Kleine Schwankungen drehen niemanden um.
@@ -696,7 +740,7 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 	if enemy and u.kind == Sim.DECKEL and u.look == 1 and u.air <= 0.0: # sitzt oben auf dem Kessel und wackelt
 		p = kettle.top()
 		f.sorting_offset = 3.0
-	elif not f.visible: # wartet noch auf seinen Auftritt
+	elif not da: # wartet noch auf seinen Auftritt
 		pass
 	elif s.wide < 1.3:
 		_shadow(p, 1.1)
@@ -724,7 +768,7 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 		f.speed_scale = 0.0
 		f.frame = 3
 	elif walking or not _faxen(s, delta):
-		_play(f, "laufen" if walking else "warten")
+		_play(f, &"laufen" if walking else &"warten")
 		trick.bild(f, s.name, u.id, walking, s.z.eigen)
 	# Treffer und Zustände
 	s.flash = maxf(0.0, s.flash - delta)
@@ -738,11 +782,17 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 			c = Color(1.0, 0.86, 1.12)
 		elif u.slow_t > 0.0:
 			c = Color(0.7, 1.0, 1.25)
-	f.modulate = c
-	if enemy and u.frage > Fragen.SCHWARM and f.visible and u.lit and not Sim.is_boss(u.kind): # im Dunkeln verrät kein Hut etwas
+	c = _ton(s, u, enemy, c)
+	if f.modulate != c:
+		f.modulate = c
+	if enemy and u.frage > Fragen.SCHWARM and da and u.lit and not Sim.is_boss(u.kind): # im Dunkeln verrät kein Hut etwas
 		_hut(u.frage, p + Vector3(0, y, 0), s, squash)
-	if f.visible:
+	if leader and da:
 		_marks(u, p, leader)
+
+## Was die Welt am Farbton einer Figur ändert, siehe krimi_welt.gd
+func _ton(_s: Show, _u: Sim.Unit, _enemy: bool, c: Color) -> Color:
+	return c
 
 ## Gegner tragen den Hut ihrer Frage, dieselben Bilder stehen in der Vorschau und auf den Karten.
 func _hut(q: int, p: Vector3, s: Show, squash: float) -> void:
@@ -790,7 +840,7 @@ func _fallen(u: Sim.Unit, s: Show) -> void:
 	if art == "bissen":
 		trick.akte[-1].zu = s.z.maul
 
-func _play(f: Figur, anim: String) -> void:
+func _play(f: Figur, anim: StringName) -> void:
 	if f.animation != anim and f.sprite_frames.has_animation(anim):
 		f.play(anim)
 
@@ -810,12 +860,10 @@ func _act(s: Show, anim: String, dur: float) -> void:
 ## Wer eine Weile herumsteht, macht ab und zu Faxen. Reine Darstellung, deshalb eigener Zufall. true: spielt gerade
 func _faxen(s: Show, delta: float) -> bool:
 	var f := s.f
-	if not f.sprite_frames.has_animation("faxen"):
-		return false
-	if f.animation == "faxen":
+	if f.animation == &"faxen":
 		return f.is_playing()
 	s.ruhe -= delta
-	if s.ruhe > 0.0:
+	if s.ruhe > 0.0 or not f.sprite_frames.has_animation(&"faxen"):
 		return false
 	s.ruhe = randf_range(5.0, 12.0)
 	f.play("faxen")
@@ -945,7 +993,9 @@ func _draw_kettle(delta: float, moving: bool) -> void:
 	kulisse.boden.set_shader_parameter("gc", Vector3(brew.r, brew.g, brew.b))
 	kulisse.boden.set_shader_parameter("glow", 0.4 + 0.35 * s)
 	_akt_folgen(delta, moving)
+	var uhr := Time.get_ticks_usec()
 	kulisse.lauf(delta, kpos, rig.position, kettle.takt)
+	Messung.teil("Kulisse (im Kessel)", uhr)
 
 ## Giftwolken und Feuerspuren
 func _draw_ground_marks() -> void:
