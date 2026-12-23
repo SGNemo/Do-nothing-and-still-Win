@@ -32,10 +32,10 @@ func _initialize() -> void:
 	ok("Zählt Ruhm aus Runs und Aufgaben", s.glory_total() == 600)
 	ok("Wurzel kaufbar", s.toggle_relic(0) and s.glory_free() == 540)
 	ok("Ohne Verbindung nicht kaufbar", not s.toggle_relic(3))
-	ok("Nächstes kaufbar", s.toggle_relic(1) and s.glory_free() == 390)
+	ok("Nächstes kaufbar", s.toggle_relic(1) and s.glory_free() == 540 - Meta.cost(1))
 	ok("Zu teuer", not s.toggle_relic(3))
 	s = Save.new(D)
-	ok("Neustart behält alles", s.relics() == [0, 1] and s.glory_free() == 390 and s.troops().has(Sim.KRAEHEN))
+	ok("Neustart behält alles", s.relics() == [0, 1] and s.glory_free() == 540 - Meta.cost(1) and s.troops().has(Sim.KRAEHEN))
 	s.toggle_relic(0)
 	ok("Zurückgeben nimmt Anhängendes mit und gibt alles zurück", s.relics().is_empty() and s.glory_free() == 600)
 	# Absturz beim Schreiben
