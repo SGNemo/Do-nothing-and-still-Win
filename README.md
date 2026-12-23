@@ -46,8 +46,9 @@ Eigener Start: `godot --path . res://western.tscn`. Welt 1 merkt davon nichts, g
 
 ## Musik und Geräusche
 - `scripts/ton.gd`: spielt alles ab, hört auf die Ereignisse der Sim (`ereignis`) und zeigt die Regler. Musik und Geräusche haben eigene Busse, gespeichert unter `ton`, `musik`, `geraeusche`. Mindestabstände häufiger Geräusche: `REGELN`.
-- Musik: je Stück `ton/musik-<name>-alt.ogg` (Grammofon, graues Spiel, langsamer) und `-voll.ogg` (Band, ab der ersten Farbe, schneller). Beim Wechsel beginnt die neue Fassung bei Schlag 1. Jedes Stück hat eigene Tempi, sie stehen in `TEMPO`, der Kesselgang fragt `schlag()` und `schlagdauer()`. Neue Stücke in `STUECKE` und `TEMPO` eintragen.
-- Der Kessel läuft im Takt: `Ton.schlag()` sagt, wo die Musik ist, `scripts/kessel.gd` setzt auf jedem zweiten Schlag einen Fuß auf. Neue Stücke brauchen deshalb 120 Schläge pro Minute, den ersten Schlag ganz am Anfang der Datei und eine Länge von ganzen Viererblöcken. Prüfen: `godot --headless --path . -s tools/takt.gd`.
+- Musik: je Stück `ton/musik-<name>-alt.ogg` (Grammofon, graues Spiel) und `-voll1.ogg` bis `-voll4.ogg` (Band, ab der ersten Farbe). Jedes Stück hat eigene Tempi (`TEMPO`). Von Grau zu Farbe beginnt die neue Fassung bei Schlag 1, zwischen den Stufen geht es beim nächsten Takt an derselben Stelle weiter.
+- Die vier Stufen (Levelgrenzen und Tempofaktoren) stehen nur in `scripts/schwung.gd`. Wer dort Faktoren ändert, muss `FAKTOR` in `tools/werkstatt/ton/party.py` anpassen und die Musik neu erzeugen.
+- Der Kessel läuft im Takt: `Ton.schlag()` sagt, wo die Musik ist, `scripts/kessel.gd` setzt auf jedem zweiten Schlag einen Fuß auf. Das Tempo kommt aus `Ton.schlagdauer()` und darf wechseln. Neue Stücke brauchen den ersten Schlag ganz am Anfang der Datei und eine Länge von ganzen Viererblöcken. Prüfen: `godot --headless --path . -s tools/takt.gd`.
 - Dateien in `ton/`, erzeugt mit `tools/werkstatt/ton/`, Herkunft in `QUELLEN.md` dort.
 
 ## Werkzeuge (Godot 4.7.2 als `godot` im Pfad)

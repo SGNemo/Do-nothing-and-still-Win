@@ -13,7 +13,7 @@ const LEISER := -9.0 # Musik, solange auf eine Entscheidung gewartet wird
 const REGELN := {"gegner-platzt": [1.8, 0.12], "kessel-getroffen": [10.0, 0.06], "neue-truppe": [0.5, 0.08], "kiste": [2.0, 0.0]}
 const NAMEN: Array[String] = ["level-up", "farbe", "neue-truppe", "gegner-platzt", "kiste", "kessel-getroffen", "ruelpser", "boss-kommt", "kessel-wartet", "gewonnen", "verloren"]
 
-## Schläge pro Minute je Stück: grau, bunt. Jedes hat seinen eigenen Rhythmus, der Kessel läuft danach
+## Schläge pro Minute je Stück: grau und bunt in Stufe 1, darüber gilt Schwung.FAKTOR. Jedes hat seinen eigenen Rhythmus, der Kessel läuft danach
 const TEMPO := {"schleich": [132.0, 208.0], "loeffel": [150.0, 232.0], "mitternacht": [116.0, 184.0], "tour": [140.0, 240.0]}
 
 var an := true
@@ -21,6 +21,7 @@ var musik := 60
 var geraeusche := 80
 var nebenbei := false # kleines Fenster: nur das Wichtige
 var farbe := false
+var stufe := 0 # 0 bis 3, siehe schwung.gd
 var wartet := false # Karten oder Boss-Frage offen
 var stumm_bis := 0.0 # Musik schweigt für Fanfare oder Boss, Sekunden seit Spielstart
 
@@ -31,10 +32,12 @@ var _zuletzt := {}
 var _stimmen: Array[AudioStreamPlayer] = []
 var _band := AudioStreamPlayer.new() # was gerade läuft
 var _alt := AudioStreamPlayer.new() # was beim Wechsel zwischen Grau und Farbe verklingt
-var _stuecke: Array = [] # je Stück zwei Fassungen, grau und bunt
+var _stuecke: Array = [] # je Stück fünf Fassungen, grau und vier Stufen bunt
 var _folge: Array[int] = [] # was als Nächstes drankommt
 var _stueck := -1
-var _art := 0 # 0 Grammofon, 1 volle Band
+var _art := 0 # 0 Grammofon, 1 bis 4 die Band in ihren Stufen
+var _takt := -1 # in welchem Takt das Stück gerade ist
+var _blende := 0.6 # Sekunden, bis die alte Fassung weg ist
 var _weg := 0.0 # 1 bis 0: wie viel vom alten noch zu hören ist
 var _pegel := 0.0 # 0 still, 1 normal
 var _dauer := 1.0
@@ -56,7 +59,7 @@ func _ready() -> void:
 		_klang[n] = load("res://ton/%s.ogg" % n)
 	for n in STUECKE:
 		var paar: Array[AudioStreamOggVorbis] = []
-		for art: String in ["alt", "voll"]:
+		for art: String in ["alt", "voll1", "voll2", "voll3", "voll4"]:
 			var s: AudioStreamOggVorbis = load("res://ton/musik-%s-%s.ogg" % [n, art])
 			s.loop = true
 			paar.append(s)
@@ -99,7 +102,11 @@ func schlag() -> float:
 
 ## Sekunden je Schlag des laufenden Stücks
 func schlagdauer() -> float:
-	return 60.0 / TEMPO[STUECKE[maxi(_stueck, 0)]][_art]
+	return 60.0 / _tempo(_art)
+
+func _tempo(art: int) -> float:
+	var t: Array = TEMPO[STUECKE[maxi(_stueck, 0)]]
+	return t[0] if art == 0 else t[1] * Schwung.FAKTOR[art - 1]
 
 ## Macht der Musik für ein paar Sekunden Platz
 func platz(sekunden: float) -> void:
@@ -139,8 +146,9 @@ func _naechstes() -> void:
 
 ## Beginnt die passende Fassung bei Schlag 1
 func _auflegen() -> void:
-	_art = 1 if farbe else 0
+	_art = 1 + stufe if farbe else 0
 	_spielt = 0.0
+	_takt = -1
 	_band.stream = _stuecke[_stueck][_art]
 	_dauer = _band.stream.get_length()
 	_band.pitch_scale = 1.0
@@ -148,12 +156,32 @@ func _auflegen() -> void:
 
 ## Zwischen Grau und Farbe, im selben Stück: Das Grammofon dreht hoch und die Band springt an, zurück läuft die Platte aus
 func _wechsel() -> void:
+	_tauschen(0.6)
+	_auflegen()
+	_pegel = 1.0
+
+func _tauschen(blende: float) -> void:
 	var neu := _alt
 	_alt = _band
 	_band = neu
 	_weg = 1.0
-	_auflegen()
-	_pegel = 1.0
+	_blende = blende
+
+## Nächste Stufe: Am Taktanfang spielt die schnellere Fassung an derselben Stelle weiter
+func _steigern() -> void:
+	var takt := floori(schlag() / 4.0)
+	var neu := takt != _takt and _takt >= 0
+	_takt = takt
+	if not neu or _art == 1 + stufe or _spielt > _dauer - 6.0:
+		return
+	var wo := _band.get_playback_position() / _dauer
+	_tauschen(0.12)
+	_art = 1 + stufe
+	_band.stream = _stuecke[_stueck][_art]
+	_dauer = _band.stream.get_length()
+	_spielt = wo * _dauer
+	_band.pitch_scale = 1.0
+	_band.play(_spielt)
 
 func _process(delta: float) -> void:
 	_uhr += delta
@@ -167,10 +195,12 @@ func _process(delta: float) -> void:
 			_pegel = 0.0
 			_naechstes()
 	else:
-		if farbe != (_art == 1):
+		if farbe != (_art > 0):
 			_wechsel()
+		elif farbe:
+			_steigern()
 		_spielt += delta
-		if _spielt > _dauer * RUNDEN[_art] - 3.0: # ausklingen lassen
+		if _spielt > _dauer * RUNDEN[mini(_art, 1)] - 3.0: # ausklingen lassen
 			ziel = 0.0
 			if _pegel <= 0.0:
 				_band.stop()
@@ -180,9 +210,10 @@ func _process(delta: float) -> void:
 		_duck = move_toward(_duck, LEISER if wartet else 0.0, delta * 18.0)
 		_band.volume_db = linear_to_db(maxf(_pegel, 0.0001)) + _duck
 	if _alt.playing:
-		_weg = move_toward(_weg, 0.0, delta / 0.6)
+		_weg = move_toward(_weg, 0.0, delta / _blende)
 		_alt.volume_db = linear_to_db(maxf(_weg * _pegel, 0.0001)) + _duck
-		_alt.pitch_scale = lerpf(1.6 if _art == 1 else 0.4, 1.0, _weg)
+		if _blende > 0.3: # nur zwischen Grau und Farbe
+			_alt.pitch_scale = lerpf(1.6 if _art > 0 else 0.4, 1.0, _weg)
 		if _weg <= 0.0:
 			_alt.stop()
 

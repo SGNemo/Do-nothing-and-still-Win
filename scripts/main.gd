@@ -309,6 +309,7 @@ func _process(delta: float) -> void:
 		Texte.hunt(self)
 	ton.nebenbei = fenster.on
 	ton.farbe = not in_kino and world.farbe_t >= 0.7 # die Band setzt mit dem Platschen ein
+	ton.stufe = Schwung.stufe(sim.player_level) if sim != null else 0
 	ton.wartet = not in_kino and sim != null and sim.paused
 	if in_kino:
 		if not opt.has("auto"):
@@ -323,6 +324,7 @@ func _process(delta: float) -> void:
 	world.pace = speed * Sim.PACE
 	var before := Time.get_ticks_usec()
 	world.kettle.takt = ton.schlag()
+	world.kettle.beat_goal = ton.schlagdauer()
 	world.draw(delta, clampf(acc / Sim.TICK, 0.0, 1.0), moving)
 	mess.add(Messung.WELT, before)
 	if opt.has("perf"): # Aufwand je Bild, ohne die Grafikkarte
