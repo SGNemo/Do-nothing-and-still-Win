@@ -117,6 +117,7 @@ func _ready() -> void:
 				sim.step()
 				sim.events.clear()
 			_begin()
+			world._warm_up() # der Kessel steht jetzt woanders, was am Start bereitlag, war nie im Bild
 			if opt.has("leben"): # zum Ansehen: Kessel fast zerbrochen
 				sim.hp = sim.max_hp * float(opt.leben)
 			if opt.has("messen"):

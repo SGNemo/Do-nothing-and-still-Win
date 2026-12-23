@@ -21,6 +21,7 @@ class Rolle: # was ein Boss gerade spielt
 var w: World
 var rollen := {} # Show -> Rolle
 var geladen := {} # Boss-Art -> vorbereitete Dateien
+var bestellt := {} # Mischungen, die gerade im Hintergrund laden
 
 func _init(world: World) -> void:
 	w = world
@@ -30,7 +31,7 @@ func start() -> void:
 	geladen.clear()
 
 static func ist(s: World.Show) -> bool:
-	return s.name.begins_with("figuren/boss-")
+	return s.boss
 
 func rolle(s: World.Show) -> Rolle:
 	if not rollen.has(s.z): # die Haltung wandert mit, wenn der Deckel sein Bild wechselt
@@ -236,3 +237,21 @@ func vorladen() -> void:
 			var p := "res://stil/%s.tres" % n
 			if not w.held.has(n.get_file()) and ResourceLoader.load_threaded_get_status(p) == ResourceLoader.THREAD_LOAD_LOADED:
 				w.held[n.get_file()] = ResourceLoader.load_threaded_get(p)
+				w.zeig_kurz(w.held[n.get_file()])
+	_mischungen()
+
+## Stehen beide Zutaten auf dem Feld, kommt das Bild der Mischung schon im Hintergrund. Sonst hakt es genau im großen Moment.
+func _mischungen() -> void:
+	for i in Sim.MIX.size():
+		var n: String = World.TROOP[Sim.KINDS + i]
+		if w.held.has(n):
+			continue
+		var p := "res://stil/figuren/%s.tres" % n
+		if bestellt.has(n):
+			if ResourceLoader.load_threaded_get_status(p) == ResourceLoader.THREAD_LOAD_LOADED:
+				w.held[n] = ResourceLoader.load_threaded_get(p)
+				w.zeig_kurz(w.held[n])
+				bestellt.erase(n)
+		elif w.sim.count[Sim.MIX[i][0]] > 0 and w.sim.count[Sim.MIX[i][1]] > 0:
+			bestellt[n] = true
+			ResourceLoader.load_threaded_request(p)

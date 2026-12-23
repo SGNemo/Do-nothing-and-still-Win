@@ -242,12 +242,12 @@ func will_treffen(s: World.Show, src: int) -> void:
 ## Welches Bild zeigt diese Figur gerade? Ihr tiefster Punkt liegt auf dem Schlag, jede zweite beginnt mit dem anderen Bein.
 func bild(f: Figur, name_: String, id: int, geht: bool, eigen := 0.0) -> void:
 	var n := f.sprite_frames.get_frame_count(f.animation)
-	var key := name_ + f.animation
-	if not tief.has(key):
-		tief[key] = _tiefstes(f.sprite_frames, f.animation, n)
+	var je: Dictionary = tief.get_or_add(name_, {})
+	if not je.has(f.animation):
+		je[f.animation] = _tiefstes(f.sprite_frames, f.animation, n)
 	var phase := (schritt * (2.0 if frei_tempo and w.kettle.beat_time > SCHNELL else 1.0) if geht else wipp) + eigen
 	f.speed_scale = 0.0
-	var k := posmod(int(tief[key]) + int(floor(fposmod((phase + id % 2) * 0.5, 1.0) * n + 0.5)), n)
+	var k := posmod(int(je[f.animation]) + int(floor(fposmod((phase + id % 2) * 0.5, 1.0) * n + 0.5)), n)
 	if f.frame != k:
 		f.frame = k
 
