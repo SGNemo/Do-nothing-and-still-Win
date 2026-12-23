@@ -30,7 +30,8 @@ class Song:
     """Zeiten in Vierteln. swing: Lage der zweiten Achtel (0,5 gerade, 0,66 Triole)."""
     def __init__(self, bpm, swing=0.64, seed=1):
         self.bpm, self.swing, self.rng, self.ch, self.ev = bpm, swing, random.Random(seed), {}, []
-    def player(self, name, prog, vol=90, pan=64, bank=0, rev=30):
+    def player(self, name, prog, vol=90, pan=64, bank=0, rev=30, cents=0):
+        self.cents = getattr(self, "cents", {}); self.cents[name] = cents # leicht verstimmt, für Bläsersätze
         n = 9 if prog == "drums" else [c for c in range(16) if c != 9][len([1 for v in self.ch.values() if v[0] != 9])]
         self.ch[name] = (n, 32 if prog == "drums" else prog, vol, pan, bank, rev)
     def t(self, b):
@@ -69,11 +70,12 @@ class Song:
             tr.append(mido.Message("program_change", channel=n, program=prog))
             for c, v in ((7, vol), (10, pan), (91, rev), (93, 0)):
                 tr.append(mido.Message("control_change", channel=n, control=c, value=v))
+            if getattr(self, "cents", {}).get(name): tr.append(mido.Message("pitchwheel", channel=n, pitch=int(self.cents[name] / 200 * 8191)))
         last = 0
         for t, k, who, p, v in sorted(self.ev, key=lambda e: (e[0], e[1])):
             if only and who not in only: continue
             tick = int(t * 960); d = tick - last; last = tick; n = self.ch[who][0]
-            if k == 2: tr.append(mido.Message("pitchwheel", channel=n, pitch=p, time=d))
+            if k == 2: tr.append(mido.Message("pitchwheel", channel=n, pitch=max(-8191, min(8191, p + int(self.cents[who] / 200 * 8191))), time=d))
             else: tr.append(mido.Message("note_on", channel=n, note=p, velocity=v, time=d))
         mf.save(path)
     def render(self, tmp, only=None, beats=None, gain=0.5):

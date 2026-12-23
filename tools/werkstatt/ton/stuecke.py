@@ -70,9 +70,9 @@ def bummel():
 SA = "Dm6 | Dm6 | Gm6 | Gm6 | Dm6 | Bb7 A7 | Dm6 | Eh A7 |"
 SB = "Gm6 | Gm6 | Dm6 | Dm6 | E7 | E7 | A7 | A7 |"
 
-def schleich():
+def schleich(bpm=112):
     """Auf Zehenspitzen: d-Moll, langsamer, Zupfbass und Fagott. Mit Absicht ohne die bekannte Agenten-Halbtonlinie"""
-    s = Song(100, 0.66, 8); players(s); s.ch["tuba"] = (s.ch["tuba"][0], 32, 90, 60, 0, 24)
+    s = Song(bpm, 0.66, 8); players(s); s.ch["tuba"] = (s.ch["tuba"][0], 32, 90, 60, 0, 24)
     s.player("zupf", 45, 118, 40)
     ca, cb = bars(SA), bars(SB)
     def head(at, who="fagott", vel=92, up=0):
@@ -99,10 +99,11 @@ def schleich():
     s.line("glocke", 108, "r:1 e6:.5 g6:.5 bb6:2", 44)
     return s, 128
 
-PIECES = {"bummel": bummel, "schleich": schleich}
+PIECES = {"bummel": bummel, "schleich": schleich, "schleich-120": lambda: schleich(120)}
 if __name__ == "__main__":
     out = sys.argv[1]
     for name, f in PIECES.items():
+        if len(sys.argv) > 2 and name not in sys.argv[2:]: continue
         s, n = f(); x = norm(s.render(out + "/" + name, beats=n), -20)
         save(f"{out}/{name}-voll.wav", x); save(f"{out}/{name}-alt.wav", grammofon(x))
         print(name, s.bpm, n, round(len(x) / RATE, 1), "s")
