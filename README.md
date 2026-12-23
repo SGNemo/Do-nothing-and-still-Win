@@ -44,6 +44,11 @@ Eigener Start: `godot --path . res://western.tscn`. Welt 1 merkt davon nichts, g
 - Einstellen: `tools/schnell.sh 8 welt=western "styles=zufällig,ein Favorit" "keep=nie auslassen" set=Western/TOUGH:0.7`. `Western/bot_wagons:1` begrenzt die Waggons. Ziel: etwa jeder zweite Run gewinnt, und kurze wie lange Züge lohnen sich.
 - Bilder: `SZENE=res://western.tscn tools/shots.sh …`, Windows-Datei: `--export-release Western-Test build/Brew-Another-Day-Western-Test.exe`
 
+## Musik und Geräusche
+- `scripts/ton.gd`: spielt alles ab, hört auf die Ereignisse der Sim (`ereignis`) und zeigt die Regler. Musik und Geräusche haben eigene Busse, gespeichert unter `ton`, `musik`, `geraeusche`. Mindestabstände häufiger Geräusche: `REGELN`.
+- Musik: je Stück `ton/musik-<name>-alt.ogg` (Grammofon, graues Spiel) und `-voll.ogg` (Band, ab der ersten Farbe) laufen gleichzeitig und werden überblendet. Alle 120 Schläge pro Minute, darauf ist der Kesselgang abgestimmt. Neue Stücke in `STUECKE` eintragen. Nach zwei Durchgängen ist eine Weile Ruhe.
+- Dateien in `ton/`, erzeugt mit `tools/werkstatt/ton/`, Herkunft in `QUELLEN.md` dort.
+
 ## Werkzeuge (Godot 4.7.2 als `godot` im Pfad)
 - Simulation auf allen Kernen: `tools/schnell.sh 24 "styles=zufällig,Golem" "keep=nie auslassen,jedes 4."` (Runs je Feld). Dazu `ausr=start` oder `ausr=voll`, `endlos=1` und `set=POWER:1.3,T_DMG.3:60` zum Ausprobieren von Werten. Etwa 35 Runs je Minute, unter 200 Runs ist die Streuung groß.
 - Ein Run als Protokoll: `godot --headless --path . --script tools/trace.gd -- 5 "jedes 4." zufällig`

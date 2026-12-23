@@ -118,7 +118,7 @@ func _draw_car(c: Car, i: int, delta: float) -> void:
 	_shadow(p + Vector3(0, 0, 0.3), 7.0)
 	c.rope.position = p + Vector3(5.2, 1.2, 0.05)
 	c.life = lerpf(c.life, w.hp / w.max_hp, minf(1.0, delta * 8.0))
-	var part := 1.0 - w.broken / Western.REPAIR if broken else c.life # kaputt: der Balken zeigt die Reparatur
+	var part := 1.0 - minf(1.0, w.broken / west.repair_time()) if broken else c.life # kaputt: der Balken zeigt die Reparatur
 	c.bar.visible = broken or part < 0.97
 	c.fill.visible = c.bar.visible
 	if c.bar.visible:

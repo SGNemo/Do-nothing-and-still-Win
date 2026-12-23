@@ -41,15 +41,15 @@ func _event(ev: Dictionary) -> void:
 	match ev.e:
 		"wagonbroke":
 			hud.show_banner("Waggon kaputt!")
-			sound(snd_nag)
+			ton.spiel("kessel-getroffen")
 		"repaired":
 			hud.show_banner("Waggon geflickt!")
 		"wagon":
 			hud.show_banner("Waggon angehängt!")
-			sound(snd_chest[2])
+			ton.spiel("kiste", -4.0)
 		"pushed":
 			hud.show_banner("Zurückgedrängt!")
-			sound(snd_chest[1])
+			ton.spiel("neue-truppe")
 		"crash":
 			hud.show_banner("Zusammenstoß!")
-			sound(snd_nag)
+			ton.spiel("kessel-getroffen", 3.0)

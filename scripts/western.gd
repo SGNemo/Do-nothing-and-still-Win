@@ -12,11 +12,11 @@ const HALF := 2.6
 static var MAX_WAGONS := 4
 static var WAGON_HP := 560.0
 static var WAGON_UP := 0.55 # Zuwachs je Härtestufe
-static var REPAIR := 45.0 # Spielsekunden, bis ein kaputter Waggon wieder rollt
+static var REPAIR := 45.0 # Spielsekunden, bis ein kaputter Waggon wieder rollt, bei kurzen Zügen weniger
 static var WAGON_WEIGHT := 1.3
 static var RATE := 1.15 # Andrang im Vergleich zu Welt 1
 static var TOUGH := 0.65 # Leben der Gegner im Vergleich zu Welt 1
-static var HARM := 0.72 # Schaden der Gegner im Vergleich zu Welt 1
+static var HARM := 0.7 # Schaden der Gegner im Vergleich zu Welt 1
 static var XP := 1.15 # der Run ist kürzer, dafür steigt der Kessel schneller auf
 static var TRAIN_HP := 7200.0
 static var TRAIN_SPEED := 0.24
@@ -70,6 +70,9 @@ func wagon_pos(i: int) -> Vector2:
 
 func rolling(i: int) -> bool:
 	return i < wagons.size() and wagons[i].broken <= 0.0
+
+func repair_time() -> float: # ein einzelner Waggon ist schnell geflickt, sonst stünde der Kessel zu lange allein da
+	return REPAIR * minf(1.0, 0.15 + 0.3 * wagons.size())
 
 func seats() -> int:
 	return wagons.size() * SEATS
@@ -240,6 +243,8 @@ func _encounter(w: int) -> void:
 
 ## Reiter holen den Zug von hinten ein und wollen den letzten Waggon.
 func _riders(n: int) -> void:
+	if time < 240.0:
+		n = mini(n, 4)
 	var p := _party(Vector2(wagon_pos(wagons.size() - 1).x - rng.randf_range(15.0, 18.0), _side() * rng.randf_range(2.5, 7.0)))
 	for i in n:
 		var e := _spawn(SCHLAEGER, p.pos, p)
@@ -447,7 +452,7 @@ func _hurt_kettle(k: int, dmg: float) -> void:
 		events.append({"e": "wagonhit", "i": aim})
 	if w.hp <= 0.0:
 		w.hp = 0.0
-		w.broken = REPAIR
+		w.broken = repair_time()
 		wrecks += 1
 		if record_events:
 			events.append({"e": "wagonbroke", "i": aim})
