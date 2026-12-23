@@ -3,6 +3,7 @@ render_mode unshaded, cull_disabled, depth_test_disabled, depth_draw_never, shad
 // Alle Figuren im Getümmel auf einmal, siehe schar.gd. Jede Figur nennt nur die Zeile ihres Bilds, Ausschnitt und Platz stehen im Verzeichnis.
 // Gewöhnliche Gegner sind etwas dunkler als gezeichnet (matt), damit deine Truppen heller sind als sie. Nur die roten Augen leuchten weiter.
 // Im Krimi sind sie im Dunkeln (hell 0) nur ein Umriss mit leuchtend roten Augen.
+#include "res://stil/zitter.gdshaderinc"
 uniform sampler2DArray boegen : source_color, filter_linear_mipmap;
 uniform sampler2D verzeichnis : filter_nearest, repeat_disable;
 uniform float seite = 4096.0;
@@ -10,6 +11,8 @@ uniform bool nacht = false;
 varying flat float ebene;
 varying flat vec3 art; // matt, hell, Augen
 varying flat float samen; // fester Zufall je Figur, 0 bis 1
+varying flat vec4 rahmen; // Ausschnitt des Bilds auf dem Bogen, kleinste und größte Ecke
+const float LUFT = 3.0; // so viele Bildpunkte ist die Fläche rundum größer, damit zitternde Umrisse nicht abgeschnitten werden
 
 void vertex() {
 	int a = int(INSTANCE_CUSTOM.x + 0.5);
@@ -21,8 +24,10 @@ void vertex() {
 	ivec2 z = ivec2((bild & 511) * 2, bild >> 9);
 	vec4 r = texelFetch(verzeichnis, z, 0); // Ausschnitt in Bildpunkten
 	vec4 m = texelFetch(verzeichnis, z + ivec2(1, 0), 0); // linke obere Ecke vom Fuß aus, Meter je Bildpunkt, Ebene
-	VERTEX = vec3((m.x + UV.x * r.z) * ((b & 1) == 1 ? -1.0 : 1.0), m.y - UV.y * r.w, 0.0) * m.z;
-	UV = (r.xy + UV * r.zw) / seite;
+	vec2 ecke = UV * (r.zw + 2.0 * LUFT) - LUFT;
+	VERTEX = vec3((m.x + ecke.x) * ((b & 1) == 1 ? -1.0 : 1.0), m.y - ecke.y, 0.0) * m.z;
+	UV = (r.xy + ecke) / seite;
+	rahmen = vec4(r.xy, r.xy + r.zw) / seite;
 	ebene = m.w;
 }
 
@@ -31,8 +36,9 @@ vec3 hin(vec3 c) {
 }
 
 void fragment() {
-	vec2 ort = UV; // einzige Stelle, an der das Bild gelesen wird: wackelnde Umrisse verschieben hier
+	vec2 ort = zitter_uv(UV, vec2(1.0 / seite), samen, 2.6, 34.0);
 	vec4 c = texture(boegen, vec3(ort, ebene));
+	c.a *= step(rahmen.x, ort.x) * step(rahmen.y, ort.y) * step(ort.x, rahmen.z) * step(ort.y, rahmen.w); // daneben liegt schon das nächste Bild
 	vec3 s = hin(c.rgb);
 	float rot = smoothstep(0.18, 0.4, s.r - max(s.g, s.b));
 	vec3 o;
