@@ -8,7 +8,10 @@ signal changed # Lautstärke oder Ton an/aus, bitte sichern
 const STUECKE: Array[String] = ["schleich", "loeffel", "mitternacht", "tour"] # das erste eröffnet, danach gemischt
 ## Fertige Tracks aus ton/ki/, falls vorhanden, gemischt mit der eigenen Musik. Sie liegen nicht im Repo (siehe QUELLEN.md dort im Tonordner).
 ## Name: Stufen, 0 ist Grau. Sie haben einen echten Schluss und laufen einmal durch, das Tempo steht als Schlagliste daneben.
-const KI := {"grau": [0], "party": [1, 2, 3, 4], "mambo": [1, 2, 3, 4], "finale": [4]}
+## Heißt ein Track wie ein eigenes Stück, ersetzt er es Stufe für Stufe.
+const KI: Array[String] = ["grau", "party", "mambo", "finale"]
+## Tracks für einen Anlass. Fehlt einer, läuft dort die übliche Mischung weiter.
+const ANLASS: Array[String] = ["kino", "boss", "zug", "zugboss"]
 const FINALE := "finale" # beginnt sofort, wenn die letzte Stufe erreicht ist
 const RUNDEN: Array[int] = [2, 1] # so oft läuft ein Stück grau und bunt, dann ist Ruhe
 const RUHE := Vector2(25.0, 45.0) # Sekunden Pause zwischen zwei Durchgängen
@@ -26,6 +29,9 @@ var geraeusche := 80
 var nebenbei := false # kleines Fenster: nur das Wichtige
 var farbe := false
 var stufe := 0 # 0 bis 3, siehe schwung.gd
+var im_kino := false
+var western := false # Welt 2
+var boss := false # ein Boss steht auf der Bühne
 var wartet := false # Karten oder Boss-Frage offen
 var stumm_bis := 0.0 # Musik schweigt für Fanfare oder Boss, Sekunden seit Spielstart
 
@@ -39,7 +45,7 @@ var _alt := AudioStreamPlayer.new() # was beim Wechsel zwischen Grau und Farbe v
 var _stuecke: Array = [] # je Stück fünf Fassungen, grau und vier Stufen bunt, null fehlt
 var _namen: Array[String] = []
 var _listen: Array = [] # je Fassung die Zeiten der Schläge, leer bei festem Tempo
-var _ki := false # die fertigen Tracks sind da
+var _anlass := "" # was die Musik gerade bestimmt, leer: die übliche Mischung
 var _folge: Array[int] = [] # was als Nächstes drankommt
 var _stueck := -1
 var _art := 0 # 0 Grammofon, 1 bis 4 die Band in ihren Stufen
@@ -97,30 +103,28 @@ func spiel(n: String, db := 0.0) -> void:
 			return
 
 func _laden() -> void:
-	_ki = true
-	for n: String in KI:
-		for i: int in KI[n]:
-			_ki = _ki and ResourceLoader.exists("res://ton/ki/%s%d.ogg" % [n, i]) and FileAccess.file_exists("res://ton/ki/%s%d.json" % [n, i])
-	if _ki:
-		_namen.assign(KI.keys())
-	for n in STUECKE:
-		if not _ki or n != "mitternacht": # neben den Tracks gibt es schon einen Mambo
-			_namen.append(n)
-	for n in _namen:
-		var fertig := _ki and KI.has(n)
+	for n: String in KI + STUECKE + ANLASS:
+		if n == "mitternacht" and "mambo" in _namen: # ein Mambo reicht
+			continue
 		var satz: Array = []
 		var listen: Array = []
 		for i in 5:
-			if fertig and not KI[n].has(i):
-				satz.append(null)
-				listen.append(PackedFloat32Array())
-				continue
-			var s: AudioStreamOggVorbis = load("res://ton/ki/%s%d.ogg" % [n, i] if fertig else "res://ton/musik-%s-%s.ogg" % [n, ["alt", "voll1", "voll2", "voll3", "voll4"][i]])
-			s.loop = not fertig
+			var s: AudioStreamOggVorbis = null
+			var l := PackedFloat32Array()
+			var ki := "res://ton/ki/%s%d" % [n, i]
+			if ResourceLoader.exists(ki + ".ogg") and FileAccess.file_exists(ki + ".json"):
+				s = load(ki + ".ogg")
+				s.loop = false
+				l = PackedFloat32Array(JSON.parse_string(FileAccess.get_file_as_string(ki + ".json")))
+			elif n in STUECKE:
+				s = load("res://ton/musik-%s-%s.ogg" % [n, ["alt", "voll1", "voll2", "voll3", "voll4"][i]])
+				s.loop = true
 			satz.append(s)
-			listen.append(PackedFloat32Array(JSON.parse_string(FileAccess.get_file_as_string("res://ton/ki/%s%d.json" % [n, i]))) if fertig else PackedFloat32Array())
-		_stuecke.append(satz)
-		_listen.append(listen)
+			listen.append(l)
+		if satz.any(func(s: AudioStreamOggVorbis) -> bool: return s != null):
+			_namen.append(n)
+			_stuecke.append(satz)
+			_listen.append(listen)
 
 func _ort() -> float:
 	return maxf(0.0, _band.get_playback_position() + AudioServer.get_time_since_last_mix() - _verzug)
@@ -168,7 +172,8 @@ func ereignis(ev: Dictionary) -> void:
 		"emerge":
 			if Sim.is_boss(ev.kind):
 				spiel("boss-kommt")
-				platz(4.0)
+				if not "boss" in _namen: # sonst übernimmt gleich die Bossmusik
+					platz(4.0)
 		"die":
 			if not nebenbei and randf() < 0.4:
 				spiel("gegner-platzt", -5.0)
@@ -176,10 +181,30 @@ func ereignis(ev: Dictionary) -> void:
 			if not nebenbei:
 				spiel("kessel-getroffen")
 
+## Welcher Track zum Augenblick gehört
+func _lage() -> String:
+	var n := ""
+	if im_kino:
+		n = "kino"
+	elif boss:
+		n = "zugboss" if western else "boss"
+	elif western:
+		n = "zug"
+	return n if n in _namen else "zug" if n == "zugboss" and "zug" in _namen else ""
+
+func _anlass_wechsel(neu: String) -> void:
+	_anlass = neu
+	_folge.clear()
+	_spielt = 0.0
+	_ruhe = 1.6 if neu in ["boss", "zugboss"] else 0.4 # erst der Auftritt, dann die Kapelle
+	if _band.playing:
+		_tauschen(1.2)
+		_band.stop()
+
 ## Jedes passende Stück einmal, dann neu gemischt, möglichst nicht zweimal dasselbe hintereinander
 func _naechstes() -> void:
 	_art = 1 + stufe if farbe else 0
-	var passt := func(i: int) -> bool: return _stuecke[i][_art] != null
+	var passt := func(i: int) -> bool: return _stuecke[i][_art] != null and (_namen[i] == _anlass if _anlass != "" else not _namen[i] in ANLASS)
 	_folge = _folge.filter(passt)
 	if _folge.is_empty():
 		_folge.assign(range(_stuecke.size()).filter(passt))
@@ -211,7 +236,7 @@ func _wechsel() -> void:
 	_pegel = 1.0
 
 func _zur_farbe() -> void:
-	if _ki:
+	if "party" in _namen and _anlass == "":
 		_folge.assign([_namen.find("party")])
 
 func _tauschen(blende: float) -> void:
@@ -228,7 +253,7 @@ func _steigern() -> void:
 	_takt = takt
 	if not neu or _art == 1 + stufe or _stuecke[_stueck][1 + stufe] == null or _spielt > _dauer - 6.0:
 		return
-	if _ki and 1 + stufe == _stuecke[0].size() - 1:
+	if FINALE in _namen and _anlass == "" and 1 + stufe == _stuecke[0].size() - 1:
 		_stueck = _namen.find(FINALE)
 		_folge.erase(_stueck)
 		_wechsel()
@@ -247,6 +272,8 @@ func _process(delta: float) -> void:
 	var ziel := 1.0
 	if not an or musik == 0 or _uhr < stumm_bis:
 		ziel = 0.0
+	if _lage() != _anlass:
+		_anlass_wechsel(_lage())
 	if _ruhe > 0.0:
 		_ruhe -= delta
 		if farbe and _art == 0: # die Party wartet nicht auf die Pause
@@ -254,11 +281,11 @@ func _process(delta: float) -> void:
 			_zur_farbe()
 	elif not _band.playing and not _liste().is_empty() and _spielt > 1.0 and ziel > 0.0: # der Track ist zu Ende
 		_spielt = 0.0
-		_ruhe = randf_range(RUHE.x, RUHE.y)
+		_ruhe = 0.3 if boss and _anlass != "" else randf_range(RUHE.x, RUHE.y) # im Bosskampf geht es gleich von vorn los
 	elif not _band.playing:
 		if ziel > 0.0:
-			_pegel = 0.0
 			_naechstes()
+			_pegel = 1.0 if boss and _anlass != "" else 0.0
 	else:
 		if farbe != (_art > 0):
 			_wechsel()
