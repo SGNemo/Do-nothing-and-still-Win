@@ -36,6 +36,16 @@ Der Kessel wandert von Ort zu Ort und spuckt Diener aus. Weg und Orte: `_walk`, 
 - `Sim.new(seed, events, load_out)`: Ohne `load_out` ist alles frei und kein Relikt aktiv, so misst die Simulation. Ruhm: `glory_parts`.
 - Texte: Deutsch steht im Code, Englisch in `texte/en.tsv`. Neue Texte dort eintragen, `python3 tools/texte.py` findet Lücken.
 
+## Kessel und Vorstellungen
+- Vier Kessel, jeder belohnt andere Entscheidungen. Regeln in `sim.gd` bei `K_DRUCK` und den Konstanten darunter, Texte in `Meta.POTS`, Anzeige über `Hud.pot_words`, `keep_words`, `card_mark`.
+  - Alter Kessel: ohne Zusatz, daran wird alles andere gemessen.
+  - Schnellkochtopf: jede Karte +1 Druck, mehr Druck heißt schneller beschwören, die vierte knallt (`_bang`). Auslassen senkt den Druck um zwei.
+  - Suppentopf: nach ein- oder zweimal Auslassen zählt die nächste Karte zwei- oder vierfach (`card_times`, `card_gain`).
+  - Fonduetopf: sieben Arten zu höchstens zwei, ab der vierten macht jede Art alle stärker (`variety`).
+- Schwierigkeit: sechs Vorstellungen (`Sim.V_…`, `Meta.STUFEN`), jede behält die Regeln der vorigen und gibt mehr Ruhm (`STUFE_RUHM`). Die nächste öffnet ein Sieg auf der höchsten offenen. Im Spielstand: `stufe`, `stufe_frei`, `zahlen.stempel` (je Kessel die höchste gewonnene plus eins).
+- Andere Welten: `boss_mul()` auf Boss-Leben malnehmen und `_boss_guards()` nach dem Aufstellen aufrufen, der Rest gilt über `super`.
+- Messen: `tools/schnell.sh 16 "styles=zufällig,Vielfalt" "keep=jedes 4.,zum Kessel" topf=3 stufe=2 ausr=voll`. „zum Kessel" spielt so, wie der Kessel es belohnt. Ansehen: Startoptionen `topf=1 stufe=2`.
+
 ## Kleines Fenster
 - `scripts/fenster.gd`: Fenster in der Ecke (Knopf `Klein`, F9). Immer oben, nimmt nie den Tastaturfokus. Größe nach Höhe des Monitors, Platz als Anteil der freien Fläche, beides im Spielstand unter `klein`.
 - `scripts/klein.gd`: eigene Anzeige, gerechnet auf 480 x 270. Liest nur aus `Sim` und `Hud`, wählt über dieselben Signale. Neue Kartenarten bekommen ihre Texte in `Hud.card_words`, das gilt für beide Ansichten.

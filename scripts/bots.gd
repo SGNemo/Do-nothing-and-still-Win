@@ -2,9 +2,9 @@ class_name Bots
 extends RefCounted
 ## Spielweisen für die Simulation: wie oft auslassen (KEEP) und welche Karte nehmen (STYLES).
 
-const KEEP: Array[String] = ["nie auslassen", "erste 2", "erste 4", "erste 8", "jedes 4.", "jedes 3.", "jedes 2.", "Mitte", "spät", "ab Level 15 jedes 2.", "schwache Karten", "immer auslassen"]
+const KEEP: Array[String] = ["nie auslassen", "erste 2", "erste 4", "erste 8", "jedes 4.", "jedes 3.", "jedes 2.", "Mitte", "spät", "ab Level 15 jedes 2.", "schwache Karten", "zum Kessel", "immer auslassen"]
 const STYLES: Array[String] = ["gleichmäßig", "ein Favorit", "zufällig", "Skelett", "Schleim", "Irrlicht", "Golem", "Krähen", "Geist", "Pilz", "Feuer", "Mops", "Hase", "Krake", "Huhn",
-	"Mischung 1", "Mischung 2", "Mischung 3", "Mischung 4", "Mischung 5", "Mischung 6", "Mischung 7", "Mischung 8", "Mischung 9", "Mischung 10", "Mischung 11", "Mischung 12"]
+	"Mischung 1", "Mischung 2", "Mischung 3", "Mischung 4", "Mischung 5", "Mischung 6", "Mischung 7", "Mischung 8", "Mischung 9", "Mischung 10", "Mischung 11", "Mischung 12", "Vielfalt"]
 
 ## Wert einer Karte für eine Truppe im Mittelpunkt: ausrasten, dafür nötige Werte, mehr davon.
 static func _focus(sim: Sim, id: String, f: int) -> float:
@@ -35,6 +35,10 @@ static func score(sim: Variant, id: String, style: String, r: RandomNumberGenera
 		"gleichmäßig": # immer das, wovon am wenigsten da ist
 			var have: int = {"t": sim.count, "l": sim.level, "s": sim.stat}[id[0]][i]
 			return 9.0 - have + r.randf() * 0.5
+		"Vielfalt": # von allem etwas, dann aufwerten
+			if id[0] == "t":
+				return 12.0 if sim.count[i] == 0 else 6.0
+			return 9.0 if id[0] == "l" else 8.0 - sim.stat[i] + r.randf() * 0.5
 		"ein Favorit": # die Truppe, in der schon am meisten steckt
 			var f := 0
 			for k in Sim.KINDS:
@@ -88,6 +92,14 @@ static func choose(sim: Sim, keep: String, style: String, r: RandomNumberGenerat
 			hold = n >= 15 and n % 2 == 1
 		"schwache Karten": # lässt nur aus, wenn nichts Passendes dabei ist
 			hold = bs < 5.5 and sim.player_level > 2 and sim.kept * 4 < sim.player_level # höchstens jedes vierte Mal
+		"zum Kessel": # spielt so, wie es der Kessel belohnt
+			match sim.pot:
+				Sim.K_DRUCK: # Dampf ablassen, wenn der Knall zu weh täte
+					hold = sim.will_bang() and (sim.hp < sim.max_hp * 0.75 or sim.boss != null)
+				Sim.K_SUPPE: # erst köcheln lassen, bis es sich lohnt
+					hold = n >= 2 and sim.sud < 2 and (sim.sud == 1 or bs < 8.0) and sim.hp > sim.max_hp * 0.5
+				_:
+					hold = bs < 5.5 and sim.player_level > 2 and sim.kept * 4 < sim.player_level
 	if hold or not sim.take(best):
 		sim.keep()
 

@@ -27,6 +27,8 @@ const TASKS: Array[Dictionary] = [
 	{"id": "ueberlaenge", "art": 0, "name": "Überlänge", "text": "Spiel nach dem dritten Boss noch %d Wellen weiter.", "ziel": 3, "lohn": ["fund", Sim.NACHBEBEN]},
 	{"id": "stammkunde", "art": 0, "name": "Stammplatz", "text": "Beende zehn Runs.", "lohn": ["fund", Sim.RABATT]},
 	{"id": "vollhaus", "art": 0, "name": "Ausverkauft", "text": "Hab %d Gegner gleichzeitig auf der Bühne.", "ziel": 45, "lohn": ["truppe", Sim.KRAKE]},
+	{"id": "nachteule", "art": 0, "name": "Nachteule", "text": "Gewinne eine Mitternachtsvorstellung.", "lohn": ["ruhm", 400]},
+	{"id": "abspann", "art": 0, "name": "Bis zum Abspann", "text": "Gewinne die Letzte Vorstellung.", "lohn": ["ruhm", 800]},
 	{"id": "takt", "art": 1, "name": "Taktgefühl", "text": "Bring Tempo auf vier.", "lohn": ["truppe", Sim.HASE]},
 	{"id": "kurzfilm", "art": 1, "name": "Kurzfilm", "text": "Besiege den Umrührer in %d Sekunden (bei Tempo x1).", "ziel": 20, "lohn": ["fund", Sim.STOPPUHR]},
 	{"id": "knochenjob", "art": 1, "name": "Knochenjob", "text": "Besiege den Umrührer nur mit Skeletten.", "lohn": ["fund", Sim.UNRUHE]},
@@ -37,6 +39,8 @@ const TASKS: Array[Dictionary] = [
 	{"id": "steinlos", "art": 1, "name": "Steinlos glücklich", "text": "Gewinne einen Run ganz ohne Golem.", "lohn": ["fund", Sim.SEELEN]},
 	{"id": "abgang", "art": 1, "name": "Rechtzeitiger Abgang", "text": "Hör nach dem ersten oder zweiten Boss freiwillig auf.", "lohn": ["ruhm", 100]},
 	{"id": "dreifach", "art": 1, "name": "Drei auf einmal", "text": "Lass drei Arten in einem Run ausrasten.", "lohn": ["ruhm", 200]},
+	{"id": "topfgucker", "art": 1, "name": "Topfgucker", "text": "Gewinne mit jedem der vier Kessel.", "lohn": ["ruhm", 400]},
+	{"id": "buffet", "art": 1, "name": "Buffet", "text": "Hab im Fonduetopf sieben Arten gleichzeitig.", "lohn": ["ruhm", 200]},
 	{"id": "sieben", "art": 2, "name": "Sieben auf einen Streich", "text": "Besiege sieben Gegner mit einem einzigen Knall.", "lohn": ["truppe", Sim.MOPS]},
 	{"id": "ostern", "art": 2, "name": "Wer war zuerst da?", "text": "Öffne in einem Run %d Kisten.", "ziel": 6, "lohn": ["truppe", Sim.HUHN]},
 	{"id": "slapstick", "art": 2, "name": "Slapstick", "text": "Kegle mit einem Rollmops %d Gegner auf einmal um.", "ziel": 10, "lohn": ["fund", Sim.BANANE]},
@@ -68,6 +72,8 @@ static func progress(id: String, sim: Sim, zahlen: Dictionary) -> Array[int]:
 				return [mini(3, int(zahlen.get("siege", 0))), 3]
 			"stammkunde":
 				return [mini(10, runs), 10]
+			"topfgucker":
+				return [zahlen.get("stempel", {}).size(), POTS.size()]
 		return [0, 1]
 	match id:
 		"premiere":
@@ -92,6 +98,15 @@ static func progress(id: String, sim: Sim, zahlen: Dictionary) -> Array[int]:
 			return [mini(100, sim.eggs_popped), 100]
 		"gluehen":
 			return [mini(sim.player_level, Sim.STAGE_LEVEL[3]), Sim.STAGE_LEVEL[3]]
+		"nachteule":
+			return [1 if sim.bosses >= 3 and sim.stufe >= Sim.V_ZUGABE else 0, 1]
+		"abspann":
+			return [1 if sim.bosses >= 3 and sim.stufe >= Sim.V_FINALE else 0, 1]
+		"topfgucker":
+			var won: Dictionary = zahlen.get("stempel", {})
+			return [won.size() + (1 if sim.bosses >= 3 and not won.has(POTS[sim.pot].id) else 0), POTS.size()]
+		"buffet":
+			return [mini(7, sim.kinds_max) if sim.pot == Sim.K_FONDUE else 0, 7]
 		"masse":
 			return [mini(10000, int(zahlen.get("gegner", 0)) + sim.kills), 10000]
 		"happyend":
@@ -202,9 +217,19 @@ static func supported(have: Array[int]) -> Array[int]:
 
 const POTS: Array[Dictionary] = [ # Reihenfolge wie Sim.K_...
 	{"id": "alt", "name": "Der alte Kessel", "text": "Kann alles ein bisschen. Vor allem laufen.", "bild": "kessel"},
-	{"id": "druck", "name": "Schnellkochtopf", "text": "Spuckt alles viel schneller aus, hält aber 30 % weniger aus.", "bild": "kessel-druck"},
-	{"id": "suppe", "name": "Omas Suppentopf", "text": "Auslassen gibt die Hälfte mehr XP. Dafür nur drei Karten zur Wahl.", "bild": "kessel-suppe"},
-	{"id": "fondue", "name": "Fonduetopf", "text": "Platz für sechs Arten statt fünf, dafür weniger von jeder.", "bild": "kessel-fondue"}]
+	{"id": "druck", "name": "Schnellkochtopf", "text": "Jede Karte macht Druck, und unter Druck spuckt er schneller. Die vierte knallt und kostet ihn ein Fünftel Leben. Nichts nehmen lässt Dampf ab.", "bild": "kessel-druck"},
+	{"id": "suppe", "name": "Omas Suppentopf", "text": "Einmal nichts nehmen: Die nächste Karte zählt doppelt. Zweimal: vierfach. Dafür nur drei Karten zur Wahl und halb so viel XP fürs Auslassen.", "bild": "kessel-suppe"},
+	{"id": "fondue", "name": "Fonduetopf", "text": "Platz für sieben Arten, aber jede höchstens zweimal. Ab der vierten macht jede Art alle anderen stärker.", "bild": "kessel-fondue"}]
+
+# ---------------------------------------------------------------- Vorstellungen
+
+const STUFEN: Array[Dictionary] = [ # Reihenfolge wie Sim.V_...
+	{"name": "Nachmittagsvorstellung", "text": "Das normale Programm."},
+	{"name": "Abendvorstellung", "text": "Es kommen mehr Gegner, und in größeren Trupps."},
+	{"name": "Spätvorstellung", "text": "Kein Boss kommt mehr allein, und jeder hält mehr aus."},
+	{"name": "Mitternachtsvorstellung", "text": "Jeder siebte Besiegte gibt eine Zugabe und steht noch einmal auf."},
+	{"name": "Zensierte Fassung", "text": "Bei jedem Level-up fehlt eine Karte."},
+	{"name": "Letzte Vorstellung", "text": "Unter halbem Leben schlägt jeder Boss härter zu und ruft Verstärkung."}]
 
 static func pot_index(id: String) -> int:
 	for i in POTS.size():

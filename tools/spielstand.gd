@@ -74,6 +74,62 @@ func _initialize() -> void:
 	s = Save.new(D)
 	ok("Prototyp übernommen", s.glory_total() == 420 and s.done("premiere") and s.done("deckel") and not s.done("feinschmecker") and s.in_book(1, 5) and s.in_book(0, 6) and s.in_book(2, 6) and s.data.zahlen.runs == 5)
 	Save.old_file = "user://gibt-es-nicht.json"
+	# Vorstellungen: die nächste öffnet sich erst mit einem Sieg auf der höchsten offenen
+	wipe()
+	s = Save.new(D)
+	s.set_stufe(1)
+	ok("Ohne Sieg nur die normale Vorstellung", s.load_out().stufe == 0)
+	var show_ := Sim.new(1, false, s.load_out())
+	show_.bosses = 3
+	var first := s.finish(show_, "a")
+	s.finish(show_, "b")
+	ok("Erster Sieg öffnet genau eine, nochmal dieselbe öffnet nichts", first.get("stufe") == 1 and s.data.stufe_frei == 1 and s.stamps(0) == 1)
+	s.set_stufe(1)
+	s = Save.new(D)
+	ok("Gewählte Vorstellung bleibt nach Neustart", s.load_out().stufe == 1)
+	var late := Sim.new(1, false, s.load_out())
+	late.bosses = 3
+	late.wave = 21
+	var plain := Sim.new(1)
+	plain.bosses = 3
+	plain.wave = 21
+	s.finish(late, "c")
+	ok("Mehr Ruhm und ein Stempel mehr", late.glory() == int(plain.glory() * (1.0 + Sim.STUFE_RUHM)) and s.stamps(0) == 2 and s.data.stufe_frei == 2)
+	put("spielstand.json", '{"version": 1, "zahlen": {"siege": 2}, "stufe": 9}')
+	s = Save.new(D)
+	ok("Alter Stand mit Sieg hat die erste offen", s.data.stufe_frei == 1 and s.data.stufe == 1)
+	# Kesselregeln
+	var gear := {"troops": range(Sim.KINDS), "finds": [], "relics": [], "pot": Sim.K_DRUCK}
+	var k := Sim.new(5, false, gear)
+	for i in 3:
+		k.paused = true
+		k.take(k.offer[0])
+	ok("Dritte Karte: voll", k.will_bang() and k.hp == k.max_hp)
+	k.offer = ["s1"]
+	k.paused = true
+	k.take("s1")
+	ok("Vierte Karte knallt und kostet ein Fünftel", k.druck == 0 and is_equal_approx(k.hp, k.max_hp * 0.8))
+	k.druck = 3
+	k.paused = true
+	k.keep()
+	ok("Auslassen lässt Dampf ab", k.druck == 1)
+	gear.pot = Sim.K_SUPPE
+	k = Sim.new(5, false, gear)
+	ok("Suppentopf zeigt drei Karten", k.offer.size() == 3)
+	for i in 3:
+		k.paused = true
+		k.keep()
+	k.offer = ["s0"]
+	k.paused = true
+	k.take("s0")
+	ok("Zweimal köcheln: vierfach, danach wieder einfach", k.stat[0] == 4 and k.card_times() == 1)
+	gear.pot = Sim.K_FONDUE
+	k = Sim.new(5, false, gear)
+	for i in range(1, 7):
+		k.offer = ["t%d" % i]
+		k.paused = true
+		k.take("t%d" % i)
+	ok("Fonduetopf: sieben Arten, dann ist Schluss", k.kinds() == 7 and not k.available("t7") and is_equal_approx(k.variety(), 4 * Sim.FONDUE_UP))
 	# Ruhm nur einmal
 	wipe()
 	s = Save.new(D)
