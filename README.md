@@ -120,6 +120,12 @@ Welche Welt läuft, steht im Spielstand unter `welt` und in der Ausrüstung des 
 - `scripts/blende.gd`: Irisblende mit Titelkarte. In `main.gd` läuft jeder Szenenwechsel über `_szene(danach, titel, unter)`, ein neuer Run über `_vorhang(seed)`. Solange `blende.haelt` gilt, steht die Spielzeit. Mit `auto=` gibt es keine Blenden.
 - Kino und Menüs ansehen, ohne das Spiel zu bedienen: `tools/kinobilder.sh /tmp/bilder was=kino,relikte stand=mitte` (auch `neu`, `voll`, `lang=en`), Bildfolge mit `folge=12 takt=0.05`.
 
+### Akte: Umgebung im Lauf eines Runs
+- `scripts/stimmung.gd` hält je Welt und Akt Licht, Schatten, Bodenfarben und Wetter, jeweils für Anfang und Ende des Akts. `scripts/umgebung.gd` stellt je Gegend andere Dinge auf (`_gegend()`: 0, 1, 2). Gefärbt wird nur die Umgebung, nie die Figuren.
+- Friedhof und Western wechseln nach jedem Boss: `World.neuer_akt(n)` schaltet hart um, gedacht für den Moment hinter der Blende. Ruft es niemand, holt es `_akt_folgen` eine Sekunde später nach. Der Krimi wechselt ab Welle 4 und 7 im Weiterlaufen (`Umgebung.weiter`). Endlos geht nach dem Morgenrot durch dieselben Gegenden.
+- Ansehen: Startoption `akt=1,0.8` (zweiter Akt, zu 80 Prozent vorbei, gleich bunt), zusammen mit `welt=western`.
+- Neue Dinge malt `tools/werkstatt/akte.py`, sie landen über `kulissen.py` im Sammelbild. Kräftiges Gelb darin leuchtet nachts von selbst.
+
 ### Anzeigen im Kampf
 - `scripts/requisite.gd` zeichnet, was kein Kasten ist: `Karte` (Eintrittskarte zum Anklicken, `hinein()` wirft sie in den Kessel), `Tafel` (hängt an Schnüren oder wird von einer Hand gehalten), `Band` (Banderole hinter einem Label), `Rohr`, `Topf` (Leben), `Streifen` und `Filmbild` (Truppenleiste), `Knopf` (rund mit Zeichen, Text erst unter der Maus), `Lampen` (hier wartet eine Wahl), `Zacken` (Kessel knapp).
 - Eigene Formen in `_draw` mit `Requisite.form`, `linie`, `punkt` zeichnen und am Ende `Requisite.raus(self)` aufrufen, das bündelt alles zu einem Zeichenaufruf. Was leben soll, kommt in die Gruppe `Requisite.LEBT` (acht Zeichnungen je Sekunde).

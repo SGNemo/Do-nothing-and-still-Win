@@ -246,6 +246,8 @@ WELT={'friedhof':{'baum-1':(lambda b:baum(b,0),170,200,85,18),'baum-2':(lambda b
  'duerr':(duerr,68,42,34,10),'halme-1':(halme,46,32,23,8),'halme-2':(halme,46,32,23,8),'roller':(roller,48,48,24,24)},
 'krimi':{'haus-1':(F(haus,0),300,352,150,10),'haus-2':(F(haus,1),268,394,134,10),'haus-3':(F(haus,2),300,332,150,10),'tonne':(tonne,64,66,30,12),'hydrant':(hydrant,46,58,22,12),'kiste':(kiste,68,62,31,14),'briefkasten':(briefkasten,46,66,22,12),
  'bank':(bank,94,54,46,14),'zeitung':(zeitung,44,28,21,10),'gully':(gully,44,28,22,10),'saeule':(saeule,82,130,38,14),'auto':(auto,190,98,94,18),'dampf-1':(F(dampf,0),96,88,48,38),'dampf-2':(F(dampf,1),96,88,48,38)}}
+import akte # was erst in spaeteren Akten auftaucht
+for w in akte.NEU: WELT[w].update(akte.NEU[w])
 def eins(a): w,n=a; f,B,h,ox,oy=WELT[w][n]; b=Bild(B,h,ox,oy,w+n); f(b); return b.aus()
 def packen(w,bilder,ziel):
     # regalweise in ein Bild, mit Abstand fuer die Verkleinerungsstufen
