@@ -944,6 +944,10 @@ func play(ev: Dictionary) -> void:
 			_splat(kpos + Vector3(0, 4.2 * shown_scale, 0), kind_color(ev.kind), 2.0, 0.5)
 		"raise":
 			_fx("auftritt-gruen", v3(ev.pos, 0.9), 0.9)
+		"combo": # der Kessel schäumt in dieser Farbe über
+			_fx("bodenring-gruen", kpos + Vector3(0, 0.2, 0), 1.5 + 0.5 * ev.stufe)
+			for i in 4 + 3 * ev.stufe:
+				_splat(kpos + Vector3(0, 4.2 * shown_scale, 0), Geschmack.COLOR[ev.g], 3.2, 0.7)
 		"grave":
 			_fx("bodenring-gruen", v3(ev.pos, 0.2), 3.0)
 			shake = maxf(shake, 0.35)
