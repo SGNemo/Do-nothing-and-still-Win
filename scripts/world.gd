@@ -1,7 +1,7 @@
 class_name World
 extends Node3D
 ## Darstellung im Look alter Zeichentrickfilme. Liest nur aus Sim, Bilder und Regeln liegen in res://stil.
-## Eigene Truppen sind bunt, Gegner schwarz-weiß, der Kessel färbt die graue Welt um sich herum ein.
+## Eigene Truppen sind bunt, Gegner schwarz-weiß. Ein Run beginnt ganz grau, der Kessel färbt mit jedem Level mehr ein (farbfleck).
 
 const STAGE_COLOR: Array[Color] = [Color("5d8f5a"), Color("79d24e"), Color("d8ec3e"), Color("fff6b0")]
 const STAGE_ANIM: Array[String] = ["glimmt", "brodelt", "kocht", "glueht"]
@@ -89,6 +89,9 @@ var kick := 0.0
 var last_kick := 0.0
 var shown_scale := STAGE_SCALE[0]
 var color_r := 0.0 # Radius der bunten Fläche
+var farb_level := 0
+var farb_schwapp := 0.0
+var grau := graufilter() # nimmt dem Spielfeld die Farbe
 var brew := STAGE_COLOR[0]
 var pace := 1.0 # Spielsekunden je echter Sekunde
 var walk := 0.0
@@ -149,6 +152,7 @@ func _ready() -> void:
 	var layer := CanvasLayer.new() # Filmrand und Korn, liegt unter der Anzeige
 	layer.layer = 0
 	layer.add_child(film)
+	layer.add_child(grau)
 	add_child(layer)
 	film_layer = layer
 	for n in SERVANT + ENEMY.slice(0, 3) + RISEN + TROOP.slice(0, Sim.KINDS): # alles, was ständig gebraucht wird
@@ -163,6 +167,16 @@ func _ready() -> void:
 	keep.append(load("res://scripts/landschaft.gdshader"))
 
 # ---------------------------------------------------------------- Bausteine
+
+static func graufilter() -> ColorRect:
+	var c := ColorRect.new()
+	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var m := ShaderMaterial.new()
+	m.shader = load("res://scripts/grau.gdshader")
+	m.set_shader_parameter("papier", load("res://stil/kulissen/papier.png"))
+	c.material = m
+	return c
 
 static func kind_color(k: int) -> Color:
 	return TROOP_COLOR[k] if k < Sim.KINDS else GOLD
@@ -262,6 +276,8 @@ func start(s: Sim) -> void:
 	rig.position = Vector3.ZERO
 	shown_scale = STAGE_SCALE[0]
 	color_r = 0.0
+	farb_level = s.player_level
+	farb_schwapp = 0.0
 	farbe_t = -1.0
 	film.kraft = 1.0
 	film.auf.call_deferred(film.size * Vector2(0.5, 0.45))
@@ -356,7 +372,7 @@ func draw(delta: float, alpha: float, moving: bool) -> void:
 # ---------------------------------------------------------------- Farbe kommt in die Welt
 
 const DROP_T := 1.1 # so lange fällt der erste Farbtropfen
-const BURST_T := 1.5 # dann läuft die Farbe über das ganze Bild
+const BURST_T := 1.5 # so lange läuft der erste Klecks nach
 
 ## Die erste Karte bringt die Farbe. sofort: der Run lief schon, nichts vorspielen.
 func bring_colour(sofort := false) -> void:
@@ -391,23 +407,34 @@ func _drop_pos() -> Vector3:
 	var q := clampf(farbe_t / DROP_T, 0.0, 1.0)
 	return kpos + Vector3(0, lerpf(24.0, 3.6 * shown_scale, q * q), 0)
 
-## Wo im Bild ist schon Farbe? Mitte (0 bis 1) und Radius in Bildhöhen. Radius -1: überall.
-func colour_hole() -> Vector3:
-	if farbe_t > 90.0:
-		return Vector3(0, 0, -1)
+const GANZ_BUNT := 46.0 # Radius, ab dem kein Grau mehr im Bild ist
+
+## Alles noch schwarz-weiß?
+func farblos() -> bool:
+	return farbe_t < DROP_T
+
+## Ist schon das ganze Bild bunt?
+func ganz_bunt() -> bool:
+	return color_r >= GANZ_BUNT
+
+## Sagt dem Graufilter (scripts/grau.gdshader), wo der Farbfleck liegt.
+func farbfleck(m: ShaderMaterial) -> void:
 	var full := Vector2(get_viewport().get_visible_rect().size)
-	var p := kpos + Vector3(0, 2.0, 0)
-	var r := 0.0
-	if farbe_t >= DROP_T:
-		var q := (farbe_t - DROP_T) / BURST_T
-		if q >= 1.0:
-			return Vector3(0, 0, -1)
-		r = 0.10 + 1.6 * pow(q, 1.35)
-	elif farbe_t >= 0.0:
-		p = _drop_pos()
-		r = 0.055
-	var c := cam.unproject_position(p) / full
-	return Vector3(c.x, c.y, r)
+	var b := cam.global_basis
+	m.set_shader_parameter("radius", color_r)
+	m.set_shader_parameter("kessel", Vector2(kpos.x, kpos.z))
+	m.set_shader_parameter("hoch", 4.6 * shown_scale)
+	m.set_shader_parameter("kam", cam.global_position + b.x * cam.h_offset + b.y * cam.v_offset)
+	m.set_shader_parameter("kam_x", b.x)
+	m.set_shader_parameter("kam_y", b.y)
+	m.set_shader_parameter("kam_z", b.z)
+	m.set_shader_parameter("weite", tan(deg_to_rad(cam.fov) * 0.5))
+	m.set_shader_parameter("seite", full.x / full.y)
+	var tr := Vector3.ZERO
+	if farbe_t >= 0.0 and farbe_t < DROP_T:
+		var c := cam.unproject_position(_drop_pos()) / full
+		tr = Vector3(c.x, c.y, 0.05)
+	m.set_shader_parameter("tropfen", tr)
 
 ## Im kleinen Fenster geht die Kamera näher heran, damit man den Kessel erkennt.
 func near(on: bool) -> void:
@@ -415,11 +442,16 @@ func near(on: bool) -> void:
 	trick.klein = on
 	kulisse.klein(on)
 
-## Radius der bunten Fläche am Boden: platzt groß auf und zieht sich dann um den Kessel zusammen.
-func _ground_goal(s: int) -> float:
-	if farbe_t < DROP_T:
+## Radius der bunten Fläche am Boden: erst ein Klecks um den Kessel, mit jedem Level mehr, gegen Ende des Runs die ganze Welt.
+func _ground_goal() -> float:
+	if farblos():
 		return 0.0
-	return 45.0 if farbe_t < DROP_T + BURST_T else Figur.bunt_radius(s, H)
+	var l := maxf(0.0, sim.player_level - 1) * _farb_tempo()
+	return 3.0 + 0.55 * l + 0.032 * l * l
+
+## Kürzere Filme färben schneller, damit auch sie bunt enden.
+func _farb_tempo() -> float:
+	return 1.0
 
 func _farewell(s: Show) -> void:
 	if not trick.abgang(s, s.z.tod if s.z.tod != "" else "puff"):
@@ -690,7 +722,6 @@ func _draw_sites() -> void:
 		else:
 			var m: ShaderMaterial = (n as Figur).material_override
 			m.set_shader_parameter("kessel", kpos)
-			m.set_shader_parameter("radius", color_r)
 
 func _site(k: Variant, n: String, p: Vector3) -> void:
 	var f := _figure(n)
@@ -703,6 +734,7 @@ func _site(k: Variant, n: String, p: Vector3) -> void:
 func _site_mat(f: Figur) -> ShaderMaterial:
 	var m := ShaderMaterial.new() # außerhalb der bunten Fläche grau
 	m.shader = load("res://scripts/landschaft.gdshader")
+	m.set_shader_parameter("radius", 1.0e6) # grau macht es der Filter, siehe farbfleck
 	m.set_shader_parameter("bild", (f.sprite_frames.get_frame_texture(f.animation, 0) as AtlasTexture).atlas)
 	m.render_priority = P_SCENE
 	return m
@@ -725,7 +757,14 @@ func _summoner(delta: float, moving: bool) -> void:
 func _draw_kettle(delta: float, moving: bool) -> void:
 	var s := sim.stage()
 	shown_scale = lerpf(shown_scale, STAGE_SCALE[s], minf(1.0, delta * 4.0))
-	color_r = lerpf(color_r, _ground_goal(s), minf(1.0, delta * 1.6))
+	if sim.player_level > farb_level: # beim Aufstieg schwappt sie kurz über
+		farb_schwapp = 1.0
+	farb_level = sim.player_level
+	farb_schwapp = maxf(0.0, farb_schwapp - delta * 0.9)
+	color_r = lerpf(color_r, _ground_goal() * (1.0 + 0.22 * farb_schwapp), minf(1.0, delta * 3.0))
+	grau.visible = not ganz_bunt()
+	if grau.visible:
+		farbfleck(grau.material)
 	brew = brew.lerp(STAGE_COLOR[s], minf(1.0, delta * 3.0))
 	kick = maxf(0.0, kick - delta * 6.0)
 	if kick > last_kick:
@@ -749,7 +788,7 @@ func _draw_kettle(delta: float, moving: bool) -> void:
 	_shadow(summoner.position, 1.6)
 	kulisse.boden.set_shader_parameter("gc", Vector3(brew.r, brew.g, brew.b))
 	kulisse.boden.set_shader_parameter("glow", 0.4 + 0.35 * s)
-	kulisse.lauf(delta, kpos, rig.position, color_r, kettle.takt)
+	kulisse.lauf(delta, kpos, rig.position, kettle.takt)
 
 ## Giftwolken und Feuerspuren
 func _draw_ground_marks() -> void:

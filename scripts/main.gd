@@ -339,7 +339,7 @@ func _begin() -> void:
 	world.start(sim)
 	if run.wahl.any(func(w: String) -> bool: return not w in ["nichts", "neu", "weiter", "aufhören"]):
 		world.bring_colour(true)
-	hud.draw_grey(world.colour_hole())
+	hud.draw_grey(world)
 	hud.einstieg.start(save if not opt.has("auto") or opt.has("save") else null)
 	hud.start(sim)
 
@@ -393,7 +393,7 @@ func _process(delta: float) -> void:
 		if fenster.update(delta):
 			save.store()
 		hud.klein.draw(delta)
-	hud.draw_grey(world.colour_hole())
+	hud.draw_grey(world)
 	hud.topf = world.cam.unproject_position(world.kpos + Vector3(0, 2.0, 0))
 	mess.add(Messung.ANZEIGE, before)
 	if not opt.has("auto"):

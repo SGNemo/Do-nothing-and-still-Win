@@ -60,6 +60,7 @@ Der Kessel wandert von Ort zu Ort und spuckt Diener aus. Weg und Orte: `_walk`, 
 - `scripts/umgebung.gd` baut die gemalte Umgebung: Boden, Landschaft, was im Wind weht, dunkle Umrisse am unteren Bildrand. Welche Welt welche nimmt, sagt `_kulisse()` in `world.gd`, `western_welt.gd`, `krimi_welt.gd`. Alles hängt nur vom Ort ab, die Regeln wissen davon nichts.
 - Neues Ding: in `tools/werkstatt/kulissen.py` malen und in `WELT` eintragen (Breite, Höhe, Fußpunkt), `python3 tools/werkstatt/kulissen.py . friedhof` schreibt Sammelbild und `scripts/kulissen_teile.gd`. Dann in `umgebung.gd` aufstellen. Böden: `boden.py`, Malmaschine: `aquarell.py` (numpy, scipy, pillow).
 - Farben der Böden mischen die Shader `stil/shader/boden*.gdshader`, Gemeinsames steht in `aquarell.gdshaderinc`. Friedhofswege stehen in `karte-friedhof.png`, Shader und Aufstellung lesen dieselbe Karte.
+- Schwarz-weiß und bunt: Ein Run beginnt ganz ohne Farbe. `scripts/grau.gdshader` nimmt sie weg, einmal über dem Spielfeld (`World.grau`), einmal schwächer über den Anzeigen (`Hud.grau`, bis Level 10 kehrt ihre Farbe zurück). Boden und Dinge sind immer bunt gemalt. Wie weit der Kessel eingefärbt hat, steht in `World._ground_goal` (Level 1: 3 m, Level 10: 11 m, Level 20: 25 m, etwa ab Level 31 alles).
 - Bilder in `stil/kulissen` bleiben ohne VRAM-Kompression, sonst dauert jedes Bild in der Cloud (Software-Grafik) zehnmal so lange.
 
 ## Welten

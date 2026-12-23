@@ -168,7 +168,7 @@ func draw(delta: float) -> void:
 	if frame_box.border_color != c:
 		frame_box.border_color = c
 	frame_box.set_border_width_all(4 if share < 0.4 and not sim.paused else 3)
-	lamps.visible = sim.paused and not hud.szene and not sim.over and not hud.grau.visible
+	lamps.visible = sim.paused and not hud.szene and not sim.over and not hud.farblos
 	teeth.visible = share < 0.4
 	teeth.tief = lerpf(18.0, 7.0, clampf(share / 0.4, 0.0, 1.0)) # je knapper, desto länger
 	var over := fenster.hovered() and not fenster.dragging()
@@ -278,7 +278,7 @@ func _cards() -> void:
 	last.size_flags_horizontal = SIZE_EXPAND_FILL
 	last.size_flags_vertical = SIZE_EXPAND_FILL
 	last.size_flags_stretch_ratio = 0.5 # neben zwei Reihen Karten eine halbe
-	var skip := _choice(last, hud.keep_pressed.emit, Color("b9b5ae") if hud.grau.visible else Color("cdee9a"))
+	var skip := _choice(last, hud.keep_pressed.emit, Color("b9b5ae") if hud.farblos else Color("cdee9a"))
 	var tight := sim.can_redeal() and last.get_parent() == g # fünf Karten und Neuziehen: wenig Platz
 	_centered(_words(skip, "Nichts nehmen", tr("+%d %% XP") % roundi(sim.skip_gain() * 100.0) if tight and sim.pot != Sim.K_SUPPE else Hud.keep_words(sim, true)))
 	if sim.can_redeal():

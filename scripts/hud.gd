@@ -100,7 +100,8 @@ var small_btn: Button
 var einstieg := Einstieg.new(self) # Tipps und was der erste Run noch versteckt
 var news := {} # Auswertung des letzten Runs
 var szene := false # ein Boss fällt um oder das Schlussbild läuft: noch keine Tafel und kein Schleier, siehe main.gd
-var grau := ColorRect.new() # nimmt am Anfang eines Runs die Farbe weg
+var grau := World.graufilter() # nimmt den Anzeigen die Farbe, mit jedem Level weniger
+var farblos := true # noch gar keine Farbe im Run
 var t := 0.0
 var topf := Vector2(640, 320) # wo der Kessel gerade im Bild steht, setzt main.gd
 var shown_stage := -1
@@ -114,11 +115,6 @@ func _ready() -> void:
 	_build_top()
 	_build_units()
 	_build_finds()
-	grau.set_anchors_preset(Control.PRESET_FULL_RECT) # Karten liegen darüber und sind das einzig Bunte
-	grau.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var m := ShaderMaterial.new()
-	m.shader = load("res://scripts/grau.gdshader")
-	grau.material = m
 	root.add_child(grau)
 	_build_shop()
 	root.add_child(result)
@@ -127,6 +123,7 @@ func _ready() -> void:
 	root.add_child(einstieg)
 	klein.hud = self
 	add_child(klein)
+	_grau_ordnen()
 
 
 
@@ -688,7 +685,7 @@ func open_shop() -> void:
 	small_btn.visible = einstieg.zeigt("klein")
 	speed_btn.visible = not Einstieg.erster_run(einstieg.save)
 	film_btn.visible = speed_btn.visible
-	keep_btn.farbe = Color("b9b5ae") if grau.visible else Color("cdee9a") # am Anfang sind nur die Karten bunt
+	keep_btn.farbe = Color("b9b5ae") if farblos else Color("cdee9a") # am Anfang ist alles grau
 	shop_title.text = tr("Level %d") % sim.player_level
 	shop_wave.text = _wave_hint() + ("\n" + pot_words(sim) if pot_words(sim) != "" else "")
 	keep_icon.kind = "@topf-" + Meta.POTS[sim.pot].id
@@ -750,18 +747,28 @@ func set_small(on: bool) -> void:
 	root.visible = not on
 	klein.visible = on
 	grau.reparent(klein if on else root, false)
-	grau.get_parent().move_child(grau, 0 if on else shop.get_index())
+	_grau_ordnen()
 	klein.state = ""
 
-## hole: Mitte und Radius der Farbe, siehe World.colour_hole
-func draw_grey(hole: Vector3) -> void:
-	grau.visible = hole.z >= 0.0
+## Ohne jede Farbe liegt der Filter über allem, danach unter den Karten, die sind dann schon bunt.
+func _grau_ordnen() -> void:
+	var p := grau.get_parent()
+	p.move_child(grau, -1)
+	if not farblos:
+		p.move_child(grau, (klein.veil if p == klein else shop).get_index())
+
+## Die Anzeigen bekommen ihre Farbe bis Level 10 zurück, früher, wenn der Kessel in Gefahr ist.
+func draw_grey(world: World) -> void:
+	if farblos != world.farblos():
+		farblos = world.farblos()
+		_grau_ordnen()
+	var satt := 0.0
+	if not farblos and sim != null:
+		satt = maxf(0.1 + 0.09 * sim.player_level, smoothstep(0.45, 0.3, sim.hp / sim.max_hp))
+	grau.visible = satt < 1.0 and not world.ganz_bunt()
 	if grau.visible:
-		var m: ShaderMaterial = grau.material
-		m.set_shader_parameter("mitte", Vector2(hole.x, hole.y))
-		m.set_shader_parameter("radius", hole.z)
-		m.set_shader_parameter("seite", root.size.x / root.size.y)
-		m.set_shader_parameter("zeit", t)
+		world.farbfleck(grau.material)
+		(grau.material as ShaderMaterial).set_shader_parameter("satt", satt)
 
 func draw(delta: float) -> void:
 	if sim == null:
@@ -828,4 +835,4 @@ func draw(delta: float) -> void:
 	left.visible = not sim.paused and not sim.over
 	banner.visible = not sim.paused and not sim.over
 	veil.visible = (sim.paused or sim.over) and not szene
-	glow.visible = sim.paused and not szene and not sim.over and not grau.visible
+	glow.visible = sim.paused and not szene and not sim.over and not farblos
