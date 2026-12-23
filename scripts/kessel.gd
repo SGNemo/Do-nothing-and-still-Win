@@ -9,8 +9,9 @@ const LEG := 90.0
 const APART := 13.0 # so weit bleiben die Füße seitlich von der Mitte weg, damit sich die Beine nie kreuzen
 const LONG := 64.0 # länger wird ein gestrecktes Bein in der Luft nie, am Boden wenig mehr
 const ARM := 53.0
-const DUTY := 0.66 # Anteil des Schrittzyklus am Boden, darüber stehen kurz beide Füße
-const FRONT := 0.5 # so weit vor dem Körper setzt der Fuß auf, in Schrittlängen
+const BEAT := 0.5 # Sekunden je Schlag, die Musik hat 120 Schläge pro Minute
+const REACH_U := 80.0 # so weit wandert ein Fuß am Boden höchstens unter dem Körper durch, in Zeicheneinheiten
+const FAR := 4.4 # längster Schritt in Metern, darüber macht er doppelt so viele
 const ROUND := 29.0 # Radius des Bauchs, auf dem das Gesicht sitzt
 const VIGOR: Array[float] = [0.85, 1.0, 1.12, 1.25] # Schwung je Kesselstand
 
@@ -49,6 +50,10 @@ var grip: Array[float] = [0.0, 0.0] # wie sehr eine Hand gerade eine Haltung ein
 var hold: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
 var eyes := Vector2(0.3, 0.0)
 var phase := 0.0
+var takt := -1.0 # Schläge seit Beginn der Musik, setzt main.gd in jedem Bild. Unter 0: keine Musik, er läuft im selben Tempo weiter
+var beat := 0.0 # eigene Taktuhr, zieht weich zur Musik
+var steps := 1.0 # Schritte je zwei Schläge
+var duty := 0.58 # Anteil des Schrittzyklus, den ein Fuß am Boden steht
 var walking := false
 var fresh := true
 var t := 0.0
@@ -126,6 +131,11 @@ func update(delta: float, at: Vector3, heading: float, now_stage: int, now_size:
 	delta = clampf(delta, 0.001, 0.12)
 	var v := (p - pos) / delta
 	pos = p
+	if takt >= 0.0: # höchstens einen Schlag daneben, denn jeder zweite Schlag ist ein Schritt
+		beat += delta / BEAT
+		beat += wrapf(takt - beat, -1.0, 1.0) * minf(1.0, delta * 4.0)
+	else:
+		beat += delta / BEAT
 	var n := ceili(delta / 0.017)
 	var dt := delta / n
 	var start := p - v * delta
@@ -153,7 +163,7 @@ func _step(dt: float, p: Vector2, v: Vector2, heading: float, k: float) -> void:
 	walking = speed > (0.3 if walking else 0.55)
 	if walking != was:
 		if walking: # der hintere Fuß geht zuerst
-			phase = DUTY if (feet[0].pos - feet[1].pos).dot(d) < 0.0 else DUTY - 0.5
+			phase = duty if (feet[0].pos - feet[1].pos).dot(d) < 0.0 else duty - 0.5
 			_end_trick()
 		else:
 			stand = 0.0
@@ -184,7 +194,7 @@ func _step(dt: float, p: Vector2, v: Vector2, heading: float, k: float) -> void:
 	else:
 		stand += dt
 		lat = sin(t * 0.9) * 7.0 # Gewicht wandert von einem Bein aufs andere
-		hy = 53.0 + sin(t * 2.6) * 1.6 - absf(cos(t * 0.9)) * 2.0
+		hy = 53.0 - cos(beat * PI) * 1.6 - absf(cos(t * 0.9)) * 2.0
 	var goal_face := _face_goal(d) * (1.0 if walking else 1.8)
 	var look := Vector2(0.32, 0.14 + 0.1 * sin(t * 0.7))
 	for i in 2:
@@ -269,13 +279,13 @@ func _step(dt: float, p: Vector2, v: Vector2, heading: float, k: float) -> void:
 		blink = randf_range(1.2, 4.0)
 
 # Kurven über einen Schritt, abgelesen aus dem Video: Zeitpunkt, Wert
-const HIP: Array[float] = [0.0, 54.0, 0.12, 48.0, 0.3, 60.0, 0.54, 73.0, 0.8, 72.0, 0.92, 63.0, 1.0, 54.0]
-const LEAN: Array[float] = [0.0, 0.16, 0.12, 0.2, 0.36, 0.0, 0.6, -0.17, 0.8, -0.1, 1.0, 0.16]
-const REACH: Array[float] = [0.0, 0.1, 0.25, 0.25, 0.55, 1.0, 0.86, 1.0, 1.0, 0.45]
-const AHEAD: Array[float] = [0.0, 0.0, 0.24, 0.48, 0.4, 0.74, 0.58, 1.42, 0.78, 1.5, 1.0, 1.0] # 0: hinten, 1: Landepunkt
-const RISE: Array[float] = [0.0, 0.0, 0.12, 17.0, 0.34, 44.0, 0.56, 51.0, 0.78, 47.0, 1.0, 0.0]
-const TOE: Array[float] = [0.0, -0.8, 0.2, -1.0, 0.4, -0.45, 0.56, 0.75, 0.8, 0.85, 1.0, 0.6]
-const STIFF: Array[float] = [0.0, 0.9, 0.14, 0.2, 0.34, 0.0, 0.56, 1.0, 1.0, 1.0] # Bein in der Luft: 0 angewinkelt, 1 durchgestreckt
+const HIP: Array[float] = [0.0, 54.0, 0.12, 48.0, 0.28, 60.0, 0.5, 73.0, 0.78, 72.0, 0.91, 63.0, 1.0, 54.0]
+const LEAN: Array[float] = [0.0, 0.16, 0.12, 0.2, 0.32, 0.0, 0.52, -0.17, 0.78, -0.1, 1.0, 0.16]
+const REACH: Array[float] = [0.0, 0.1, 0.2, 0.25, 0.5, 1.0, 0.84, 1.0, 1.0, 0.45]
+const AHEAD: Array[float] = [0.0, 0.0, 0.18, 0.48, 0.3, 0.74, 0.45, 1.42, 0.76, 1.5, 1.0, 1.0] # 0: hinten, 1: Landepunkt
+const RISE: Array[float] = [0.0, 0.0, 0.1, 17.0, 0.27, 44.0, 0.45, 51.0, 0.76, 47.0, 1.0, 0.0]
+const TOE: Array[float] = [0.0, -0.8, 0.16, -1.0, 0.32, -0.45, 0.45, 0.75, 0.8, 0.85, 1.0, 0.6]
+const STIFF: Array[float] = [0.0, 0.9, 0.12, 0.2, 0.27, 0.0, 0.45, 1.0, 1.0, 1.0] # Bein in der Luft: 0 angewinkelt, 1 durchgestreckt
 const STAND: Array[float] = [0.0, 1.0, 0.1, 0.35, 0.3, 0.95, 1.0, 1.0] # Bein am Boden: federt kurz ein, drückt dann durch
 
 static func _key(x: float, k: Array[float]) -> float:
@@ -303,8 +313,19 @@ func _face_goal(d: Vector2) -> float:
 	return s * (b * 0.52 if b < PI * 0.5 else lerpf(0.82, 1.12, b / (PI * 0.5) - 1.0))
 
 func _step_feet(dt: float, p: Vector2, speed: float, d: Vector2, side: Vector2, k: float) -> void:
-	var stride := clampf(0.7 + speed * 0.6, 0.7, 3.2) * size
-	var rate := speed / (2.0 * stride) # volle Schritte je Sekunde
+	# Auf jedem zweiten Schlag setzt ein Fuß auf, auf dem Schlag dazwischen steht das andere Bein vorn in der Luft.
+	# Die Schrittlänge folgt aus dem Lauftempo, deshalb rutschen die Füße nicht.
+	var pace := 0.25 / BEAT
+	if walking:
+		if speed * 0.5 / (pace * steps) > FAR * size:
+			steps *= 2.0
+		elif steps > 1.0 and speed * 0.5 / (pace * steps) < FAR * size * 0.42:
+			steps *= 0.5
+	var late := wrapf(beat * 0.25 * steps - phase, -0.25, 0.25) # so viel fehlt ihm bis zum Takt
+	var rate := pace * steps * (1.0 + clampf(late * 4.0, -0.25, 0.25)) # volle Schritte je Sekunde
+	var stride := speed / (2.0 * rate)
+	duty = clampf(REACH_U * 0.5 * k / maxf(stride, 0.01), 0.4, 0.58)
+	var ahead := stride * duty * 0.8 # so weit vor dem Körper setzt der Fuß auf
 	if walking:
 		phase = fmod(phase + rate * dt, 1.0)
 	for i in 2:
@@ -313,21 +334,21 @@ func _step_feet(dt: float, p: Vector2, speed: float, d: Vector2, side: Vector2, 
 		var goal: Vector2
 		if walking:
 			var q := fmod(phase + i * 0.5, 1.0)
-			if q < DUTY:
+			if q < duty and (f.swing < 0.0 or q < 0.3):
 				if f.swing >= 0.0:
 					_land(f)
 				_keep_apart(f, p, side, k)
 				_rest_toe(f, dt)
-				var push := smoothstep(0.4, DUTY, q) # hinten auf die Zehen, bevor er abhebt
+				var push := smoothstep(duty * 0.65, duty, q) # hinten auf die Zehen, bevor er abhebt
 				f.toe = lerpf(f.toe, -0.95, push * 0.6)
 				f.up = 9.0 * push
-				f.stiff = _key(q / DUTY, STAND)
+				f.stiff = _key(q / duty, STAND)
 				continue
 			if f.swing < 0.0:
 				f.swing = 0.0
 				f.from = f.pos
-			f.swing = maxf(f.swing, (q - DUTY) / (1.0 - DUTY))
-			goal = p + vel * (1.0 - q) / maxf(rate, 0.05) + d * stride * FRONT + side * f.side * APART * k
+			f.swing = maxf(f.swing, (q - duty) / (1.0 - duty))
+			goal = p + vel * (1.0 - q) / maxf(rate, 0.05) + d * ahead + side * f.side * APART * k
 		else:
 			f.stiff = move_toward(f.stiff, 0.0, dt * 4.0)
 			goal = p + side * f.side * 17.0 * k + d * f.side * 5.0 * k
@@ -351,7 +372,7 @@ func _step_feet(dt: float, p: Vector2, speed: float, d: Vector2, side: Vector2, 
 		if walking:
 			var big := clampf(speed / 2.2, 0.35, 1.0)
 			var back := (f.from - p).dot(d)
-			var front := (goal - p).dot(d) if s > 0.95 else stride * FRONT
+			var front := (goal - p).dot(d) if s > 0.95 else ahead
 			var e := _key(s, AHEAD)
 			f.pos = p + d * lerpf(back, front, lerpf(minf(e, 1.0), e, big * lerpf(0.1, 1.0, absf(d.x)))) + side * f.side * (APART + 5.0 * sin(PI * s)) * k
 			var rise := _key(s, RISE) * big
