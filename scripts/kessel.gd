@@ -11,7 +11,6 @@ const LONG := 64.0 # länger wird ein gestrecktes Bein in der Luft nie, am Boden
 const ARM := 53.0
 const REACH_U := 80.0 # so weit wandert ein Fuß am Boden höchstens unter dem Körper durch, in Zeicheneinheiten
 const FAR := 4.4 # längster Schritt in Metern, darüber macht er doppelt so viele
-const ROUND := 29.0 # Radius des Bauchs, auf dem das Gesicht sitzt
 const VIGOR: Array[float] = [0.85, 1.0, 1.12, 1.25] # Schwung je Kesselstand
 
 class Foot:
@@ -31,9 +30,27 @@ class Spring:
 		v += ((goal - x) * w * w - 2.0 * damp * w * v) * dt
 		x += v * dt
 
-static var parts := {}
+## Etwas Kleines, das von ihm wegfliegt. Ort in Zeicheneinheiten neben seinen Füßen, bleibt beim Laufen zurück.
+class Wolke:
+	var teil := ""
+	var at := Vector2.ZERO
+	var v := Vector2.ZERO
+	var t := 0.0
+	var dur := 0.8
+	var von := 0.4 # Größe am Anfang und am Ende
+	var bis := 1.2
+	var rot := 0.0
+	var dreh := 0.0
+	var zug := 0.0 # Beschleunigung nach oben
+	var farbe := Color.WHITE
+
+static var alle := {} # Teile je Kesselbild
 const FLAT: PackedVector2Array = [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
 
+var parts := {} # die Teile dieses Kessels
+var wesen: Kesselwesen # was ihn von den anderen dreien unterscheidet
+var rund := 29.0 # Radius des Bauchs, auf dem das Gesicht sitzt
+var wolken: Array[Wolke] = [] # Dampf, Herzen, Sterne
 var feet: Array[Foot] = [Foot.new(), Foot.new()]
 var pos := Vector2.ZERO
 var vel := Vector2.ZERO
@@ -74,6 +91,7 @@ var leben := 1.0 # 0 bis 1, setzt world.gd. Davon hängen Blessuren und Müdigke
 var tiefst := 1.0 # so schlecht ging es ihm in diesem Run schon, geheilte Stellen tragen ein Pflaster
 var saft := Color.WHITE # Farbe des Suds, tropft aus den Rissen
 var stage := 0
+var nur_topf := false # ohne Arme und Beine und ohne Marotten, für die kleinen Bilder im Regal
 var size := 1.0
 var tint := Color.WHITE
 var mat := ShaderMaterial.new()
@@ -86,16 +104,19 @@ var ix := PackedInt32Array()
 var tf := Transform2D()
 
 func _init() -> void:
-	if parts.is_empty():
+	if alle.is_empty():
 		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://stil/kessel/teile.json"))
-		var atlas := Vector2(d.groesse[0], d.groesse[1])
-		for n: String in d.teile: # Ecken und Bildausschnitt vorab ausrechnen
-			var r: Array = d.teile[n]
-			var a := Vector2(-r[4], r[5]) / 4.0
-			var b := a + Vector2(r[2], -r[3]) / 4.0
-			var u0 := Vector2(r[0], r[1]) / atlas
-			var u1 := Vector2(r[0] + r[2], r[1] + r[3]) / atlas
-			parts[n] = [a, Vector2(b.x, a.y), b, Vector2(a.x, b.y), PackedVector2Array([u0, Vector2(u1.x, u0.y), u1, Vector2(u0.x, u1.y)])]
+		for bild: String in d:
+			var atlas := Vector2(d[bild].groesse[0], d[bild].groesse[1])
+			var p := {}
+			for n: String in d[bild].teile: # Ecken und Bildausschnitt vorab ausrechnen
+				var r: Array = d[bild].teile[n]
+				var a := Vector2(-r[4], r[5]) / 4.0
+				var b := a + Vector2(r[2], -r[3]) / 4.0
+				var u0 := Vector2(r[0], r[1]) / atlas
+				var u1 := Vector2(r[0] + r[2], r[1] + r[3]) / atlas
+				p[n] = [a, Vector2(b.x, a.y), b, Vector2(a.x, b.y), PackedVector2Array([u0, Vector2(u1.x, u0.y), u1, Vector2(u0.x, u1.y)])]
+			alle[bild] = p
 	mat.shader = load("res://scripts/kessel.gdshader")
 	mesh = am
 	material_override = mat
@@ -107,6 +128,10 @@ func _init() -> void:
 
 func reset(bild: String, heading: float) -> void:
 	mat.set_shader_parameter("bild", load("res://stil/kessel/%s.png" % bild))
+	parts = alle[bild]
+	wesen = Kesselwesen.fuer(bild, self)
+	rund = wesen.rund
+	wolken.clear()
 	fresh = true
 	yaw.x = heading
 	yaw.v = 0.0
@@ -128,6 +153,7 @@ func schreck(sek: float) -> void:
 		_fuehl("schreck", sek)
 
 func weh(sek: float) -> void:
+	wesen.getroffen()
 	if laune != "freu":
 		_fuehl("weh", sek)
 
@@ -147,6 +173,7 @@ func _miene() -> String:
 
 ## Stoß von innen, wenn der Kessel etwas ausspuckt.
 func jolt(k: float) -> void:
+	wesen.stoss(k)
 	hip_y.v -= 95.0 * k
 	roll.v += randf_range(-1.0, 1.0) * k
 
@@ -187,8 +214,39 @@ func update(delta: float, at: Vector3, heading: float, now_stage: int, now_size:
 	for i in n:
 		_step(dt, start + v * dt * (i + 1), v, heading, k)
 	pos = p
+	_wehen(delta, v * delta / k, basis_)
+	wesen.leben(delta)
 	global_transform = Transform3D(basis_.scaled_local(Vector3.ONE * k), at)
 	_build(basis_, k)
+
+## Lässt etwas los. at im Topf (0/0 ist die Unterkante in der Mitte), v in Zeicheneinheiten je Sekunde.
+func wolke(teil: String, at: Vector2, v_: Vector2, dur: float, von := 0.4, bis := 1.2, zug := 0.0, dreh := 0.0) -> Wolke:
+	var w := Wolke.new()
+	w.teil = teil
+	w.at = Transform2D(roll.x, Vector2(hip_x.x, hip_y.x)) * at
+	w.v = v_
+	w.dur = dur
+	w.von = von
+	w.bis = bis
+	w.zug = zug
+	w.dreh = dreh
+	if wolken.size() < 28:
+		wolken.append(w)
+	return w
+
+## Was losgelassen ist, bleibt in der Welt stehen, während er weiterläuft.
+func _wehen(delta: float, weg: Vector2, cam: Basis) -> void:
+	var fort := Vector2(weg.x * cam.x.x + weg.y * cam.x.z, weg.x * cam.y.x + weg.y * cam.y.z)
+	for i in range(wolken.size() - 1, -1, -1):
+		var w := wolken[i]
+		w.t += delta
+		if w.t >= w.dur:
+			wolken.remove_at(i)
+			continue
+		w.v.y += w.zug * delta
+		w.v *= exp(-delta * 1.6)
+		w.at += w.v * delta - fort * 0.5 # nur halb, sonst ist der Dampf beim Gehen sofort aus dem Bild
+		w.rot += w.dreh * delta
 
 # ---------------------------------------------------------------- Bewegung
 
@@ -245,6 +303,7 @@ func _step(dt: float, p: Vector2, v: Vector2, heading: float, k: float) -> void:
 	for i in 2:
 		hold[i] = Vector2.INF
 	var arm_goal := [0.0, 0.0]
+	var wide_ := [-signf(side.x), signf(side.x)]
 	if walking:
 		var big := clampf(speed / 2.2, 0.35, 1.0) * minf(vigor, 1.1)
 		for i in 2: # der Arm gegenüber dem gehobenen Bein geht mit nach vorn
@@ -261,7 +320,7 @@ func _step(dt: float, p: Vector2, v: Vector2, heading: float, k: float) -> void:
 			0: # Ausschau halten, Hand an der Stirn
 				goal_face = 1.05 * sin(q * 1.9) * signf(d.x)
 				near = 0 if d.x * side.x < 0.0 else 1
-				hold[near] = Vector2(ROUND * sin(face.x) + signf(d.x) * 9.0, 33.0)
+				hold[near] = Vector2(rund * sin(face.x) + signf(d.x) * 9.0, 33.0)
 				lean = 0.12
 				look = Vector2(0.4 * signf(goal_face), 0.1)
 			1: # Hände in die Hüften, mit dem Fuß tippen
@@ -302,13 +361,23 @@ func _step(dt: float, p: Vector2, v: Vector2, heading: float, k: float) -> void:
 					hold[i] = Vector2(feet[i].side * -side.x * 27.0 + cos(w) * 34.0 * signf(d.x), 24.0 + sin(w) * 34.0) if q < 1.0 else Vector2.INF
 				lean = 0.3 * on * cos(q * 5.0)
 				look = Vector2(0.4, -0.4)
-		if trick_t > [3.2, 2.6, 2.4, 2.4, 2.8, 1.9, 1.4, 0.0][trick]:
+			_: # die Marotten der einzelnen Kessel
+				var h := wesen.marotte(trick, q, s, near, wide)
+				hy += h.hy
+				lat += h.lat
+				lean = h.lean
+				look = h.look
+				if h.vorn:
+					goal_face = 0.0
+		if trick_t > (DAUER[trick] if trick < DAUER.size() else wesen.dauer(trick)):
 			_end_trick()
-	elif not walking and stand > next_trick:
-		var pick := randi() % 6
-		trick = pick if pick != last_trick else (pick + 1) % 6
+	elif not walking and stand > next_trick and not nur_topf:
+		var pick := randi() % wesen.tricks.size()
+		trick = wesen.tricks[pick] if wesen.tricks[pick] != last_trick else wesen.tricks[(pick + 1) % wesen.tricks.size()]
 		last_trick = trick
 		trick_t = 0.0
+	else:
+		wesen.haende(wide_)
 	face.to(goal_face, 8.0, 0.45, dt)
 	eyes = eyes.lerp(Vector2(look.x * (signf(face.x) if trick != 0 else 1.0), look.y), 1.0 - exp(-dt * 10.0))
 	hip_x.to(lat * side.x + d.x * (1.5 if walking else 0.0), 11.0, 0.4, dt)
@@ -322,6 +391,8 @@ func _step(dt: float, p: Vector2, v: Vector2, heading: float, k: float) -> void:
 	blink -= dt
 	if blink < -0.13:
 		blink = randf_range(1.2, 4.0)
+
+const DAUER: Array[float] = [3.2, 2.6, 2.4, 2.4, 2.8, 1.9, 1.4]
 
 # Kurven über einen Schritt, abgelesen aus dem Video: Zeitpunkt, Wert
 const HIP: Array[float] = [0.0, 54.0, 0.12, 48.0, 0.28, 60.0, 0.5, 73.0, 0.78, 72.0, 0.91, 63.0, 1.0, 54.0]
@@ -403,7 +474,7 @@ func _step_feet(dt: float, p: Vector2, speed: float, d: Vector2, side: Vector2, 
 					f.swing = 0.0
 					f.from = f.pos
 				else:
-					if trick != 1 and trick != 2:
+					if not trick in [1, 2, Kesselwesen.TOBEN]:
 						_rest_toe(f, dt)
 						f.up = move_toward(f.up, 0.0, dt * 120.0)
 					_keep_apart(f, p, side, k)
@@ -463,7 +534,7 @@ func _build(cam: Basis, k: float) -> void:
 	var side := Vector2(-d.y, d.x)
 	var hip := Vector2(hip_x.x, hip_y.x)
 	var sq := clampf(1.0 + hip_y.v * 0.0009 + 0.012 * sin(t * 2.6), 0.87, 1.13)
-	var body := Transform2D(roll.x, hip) * Transform2D(0.0, Vector2(1.0 / sq, sq), 0.0, Vector2.ZERO)
+	var body := Transform2D(roll.x, hip) * Transform2D(0.0, Vector2(1.0 / sq, sq) * wesen.dick, 0.0, Vector2.ZERO)
 	var near := 1 if side.y > 0.0 else 0
 	var fs := clampf(d.x * 1.15, -1.0, 1.0) # wohin die Schuhe zeigen
 	fs = signf(fs) * maxf(0.5, absf(fs))
@@ -474,17 +545,31 @@ func _build(cam: Basis, k: float) -> void:
 		_leg(feet[i], order * (i * 2 - 1), body, d, side, fs, cam, k)
 		if i != near:
 			_arm(i, body, d, side)
+	var haut := tint
+	tint *= wesen.haut
 	tf = body
+	wesen.dahinter()
 	_part("saum")
 	_part("sud%d%d" % [stage, int(t * [3.0, 5.0, 8.0, 11.0][stage]) % 6])
+	wesen.darin()
 	_part("bauch")
-	if stage > 1:
+	if parts.has("tropf%d" % stage):
 		_part("tropf%d" % stage)
+	wesen.darauf()
 	_blessuren()
-	for s: float in [-1.0, 1.0]:
-		_part("griff", Vector2(s * 32.5, 24.5))
+	if wesen.griff > 0.0:
+		for s: float in [-1.0, 1.0]:
+			_part("griff", Vector2(s * wesen.griff, wesen.griff_y))
 	_face()
+	wesen.davor()
+	tint = haut
 	_arm(near, body, d, side)
+	tf = body
+	wesen.obenauf()
+	tf = Transform2D()
+	for w in wolken:
+		var u := w.t / w.dur
+		_part(w.teil, w.at, w.rot, Vector2.ONE * lerpf(w.von, w.bis, u) * minf(1.0, (1.0 - u) * 3.5), w.farbe)
 	am.clear_surfaces()
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
@@ -496,6 +581,8 @@ func _build(cam: Basis, k: float) -> void:
 	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 
 func _leg(f: Foot, hang: float, body: Transform2D, d: Vector2, side: Vector2, fs: float, cam: Basis, k: float) -> void:
+	if nur_topf:
+		return
 	var a := body * Vector2(hang * 14.0 * (1.0 - 0.65 * absf(d.x)), 1.0 - f.side * side.y * 2.5)
 	var off := Vector3(f.pos.x - pos.x, 0, f.pos.y - pos.y)
 	var b := Vector2(off.dot(cam.x), off.dot(cam.y)) / k + Vector2(0, f.up)
@@ -518,6 +605,8 @@ func _leg(f: Foot, hang: float, body: Transform2D, d: Vector2, side: Vector2, fs
 	_part("schuh", b, f.toe * signf(fs), Vector2(fs, 1.0) * 1.3 * (1.0 + 0.3 * maxf(0.0, d.y) * clampf(f.up / 50.0, 0.0, 1.0)))
 
 func _arm(i: int, body: Transform2D, d: Vector2, side: Vector2) -> void:
+	if nur_topf:
+		return
 	var s := feet[i].side
 	var root := Vector2(s * side.x * 28.0 - d.x * 11.0, 18.0 - 9.0 * maxf(0.0, s * side.y))
 	var free: Array[Vector2] = []
@@ -548,7 +637,7 @@ func _arm(i: int, body: Transform2D, d: Vector2, side: Vector2) -> void:
 	var line := _curve(root, elbow, tip, 9)
 	_hose(line, 5.6)
 	var to := (tip - elbow).angle()
-	var open := trick in [2, 3, 6] or stage > 1 or skip > 0.0
+	var open := trick in [2, 3, 6] or wesen.hand_offen(i) or stage > 1 or skip > 0.0
 	_part("offen" if open else "faust", tip, to, Vector2(1.15, 1.15 if cos(to) >= 0.0 else -1.15))
 
 # Winkel neben dem Gesicht, Höhe, Teil, Drehung, ab diesem Leben zu sehen
@@ -566,7 +655,7 @@ func _blessuren() -> void:
 		var c := cos(face.x + q[0])
 		if c < 0.15:
 			continue
-		var at := Vector2(ROUND * 0.97 * sin(face.x + q[0]), q[1])
+		var at := Vector2(rund * 0.97 * sin(face.x + q[0]), q[1] + wesen.narbe_y)
 		_part(q[2] if offen else "pflaster", at, q[3], Vector2(lerpf(c, 1.0, 0.2), 1.0))
 		if riss and offen: # es tropft heraus
 			var u := fmod(t * 0.9 + i * 0.37, 1.0)
@@ -575,13 +664,13 @@ func _blessuren() -> void:
 
 func _face() -> void:
 	var f := face.x
-	var big: float = [0.92, 1.0, 1.06, 1.16][stage]
+	var big: float = [0.92, 1.0, 1.06, 1.16][stage] * wesen.auge
 	var m := _miene()
 	for s: float in [-1.0, 1.0]:
 		var a := f + s * 0.62
 		if cos(a) > 0.1:
-			_part("backe", Vector2(ROUND * sin(a), 8.0), 0.0, Vector2(cos(a), 1.0) * (1.5 if m in ["freu", "last"] else 1.0))
-	var shut := blink < 0.0 or (trick == 4 and trick_t < 1.6 and m == "")
+			_part("backe", Vector2(rund * sin(a), wesen.nase_y - 1.0), 0.0, Vector2(cos(a), 1.0) * (1.5 if m in ["freu", "last"] else 1.0))
+	var shut := blink < 0.0 or (trick == 4 and trick_t < 1.6 and m == "") or m == "" and wesen.augen_zu()
 	var zitter := sin(t * 47.0) * 0.5 if m in ["schreck", "last"] else 0.0
 	for o: float in [-1.0, 1.0]:
 		var s := o if f >= 0.0 else -o # das hintere Auge zuerst
@@ -590,10 +679,14 @@ func _face() -> void:
 		if w < 0.12:
 			continue
 		w = lerpf(w, 1.0, 0.35)
-		var at := Vector2(ROUND * 0.98 * sin(a) + zitter, 17.5)
+		var at := Vector2(rund * 0.98 * sin(a) + zitter, wesen.auge_y)
 		var sc := Vector2(w, 1.0) * big
-		var brau := 14.5 * big
+		var brau := 14.5 * big + wesen.braue
 		var tilt: float = [-0.3, -0.25, 0.4, -0.45][stage] * s
+		if m == "" and wesen.eigen:
+			var b := wesen.brauen(s)
+			tilt = b.x * s
+			brau += b.y
 		match m:
 			"weh", "last", "aus":
 				_part("augeweh", at, 0.0, Vector2(sc.x * -s, sc.y) * 1.05)
@@ -613,12 +706,16 @@ func _face() -> void:
 					_part("pupille", at + Vector2(eyes.x * 7.0 * w, eyes.y * 8.0) * big * (0.4 if m == "schreck" else 1.0), 0.0, Vector2(w * (1.0 if f >= 0.0 else -1.0), 1.0) * big * punkt)
 					if m == "matt":
 						_part("lid", at + Vector2(0, 1.5 + sin(t * 2.0) * 1.5), 0.0, Vector2(w, 0.95) * big)
+					elif m == "" and wesen.eigen:
+						if wesen.lid < 9.0:
+							_part("lid", at + Vector2(0, wesen.lid), 0.0, Vector2(w, 0.95) * big)
 					elif m == "" and (stage == 0 or trick in [1, 5]):
 						_part("lid", at + Vector2(0, 2.0 if trick in [1, 5] else 5.5), 0.0, Vector2(w, 0.95) * big)
 				if m != "": # besorgte Brauen, innen hoch
 					tilt = -0.45 * s
 				if m == "schreck":
 					brau += 6.0
+		wesen.am_auge(at, w, big)
 		var c := at + Vector2(0, brau + 1.5 * sin(t * 3.0) + (3.0 if trick in [0, 6] else 0.0))
 		var e := Vector2(cos(tilt), sin(tilt)) * 4.6 * w
 		_hose(PackedVector2Array([c - e, c + e]), 1.6, 0.0)
@@ -632,9 +729,10 @@ func _face() -> void:
 	if c0 > 0.1:
 		var n: String = {"weh": "mundweh", "last": "mundweh", "freu": "mundfreu", "schreck": "mundangst", "matt": "mundnot", "aus": "mundnot"}.get(m, "")
 		if n == "":
-			n = "mundo" if trick in [4, 6] and trick_t < 1.6 else "mund%d" % stage
-		_part(n, Vector2(ROUND * sin(f + 0.02) + zitter, 3.5), 0.0, Vector2(lerpf(c0, 1.0, 0.15) * (1.0 if f >= 0.0 else -1.0), 1.0))
-		_part("nase", Vector2(ROUND * 1.06 * sin(f + 0.03), 9.0), 0.0, Vector2(lerpf(c0, 1.0, 0.6), 1.0))
+			n = "mundo" if trick in [4, 6] and trick_t < 1.6 else wesen.mund()
+		_part(n, Vector2(rund * sin(f + 0.02) + zitter, wesen.mund_y), 0.0, Vector2(lerpf(c0, 1.0, 0.15) * (1.0 if f >= 0.0 else -1.0), 1.0))
+		_part("nase", Vector2(rund * 1.06 * sin(f + 0.03), wesen.nase_y), 0.0, Vector2(lerpf(c0, 1.0, 0.6), 1.0))
+		wesen.an_der_nase(Vector2(rund * 1.06 * sin(f + 0.03) + zitter, wesen.nase_y), c0)
 
 func _part(n: String, at := Vector2.ZERO, rot := 0.0, sc := Vector2.ONE, farbe := tint) -> void:
 	var r: Array = parts[n]

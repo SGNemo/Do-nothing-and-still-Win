@@ -4,7 +4,6 @@ extends Node3D
 ## Eigene Truppen sind bunt, Gegner schwarz-weiß. Ein Run beginnt ganz grau, der Kessel färbt mit jedem Level mehr ein (farbfleck).
 
 const STAGE_COLOR: Array[Color] = [Color("5d8f5a"), Color("79d24e"), Color("d8ec3e"), Color("fff6b0")]
-const STAGE_ANIM: Array[String] = ["glimmt", "brodelt", "kocht", "glueht"]
 const STAGE_SCALE: Array[float] = [0.86, 0.95, 1.06, 1.18]
 const TROOP_COLOR: Array[Color] = [Color("fff0b4"), Color("cdee2e"), Color("24e0f0"), Color("f09a44"), Color("3f6bff"), Color("ffbfe0"), Color("f0402c"), Color("ffd21e"),
 	Color("1b8296"), Color("a9d8ff"), Color("ff4fa8"), Color("b8703a")]
@@ -81,9 +80,11 @@ var kettle := Kessel.new()
 var summoner: Figur
 var schein: Sprite3D # heller Hof hinter dem Bauch des Kessels, hebt ihn von der Horde ab
 var kulisse: Umgebung # Boden und Landschaft
+var helfer: Beschwoerer # was der Beschwörer gerade treibt
+var gaeste: Array[Color] = [] # Fonduetopf: die Farbe jeder Art, die er gelernt hat
+var gaeste_bei := -1
 var akt_t := 0.0
 var ansicht := Vector2(0, -1)
-var stab_ruhe := 8.0 # so lange noch, bis er beim Warten einnickt
 var film := Film.new()
 var farbe_t := -1.0 # Sekunden seit der ersten Karte, -1: noch alles grau
 var shadow_mm: MultiMesh
@@ -187,6 +188,7 @@ func _ready() -> void:
 	add_child(schein)
 	summoner = _figure("figuren/beschwoerer")
 	add_child(summoner)
+	helfer = Beschwoerer.new(self, summoner)
 	var layer := CanvasLayer.new() # Filmrand und Korn, liegt unter der Anzeige
 	layer.layer = 0
 	layer.add_child(film)
@@ -355,6 +357,8 @@ func _ahead() -> Vector3:
 func start(s: Sim) -> void:
 	sim = s
 	kettle.reset(Meta.POTS[s.pot].bild, s.heading)
+	gaeste_bei = -1
+	helfer.start()
 	for c in unit_root.get_children() + fx_root.get_children():
 		c.queue_free()
 	shows.clear()
@@ -878,20 +882,18 @@ func _site_mat(f: Figur) -> ShaderMaterial:
 	m.render_priority = P_SCENE
 	return m
 
-## Der Beschwörer schwingt den Stab, wenn ein neuer Anführer kommt, und nickt beim Herumstehen auch mal ein.
-func _summoner(delta: float, moving: bool) -> void:
-	var f := summoner
-	if f.animation in ["angriff", "faxen"] and f.is_playing():
-		return
-	var geht := moving and sim.pace_now > 0.15
-	stab_ruhe = randf_range(6.0, 14.0) if geht else stab_ruhe - delta
-	if not geht and stab_ruhe <= 0.0:
-		stab_ruhe = randf_range(9.0, 18.0)
-		f.speed_scale = 0.8
-		f.play("faxen")
-		return
-	_play(f, "laufen" if geht else "warten")
-	trick.bild(f, "beschwoerer", 0, geht)
+## Fonduetopf: je Art eine Gabel im Topf. Eine Mischung zählt wie in den Regeln als ihre beiden Zutaten.
+func _gaeste() -> Array[Color]:
+	if gaeste_bei != sim.taken:
+		gaeste_bei = sim.taken
+		gaeste = []
+		if sim.pot == Sim.K_FONDUE:
+			for i in Sim.KINDS:
+				if sim.count[i] > 0:
+					gaeste.append(TROOP_COLOR[i])
+			for i in sim.mixes.size():
+				gaeste.append(GOLD)
+	return gaeste
 
 func _draw_kettle(delta: float, moving: bool) -> void:
 	var s := sim.stage()
@@ -912,6 +914,7 @@ func _draw_kettle(delta: float, moving: bool) -> void:
 	kettle.leben = sim.hp / sim.max_hp
 	kettle.saft = brew
 	kettle.last = sim.lid_on()
+	kettle.wesen.regel(sim.druck, sim.sud, _gaeste(), sim.taken)
 	kettle.update(delta, kpos, sim.heading, s, shown_scale, cam.global_basis)
 	schein.scale = Vector3.ONE * shown_scale
 	schein.position = kpos
@@ -927,8 +930,8 @@ func _draw_kettle(delta: float, moving: bool) -> void:
 	_shadow(kpos, 4.6 * shown_scale)
 	if moving:
 		walk += delta * pace * (2.4 * sim.pace_now + 0.25)
-	summoner.position = kpos + v3(Vector2.from_angle(sim.heading + PI - 0.5)) * (2.2 + 1.2 * shown_scale)
-	_summoner(delta, moving)
+	helfer.lauf(delta, moving)
+	summoner.position = kpos + v3(Vector2.from_angle(sim.heading + PI - 0.5)) * (2.2 + 1.2 * shown_scale - helfer.nah)
 	_shadow(summoner.position, 1.6)
 	kulisse.boden.set_shader_parameter("gc", Vector3(brew.r, brew.g, brew.b))
 	kulisse.boden.set_shader_parameter("glow", 0.4 + 0.35 * s)
@@ -1024,6 +1027,7 @@ func play(ev: Dictionary) -> void:
 			if s != null:
 				trick.todesart(s, ev.kind)
 				if Sim.is_boss(ev.kind): # der Rest kommt, wenn er ausgetaumelt hat
+					helfer.jubeln(3.0)
 					trick.spaeter(Trick.BOSS_ENDE, trick.boss_weg.bind(s.feet))
 					return
 				s.z.wart = ev.get("warten", 0.0)
@@ -1072,8 +1076,7 @@ func play(ev: Dictionary) -> void:
 		"hero": # neuer Anführer, die Landung spielt trick.gd
 			if ev.kind < Sim.KINDS:
 				heroes[ev.id] = true
-				summoner.speed_scale = 1.0
-				summoner.play("angriff")
+				helfer.einmal("angriff")
 				kick = 2.0
 		"rise": # wieder aus dem Kessel
 			kick = maxf(kick, 0.6)
@@ -1090,10 +1093,13 @@ func play(ev: Dictionary) -> void:
 		"emerge":
 			if ev.kind >= Sim.KOLOSS or randf() < 0.35:
 				_fx("auftritt-gegner", v3(ev.pos, 0.7), 0.7 if ev.kind < Sim.KOLOSS else 1.8)
+		"vent":
+			helfer.ducken(1.8)
 		"pop":
 			for i in 2:
 				_splat(v3(ev.pos, 0.4), brew if ev.kind == Sim.BLUBB else DROPS[1], 0.7, 0.3)
 		"fuse":
+			helfer.jubeln(2.4)
 			trick.mischen(Sim.MIX[ev.kind - Sim.KINDS])
 		"stir":
 			for i in 4:
@@ -1102,6 +1108,7 @@ func play(ev: Dictionary) -> void:
 		"lid":
 			_fx("welle-gegner", kpos + Vector3(0, 1.0, 0), 3.0)
 			kettle.jolt(3.0)
+			helfer.ducken(1.6)
 			trick.staub(kpos, 3.0, 5)
 			trick.beben(kpos, 16.0, 7.0)
 			trick.halt(kpos, 0.12, 14.0)
@@ -1109,6 +1116,7 @@ func play(ev: Dictionary) -> void:
 			trick.stoss(Vector2.DOWN, 0.9)
 		"lidoff":
 			kettle.freu(1.6)
+			helfer.jubeln(1.8)
 			_fx("explosion-gruen", kpos + Vector3(0, 4.0, 0), 3.0)
 			for i in 14:
 				_splat(kpos + Vector3(0, 4, 0), brew, 4.0, 0.6)
@@ -1151,6 +1159,7 @@ func play(ev: Dictionary) -> void:
 				return
 			trick.kessel_getroffen(ev.dmg)
 			if ev.dmg > 20.0:
+				helfer.ducken(0.9)
 				shake = maxf(shake, 0.25 if not Sim.is_boss(ev.kind) else 0.9)
 				_fx("treffer-gegner", kpos + Vector3(randf_range(-1, 1), randf_range(1.5, 3.0), 0), 1.0 if not Sim.is_boss(ev.kind) else 2.2)
 		"roll": # Rollmops nimmt Anlauf
