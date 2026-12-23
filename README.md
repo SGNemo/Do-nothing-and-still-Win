@@ -91,6 +91,8 @@ Welche Welt läuft, steht im Spielstand unter `welt` und in der Ausrüstung des 
 - Benutzt wird sie über `Ui.box(…)`, `Ui.paint(…)` und `Ui.look(…)`. Glatte `StyleBoxFlat` nur noch dort, wo keine Linie zu sehen sein soll.
 - `Feder.an(knopf)` lässt einen Knopf federn, `Ui.button` macht das von allein.
 - Überschriften in Lobster (`Ui.title`), alles andere in Fraunces (`Ui.TEXT`, beide OFL).
+- `scripts/kulisse.gd`: Bühnenteile. Tafeln fallen an Seilen herab (`Tafel`, Hintergrund je Inhalt in `GRUND`), Plakate pendeln am Nagel, dazu Lichtkegel, `Knall` und `plopp`.
+- `scripts/blende.gd`: Irisblende mit Titelkarte. In `main.gd` läuft jeder Szenenwechsel über `_szene(danach, titel, unter)`, ein neuer Run über `_vorhang(seed)`. Solange `blende.haelt` gilt, steht die Spielzeit. Mit `auto=` gibt es keine Blenden.
 - Kino und Menüs ansehen, ohne das Spiel zu bedienen: `tools/kinobilder.sh /tmp/bilder was=kino,relikte stand=mitte` (auch `neu`, `voll`, `lang=en`), Bildfolge mit `folge=12 takt=0.05`.
 
 ## Werkzeuge (Godot 4.7.2 als `godot` im Pfad)
