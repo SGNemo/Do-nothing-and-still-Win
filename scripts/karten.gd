@@ -6,18 +6,18 @@ extends RefCounted
 enum { CHILI, PFEFFER, BRAUSE, BACKPULVER, KNOCHENMEHL, MUSKAT, STAERKE, HONIG, PANIERMEHL, MEERRETTICH, ESPRESSO, KANDIS }
 ## Name, Wirkung. Nummer / 2 ist der Geschmack.
 const GEWUERZE: Array = [
-	["Chili", "Scharfe Truppen setzen in Brand, wen sie treffen"],
+	["Chili", "Scharfe Truppen treffen Brennende um die Hälfte härter"],
 	["Pfeffer", "Feuer brennt doppelt so stark"],
 	["Brausepulver", "Jeder Knall reicht ein Drittel weiter"],
 	["Backpulver", "Knallige Truppen platzen, wenn sie fallen"],
 	["Knochenmehl", "Wen spukige Truppen erledigen, der steht oft für dich auf"],
 	["Muskat", "Auferstandene schlagen doppelt so hart zu"],
 	["Speisestärke", "Wer gebremst oder vergiftet ist, steckt 40 % mehr ein"],
-	["Honig", "Treffer schleimiger Truppen bremsen"],
+	["Honig", "Wer gebremst ist, schlägt nur halb so hart zu"],
 	["Paniermehl", "Herzhafte Truppen stecken nur die Hälfte ein"],
 	["Meerrettich", "Wer herzhafte Truppen schlägt, tut sich selbst weh"],
 	["Espresso", "Spritzige Truppen handeln 40 % schneller"],
-	["Kandis", "Jeder vierte Treffer spritziger Truppen zählt dreifach"]]
+	["Kandis", "Spritzige Truppen treffen Unverletzte dreifach"]]
 
 enum { LIMIT, KOST, GEPAECK, PERSONAL, KUECHE, PUMP, BESETZUNG, LOCKSTOFF }
 ## Name, was man bekommt, was es kostet
@@ -50,7 +50,9 @@ static var G_GEWICHT := 3.0 # so viel zählen alle Gewürze zusammen, eine Trupp
 static var P_GEWICHT := 1.6
 static var M_GEWICHT := 0.4 # dazu liegt nach dem ersten Boss sicher eine dabei
 static var S_GEWICHT := 0.7 # Zahlenkarten passen immer, dafür sind sie seltener
-static var CHILI_FEUER := 0.35
+static var CHILI_MEHR := 1.5 # gegen Brennende
+static var HONIG_SCHLAG := 0.5 # so hart schlagen Gebremste noch
+static var KANDIS_MAL := 3.0 # gegen Unverletzte
 static var AUFSTEHEN := 0.4
 static var STAERKE_MEHR := 1.4
 static var DORNEN := 0.8
@@ -99,7 +101,7 @@ static func wer(s: Sim, id: String) -> Array[int]:
 	return out
 
 static func brennt(s: Sim, k: int) -> bool:
-	return k in [Sim.FEUER, Sim.VULKAN, Sim.DRACHE, Sim.PHOENIX] or s.gewuerz(CHILI) and schmeckt(k, Geschmack.SCHARF)
+	return k in [Sim.FEUER, Sim.VULKAN, Sim.DRACHE, Sim.PHOENIX] or s.combo(Geschmack.SCHARF) > 0 and schmeckt(k, Geschmack.SCHARF)
 
 static func knallt(k: int) -> bool:
 	return k in [Sim.SCHLEIM, Sim.HUHN, Sim.VULKAN, Sim.SPOREN, Sim.PHOENIX, Sim.SCHIFF]
@@ -108,7 +110,7 @@ static func weckt(s: Sim, k: int) -> bool:
 	return k in [Sim.GEIST, Sim.RITTER, Sim.POLTER, Sim.SCHIFF] or s.gewuerz(KNOCHENMEHL) and schmeckt(k, Geschmack.SPUKIG)
 
 static func bremst(s: Sim, k: int) -> bool:
-	return k in [Sim.IRRLICHT, Sim.GEIST, Sim.PILZ, Sim.RITTER, Sim.SPOREN, Sim.STRUDEL] or s.gewuerz(HONIG) and schmeckt(k, Geschmack.SCHLEIMIG)
+	return k in [Sim.IRRLICHT, Sim.GEIST, Sim.PILZ, Sim.RITTER, Sim.SPOREN, Sim.STRUDEL] or s.combo(Geschmack.SCHLEIMIG) > 0 and schmeckt(k, Geschmack.SCHLEIMIG)
 
 static func _hilft(s: Sim, id: String, k: int) -> bool:
 	var i := Sim.num(id)
@@ -120,7 +122,7 @@ static func _hilft(s: Sim, id: String, k: int) -> bool:
 				return knallt(k)
 			MUSKAT:
 				return weckt(s, k)
-			STAERKE:
+			STAERKE, HONIG:
 				return bremst(s, k)
 			BACKPULVER, PANIERMEHL, MEERRETTICH: # wer fliegt, wird nicht getroffen
 				return schmeckt(k, i / 2) and not Sim.FLYING[k]
@@ -153,6 +155,8 @@ static func anteil(s: Sim, id: String) -> float:
 static func passt(s: Sim, id: String) -> float:
 	var a := anteil(s, id)
 	if id[0] == "g":
+		if Sim.num(id) == CHILI and not range(Sim.ALL_KINDS).any(func(k: int) -> bool: return s.count[k] > 0 and brennt(s, k)):
+			return 0.0 # nichts brennt
 		return minf(1.0, a * 1.4)
 	if id[0] == "p":
 		match Sim.num(id):

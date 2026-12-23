@@ -697,7 +697,7 @@ Eine Meisterkarte! Davon gibt es nur eine pro Run, und sie ändert den ganzen Pl
 Nur Murks dabei? Hier gibt es andere Karten. Aber nur ein paar Mal pro Run.	Nothing but junk? Get other cards here. But only a few times per run.
 Mit der Nadel merkst du dir eine Karte. Sie liegt dann beim nächsten Mal wieder da.	The pin saves a card for later. It will be there again next time.
 Chili	Chili
-Scharfe Truppen setzen in Brand, wen sie treffen	Spicy troops set whoever they hit on fire
+Scharfe Truppen treffen Brennende um die Hälfte härter	Spicy troops hit burning enemies half again as hard
 Pfeffer	Pepper
 Feuer brennt doppelt so stark	Fire burns twice as hot
 Brausepulver	Sherbet Powder
@@ -711,7 +711,7 @@ Auferstandene schlagen doppelt so hart zu	The risen hit twice as hard
 Speisestärke	Corn Starch
 Wer gebremst oder vergiftet ist, steckt 40 % mehr ein	Slowed or poisoned enemies take 40% more
 Honig	Honey
-Treffer schleimiger Truppen bremsen	Hits from slimy troops slow enemies
+Wer gebremst ist, schlägt nur halb so hart zu	Slowed enemies hit only half as hard
 Paniermehl	Breadcrumbs
 Herzhafte Truppen stecken nur die Hälfte ein	Hearty troops only take half the damage
 Meerrettich	Horseradish
@@ -719,7 +719,7 @@ Wer herzhafte Truppen schlägt, tut sich selbst weh	Whoever hits hearty troops h
 Espresso	Espresso
 Spritzige Truppen handeln 40 % schneller	Zesty troops act 40% faster
 Kandis	Rock Candy
-Jeder vierte Treffer spritziger Truppen zählt dreifach	Every fourth hit from zesty troops counts triple
+Spritzige Truppen treffen Unverletzte dreifach	Zesty troops hit unhurt enemies for triple
 Dünner Boden	Thin Bottom
 Alle: +40 % Schaden	Everyone: +40% damage
 Der Kessel hält 30 % weniger aus	The cauldron can take 30% less
