@@ -70,7 +70,7 @@ def bummel():
 SA = "Dm6 | Dm6 | Gm6 | Gm6 | Dm6 | Bb7 A7 | Dm6 | Eh A7 |"
 SB = "Gm6 | Gm6 | Dm6 | Dm6 | E7 | E7 | A7 | A7 |"
 
-def schleich(bpm=112):
+def schleich(bpm=120):
     """Auf Zehenspitzen: d-Moll, langsamer, Zupfbass und Fagott. Mit Absicht ohne die bekannte Agenten-Halbtonlinie"""
     s = Song(bpm, 0.66, 8); players(s); s.ch["tuba"] = (s.ch["tuba"][0], 32, 90, 60, 0, 24)
     s.player("zupf", 45, 118, 40)
@@ -81,11 +81,19 @@ def schleich(bpm=112):
         for i, bar in enumerate(cs):
             for (b, d, (r, pcs, _)) in bar:
                 for k in range(int(b), int(b + d)):
-                    if k % 2 == 1:
-                        for p in voicing(pcs, 62): s.note("zupf", at + i * 4 + k, 0.3, p, 62)
-            for k in (1, 3): s.note("drums", at + i * 4 + k, 0.2, 37, 66)
-            for k in range(4): s.note("drums", at + i * 4 + k, 0.2, 51, 54 if k % 2 == 0 else 64)
-            s.note("drums", at + i * 4 + 3.5, 0.2, 51, 44)
+                    for p in voicing(pcs, 62): s.note("zupf", at + i * 4 + k, 0.3, p, 62 if k % 2 else 56)
+            # Jede Viertel schlägt hörbar an, dazu geschwungene Achtel. Ohne das wirkt das Stück halb so schnell.
+            D = lambda k, p, v: s.note("drums", at + i * 4 + k, 0.2, p, v)
+            for k in range(4):
+                D(k, 36, 62 if k % 2 == 0 else 58); D(k, 51, 72 if k % 2 == 0 else 78); D(k + 0.5, 51, 50 if k % 2 else 38)
+                D(k, 37, 74 if k % 2 else 60); D(k, 44, 60 if k % 2 else 50)
+            if i % 4 == 3: D(2.5, 38, 46); D(3.5, 38, 58)
+            for (b, d, (r, pcs, _)) in bar: # Banjo treibt auf allen vier, Klavier antwortet auf den Achteln
+                v = voicing(pcs, 58)
+                for k in range(int(b), int(b + d)):
+                    for j, p in enumerate(v): s.note("banjo", at + i * 4 + k + j * 0.012, 0.25, p, 72 if k % 2 else 66, 0.004)
+                    if k in (1, 2): 
+                        for p in voicing(pcs, 65): s.note("klavier", at + i * 4 + k + 0.5, 0.2, p, 52)
     def bass(at, cs):
         n = len(s.ev); rhythm(s, at, cs, "vier", False)
         s.ev = s.ev[:n] + [e for e in s.ev[n:] if e[2] == "tuba"]
@@ -99,7 +107,7 @@ def schleich(bpm=112):
     s.line("glocke", 108, "r:1 e6:.5 g6:.5 bb6:2", 44)
     return s, 128
 
-PIECES = {"bummel": bummel, "schleich": schleich, "schleich-120": lambda: schleich(120)}
+PIECES = {"bummel": bummel, "schleich": schleich}
 if __name__ == "__main__":
     out = sys.argv[1]
     for name, f in PIECES.items():
