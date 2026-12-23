@@ -292,7 +292,8 @@ func show_chest(rare: int, lines: Array) -> void:
 				parts.append("%s: %s" % [tr(Sim.FINDS[l[1]][0]), tr(Sim.FINDS[l[1]][1])])
 			"xp":
 				parts.append("+%d XP" % l[1])
-	show_toast("kiste", tr(Sim.RARITY[rare]) + ("!" if rare > 1 else ""), "\n".join(parts), World.RARE_COLOR[rare], rare)
+	var fund := lines.filter(func(l: Array) -> bool: return l[0] == "fund")
+	show_toast("kiste" if fund.is_empty() else "u%d" % fund[0][1], tr(Sim.RARITY[rare]) + ("!" if rare > 1 else ""), "\n".join(parts), World.RARE_COLOR[rare], rare)
 
 func show_task(id: String) -> void:
 	var t_ := Meta.task(id)
@@ -346,7 +347,9 @@ func refresh_finds() -> void:
 			ic.mouse_filter = Control.MOUSE_FILTER_PASS
 			g.add_child(ic)
 	for f in sim.finds:
-		var l := label(find_box, Sim.FINDS[f][0], 14, INK)
+		var z := Ui.line(find_box, 4) # Bild und Name
+		z.add_child(Icon.make("u%d" % f, 20))
+		var l := label(z, Sim.FINDS[f][0], 14, INK)
 		l.tooltip_text = Sim.FINDS[f][1]
 		l.mouse_filter = Control.MOUSE_FILTER_PASS
 
@@ -571,6 +574,7 @@ func _add_card(id: String) -> void:
 	b.custom_minimum_size = Vector2(218 if sim.offer.size() < 5 else 200, 288)
 	b.farbe = card_paper(id)
 	b.bildfarbe = c
+	b.szene = Szenen.bild(Szenen.kuerzel(sim, id))
 	b.abriss = 46.0
 	b.disabled = not sim.can_take(id)
 	b.pressed.connect(func() -> void:
@@ -589,6 +593,7 @@ func _add_card(id: String) -> void:
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(v)
 	var face := Icon.make(own, 122 if own[0] != "s" else 96)
+	face.visible = b.szene == null
 	var hold := CenterContainer.new()
 	hold.custom_minimum_size.y = 124
 	hold.mouse_filter = Control.MOUSE_FILTER_IGNORE
