@@ -16,7 +16,13 @@ Der Kessel wandert von Ort zu Ort und spuckt Diener aus. Weg und Orte: `_walk`, 
 - Seit Version 8 kommt alles aus dem Kessel: Karten sind neue Arten, mehr davon (`BODIES`), Stufen oder Werte. Gefallene spuckt er der Reihe nach wieder aus (`_kettle`, `SUMMON_EVERY`).
 - Nichts nehmen (`keep`) gibt bis zum Ende des Runs mehr XP (`SKIP_XP`, `SKIP_UP`).
 - Geheime Mischungen: `MIX`, `_fuse`. Zwei ausgerastete Truppen werden zu einer neuen Figur.
-- Bosse jede vierte Welle: Umrührer, `_lid`, `_gourmet`. Danach `go_on()` oder `stop()`, ab dem dritten endlos.
+- Bosse: Umrührer, `_lid`, `_gourmet`. Danach `go_on()` oder `stop()`, ab dem dritten endlos.
+
+## Ablauf und Balance
+- Ein Run hat drei Abschnitte zu je sieben Wellen (`SECTION`, `_plan_waves`): zwei gewöhnliche, eine leichte (Goldrausch oder Nacht der Toten), eine gewöhnliche, ein Höhepunkt (Brutzeit, Eingekesselt, zuletzt Alle auf einmal), kurze Ruhe, Boss. Längen, Menge und Orte je Wellenart: `W_LEN`, `W_RATE`, `W_PLACE`, `W_SIDES`.
+- Bosse kommen bei x1 nach etwa 4,5, 9,6 und 15 Minuten. Danach wird es mit `ENDLESS_HP` und `ENDLESS_DMG` schnell härter.
+- Schwierigkeit: `HP_A`, `HP_B`, `HP_C` (Leben der Gegner über den Run). `LEAK` und `SOFT` bestimmen, wie der Kessel Schaden nimmt: einzelne Treffer zählen, im Gedränge bricht er langsam.
+- Ziele beim Einstellen: etwa jeder zweite Run besiegt Boss 3, mit Startausrüstung (`ausr=start`) wie mit allem frei. Gelegentlich auslassen gewinnt öfter als nie, jedes zweite Mal ist zu viel. Vorsicht: Einstellungen, die nur mit allem frei gemessen sind, können den allerersten Run viel zu leicht machen.
 
 ## Zwischen den Runs
 - `scripts/meta.gd`: Aufgaben, Relikte mit Preisen, Kesselarten, Rezeptbuch. Reine Daten und Regeln.
@@ -26,11 +32,11 @@ Der Kessel wandert von Ort zu Ort und spuckt Diener aus. Weg und Orte: `_walk`, 
 - Texte: Deutsch steht im Code, Englisch in `texte/en.tsv`. Neue Texte dort eintragen, `python3 tools/texte.py` findet Lücken.
 
 ## Werkzeuge (Godot 4.7.2 als `godot` im Pfad)
-- Simulation auf allen Kernen: `tools/simulate.sh 100` (Runs je Strategie). Optional `styles=…`, `keep=…`, `hp=1.15` (zähere Gegner).
+- Simulation auf allen Kernen: `tools/schnell.sh 24 "styles=zufällig,Golem" "keep=nie auslassen,jedes 4."` (Runs je Feld). Dazu `ausr=start` oder `ausr=voll`, `endlos=1` und `set=POWER:1.3,T_DMG.3:60` zum Ausprobieren von Werten. Etwa 35 Runs je Minute, unter 200 Runs ist die Streuung groß.
+- Ein Run als Protokoll: `godot --headless --path . --script tools/trace.gd -- 5 "jedes 4." zufällig`
 - Gleicher Seed, gleiches Ergebnis: `godot --headless --path . --script tools/simulate.gd -- check=1`
 - Screenshots vom laufenden Spiel: `tools/shots.sh /tmp/bilder 3 "ein Favorit" "jedes 4." 70,450,560`
 - Prüfwert ohne Grafik, muss zu dem von `shots.sh` passen: `godot --headless --path . --script tools/fingerprint.gd -- 3 "jedes 4." "ein Favorit"`
-- Endlos nach dem dritten Boss: `godot --headless --path . --script tools/endless.gd -- 5`
 - Weg und Bewegung der Horde in Zahlen: `godot --headless --path . --script tools/weg.gd`
 - Relikt-Baum leer gegen voll: `tools/fortschritt.sh baum 24`, Fortschritt über viele Runs: `tools/fortschritt.sh weg 8`
 - Sind alle Aufgaben schaffbar: `godot --headless --path . --script tools/aufgaben.gd`

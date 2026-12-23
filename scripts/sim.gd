@@ -63,7 +63,7 @@ const T_NAMES: Array[String] = ["Skelett", "Bombenschleim", "Irrlicht", "Golem",
 const MIX: Array = [[SKELETT, GOLEM], [SCHLEIM, FEUER], [IRRLICHT, KRAEHEN], [GEIST, SKELETT], [PILZ, SCHLEIM], [FEUER, IRRLICHT]]
 const MIX_WEIGHT := 4.0
 static var T_HP: Array[float] = [125.0, 40.0, 40.0, 480.0, 40.0, 40.0, 190.0, 90.0, 500.0, 60.0, 60.0, 60.0, 60.0, 60.0]
-static var T_DMG: Array[float] = [17.5, 31.0, 17.0, 90.0, 27.0, 16.5, 68.0, 15.5, 32.0, 46.0, 15.0, 23.0, 30.0, 13.0]
+static var T_DMG: Array[float] = [17.5, 30.0, 19.0, 90.0, 31.5, 21.5, 68.0, 15.5, 32.0, 46.0, 15.0, 23.0, 30.0, 13.0]
 const T_SPEED: Array[float] = [3.8, 3.2, 1.0, 1.9, 7.5, 4.2, 0.0, 4.6, 2.2, 3.2, 7.0, 6.0, 3.2, 5.0, 2.6, 3.4]
 ## Fliegt oder schwebt: Gegner können es weder schlagen noch werden sie aufgehalten.
 const FLYING: Array[bool] = [false, false, true, false, true, true, false, false, false, false, true, true, false, true, false, false]
@@ -95,8 +95,8 @@ const CARDS := 4
 static var GAP_START := 36.0 # XP bis zum nächsten Level-up
 static var GAP_STEP := 8.0
 static var GAP_CURVE := 0.1
-static var SKIP_XP := 0.07 # Auslassen: so viel mehr XP bis zum Ende des Runs
-static var SKIP_UP := 0.007 # und so viel zusätzlich je Level, sonst lohnt es sich nur ganz am Anfang
+static var SKIP_XP := 0.06 # Auslassen: so viel mehr XP bis zum Ende des Runs
+static var SKIP_UP := 0.0065 # und so viel zusätzlich je Level, sonst lohnt es sich nur ganz am Anfang
 const LEVEL_WEIGHT := 2.0 # Stufenkarten kommen öfter, sobald die Werte passen
 
 const NEW_WEIGHT := 2.0 # so viel zählen alle noch fremden Truppen zusammen
@@ -128,13 +128,13 @@ enum { SCHLAEGER, WERFER, KOLOSS, BOSS, NEST, DECKEL, SCHLEMMER }
 const E_NAMES: Array[String] = ["Schläger", "Werfer", "Kolosse", "Der Umrührer", "Nest", "Der Deckel", "Der Feinschmecker"]
 const E_HP: Array[float] = [15.0, 11.5, 78.0, 0.0, 170.0, 0.0, 0.0] # Boss: siehe BOSS_HP
 ## Leben von Umrührer, Deckel und Feinschmecker. In der Endlosrunde kommen sie stärker wieder.
-static var BOSS_HP: Array[float] = [8500.0, 36000.0, 50000.0]
+static var BOSS_HP: Array[float] = [8500.0, 36000.0, 44000.0]
 static var FULL := 5.0 # so viele Truppen frisst der Feinschmecker, bis er satt ist
 static var NAP := 8.0 # so lange döst er dann
 static var E_DMG_UP := 0.4
 static var HP_A := 1.3 # Zuwachs an Leben je Härtestufe
-static var HP_B := 3.2
-static var HP_C := 0.5
+static var HP_B := 2.0
+static var HP_C := 1.0
 static var ENDLESS_HP := 1.35
 static var ENDLESS_DMG := 1.2
 static var E_DMG: Array[float] = [9.5, 2.8, 31.0, 60.0, 0.0, 42.0, 70.0]
@@ -344,7 +344,7 @@ func _init(s: int, with_events := false, load_out := {}) -> void:
 		open_finds.assign(load_out.finds)
 		relics.assign(load_out.relics)
 		pot = int(load_out.pot)
-		max_hp = K_HP * (1.2 if relic(R_BODEN) else 1.0) * (0.7 if pot == K_DRUCK else 1.0)
+		max_hp = K_HP * (1.1 if relic(R_BODEN) else 1.0) * (0.7 if pot == K_DRUCK else 1.0)
 		hp = max_hp
 	_plan_waves()
 	wave_left = wave_len()
@@ -352,8 +352,7 @@ func _init(s: int, with_events := false, load_out := {}) -> void:
 	spawn_acc = 3.0
 	_add_troop(SKELETT)
 	if relic(R_VORSPEISE):
-		count[SKELETT] += 1
-		_add_troop(SKELETT)
+		_add_body(SKELETT, MAX_COUNT * BODIES[SKELETT])
 	if relic(R_KISTE):
 		_open_chest(kp)
 	_offer()
@@ -655,15 +654,22 @@ func _dps_grow() -> float:
 ## Der Kessel lernt eine Art oder bekommt mehr davon: Die Neuen springen sofort heraus.
 func _add_troop(k: int) -> void:
 	for i in BODIES[k]:
-		var u := Unit.new()
-		u.id = next_id
-		next_id += 1
-		u.kind = k
-		u.slot = (count[k] - 1) * BODIES[k] + i
-		u.angle = u.slot * 2.4 + k * 0.8
-		u.max_hp = _troop_hp(k)
-		troops.append(u)
-		_arrive(u, i == 0)
+		_add_body(k, (count[k] - 1) * BODIES[k] + i, i == 0)
+
+func _add_body(k: int, slot: int, first := false) -> void:
+	var u := Unit.new()
+	u.id = next_id
+	next_id += 1
+	u.kind = k
+	u.slot = slot
+	u.angle = u.slot * 2.4 + k * 0.8
+	u.max_hp = _troop_hp(k)
+	troops.append(u)
+	_arrive(u, first)
+
+## So viele Figuren dieser Art gehören gerade zur Truppe, mit so vielen Karten.
+func bodies(k: int, cards: int) -> int:
+	return cards * BODIES[k] + (1 if k == SKELETT and relic(R_VORSPEISE) and cards > 0 else 0)
 
 func _arrive(u: Unit, first := false) -> void:
 	u.hp = u.max_hp
@@ -805,7 +811,7 @@ func _boss_place() -> void:
 func _boss_down() -> void:
 	boss_log.append({"count": count.duplicate(), "merged": merged.duplicate(), "life": hp / max_hp})
 	if relic(R_SNACK):
-		hp = minf(max_hp, hp + max_hp * 0.5)
+		hp = minf(max_hp, hp + max_hp * 0.25)
 	bosses += 1
 	boss_times.append(time)
 	earned += stolen * 0.6 # das meiste kommt zurück
@@ -1141,7 +1147,7 @@ func _kettle() -> void:
 		return
 	kettle_cd = M_EVERY / (1.0 + 0.15 * stat[GLUTHITZE]) * _hurry()
 	squad += 1
-	_spit([M_BURST[0] + (2 if has(LOEFFEL) else 0), 0, 1 if relic(R_BROCKEN) and squad % 4 == 0 else 0, 0])
+	_spit([M_BURST[0] + (2 if has(LOEFFEL) else 0), 0, 1 if relic(R_BROCKEN) and squad % 6 == 0 else 0, 0])
 
 ## Der Schnellkochtopf spuckt alles schneller aus.
 func _hurry() -> float:
@@ -1218,7 +1224,7 @@ func _raise(at: Vector2, look: int, src: int, wait := 0.0) -> void:
 	u.pos = at
 	u.prev = at
 	u.goal = at
-	u.ttl = 26.0 if relic(R_ZOMBIE) else 13.0
+	u.ttl = 19.5 if relic(R_ZOMBIE) else 13.0
 	u.emerge = 0.9 + wait
 	if record_events:
 		events.append({"e": "raise", "pos": at})
@@ -1230,7 +1236,7 @@ func _minion(u: Unit) -> void:
 	u.ttl -= TICK
 	if u.ttl <= 0.0:
 		if u.kind == BLUBB and relic(R_KNALL):
-			_blast(u.pos, 1.8, M_DMG * _dps_grow() * 1.5, SRC_KESSEL)
+			_blast(u.pos, 1.8, M_DMG * _dps_grow() * 1.0, SRC_KESSEL)
 		_pop(u)
 		return
 	if u.emerge > 0.0:
@@ -2138,7 +2144,7 @@ func _hurt_kettle(k: int, dmg: float) -> void:
 		events.append({"e": "kettle", "dmg": dmg, "kind": k})
 	if relic(R_DRUCK) and not vented and hp > 0.0 and hp < max_hp / 3.0: # Relikt "Überdruck"
 		vented = true
-		_blast(kp, 8.5, M_DMG * _dps_grow() * 12.0, SRC_FUND)
+		_blast(kp, 8.5, M_DMG * _dps_grow() * 8.0, SRC_FUND)
 		if not lid_on():
 			_spit([10, 0, 0, 0])
 		if record_events:

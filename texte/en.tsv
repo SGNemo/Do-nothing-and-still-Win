@@ -169,7 +169,7 @@ Besiege insgesamt 10.000 Gegner.	Defeat 10,000 enemies in total.
 Happy End	Happy Ending
 Gewinne drei Runs.	Win three runs.
 Überlänge	Director's Cut
-Besiege vier Bosse in einem Run.	Defeat four bosses in one run.
+Spiel nach dem dritten Boss noch %d Wellen weiter.	Play on for %d more waves after the third boss.
 Knochenjob	Skeleton Crew
 Besiege den Umrührer nur mit Skeletten.	Defeat the Stirrer with nothing but Skeletons.
 Nulldiät	Crash Diet
@@ -216,23 +216,23 @@ Ist eine Art bereit für die nächste Stufe, liegt so eine Karte immer dabei.	If
 Goldener Riecher	Nose for Gold
 Kann etwas verschmelzen, liegt die goldene Karte immer dabei.	If something can fuse, the golden card is always on offer.
 Vorspeise	Starter
-Du startest mit doppelt so vielen Skeletten.	You start with twice as many Skeletons.
+Du startest mit einem Skelett mehr.	You start with one more Skeleton.
 Knallerbsen	Popping Peas
 Winzlinge verschwinden nicht mehr einfach, sie platzen.	Tinies no longer just vanish, they burst.
 Zugabe!	Encore!
-Auferstandene bleiben doppelt so lange.	Risen enemies stay twice as long.
+Auferstandene bleiben um die Hälfte länger.	Risen enemies stay half as long again.
 Stuntdouble	Stunt Double
-In jedem vierten Schwall steckt ein Brocken.	Every fourth splash contains a Lump.
+In jedem sechsten Schwall steckt ein Brocken.	Every sixth splash contains a Lump.
 Applaus	Applause
 Rastet eine Art aus, springt sofort noch mehr davon heraus.	When a kind goes berserk, more of it jumps out at once.
 Dicker Boden	Thick Bottom
-Der Kessel hält 20 % mehr aus.	The cauldron can take 20% more.
+Der Kessel hält 10 % mehr aus.	The cauldron can take 10% more.
 Requisitenkiste	Prop Box
 Jeder Run beginnt mit einer Kiste.	Every run starts with a chest.
 Kräutertee	Herbal Tea
 Nichts nehmen heilt den Kessel um 10 %.	Taking nothing heals the cauldron by 10%.
 Pausensnack	Intermission Snack
-Jeder besiegte Boss heilt den halben Kessel.	Every defeated boss heals half the cauldron.
+Jeder besiegte Boss heilt den Kessel um ein Viertel.	Every defeated boss heals the cauldron by a quarter.
 Überdruck	Overpressure
 Fällt der Kessel zum ersten Mal unter ein Drittel, knallt es gewaltig.	The first time the cauldron drops below a third, there is a mighty bang.
 Der alte Kessel	The Old Cauldron
@@ -356,7 +356,7 @@ Neuer Kessel: %s	New pot: %s
 Goldrausch	Gold Rush
 Nacht der Toten	Night of the Dead
 Brutzeit	Breeding Season
-Eingekesselt	Surrounded and Stewed
+Eingekesselt	Surrounded
 Alle auf einmal	All at Once
 Verdächtig ruhig	Suspiciously Quiet
 leicht, viele Kisten	easy, lots of chests

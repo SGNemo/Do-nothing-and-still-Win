@@ -372,7 +372,7 @@ func refresh_units() -> void:
 		if i >= Sim.KINDS:
 			label(h, Sim.T_NAMES[i], 17, GOLD)
 			continue
-		label(h, "x%d" % (sim.count[i] * Sim.BODIES[i]), 20)
+		label(h, "x%d" % sim.bodies(i, sim.count[i]), 20)
 		label(h, tr("St.%d") % sim.level[i], 14, DIM)
 		_needs(h, i, 17)
 		if _brewing(i): # kleiner Hinweis: Da lässt sich etwas mischen
@@ -470,7 +470,7 @@ func _add_card(id: String) -> void:
 			text = S_TEXT[i]
 		"t":
 			head = "%s +%d" % [tr(Sim.T_NAMES[i]), Sim.BODIES[i]] if sim.count[i] > 0 else Sim.T_NAMES[i]
-			text = NEW_TEXT[i] if sim.count[i] == 0 else "%d ► %d" % [sim.count[i] * Sim.BODIES[i], (sim.count[i] + 1) * Sim.BODIES[i]]
+			text = NEW_TEXT[i] if sim.count[i] == 0 else "%d ► %d" % [sim.bodies(i, sim.count[i]), sim.bodies(i, sim.count[i] + 1)]
 		"l":
 			var rage := sim.level[i] == Sim.MAX_LEVEL - 1
 			head = "%s" % Sim.T_NAMES[i]
@@ -666,7 +666,10 @@ func draw(delta: float) -> void:
 		fill.bg_color = c
 	hp_label.text = tr("Kessel hält zu %d %%") % ceili(life * 100.0)
 	var k := sim.wave_kinds[sim.wave]
-	wave_label.text = (tr("Welle %d von %d: %s") % [sim.wave + 1, Sim.WAVES, tr(Sim.W_NAMES[k])]) if sim.wave < Sim.WAVES else tr("Endlos, Welle %d: %s") % [sim.wave + 1, tr(Sim.W_NAMES[k])]
+	var head: String = (tr("Welle %d von %d: %s") % [sim.wave + 1, Sim.WAVES, tr(Sim.W_NAMES[k])]) if sim.wave < Sim.WAVES else tr("Endlos, Welle %d: %s") % [sim.wave + 1, tr(Sim.W_NAMES[k])]
+	if wave_label.text != head: # lange Namen kleiner, sonst stoßen sie an die Knöpfe
+		wave_label.text = head
+		wave_label.add_theme_font_size_override("font_size", mini(29, int(29 * 440.0 / LOBSTER.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 29).x)))
 	wave_bar.value = 1.0 - sim.wave_left / sim.wave_len()
 	wave_bar.visible = not sim.is_boss_wave()
 	next_wave.visible = not sim.is_boss_wave() and not sim.paused
