@@ -6,13 +6,13 @@ extends RefCounted
 
 const TICK := 0.1
 ## Lebenspunkte aller Gegner. 1.0 = Prototyp-Level.
-static var difficulty := 2.4
+static var difficulty := 2.1
 ## Ein Abschnitt: zwei gewöhnliche Wellen, eine leichte mit Beute oder Hilfe, noch eine gewöhnliche,
 ## ein Höhepunkt, eine kurze Ruhe und dann der Boss. Drei Abschnitte bis zum Sieg, danach endlos.
 const SECTION := 7
 const WAVES := 21
 static var EASE_IN := 500.0 # so lange kommen am Anfang weniger Gegner
-static var GRACE := 750.0 # so lange trifft den Kessel am Anfang weniger Schaden
+static var GRACE := 1000.0 # so lange trifft den Kessel am Anfang weniger Schaden
 ## So viele Spielsekunden vergehen bei Tempo x1 in einer echten Sekunde. Alle Zeiten hier sind Spielsekunden.
 const PACE := 2.2
 const MAX_ENEMIES := 58
@@ -190,9 +190,9 @@ static var BOSS_HP: Array[float] = [8500.0, 36000.0, 44000.0]
 static var FULL := 5.0 # so viele Truppen frisst der Feinschmecker, bis er satt ist
 static var NAP := 8.0 # so lange döst er dann
 static var E_DMG_UP := 0.4
-static var HP_A := 1.3 # Zuwachs an Leben je Härtestufe
-static var HP_B := 3.1
-static var HP_C := 1.0
+static var HP_A := 0.9 # Zuwachs an Leben je Härtestufe
+static var HP_B := 4.3
+static var HP_C := 1.5
 static var ENDLESS_HP := 1.35
 static var ENDLESS_DMG := 1.2
 static var E_DMG: Array[float] = [9.5, 2.8, 31.0, 60.0, 0.0, 42.0, 70.0]

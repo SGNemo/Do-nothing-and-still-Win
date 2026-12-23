@@ -58,6 +58,15 @@ static func score(sim: Variant, id: String, style: String, r: RandomNumberGenera
 		return best if best > 0.0 else 9.0 - ({"t": sim.count, "l": sim.level, "s": sim.stat}[id[0]][i] as int)
 	return _focus(sim, id, STYLES.find(style) - 3)
 
+static var folge: Array[String] = [] # genommene Karten des laufenden Runs, "-" für nichts
+
+static func nimm(sim: Sim, id: String) -> void:
+	if id != "" and sim.take(id):
+		folge.append(id)
+	else:
+		sim.keep()
+		folge.append("-")
+
 static func choose(sim: Sim, keep: String, style: String, r: RandomNumberGenerator) -> void:
 	if sim.decision: # nach dem dritten Boss ist Schluss
 		if sim.bosses >= 3:
@@ -68,21 +77,11 @@ static func choose(sim: Sim, keep: String, style: String, r: RandomNumberGenerat
 	if Schlau.NAMEN.has(style): # entscheidet auch selbst, wann er auslässt
 		Schlau.choose(sim, style)
 		return
-	if style in ["passend", "unpassend"]: # wie "schlau", achtet aber auf die Fragen der Wellen oder nimmt gerade das Falsche
-		var top := ""
-		var most := -1.0
-		for id in sim.offer:
-			var v := Schlau.wert(sim, id, []) * (1.0 + (1.2 if style == "passend" else -0.9) * Fragen.gesucht(sim, id))
-			if v > most:
-				most = v
-				top = id
-		sim.take(top)
-		return
 	if style == "blind": # klickt irgendwo hin, "erste Karte" immer ganz links
-		sim.take(sim.offer[r.randi_range(0, sim.offer.size() - 1)])
+		nimm(sim, sim.offer[r.randi_range(0, sim.offer.size() - 1)])
 		return
 	if style == "erste Karte":
-		sim.take(sim.offer[0])
+		nimm(sim, sim.offer[0])
 		return
 	var best := ""
 	var bs := -1.0
@@ -124,11 +123,11 @@ static func choose(sim: Sim, keep: String, style: String, r: RandomNumberGenerat
 					hold = n >= 2 and sim.sud < 2 and (sim.sud == 1 or bs < 8.0) and sim.hp > sim.max_hp * 0.5
 				_:
 					hold = bs < 5.5 and sim.player_level > 2 and sim.kept * 4 < sim.player_level
-	if hold or not sim.take(best):
-		sim.keep()
+	nimm(sim, "" if hold else best)
 
 static func play(seed_value: int, keep: String, style: String, endless := false, lows: Array = [], load_out := {}, welt := "") -> Sim:
 	load_out = load_out.duplicate()
+	folge.clear()
 	load_out.welt = welt
 	var sim := Meta.new_sim(seed_value, false, load_out)
 	var r := RandomNumberGenerator.new()

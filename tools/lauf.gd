@@ -32,7 +32,7 @@ static func run(args: PackedStringArray) -> void:
 			for s in range(int(o.from), int(o.from) + int(o.runs)):
 				var lows: Array = []
 				var m := Bots.play(s, keep, style, o.endlos == "1", lows, gear(o.ausr, int(o.topf), int(o.stufe)), o.welt)
-				print(line(m, s, keep, style) + ";" + join(lows))
+				print(line(m, s, keep, style) + ";" + join(lows) + ";" + karten(m) + ";" + " ".join(Bots.folge))
 				for i in m.fragen_log.size():
 					var q: Array = m.fragen_log[i]
 					if q[0] >= 0:
@@ -56,3 +56,14 @@ static func join(a: Array) -> String:
 static func line(m: Sim, s: int, keep: String, style: String) -> String:
 	return "R;" + ";".join([style, keep, s, int(m.won), int(m.time), int(m.hp), int(m.earned), m.taken, m.wave, join(m.wave_kinds.slice(0, m.wave + 1)), m.defeat_reason().kind,
 		join(m.level_times), m.player_level, m.kept, m.chests, join(m.dealt), join(m.count), join(m.level), join(m.finds), m.bosses, join(m.mixes), join(m.boss_times)].map(func(x: Variant) -> String: return str(x)))
+
+## Genommene Gewürze, Tauschgeschäfte, Meisterkarte und Combos ab Stufe 2 am Ende, für die Auswertung.
+static func karten(m: Sim) -> String:
+	var out: Array[String] = []
+	for id in Karten.alle():
+		if m.hat_karte(id):
+			out.append(id)
+	for g in Geschmack.ANZAHL:
+		if m.combo(g) > 0:
+			out.append("%s %d" % [Geschmack.NAMES[g], m.combo(g)])
+	return ",".join(out)

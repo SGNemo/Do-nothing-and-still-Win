@@ -8,7 +8,7 @@ printf 'config_version=5\n[application]\nconfig/name="schnell"\nrun/main_scene="
 printf '[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://run.gd" id="1"]\n[node name="r" type="Node"]\nscript = ExtResource("1")\n' > run.tscn
 printf 'extends Node\nfunc _ready() -> void:\n\tpreload("res://tools/lauf.gd").run(OS.get_cmdline_user_args())\n\tget_tree().quit()\n' > run.gd
 printf '[preset.0]\nname="L"\nplatform="Linux"\nrunnable=true\nexport_filter="all_resources"\ninclude_filter=""\nexclude_filter=""\nexport_path="x"\nscript_export_mode=0\n[preset.0.options]\nbinary_format/embed_pck=false\nbinary_format/architecture="x86_64"\n' > export_presets.cfg
-{ godot --headless --path . --import; godot --headless --path . --export-pack L ../run.pck; } 2>&1 | grep -E "SCRIPT ERROR|Parse Error|at: .*gd:" 
+{ godot --headless --path . --import; godot --headless --path . --export-pack L ../run.pck; } 2>&1 | grep -E "SCRIPT ERROR|Parse Error|at: .*gd:" && { rm -rf "$W"; exit 1; } # sonst hängt der Lauf
 cp ~/.local/share/godot/export_templates/4.7.2.stable/linux_release.x86_64 ../run; chmod +x ../run; cd ..
 P=$(( (N + J - 1) / J ))
 for i in $(seq 0 $((J-1))); do ./run --headless -- runs=$P from=$((i*P+${FROM:-1})) ${FRAGEN:+teil=$i teile=$J} "$@" > out$i 2> err$i & done; wait
