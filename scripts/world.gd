@@ -84,6 +84,8 @@ var pace := 1.0 # Spielsekunden je echter Sekunde
 var walk := 0.0
 var cell := Vector2i(99999, 0)
 var keep: Array[Resource] = [] # Effekte und Orte, immer geladen
+var seen := {}
+var fresh: Array[String] = []
 var warm := 0 # so viele Bilder lang wird noch vorgewärmt
 var bolt_mat := StandardMaterial3D.new()
 var film_layer: CanvasLayer
@@ -171,6 +173,9 @@ static func kind_color(k: int) -> Color:
 	return TROOP_COLOR[k] if k < Sim.KINDS else GOLD
 
 func _figure(n: String) -> Figur:
+	if not seen.has(n): # für die Messung: was taucht zum ersten Mal auf?
+		seen[n] = true
+		fresh.append(n)
 	var f := Figur.neu(n, H)
 	f.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
 	return f
