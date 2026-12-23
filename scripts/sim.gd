@@ -202,14 +202,14 @@ const E_REACH: Array[float] = [0.6, 7.0, 0.9, 1.3, 0.0, 0.0, 1.3]
 const E_SIZE: Array[float] = [0.48, 0.48, 0.85, 1.6, 1.3, 1.9, 1.7]
 const E_ESS: Array[int] = [1, 2, 5, 0, 12, 0, 0]
 ## Wellenarten: Anteil Schläger, Werfer, Kolosse
-enum { W_GEMISCHT, W_ANSTURM, W_WERFER, W_KOLOSSE, W_BOSS1, W_BOSS2, W_BOSS3, W_GOLD, W_TOTE, W_BRUT, W_RING, W_ALLES, W_RUHE }
+enum { W_GEMISCHT, W_ANSTURM, W_WERFER, W_KOLOSSE, W_BOSS1, W_BOSS2, W_BOSS3, W_GOLD, W_TOTE, W_BRUT, W_RING, W_ALLES, W_RUHE, W_SCHNELL }
 const W_NAMES: Array[String] = ["Gemischt", "Ansturm", "Werferhagel", "Kolosse", "Der Umrührer", "Der Deckel", "Der Feinschmecker",
-	"Goldrausch", "Nacht der Toten", "Brutzeit", "Eingekesselt", "Alle auf einmal", "Verdächtig ruhig"]
-const W_MIX: Array = [[0.82, 0.15, 0.03], [0.93, 0.03, 0.04], [0.53, 0.42, 0.05], [0.62, 0.12, 0.26], [0.75, 0.2, 0.05], [0.8, 0.1, 0.1], [0.75, 0.15, 0.1],
-	[0.85, 0.15, 0.0], [0.9, 0.1, 0.0], [0.8, 0.15, 0.05], [0.8, 0.12, 0.08], [0.65, 0.2, 0.15], [0.9, 0.1, 0.0]]
-static var W_RATE: Array[float] = [0.95, 1.33, 0.95, 0.7, 0.55, 0.45, 0.6, 0.6, 0.85, 1.0, 1.0, 1.3, 0.25]
+	"Goldrausch", "Nacht der Toten", "Brutzeit", "Eingekesselt", "Alle auf einmal", "Verdächtig ruhig", "Eilige Gäste"]
+const W_MIX: Array = [[0.82, 0.15, 0.03], [0.97, 0.03, 0.0], [0.4, 0.58, 0.02], [0.66, 0.06, 0.28], [0.75, 0.2, 0.05], [0.8, 0.1, 0.1], [0.75, 0.15, 0.1],
+	[0.85, 0.15, 0.0], [0.9, 0.1, 0.0], [0.8, 0.15, 0.05], [0.8, 0.12, 0.08], [0.65, 0.2, 0.15], [0.9, 0.1, 0.0], [0.94, 0.06, 0.0]]
+static var W_RATE: Array[float] = [0.95, 1.33, 0.95, 0.7, 0.55, 0.45, 0.6, 0.6, 0.85, 1.0, 1.0, 1.3, 0.25, 1.0]
 ## Dauer in Spielsekunden. Bosse: danach wird es enger, bis er besiegt ist.
-static var W_LEN: Array[float] = [120.0, 120.0, 120.0, 120.0, 110.0, 110.0, 110.0, 85.0, 85.0, 105.0, 105.0, 110.0, 45.0]
+static var W_LEN: Array[float] = [120.0, 120.0, 120.0, 120.0, 110.0, 110.0, 110.0, 85.0, 85.0, 105.0, 105.0, 110.0, 45.0, 120.0]
 ## In diesen Wellen steht fest, was am Wegrand wartet.
 const W_PLACE: Dictionary = {W_GOLD: ORT_GOLD, W_TOTE: ORT_FRIEDHOF, W_BRUT: ORT_NEST, W_RING: ORT_UMZINGELT, W_RUHE: ORT_FRIEDHOF}
 ## So oft kommen in dieser Welle zusätzlich Trupps von allen Seiten.
@@ -291,6 +291,8 @@ class Unit:
 	var shove_t := 0.0 # wird gerade gestoßen oder gezogen, mit `vel`
 	var stun := 0.0
 	var slipped := false
+	var frage := -1 # welche Frage er stellt, siehe fragen.gd
+	var wert := 1.0 # Anteil an den üblichen XP
 	var awake := 0.0 # vorher wirft ihn kein Knall mehr um
 	var encore := false # steht schon zum zweiten Mal hier, bringt keine XP mehr
 	var boost := 0.0 # nur eigene: so lange feuert die Trommel noch an
@@ -326,8 +328,12 @@ var tick := 0
 var time := 0.0
 var wave := 0
 var wave_kinds: Array[int] = []
-var normal_bag: Array[int] = []
-var last_normal := 0
+var fragen: Array[int] = [] # je Welle die Frage, die sie stellt, oder -1. Siehe fragen.gd
+var frage_bag: Array[int] = []
+var last_leit := -1
+var praegung := -1 # stellt der Trupp, der gerade entsteht, eine Frage?
+var wer := -1 # Frage des Gegners, der gerade handelt
+var recent_frage: Array[float] = [0.0, 0.0, 0.0, 0.0] # Schaden am Kessel je Frage, klingt ab
 var press := 0.0 # Andrang am Kessel, klingt in gut zehn Sekunden ab
 var flip := false
 var sides_cd := 0.0
@@ -423,6 +429,7 @@ var in_blast := false # Schaden kommt gerade von einem Knall
 var in_dot := false # oder von Feuer und Gift
 var sorten := {} # so viele Karten jeder Sorte gehen gerade, gilt nur beim Austeilen
 var vented := false
+var fragen_log: Array = [] # je Welle: Frage, wie gut der Aufbau antwortet, Schaden am Kessel, Truppen. Nur zum Messen.
 # Zähler für die Aufgaben, beeinflussen nichts
 var skip_row := 0
 var skip_best := 0
@@ -464,6 +471,7 @@ func _init(s: int, with_events := false, load_out := {}) -> void:
 		max_hp = K_HP * (1.1 if relic(R_BODEN) else 1.0)
 		hp = max_hp
 	_plan_waves()
+	_notieren()
 	wave_left = wave_len()
 	card_rng.seed = s * 31 + 7
 	spawn_acc = 3.0
@@ -539,26 +547,40 @@ func tough() -> float:
 func boss_mul() -> float:
 	return tough() + (STUFE_BOSS if stufe >= V_WACHEN else 0.0)
 
-## Legt den nächsten Abschnitt fest, siehe SECTION.
+## Legt den nächsten Abschnitt fest, siehe SECTION. Erst zwei andere Fragen, dann die Leitfrage bis zum Boss.
 func _plan_waves() -> void:
 	var part := wave_kinds.size() / SECTION
-	var normal: Array[int] = []
-	for i in 3:
-		if wave_kinds.is_empty() and i == 0:
-			normal.append(W_GEMISCHT)
-			continue
-		if normal_bag.is_empty():
-			normal_bag = [W_ANSTURM, W_WERFER, W_KOLOSSE]
-		var j := rng.randi_range(0, normal_bag.size() - 1)
-		if normal_bag[j] == last_normal: # nie zweimal dasselbe hintereinander
-			j = (j + 1) % normal_bag.size()
-		last_normal = normal_bag.pop_at(j)
-		normal.append(last_normal)
+	var leit := _neue_leitfrage()
+	var rest: Array[int] = []
+	for q in Fragen.ANZAHL:
+		if q != leit:
+			rest.append(q)
+	var a: int = rest.pop_at(rng.randi_range(0, 2))
+	var b: int = rest[rng.randi_range(0, 1)]
+	if part == 0: # der erste Run beginnt ohne Frage
+		a = -1
 	if part % 2 == 0: # abwechselnd, der Zufall bestimmt nur, womit es losgeht
 		flip = rng.randf() < 0.5
 	var first := flip == (part % 2 == 0)
-	wave_kinds.append_array([normal[0], normal[1], W_GOLD if first else W_TOTE, normal[2],
+	wave_kinds.append_array([Fragen.WELLE[a] if a >= 0 else W_GEMISCHT, Fragen.WELLE[b], W_GOLD if first else W_TOTE, Fragen.WELLE[leit],
 		W_ALLES if part % 3 == 2 else (W_BRUT if first else W_RING), W_RUHE, W_BOSS1 + part % 3])
+	fragen.append_array([a, b, -1, leit, leit, -1, leit])
+
+## Jede Frage kommt einmal dran, bevor sich eine wiederholt.
+func _neue_leitfrage() -> int:
+	if frage_bag.is_empty():
+		frage_bag = [0, 1, 2, 3]
+		frage_bag.erase(last_leit)
+	last_leit = frage_bag.pop_at(rng.randi_range(0, frage_bag.size() - 1))
+	return last_leit
+
+## Die Frage, auf die der laufende Abschnitt hinausläuft.
+func leitfrage() -> int:
+	return fragen[boss_wave()]
+
+## Nummer der nächsten Bosswelle
+func boss_wave() -> int:
+	return mini(wave / SECTION * SECTION + SECTION - 1, fragen.size() - 1)
 
 ## Dauer der laufenden Welle.
 func wave_len() -> float:
@@ -1193,6 +1215,7 @@ func step() -> void:
 	_foes_turn()
 	for e in enemies:
 		if not e.gone:
+			wer = e.frage
 			_enemy(e)
 	if over:
 		return
@@ -1208,12 +1231,15 @@ func step() -> void:
 	crowd_max = maxi(crowd_max, enemies.size())
 	for i in recent_hurt.size():
 		recent_hurt[i] *= 0.997
+	for i in recent_frage.size():
+		recent_frage[i] *= 0.997
 	if boss != null and boss.gone:
 		_boss_down()
 		return
 	wave_left -= TICK
 	if wave_left <= 0.0 and boss == null:
 		wave += 1
+		_notieren()
 		if wave >= wave_kinds.size() - 1:
 			_plan_waves()
 		wave_left = wave_len()
@@ -1428,6 +1454,11 @@ func _spawning() -> void:
 		if sides_cd <= 0.0:
 			sides_cd = W_SIDES[k]
 			_from_sides(4)
+	elif boss != null:
+		sides_cd -= TICK
+		if sides_cd <= 0.0:
+			sides_cd = Fragen.GEFOLGE
+			_trupp(fragen[wave], pack_size)
 	if is_boss_wave() and wave_left < 0.0: # Boss lebt noch: Es wird immer enger.
 		rate *= 1.0 - wave_left / 60.0
 	spawn_acc += rate * TICK
@@ -1436,10 +1467,48 @@ func _spawning() -> void:
 			spawn_acc = pack_size
 			return
 		spawn_acc -= pack_size
-		_encounter(k)
+		var q := fragen[wave]
+		var pur := Fragen.WELLE.has(k) # sonst stellt nur ein Teil der Trupps die Frage
+		_trupp(q if pur or rng.randf() < Fragen.ANTEIL else -1, pack_size)
 		pack_size = rng.randi_range(3, 5) + int(_tier() * 0.6) + (2 if k == 1 else 0) + (2 if stufe >= V_TRUPPS else 0)
 		if next_kind == HINTERHALT:
 			pack_size += 4
+
+## Ein Trupp, der eine Frage stellt (q >= 0) oder einfach zur laufenden Welle gehört.
+func _trupp(q: int, n: int) -> void:
+	var before := pack_size
+	pack_size = n
+	if q == Fragen.SCHWARM:
+		pack_size = roundi(n * Fragen.SCHWARM_MAL)
+	pack_size = mini(pack_size, MAX_ENEMIES - enemies.size())
+	if pack_size > 0:
+		praegung = q
+		_encounter(Fragen.WELLE[q] if q >= 0 else wave_kinds[wave])
+		praegung = -1
+	pack_size = before
+
+## Macht aus einem gewöhnlichen Gegner einen, der eine Frage stellt.
+func _praegen(e: Unit, q: int) -> void:
+	match q:
+		Fragen.SCHWARM:
+			if e.kind != SCHLAEGER:
+				return
+			e.max_hp *= Fragen.SCHWARM_HP
+			e.wert = 1.0 / Fragen.SCHWARM_MAL # sonst machen mehr Gegner den Run leichter
+		Fragen.PANZER:
+			if e.kind == WERFER:
+				return
+			e.max_hp *= Fragen.PANZER_HP
+		Fragen.FERN:
+			if e.kind != WERFER:
+				return
+		Fragen.SCHNELL:
+			if e.kind != SCHLAEGER:
+				return
+			e.max_hp *= Fragen.SCHNELL_HP
+	e.frage = q
+	e.max_hp *= lerpf(1.0, Fragen.ZAEH, clampf(time / 700.0, 0.2, 1.0)) # am Anfang fragen sie noch freundlich
+	e.hp = e.max_hp
 
 func _encounter(w: int) -> void:
 	var mix: Array = W_MIX[w]
@@ -1541,6 +1610,10 @@ func _spawn(k: int, at: Vector2, p: Pack = null) -> Unit:
 	e.max_hp = difficulty * E_HP[k] * _hp_grow() * tough()
 	e.hp = e.max_hp
 	e.cd = rng.randf() * 0.5
+	if praegung >= 0 and k <= KOLOSS:
+		_praegen(e, praegung)
+	elif is_boss(k):
+		e.frage = fragen[wave]
 	enemies.append(e)
 	if record_events:
 		events.append({"e": "emerge", "pos": e.pos, "kind": k})
@@ -1821,6 +1894,9 @@ func _hits() -> void:
 func _hurt(e: Unit, dmg: float, src: int) -> void:
 	if e.gone:
 		return
+	if e.frage >= 0: # siehe Fragen.wirkung, bei Bossen etwas schwächer
+		var f := Fragen.wirkung(self, e.frage, src)
+		dmg *= pow(f, Fragen.BOSS) if is_boss(e.kind) else f
 	match e.kind:
 		DECKEL: # sitzt er, prallen Diener ab. Liegt er benommen da, tut alles mehr weh.
 			dmg *= (0.3 if src == SRC_KESSEL else 1.0) if e.look == 1 else (1.6 if e.look == 2 else 1.0)
@@ -1843,7 +1919,7 @@ func _hurt(e: Unit, dmg: float, src: int) -> void:
 			spots[e.slot] = Vector2.INF
 			crowd[e.slot] = Vector2.INF
 		kills += 1
-		var gain := worth(e.kind) + (1 if src == SRC_SCHLEIM else 0)
+		var gain := (worth(e.kind) + (1 if src == SRC_SCHLEIM else 0)) * e.wert
 		if has(ZAEHLER) and kills % 10 == 0:
 			gain *= 5
 		if stufe == V_NORMAL:
@@ -1893,7 +1969,7 @@ func _on_death(e: Unit, src: int) -> void:
 				if not o.gone and o.pos.distance_squared_to(e.pos) < 4.8:
 					_ignite(o, e.burn)
 		_trigger_slimes(e.pos, 2.2) # Feuer zündet Bombenschleime
-	if e.poison_t > 0.0 and count[PILZ] > 0 and raging(PILZ):
+	if e.poison_t > 0.0 and count[PILZ] > 0 and (raging(PILZ) or e.frage == Fragen.SCHWARM): # im Schwarm steckt einer den anderen an
 		var n := 0
 		for o in enemies:
 			if not o.gone and o.pos.distance_squared_to(e.pos) < 12.0:
@@ -2802,7 +2878,8 @@ func _grid() -> void:
 				else:
 					ground[c] = [u]
 
-func _friend_near(p: Vector2, r: float) -> Unit:
+## Wer es eilig hat, rennt an Dienern vorbei (nur_truppen).
+func _friend_near(p: Vector2, r: float, nur_truppen := false) -> Unit:
 	var best: Unit = null
 	var bd := r * r
 	var c := _cell(p)
@@ -2813,10 +2890,13 @@ func _friend_near(p: Vector2, r: float) -> Unit:
 				continue
 			for u: Unit in l:
 				var d := u.pos.distance_squared_to(p)
-				if d < bd and u.dead <= 0.0 and not u.gone:
+				if d < bd and u.dead <= 0.0 and not u.gone and not (nur_truppen and u.src >= 0):
 					bd = d
 					best = u
 	return best
+
+func _eile(e: Unit) -> float:
+	return Fragen.TEMPO if e.frage == Fragen.SCHNELL and not is_boss(e.kind) else 1.0
 
 func _enemy(e: Unit) -> void:
 	if e.emerge > 0.0:
@@ -2860,13 +2940,14 @@ func _enemy(e: Unit) -> void:
 	if k == SCHLEMMER:
 		_gourmet(e)
 		return
-	var sp := E_SPEED[k] * TICK * ((0.8 if k == BOSS else 0.5) if slow else 1.0)
+	var sp := E_SPEED[k] * TICK * ((0.8 if k == BOSS else 0.5) if slow else 1.0) * _eile(e)
 	var to_k := kp - e.pos
 	var dist := to_k.length()
+	var weit := Fragen.WURF if e.frage == Fragen.FERN and k == WERFER else E_REACH[k]
 	var reach := E_REACH[k] + 0.7
 	if k != WERFER:
 		if (tick + e.id) % 4 == 0 or (e.target != null and (e.target.dead > 0.0 or e.target.gone)):
-			e.target = _friend_near(e.pos, reach + (1.6 if k != BOSS else 0.5))
+			e.target = _friend_near(e.pos, reach + (1.6 if k != BOSS else 0.5), e.frage == Fragen.SCHNELL and k != BOSS and e.slow_t <= 0.0)
 		if e.target != null: # Truppen und Diener halten den Gegner auf
 			var d2 := e.target.pos.distance_squared_to(e.pos)
 			if d2 < reach * reach:
@@ -2882,7 +2963,7 @@ func _enemy(e: Unit) -> void:
 	for g in golems: # Der Golem zieht alle in seiner Nähe auf sich
 		var d2 := g.pos.distance_squared_to(e.pos)
 		if k == WERFER:
-			if d2 < 90.0 and e.cd <= 0.0:
+			if d2 < (weit + 2.5) * (weit + 2.5) and e.cd <= 0.0:
 				e.cd = E_INTERVAL[k]
 				_swing(e, g.pos)
 				_hurt_friend(g, _enemy_dmg(e))
@@ -2894,7 +2975,7 @@ func _enemy(e: Unit) -> void:
 		var at := e.pack.pos + e.off
 		e.pos = e.pos.move_toward(at, sp * (0.8 if at.distance_squared_to(e.pos) < 4.0 else 1.2))
 		return
-	if dist > KETTLE_R + E_REACH[k]:
+	if dist > KETTLE_R + weit:
 		var dir := to_k / dist
 		if e.pack != null:
 			match e.pack.style:
@@ -2908,7 +2989,7 @@ func _enemy(e: Unit) -> void:
 	else:
 		if k == WERFER: # läuft beim Werfen seitlich weiter
 			e.pos += to_k.orthogonal().normalized() * sp * (0.6 if e.id % 2 else -0.6)
-			if dist < 6.0:
+			if dist < weit - 1.0:
 				e.pos -= to_k / dist * sp * 0.5
 		if e.cd <= 0.0:
 			e.cd = E_INTERVAL[k]
@@ -3038,7 +3119,7 @@ func _strike(e: Unit) -> void:
 					return
 
 func _enemy_dmg(e: Unit) -> float:
-	return E_DMG[e.kind] * (1.0 + 0.5 * (bosses / 3) if is_boss(e.kind) else (1.0 + E_DMG_UP * _tier()) * pow(ENDLESS_DMG, _late())) * (WUT if boss_mad and is_boss(e.kind) else 1.0) * (1.0 + STUFE_DMG * stufe) * (Karten.HONIG_SCHLAG if gewuerze[Karten.HONIG] and e.slow_t > 0.0 else 1.0)
+	return E_DMG[e.kind] * (1.0 + 0.5 * (bosses / 3) if is_boss(e.kind) else (1.0 + E_DMG_UP * _tier()) * pow(ENDLESS_DMG, _late())) * (Fragen.FERN_DMG if e.frage == Fragen.FERN and e.kind == WERFER else 1.0) * (WUT if boss_mad and is_boss(e.kind) else 1.0) * (1.0 + STUFE_DMG * stufe) * (Karten.HONIG_SCHLAG if gewuerze[Karten.HONIG] and e.slow_t > 0.0 else 1.0)
 
 func _swing(e: Unit, to: Vector2) -> void:
 	if record_events:
@@ -3058,6 +3139,7 @@ func _hurt_kettle(k: int, dmg: float) -> void:
 		dmg *= LEAK / (1.0 + press / SOFT)
 	hurt_by[k] += dmg
 	recent_hurt[k] += dmg
+	_merken(k, dmg)
 	hp -= dmg
 	if record_events:
 		events.append({"e": "kettle", "dmg": dmg, "kind": k})
@@ -3078,6 +3160,16 @@ func _hurt_kettle(k: int, dmg: float) -> void:
 		over = true
 		won = bosses >= 3 # in der Endlosrunde ist der Sieg schon sicher
 
+
+func _notieren() -> void:
+	fragen_log.append([fragen[wave], Fragen.antwort(self, fragen[wave]) if fragen[wave] >= 0 else 0.0, 0.0, count.duplicate(), wave_kinds[wave]])
+
+## Welche Frage hat dem Kessel zugesetzt? Für den Hinweis nach einer Niederlage.
+func _merken(k: int, dmg: float) -> void:
+	if not fragen_log.is_empty():
+		fragen_log[-1][2] += dmg / max_hp
+	if wer >= 0 and not is_boss(k):
+		recent_frage[wer] += dmg
 
 ## Schiebt Figuren auseinander, die im selben Feld stehen.
 func _separate(list: Array[Unit]) -> void:
@@ -3197,7 +3289,18 @@ func defeat_reason() -> Dictionary:
 			tip = "Solange er auf dem Kessel sitzt, kommt nichts heraus. Zähe Truppen halten durch und prügeln ihn herunter."
 		SCHLEMMER:
 			tip = "Er frisst deine Truppen, eine nach der anderen. Dagegen helfen viele Figuren und Hitze, damit schnell Nachschub kommt."
-	return {"kind": top, "share": share, "tip": tip}
+	# Stellte vor allem eine Frage den Kessel vor Probleme, sagt der Hinweis, was gegen sie gefehlt hat.
+	var q := recent_frage.find(recent_frage.max())
+	var helfer: Array[int] = []
+	if recent_frage[q] > 0.3 * maxf(sum, 1.0):
+		var da := Fragen.antwort(self, q)
+		tip = Fragen.FEHLT[q] if da < 3.0 else Fragen.SCHWACH[q]
+		for k: int in Fragen.HILFT[q]:
+			if da < 3.0 and count[k] == 0 and not merged.has(k) and open_troops.has(k):
+				helfer.append(k)
+	else:
+		q = -1
+	return {"kind": top, "share": share, "tip": tip, "frage": q, "helfer": helfer}
 
 func fingerprint() -> String:
 	var a: Array = [tick, xp_bonus, mixes, bosses, hp, kills, earned, dealt, hurt_by, won, finds, level, gewuerze, handel_, meister]

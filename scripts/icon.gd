@@ -10,6 +10,7 @@ const COLOR := {
 	"f0": Color("ffc93a"), "f1": Color("ffc93a"), "f2": Color("ffc93a"), "f3": Color("ffc93a"), "f4": Color("ffc93a"), "f5": Color("ffc93a"),
 	"f6": Color("ffc93a"), "f7": Color("ffc93a"), "f8": Color("ffc93a"), "f9": Color("ffc93a"), "f10": Color("ffc93a"), "f11": Color("ffc93a"),
 	"g": Color("8fd0c0"), "p": Color("e0705a"), "m": Color("8a6be0"), # je Sorte, siehe farbe()
+	"q0": Color("e07ab8"), "q1": Color("96a6be"), "q2": Color("e8703c"), "q3": Color("3fb8c8"),
 	"w0": Color("d8703c"), "h0": Color("ffd46a"), "kiste": Color("c07a38"), "kessel": Color("3a3f58")}
 const INK := Color("1a1218")
 
@@ -64,6 +65,10 @@ func _draw() -> void:
 			var k := minf(size.x / tx.get_width(), size.y / tx.get_height())
 			var sz := tx.get_size() * k
 			draw_texture_rect(tx, Rect2((size - sz) * 0.5, sz), false)
+		"q": # Hut einer Frage, siehe fragen.gd
+			if not held.has(kind):
+				held[kind] = load("res://stil/hut/frage-%s.png" % kind.substr(1))
+			draw_texture_rect(held[kind], Rect2(Vector2.ZERO, size), false)
 		"#": # irgendeine Figur
 			_figure(kind.substr(1), "warten", 1.0)
 		"g", "p", "m": # Gewürze, Tauschgeschäfte, Meisterkarten
