@@ -343,6 +343,11 @@ func _card(g: Node, id: String) -> void:
 	b.disabled = not sim.can_take(id)
 	var words := Hud.card_words(sim, id)
 	var face := Icon.make(own, 50)
+	var plakat := Szenen.kuerzel(sim, id)
+	b.szene = Szenen.bild(plakat)
+	if b.szene != null: # das Bild malt die Karte selbst, hier hängt nur noch der Hut dran
+		b.ausschnitt = Szenen.klein(plakat)
+		face.self_modulate.a = 0.0
 	face.disc = Icon.farbe(own)
 	b.add_child(face)
 	face.set_anchors_and_offsets_preset(PRESET_CENTER_LEFT)
@@ -372,6 +377,8 @@ func _card(g: Node, id: String) -> void:
 		if eng:
 			y.add_theme_font_size_override("font_size", 10)
 			(v.get_child(1) as Label).add_theme_font_size_override("font_size", 10)
+			(v.get_child(0) as Label).add_theme_font_size_override("font_size", 14)
+			v.add_theme_constant_override("separation", -3)
 	var mark := Hud.card_mark(sim, id)
 	if not mark.is_empty():
 		var m := Requisite.Marke.new(tr(mark[0]), mark[1], 13)
