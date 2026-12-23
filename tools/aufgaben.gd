@@ -72,7 +72,7 @@ func wish(id: String, sim: Sim) -> void:
 			"knochenjob":
 				v = -9.0 if fresh and sim.bosses == 0 else Bots.score(sim, c, "Skelett", r)
 			"kammerspiel":
-				v = -9.0 if fresh and sim.kinds() >= 2 and sim.bosses < 2 else v
+				v = -9.0 if fresh and (sim.kinds() >= 2 or not i in [Sim.MOPS, Sim.HASE]) and sim.bosses < 2 else v # Partner des Skeletts
 			"steinlos":
 				v = -9.0 if c == "t3" else v
 			"ensemble", "buffet":
