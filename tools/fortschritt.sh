@@ -1,7 +1,7 @@
 #!/bin/bash
 # Relikt-Baum und Fortschritt auf allen Kernen: tools/fortschritt.sh baum 24 | tools/fortschritt.sh weg 8
 cd "$(dirname "$0")/.."; W=${1:-baum}; N=${2:-24}; J=$(nproc); P=$(( (N + J - 1) / J ))
-if [ $W = baum ]; then for i in $(seq 0 $((J-1))); do godot --headless --path . --script tools/fortschritt.gd -- was=baum runs=$P from=$((i*P+${FROM:-1})) 2>&1 & done
+if [ $W != weg ]; then for i in $(seq 0 $((J-1))); do godot --headless --path . --script tools/fortschritt.gd -- was=$W runs=$P from=$((i*P+${FROM:-1})) ${NUR:+nur=$NUR} 2>&1 & done
 else seq 1 $N | xargs -P $J -I{} godot --headless --path . --script tools/fortschritt.gd -- was=weg from={} laenge=${L:-24} 2>&1; fi | python3 -c '
 import sys, collections as C
 b=C.OrderedDict(); w=C.defaultdict(list)

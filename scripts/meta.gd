@@ -24,7 +24,7 @@ const TASKS: Array[Dictionary] = [
 	{"id": "feinschmecker", "art": 0, "name": "Nachtisch", "text": "Besiege den Feinschmecker.", "lohn": ["kessel", Sim.K_DRUCK]},
 	{"id": "masse", "art": 0, "name": "Massenszene", "text": "Besiege insgesamt 10.000 Gegner.", "lohn": ["fund", Sim.UEBERKOCHEN]},
 	{"id": "happyend", "art": 0, "name": "Happy End", "text": "Gewinne drei Runs.", "lohn": ["ruhm", 300]},
-	{"id": "ueberlaenge", "art": 0, "name": "Überlänge", "text": "Besiege vier Bosse in einem Run.", "lohn": ["fund", Sim.NACHBEBEN]},
+	{"id": "ueberlaenge", "art": 0, "name": "Überlänge", "text": "Spiel nach dem dritten Boss noch %d Wellen weiter.", "ziel": 3, "lohn": ["fund", Sim.NACHBEBEN]},
 	{"id": "knochenjob", "art": 1, "name": "Knochenjob", "text": "Besiege den Umrührer nur mit Skeletten.", "lohn": ["fund", Sim.UNRUHE]},
 	{"id": "diaet", "art": 1, "name": "Nulldiät", "text": "Nimm in einem Run zehnmal nichts.", "lohn": ["kessel", Sim.K_SUPPE]},
 	{"id": "ensemble", "art": 1, "name": "Ensemble", "text": "Besiege einen Boss mit fünf verschiedenen Arten.", "lohn": ["kessel", Sim.K_FONDUE]},
@@ -71,7 +71,7 @@ static func progress(id: String, sim: Sim, zahlen: Dictionary) -> Array[int]:
 		"happyend":
 			return [mini(3, int(zahlen.get("siege", 0)) + (1 if sim.bosses >= 3 else 0)), 3]
 		"ueberlaenge":
-			return [mini(4, sim.bosses), 4]
+			return [clampi(sim.wave - Sim.WAVES, 0, 3), 3]
 		"knochenjob":
 			return [1 if sim.boss_log.size() > 0 and _kinds(sim.boss_log[0]) == [Sim.SKELETT] else 0, 1]
 		"diaet":
@@ -134,15 +134,15 @@ const RELICS: Array[Dictionary] = [ # Reihenfolge wie Sim.R_...
 	{"id": "hunger", "name": "Appetit holen", "text": "Nach dem Auslassen zeigt das nächste Level-up eine Karte mehr."},
 	{"id": "bereit", "name": "Souffleuse", "text": "Ist eine Art bereit für die nächste Stufe, liegt so eine Karte immer dabei."},
 	{"id": "gold", "name": "Goldener Riecher", "text": "Kann etwas verschmelzen, liegt die goldene Karte immer dabei."},
-	{"id": "vorspeise", "name": "Vorspeise", "text": "Du startest mit doppelt so vielen Skeletten."},
+	{"id": "vorspeise", "name": "Vorspeise", "text": "Du startest mit einem Skelett mehr."},
 	{"id": "knall", "name": "Knallerbsen", "text": "Winzlinge verschwinden nicht mehr einfach, sie platzen."},
-	{"id": "zombie", "name": "Zugabe!", "text": "Auferstandene bleiben doppelt so lange."},
-	{"id": "brocken", "name": "Stuntdouble", "text": "In jedem vierten Schwall steckt ein Brocken."},
+	{"id": "zombie", "name": "Zugabe!", "text": "Auferstandene bleiben um die Hälfte länger."},
+	{"id": "brocken", "name": "Stuntdouble", "text": "In jedem sechsten Schwall steckt ein Brocken."},
 	{"id": "applaus", "name": "Applaus", "text": "Rastet eine Art aus, springt sofort noch mehr davon heraus."},
-	{"id": "boden", "name": "Dicker Boden", "text": "Der Kessel hält 20 % mehr aus."},
+	{"id": "boden", "name": "Dicker Boden", "text": "Der Kessel hält 10 % mehr aus."},
 	{"id": "kiste", "name": "Requisitenkiste", "text": "Jeder Run beginnt mit einer Kiste."},
 	{"id": "kur", "name": "Kräutertee", "text": "Nichts nehmen heilt den Kessel um 10 %."},
-	{"id": "snack", "name": "Pausensnack", "text": "Jeder besiegte Boss heilt den halben Kessel."},
+	{"id": "snack", "name": "Pausensnack", "text": "Jeder besiegte Boss heilt den Kessel um ein Viertel."},
 	{"id": "druck", "name": "Überdruck", "text": "Fällt der Kessel zum ersten Mal unter ein Drittel, knallt es gewaltig."}]
 
 static func relic_index(id: String) -> int:
