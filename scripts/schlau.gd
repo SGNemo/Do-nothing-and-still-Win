@@ -7,7 +7,7 @@ extends RefCounted
 ## Gedanke: Wie viel stärker macht mich diese Karte, jetzt und als Schritt zur nächsten Stufe?
 
 ## "schlau" nimmt, was am meisten bringt. "schlau Scharf" und so weiter sammelt zuerst Arten dieses Geschmacks.
-const NAMEN: Array[String] = ["schlau", "schlau Scharf", "schlau Knallig", "schlau Spukig", "schlau Schleimig", "schlau Herzhaft", "schlau Spritzig"]
+const NAMEN: Array[String] = ["schlau", "schlau Scharf", "schlau Knallig", "schlau Spukig", "schlau Schleimig", "schlau Herzhaft", "schlau Spritzig", "schlau ohne Vorschau"]
 ## So viel hält ein Spieler von Stufe 1 bis 3 einer Combo, als Anteil der ganzen Stärke.
 static var COMBO: Array[float] = [0.0, 0.12, 0.3, 0.55]
 static var VORLIEBE := 1.5 # so viel mehr zählt eine Art aus dem Plan
@@ -16,6 +16,8 @@ static var WEITBLICK := 0.6 # so viel zählt die Aussicht gegenüber sofort
 static var _aussicht_jetzt := 1.0
 static var NEU_AB := 0.75 # neu ziehen, wenn die beste Karte darunter liegt
 static var MERKEN := 0.9 # Zweitbeste vormerken, wenn sie so gut ist
+static var FRAGE := 0.6 # so viel mehr zählt eine Truppe, die auf die Leitfrage antwortet
+static var _gefragt: Array[float] = []
 static var LOG := 0.0
 static var MINDEST := 0.35 # auslassen, wenn die beste Karte weniger als diesen Anteil einer guten bringt
 
@@ -23,9 +25,22 @@ static var MINDEST := 0.35 # auslassen, wenn die beste Karte weniger als diesen 
 static func _geschmack(plan: Array) -> int:
 	return int(plan[0]) if not plan.is_empty() else -1
 
-static func _plan(style: String) -> Array:
+static func _plan(sim: Sim, style: String) -> Array:
 	var g := NAMEN.find(style) - 1
-	return [] if g < 0 else [g]
+	_vorschau(sim, style != "schlau ohne Vorschau")
+	return [] if g < 0 or g >= Geschmack.ANZAHL else [g]
+
+## Truppen, die auf die Leitfrage und die nächste Welle antworten, zählen mehr. Beides steht in der Vorschau.
+static func _vorschau(sim: Sim, an: bool) -> void:
+	_gefragt.resize(Sim.KINDS)
+	_gefragt.fill(1.0)
+	if not an:
+		return
+	for q in Fragen.offen(sim):
+		if q >= 0:
+			var x := FRAGE if q == sim.leitfrage() else FRAGE * 0.5
+			for k in Sim.KINDS:
+				_gefragt[k] += x if Fragen.HILFT[q].has(k) else -x * 0.5
 
 static func _passt(plan: Array, k: int) -> bool:
 	return not plan.is_empty() and Geschmack.VON[k].has(plan[0])
@@ -34,7 +49,7 @@ static func stark(sim: Sim, plan: Array, count: Array, level: Array, stat: Array
 	var s := 1.5 # der Kessel selbst mit seinen Winzlingen
 	for k in Sim.KINDS:
 		if count[k] > 0:
-			s += count[k] * (1.0 + Sim.LEVEL_BONUS * (level[k] - 1)) * (1.2 if level[k] >= Sim.MAX_LEVEL else 1.0) * (VORLIEBE if _passt(plan, k) else 1.0)
+			s += count[k] * (1.0 + Sim.LEVEL_BONUS * (level[k] - 1)) * _gefragt[k] * (1.2 if level[k] >= Sim.MAX_LEVEL else 1.0) * (VORLIEBE if _passt(plan, k) else 1.0)
 	for m in sim.mixes: # eine fertige Mischung sieht jeder
 		s += 3.0 * sim.power[m]
 	var gut := 1.0
@@ -188,7 +203,7 @@ static func ueblich(sim: Sim) -> float:
 	return 0.9 / (2.0 + 0.45 * sim.player_level)
 
 static func choose(sim: Sim, style: String) -> void:
-	var plan := _plan(style)
+	var plan := _plan(sim, style)
 	var best := _beste(sim, plan)
 	while best[1] < NEU_AB * ueblich(sim) and sim.can_redeal() and sim.player_level > 3:
 		sim.redeal()
