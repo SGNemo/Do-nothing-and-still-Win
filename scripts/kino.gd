@@ -255,6 +255,9 @@ func refresh() -> void:
 	_ticket()
 	if Einstieg.im_kino(save, "filme"):
 		_now_showing()
+	if not save.data.zettel.is_empty() and not running:
+		var an := int(save.data.zettel_an)
+		_tag(Rect2(956, 496, 262, 36), "Merkzettel: keiner" if an < 0 else tr("Merkzettel: %s") % zettel_name(save.data.zettel[an], 1), "zettel")
 	_point()
 	sign_.share = maxf(0.08, save.share())
 	sign_.queue_redraw()
@@ -630,7 +633,7 @@ func show_panel(which: String, at_tab := 0) -> void:
 	var band := PanelContainer.new()
 	band.add_theme_stylebox_override("panel", Ui.box(Ui.RED, Ui.INK, 0, 0, "band").rand_innen(34, 1))
 	head.add_child(band)
-	Ui.shadow(Ui.title(band, {"aufgaben": "Aufgaben", "buch": "Rezeptbuch", "relikte": "Relikte", "kessel": "Welcher Kessel läuft los?", "filme": "Was läuft heute?"}[which], 36, Color("fff3d6")), 7)
+	Ui.shadow(Ui.title(band, {"aufgaben": "Aufgaben", "buch": "Rezeptbuch", "relikte": "Relikte", "kessel": "Welcher Kessel läuft los?", "filme": "Was läuft heute?", "zettel": "Merkzettel"}[which], 36, Color("fff3d6")), 7)
 	Ui.push(head)
 	match which:
 		"aufgaben":
@@ -645,6 +648,8 @@ func show_panel(which: String, at_tab := 0) -> void:
 			_pot_page(v)
 		"filme":
 			_film_page(v)
+		"zettel":
+			_zettel_page(v)
 	var x := Ui.button(head, "Zurück", 18, close)
 	x.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	Ui.paint(x, Color("e58a80"), Color("ffb3a6"))
@@ -749,7 +754,7 @@ func _book_page(p: Node) -> void:
 		_pop(pc, i)
 		var h: BoxContainer = Ui.rows(pc, 6) if big else Ui.line(pc, 8)
 		h.alignment = BoxContainer.ALIGNMENT_CENTER
-		var secret := not known and tab == 1 # bei Mischungen verriete schon der Umriss zu viel
+		var secret := not known and tab in [1, 4] # bei Mischungen verriete schon der Umriss zu viel
 		var pic := Icon.make("@z-frage" if secret else Ui.book_pic(tab, i), 96 if big else (72 if high > 130.0 else 52))
 		if known and tab == 0:
 			pic.disc = World.TROOP_COLOR[i]
@@ -764,7 +769,7 @@ func _book_page(p: Node) -> void:
 		var text := ""
 		var sub := ""
 		if known:
-			text = [Meta.T_JOKE, Meta.M_JOKE, Meta.F_JOKE, Meta.B_JOKE][tab][i]
+			text = [Meta.T_JOKE, Meta.M_JOKE, Meta.F_JOKE, Meta.B_JOKE, Duo.TEXT][tab][i]
 			if tab == 2:
 				sub = Sim.FINDS[i][1]
 		else:
@@ -779,6 +784,8 @@ func _book_page(p: Node) -> void:
 					text = Meta.M_HINT[i]
 				3:
 					text = Meta.B_HINT[i]
+				4:
+					text = "Zwei Truppen, die zusammen mehr können."
 		if sub != "":
 			Ui.block(v, sub, 13, Ui.INK, wide, false).add_theme_constant_override("line_spacing", -1)
 		Ui.block(v, text, 12 if tab == 2 else (15 if big else 13), Ui.PAPER_DIM, wide, big).add_theme_constant_override("line_spacing", -1)
@@ -1030,6 +1037,67 @@ func _film_page(p: Node) -> void:
 		if on:
 			_next_up(b)
 	Ui.push(p)
+
+# ---------------------------------------------------------------- Merkzettel
+
+## Nach den beiden Truppen, die am meisten gebracht haben
+static func zettel_name(z: Dictionary, zahl := 2) -> String:
+	var ts := TranslationServer
+	var arten: Array = z.karten.filter(func(id: String) -> bool: return id[0] == "t").slice(0, zahl)
+	return " + ".join(arten.map(func(id: String) -> String: return ts.translate(Sim.T_NAMES[Sim.num(id)])))
+
+## Bis zu drei aufgehobene Builds. Einer davon gilt für den nächsten Run, oder keiner.
+func _zettel_page(p: Node) -> void:
+	Ui.push(p)
+	var g := _grid(p, 3, 14)
+	for i in Save.ZETTEL:
+		var da: bool = i < save.data.zettel.size()
+		var on := int(save.data.zettel_an) == i
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(358, 400)
+		b.disabled = not da
+		_choice(b, i, on, da)
+		g.add_child(b)
+		var v := _fill(b, 18, 8)
+		if not da:
+			v.alignment = BoxContainer.ALIGNMENT_CENTER
+			Ui.block(v, "Leer. Nach einem Run kannst du dir merken, womit du gespielt hast.", 17, Ui.PAPER_DIM, 300)
+			continue
+		b.pressed.connect(func() -> void:
+			save.zettel_an(i)
+			refresh())
+		var z: Dictionary = save.data.zettel[i]
+		Ui.block(v, zettel_name(z), 25, Ui.INK, 322).add_theme_font_override("font", Ui.LOBSTER)
+		Ui.block(v, tr("Gewonnen") if z.get("sieg", false) else tr("Bis Welle %d") % int(z.get("welle", 1)), 16, Color("3f7a22") if z.get("sieg", false) else Ui.PAPER_DIM, 322)
+		var arten := _reihe(v)
+		var rest := _reihe(v)
+		for id: String in z.karten:
+			var ic := Icon.make(id, 58 if id[0] == "t" else 48)
+			(arten if id[0] == "t" else rest).add_child(ic)
+		var werte := _reihe(v)
+		for s in 4:
+			if int(z.werte[s]) > 0:
+				werte.add_child(Icon.make("s%d" % s, 26))
+				Ui.label(werte, str(int(z.werte[s])), 18, Ui.INK)
+		Ui.push(v)
+		var weg := Ui.button(v, "Wegwerfen", 15, func() -> void:
+			save.zettel_weg(i)
+			refresh())
+		weg.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		Ui.paint(weg, Color("e58a80"), Color("ffb3a6"))
+		if on:
+			var band := Ui.block(v, "Gilt im nächsten Run", 18, Color("9a5a10"), 322)
+			band.add_theme_font_override("font", Ui.LOBSTER)
+	Ui.push(p)
+	Ui.block(p, "Was auf dem Zettel steht, liegt im nächsten Run öfter aus. Nehmen musst du es selbst.", 18, Ui.PAPER)
+
+func _reihe(p: Node) -> HFlowContainer:
+	var f := HFlowContainer.new()
+	f.alignment = FlowContainer.ALIGNMENT_CENTER
+	f.custom_minimum_size.x = 322
+	f.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(f)
+	return f
 
 ## Wo der Kessel im Fenster steht, dorthin schließt sich die Blende
 func focus() -> Vector2:

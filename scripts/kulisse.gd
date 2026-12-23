@@ -37,7 +37,7 @@ class Plakat extends Button:
 ## Tafel, die an zwei Seilen aus dem Schnürboden fällt. Der Hintergrund richtet sich nach dem Inhalt.
 class Tafel extends PanelContainer:
 	var sorte := ""
-	const GRUND := {"aufgaben": Color("8a5a3a"), "buch": Color("a33a3c"), "relikte": Color("2a2026"), "kessel": Color("946042"), "filme": Color("8c2f38")}
+	const GRUND := {"aufgaben": Color("8a5a3a"), "buch": Color("a33a3c"), "relikte": Color("2a2026"), "kessel": Color("946042"), "filme": Color("8c2f38"), "zettel": Color("3a2c3c")}
 	func _ready() -> void:
 		var s := Ui.box(GRUND[sorte], Ui.INK, 14, 22)
 		s.dick = 5.0

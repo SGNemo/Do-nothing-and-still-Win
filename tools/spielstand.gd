@@ -26,7 +26,7 @@ func _initialize() -> void:
 	wipe()
 	# Neustart
 	var s := Save.new(D)
-	ok("Neuer Stand ist leer", s.glory_total() == 0 and s.troops().size() == 4 and s.finds().size() == 6)
+	ok("Neuer Stand ist leer", s.glory_total() == 0 and s.troops().size() == Meta.START_TROOPS.size() and s.finds().size() == 6)
 	ok("Erster Start: im Kino nur Kessel und Startknopf", ["aufgaben", "relikte", "buch", "kessel", "filme"].all(func(w: String) -> bool: return not Einstieg.im_kino(s, w)))
 	s.data.zahlen.runs = 1
 	s.data.ruhm = 60
@@ -111,6 +111,30 @@ func _initialize() -> void:
 	put("spielstand.json", '{"version": 1, "zahlen": {"siege": 2}, "stufe": 9}')
 	s = Save.new(D)
 	ok("Alter Stand mit Sieg hat die erste offen", s.data.stufe_frei == 1 and s.data.stufe == 1)
+	# Merkzettel
+	wipe()
+	s = Save.new(D)
+	var topf := Sim.new(4, false, {"troops": [1, 10], "finds": [], "relics": []})
+	for id: String in ["t1", "t10", "g2"]:
+		topf.offer = [id]
+		topf.paused = true
+		topf.take(id)
+	s.merken(Save.zettel_von(topf))
+	s = Save.new(D)
+	ok("Merkzettel hält Truppen und Gewürz über den Neustart", s.rezept().has("t1") and s.rezept().has("t10") and s.rezept().has("g2") and s.load_out().rezept == s.rezept())
+	for i in 3:
+		s.merken({"karten": ["t%d" % i], "werte": [0, 0, 0, 0], "welle": 5, "sieg": false})
+	ok("Höchstens drei Zettel, der neueste gilt", s.data.zettel.size() == Save.ZETTEL and s.rezept() == ["t2"])
+	s.zettel_an(2)
+	ok("Nochmal antippen: keiner gilt", s.rezept().is_empty())
+	s.zettel_an(2)
+	s.zettel_weg(0)
+	ok("Wegwerfen verschiebt den gültigen mit", s.rezept() == ["t2"])
+	s.zettel_weg(1)
+	ok("Der gültige ist weg: keiner gilt", s.rezept().is_empty() and s.data.zettel.size() == 1)
+	put("spielstand.json", '{"version": 1, "zettel": [{"karten": ["t99"], "werte": [0,0,0,0]}, {"karten": ["quatsch"]}, 7], "zettel_an": 2}')
+	s = Save.new(D)
+	ok("Kaputte Zettel fliegen raus", s.data.zettel.is_empty() and s.rezept().is_empty())
 	# Kesselregeln
 	var gear := {"troops": range(Sim.KINDS), "finds": [], "relics": [], "pot": Sim.K_DRUCK}
 	var k := Sim.new(5, false, gear)
@@ -142,7 +166,7 @@ func _initialize() -> void:
 		k.offer = ["t%d" % i]
 		k.paused = true
 		k.take("t%d" % i)
-	ok("Fonduetopf: sieben Arten, dann ist Schluss", k.kinds() == 7 and not k.available("t7") and is_equal_approx(k.variety(), 4 * Sim.FONDUE_UP))
+	ok("Fonduetopf: sieben Arten, dann ist Schluss", k.kinds() == 7 and not k.available("t7") and is_equal_approx(k.variety(), 4 * Sim.FONDUE_UP - Sim.FONDUE_AB_WERK))
 	# Ruhm nur einmal
 	wipe()
 	s = Save.new(D)
@@ -180,6 +204,7 @@ func _initialize() -> void:
 	var wins := int(s.data.zahlen.siege)
 	Krimi.BOSS_LIFE *= 0.05
 	Krimi.HARM *= 0.2
+	Sim.difficulty = 1.0
 	var case := _run({"troops": range(Sim.KINDS), "finds": range(Sim.FINDS.size()), "relics": range(15), "pot": 0, "welt": "krimi"}, 9999)
 	s.finish(case[0], "d-1")
 	ok("Krimi-Sieg zählt nur im Krimi", case[0].won and s.data.zahlen.siege_krimi == 1 and s.data.zahlen.siege == wins and s.data.buch.bosse.has("schattenmann") and not s.done("deckel") and s.fresh_film() == -1)

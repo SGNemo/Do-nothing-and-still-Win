@@ -238,7 +238,8 @@ Jede Karte macht Druck, und unter Druck spuckt er schneller. Die vierte knallt u
 Omas Suppentopf	Grandma's Soup Pot
 Einmal nichts nehmen: Die nächste Karte zählt doppelt. Zweimal: vierfach. Dafür nur drei Karten zur Wahl und kaum XP fürs Auslassen.	Skip once and the next card counts double. Skip twice: fourfold. But only three cards to choose from, and skipping gives hardly any XP.
 Fonduetopf	Fondue Pot
-Platz für sieben Arten, aber jede höchstens zweimal. Ab der vierten macht jede Art alle anderen stärker.	Room for seven kinds, but each only twice. From the fourth on, every kind makes all the others stronger.
+Platz für sieben Arten, aber jede höchstens zweimal. Alle sind anfangs schwächer, ab der vierten macht jede Art alle stärker.	Room for seven kinds, but each only twice. Everyone starts out weaker, and from the fourth on every kind makes all of them stronger.
+Noch zu wenig Vielfalt: alle %d %% schwächer	Too little variety: everyone %d %% weaker
 Trägt Unterhosen, weil Hosen rutschen.	Wears underpants because trousers fall down.
 Will niemandem wehtun. Kann aber nicht anders.	Doesn't want to hurt anyone. Can't help it.
 Fuchtelt gern. Hat selten einen Plan.	Loves waving. Rarely has a plan.
@@ -697,9 +698,9 @@ Eine Meisterkarte! Davon gibt es nur eine pro Run, und sie ändert den ganzen Pl
 Nur Murks dabei? Hier gibt es andere Karten. Aber nur ein paar Mal pro Run.	Nothing but junk? Get other cards here. But only a few times per run.
 Mit der Nadel merkst du dir eine Karte. Sie liegt dann beim nächsten Mal wieder da.	The pin saves a card for later. It will be there again next time.
 Chili	Chili
-Scharfe Truppen treffen Brennende um die Hälfte härter	Spicy troops hit burning enemies half again as hard
+Scharfe Truppen treffen Brennende doppelt so hart	Spicy troops hit burning enemies twice as hard
 Pfeffer	Pepper
-Feuer brennt doppelt so stark	Fire burns twice as hot
+Feuer brennt dreimal so stark	Fire burns three times as hot
 Brausepulver	Sherbet Powder
 Jeder Knall reicht ein Drittel weiter	Every bang reaches a third further
 Backpulver	Baking Powder
@@ -707,9 +708,9 @@ Knallige Truppen platzen, wenn sie fallen	Popping troops burst when they fall
 Knochenmehl	Bone Meal
 Wen spukige Truppen erledigen, der steht oft für dich auf	Whoever spooky troops defeat often rises for you
 Muskat	Nutmeg
-Auferstandene schlagen doppelt so hart zu	The risen hit twice as hard
+Auferstandene schlagen dreimal so hart zu	The risen hit three times as hard
 Speisestärke	Corn Starch
-Wer gebremst oder vergiftet ist, steckt 40 % mehr ein	Slowed or poisoned enemies take 40% more
+Wer gebremst oder vergiftet ist, steckt 50 % mehr ein	Slowed or poisoned enemies take 50% more
 Honig	Honey
 Wer gebremst ist, schlägt nur halb so hart zu	Slowed enemies hit only half as hard
 Paniermehl	Breadcrumbs
@@ -717,9 +718,9 @@ Herzhafte Truppen stecken nur die Hälfte ein	Hearty troops only take half the d
 Meerrettich	Horseradish
 Wer herzhafte Truppen schlägt, tut sich selbst weh	Whoever hits hearty troops hurts themselves
 Espresso	Espresso
-Spritzige Truppen handeln 40 % schneller	Zesty troops act 40% faster
+Spritzige Truppen handeln 60 % schneller	Zesty troops act 60% faster
 Kandis	Rock Candy
-Spritzige Truppen treffen Unverletzte dreifach	Zesty troops hit unhurt enemies for triple
+Spritzige Truppen treffen Unverletzte vierfach	Zesty troops hit unhurt enemies for quadruple
 Dünner Boden	Thin Bottom
 Alle: +40 % Schaden	Everyone: +40% damage
 Der Kessel hält 30 % weniger aus	The cauldron can take 30% less
@@ -750,12 +751,12 @@ Großes Buffet	Grand Buffet
 Ein Platz mehr, und jede Art macht alle 6 % stärker	One more slot, and every kind makes all 6% stronger
 Höchstens zwei Karten je Art	Two cards per kind at most
 Geisterstunde	Witching Hour
-Jeder dritte Besiegte steht für dich auf	Every third defeated enemy rises for you
+Jeder zweite Besiegte steht für dich auf	Every second defeated enemy rises for you
 Pulverfass	Powder Keg
-Jeder Knall: +80 % Schaden	Every bang: +80% damage
+Jeder Knall: +130 % Schaden	Every bang: +130% damage
 Alles andere: 30 % weniger	Everything else: 30% less
 Langsam garen	Slow Cooking
-Feuer und Gift wirken dreifach	Fire and poison work threefold
+Feuer und Gift wirken vierfach	Fire and poison work fourfold
 Alles andere: 35 % weniger	Everything else: 35% less
 Dickschädel	Thick Skull
 Zähigkeit zählt auch als Kraft	Toughness also counts as Power
@@ -765,6 +766,47 @@ Jedes Auslassen macht alle Truppen 5 % stärker	Every skip makes all troops 5% s
 Eine Karte weniger zur Wahl	One card less to choose from
 Geschmacksverstärker	Flavour Enhancer
 Ab zwei Arten zählt jeder Geschmack eine mehr	From two kinds on, every taste counts one more
+GEMERKT	NOTED
+Entdeckt: %s	Discovered: %s
+Zusammenspiel	Teamwork
+Merkzettel: keiner	Notepad: none
+Merkzettel: %s	Notepad: %s
+Merkzettel	Notepad
+Zwei Truppen, die zusammen mehr können.	Two troops that can do more together.
+Leer. Nach einem Run kannst du dir merken, womit du gespielt hast.	Empty. After a run you can note down what you played with.
+Gewonnen	Won
+Bis Welle %d	Up to wave %d
+Wegwerfen	Throw away
+Gilt im nächsten Run	Used in the next run
+Was auf dem Zettel steht, liegt im nächsten Run öfter aus. Nehmen musst du es selbst.	What is on the note turns up more often in the next run. Picking it is still up to you.
+Build merken	Note this build
+Gemerkt!	Noted!
+Das hat gewirkt	What did the work
+%s\n+%d %%	%s\n+%d %%
+Alle neune	Strike
+Knochentanz	Bone Dance
+Dicker Haufen	Big Heap
+Kettenreaktion	Chain Reaction
+Blitzableiter	Lightning Rod
+Unter Strom	Live Wire
+Moos angesetzt	Gathering Moss
+Seelenflug	Soul Flight
+Giftpost	Poison Post
+Geisterfeuer	Ghost Fire
+Feuerball	Fireball
+Eiertanz	Egg Dance
+Rollt der Mops an Skeletten vorbei, fliegen Knochen	When the Pugball rolls past Skeletons, bones fly
+Bei jedem Trommelschlag schlagen alle Skelette zu	On every drumbeat all Skeletons strike
+Was die Krake packt, trifft jeder Knall doppelt	Whatever the Octopus grabs takes double from every blast
+Platzt ein Ei, springt ein Schleim hinterher und zündet weitere	When an egg bursts, a Slime leaps after it and sets off more
+Blitze springen durch alles, was die Krake gepackt hat	Lightning jumps through everything the Octopus has grabbed
+Blitze laden den Golem auf, bis er sich entlädt	Lightning charges the Golem until it discharges
+Golemschläge vergiften und treffen Vergiftete viel härter	Golem punches poison and hit the poisoned much harder
+Auferstandene fliegen und hacken wie Krähen	The risen fly and peck like Crows
+Krähen treffen Vergiftete doppelt und tragen Gift weiter	Crows hit the poisoned twice as hard and spread the poison
+Wer brennend fällt, steht auf und geht mit einem Knall	Those who fall burning rise again and go out with a bang
+Der Mops brennt, trifft härter und legt Feuer	The Pugball burns, hits harder and sets fires
+Bei jedem Trommelschlag wirft jedes Huhn ein Ei	On every drumbeat each Hen throws an egg
 Wo Gold steht, steht auch jemand davor.	Where there's gold, there's a guard.
 Frisch ausgebuddelt und bester Laune.	Freshly dug up and in high spirits.
 Da klopft etwas von innen.	Something is knocking from the inside.

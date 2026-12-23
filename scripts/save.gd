@@ -13,12 +13,13 @@ var data := {}
 
 static func fresh() -> Dictionary:
 	return {"version": VERSION, "ruhm": 0, "aufgaben": [], "relikte": [], "kessel": "alt", "welt": "suppe",
-		"buch": {"truppen": [], "mischungen": [], "fundstuecke": [], "bosse": []},
+		"buch": {"truppen": [], "mischungen": [], "fundstuecke": [], "bosse": [], "zusammenspiele": []},
 		"stufe": 0, "stufe_frei": 0, # Schwierigkeit: gewählt und höchste offene, siehe Meta.STUFEN
 		"zahlen": {"runs": 0, "siege": 0, "gegner": 0, "welle": 0, "western": 0, "siege_western": 0, "krimi": 0, "siege_krimi": 0, "stempel": {}},
 		"sprache": "", "ton": true, "musik": 60, "geraeusche": 80, "film": true,
 		"klein": {"groesse": 0, "schirm": -1, "x": 1.0, "y": 1.0}, # kleines Fenster, siehe fenster.gd
 		"gesehen": [], # Tipps für neue Spieler, siehe einstieg.gd
+		"zettel": [], "zettel_an": -1, # Merkzettel: bis zu drei Builds aus früheren Runs, siehe merken()
 		"letzter_lauf": ""}
 
 func _init(where := "user://") -> void:
@@ -89,6 +90,8 @@ func _clean(d: Dictionary) -> Dictionary:
 		d.relikte = []
 	d.stufe_frei = clampi(int(d.stufe_frei), 1 if int(d.zahlen.siege) > 0 else 0, Meta.STUFEN.size() - 1)
 	d.stufe = clampi(int(d.stufe), 0, d.stufe_frei)
+	d.zettel = d.zettel.filter(_zettel_heil).slice(0, ZETTEL)
+	d.zettel_an = clampi(int(d.zettel_an), -1, d.zettel.size() - 1)
 	if not pot_open(pot()):
 		d.kessel = "alt"
 	if not world_open(world()):
@@ -257,7 +260,45 @@ func toggle_relic(i: int) -> bool:
 
 ## Was der nächste Run davon mitbekommt.
 func load_out() -> Dictionary:
-	return {"troops": troops(), "finds": finds(), "relics": relics(), "pot": pot(), "welt": data.welt, "stufe": int(data.stufe), "karten": Einstieg.kartensorten(self)}
+	return {"troops": troops(), "finds": finds(), "relics": relics(), "pot": pot(), "welt": data.welt, "stufe": int(data.stufe), "karten": Einstieg.kartensorten(self), "rezept": rezept()}
+
+# ---------------------------------------------------------------- Merkzettel
+## Ein Zettel: {"karten": ["t1", "t10", "g2", "p0", "m3"], "werte": [1, 4, 0, 2], "welle": 17, "sieg": true}
+
+const ZETTEL := 3
+
+static func _zettel_heil(z: Variant) -> bool:
+	return z is Dictionary and z.get("karten") is Array and z.get("werte") is Array and z.werte.size() == 4 and not z.karten.is_empty() \
+		and z.karten.all(func(id: Variant) -> bool: return id is String and (Karten.alle().has(id) or id.length() > 1 and id[0] == "t" and id.substr(1).is_valid_int() and Sim.num(id) < Sim.KINDS))
+
+## Was von diesem Run auf einen Zettel käme: seine Truppen, die stärksten zuerst, dann die besonderen Karten.
+static func zettel_von(sim: Sim) -> Dictionary:
+	var arten: Array = range(Sim.KINDS).filter(func(k: int) -> bool: return sim.dabei(k))
+	arten.sort_custom(func(a: int, b: int) -> bool: return sim.gewicht(a) > sim.gewicht(b))
+	var karten: Array = arten.map(func(k: int) -> String: return "t%d" % k)
+	karten.append_array(Karten.alle().filter(sim.hat_karte))
+	return {"karten": karten, "werte": sim.stat.duplicate(), "welle": sim.wave + 1, "sieg": sim.won and sim.bosses >= 3}
+
+## Hebt einen Zettel auf und nimmt ihn gleich für den nächsten Run. Sind alle Plätze voll, geht der älteste, der gerade nicht gilt.
+func merken(z: Dictionary) -> void:
+	if data.zettel.size() >= ZETTEL:
+		zettel_weg(1 if int(data.zettel_an) == 0 else 0)
+	data.zettel.append(z)
+	data.zettel_an = data.zettel.size() - 1
+	store()
+
+func zettel_weg(i: int) -> void:
+	data.zettel.remove_at(i)
+	var an := int(data.zettel_an)
+	data.zettel_an = -1 if an == i else an - (1 if an > i else 0)
+	store()
+
+func zettel_an(i: int) -> void:
+	data.zettel_an = -1 if int(data.zettel_an) == i else i
+	store()
+
+func rezept() -> Array:
+	return data.zettel[int(data.zettel_an)].karten.duplicate() if int(data.zettel_an) >= 0 else []
 
 func in_book(chapter: int, i: int) -> bool:
 	return data.buch[Meta.BOOK_KEYS[chapter]].has(Meta.BOOK_IDS[chapter][i])

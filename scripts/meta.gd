@@ -3,7 +3,7 @@ extends RefCounted
 ## Alles, was zwischen den Runs zählt: Aufgaben, Relikte, Kesselarten, Rezeptbuch.
 ## Die Kürzel ("id") stehen im Spielstand und dürfen sich nie ändern, Texte und Zahlen schon.
 
-const START_TROOPS: Array[int] = [Sim.SKELETT, Sim.SCHLEIM, Sim.IRRLICHT, Sim.GOLEM]
+const START_TROOPS: Array[int] = [Sim.SKELETT, Sim.SCHLEIM, Sim.IRRLICHT, Sim.GOLEM, Sim.MOPS] # zwei Paare davon spielen zusammen
 const START_FINDS: Array[int] = [Sim.ZAEHLER, Sim.FLICKEN, Sim.LOEFFEL, Sim.GLUT, Sim.SPAREN, Sim.RACHE]
 
 const T_IDS: Array[String] = ["skelett", "schleim", "irrlicht", "golem", "kraehen", "geist", "pilz", "feuer", "mops", "hase", "krake", "huhn"]
@@ -41,7 +41,7 @@ const TASKS: Array[Dictionary] = [
 	{"id": "dreifach", "art": 1, "name": "Drei auf einmal", "text": "Lass drei Arten in einem Run ausrasten.", "lohn": ["ruhm", 200]},
 	{"id": "topfgucker", "art": 1, "name": "Topfgucker", "text": "Gewinne mit jedem der vier Kessel.", "lohn": ["ruhm", 400]},
 	{"id": "buffet", "art": 1, "name": "Buffet", "text": "Hab im Fonduetopf sieben Arten gleichzeitig.", "lohn": ["ruhm", 200]},
-	{"id": "sieben", "art": 2, "name": "Sieben auf einen Streich", "text": "Besiege sieben Gegner mit einem einzigen Knall.", "lohn": ["truppe", Sim.MOPS]},
+	{"id": "sieben", "art": 2, "name": "Sieben auf einen Streich", "text": "Besiege sieben Gegner mit einem einzigen Knall.", "lohn": ["ruhm", 200]},
 	{"id": "ostern", "art": 2, "name": "Wer war zuerst da?", "text": "Öffne in einem Run %d Kisten.", "ziel": 6, "lohn": ["truppe", Sim.HUHN]},
 	{"id": "slapstick", "art": 2, "name": "Slapstick", "text": "Kegle mit einem Rollmops %d Gegner auf einmal um.", "ziel": 10, "lohn": ["fund", Sim.BANANE]},
 	{"id": "eiersalat", "art": 2, "name": "Eiersalat", "text": "Lass in einem Run %d Eier platzen.", "ziel": 100, "lohn": ["fund", Sim.POPCORN]},
@@ -245,7 +245,7 @@ const POTS: Array[Dictionary] = [ # Reihenfolge wie Sim.K_...
 	{"id": "alt", "name": "Der alte Kessel", "text": "Kann alles ein bisschen. Vor allem laufen.", "bild": "kessel"},
 	{"id": "druck", "name": "Schnellkochtopf", "text": "Jede Karte macht Druck, und unter Druck spuckt er schneller. Die vierte knallt und kostet ihn ein Fünftel Leben. Nichts nehmen lässt Dampf ab.", "bild": "kessel-druck"},
 	{"id": "suppe", "name": "Omas Suppentopf", "text": "Einmal nichts nehmen: Die nächste Karte zählt doppelt. Zweimal: vierfach. Dafür nur drei Karten zur Wahl und kaum XP fürs Auslassen.", "bild": "kessel-suppe"},
-	{"id": "fondue", "name": "Fonduetopf", "text": "Platz für sieben Arten, aber jede höchstens zweimal. Ab der vierten macht jede Art alle anderen stärker.", "bild": "kessel-fondue"}]
+	{"id": "fondue", "name": "Fonduetopf", "text": "Platz für sieben Arten, aber jede höchstens zweimal. Alle sind anfangs schwächer, ab der vierten macht jede Art alle stärker.", "bild": "kessel-fondue"}]
 
 # ---------------------------------------------------------------- Vorstellungen
 
@@ -361,10 +361,10 @@ static func world_index(id: String) -> int:
 			return i
 	return 0
 
-const BOOK: Array[String] = ["Truppen", "Mischungen", "Fundstücke", "Bosse"]
-const BOOK_SIZE: Array[int] = [12, 12, 16, 7]
-const BOOK_KEYS: Array[String] = ["truppen", "mischungen", "fundstuecke", "bosse"]
-const BOOK_IDS: Array = [T_IDS, M_IDS, F_IDS, B_IDS]
+const BOOK: Array[String] = ["Truppen", "Mischungen", "Fundstücke", "Bosse", "Zusammenspiel"]
+const BOOK_SIZE: Array[int] = [12, 12, 16, 7, Duo.ANZAHL]
+const BOOK_KEYS: Array[String] = ["truppen", "mischungen", "fundstuecke", "bosse", "zusammenspiele"]
+const BOOK_IDS: Array = [T_IDS, M_IDS, F_IDS, B_IDS, Duo.IDS]
 
 static func book_total() -> int:
 	return BOOK_SIZE.reduce(func(a: int, b: int) -> int: return a + b)
@@ -386,6 +386,9 @@ static func met(sim: Sim) -> Array:
 		out.append([1, m])
 	for f in sim.finds:
 		out.append([2, f])
+	for i in Duo.ANZAHL: # erst, wenn es wirklich etwas bewirkt hat
+		if sim.duo_dmg[i] > 0.0:
+			out.append([4, i])
 	for b in mini(3, sim.bosses):
 		out.append([3, b + (3 if sim is Western else 6 if sim is Krimi else 0)])
 	return out

@@ -41,7 +41,7 @@ func _initialize() -> void:
 	s.take(s.offer.filter(func(id: String) -> bool: return id[0] == "m")[0])
 	ok("Nur eine Meisterkarte", not range(8).any(func(i: int) -> bool: return s.available("m%d" % i)))
 	for stufe in 4: # was neue Spieler schon sehen
-		var n := Sim.new(4, false, {"troops": Meta.START_TROOPS, "finds": [], "relics": [], "karten": stufe})
+		var n := Sim.new(4, false, {"troops": [Sim.SKELETT, Sim.SCHLEIM, Sim.IRRLICHT, Sim.GOLEM], "finds": [], "relics": [], "karten": stufe})
 		n.player_level = 12
 		ok("Sorten bei Stand %d" % stufe, ["g0", "p0", "m0"].filter(n.available).size() == stufe and not n.available("g10"))
 	print("Fehler: ", bad)

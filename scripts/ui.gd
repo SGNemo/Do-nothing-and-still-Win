@@ -161,7 +161,7 @@ static func task_text(t: Dictionary) -> String:
 	return s % t.ziel if t.has("ziel") else s
 
 static func book_pic(chapter: int, i: int) -> String:
-	return ["t%d" % i, "f%d" % i, "u%d" % i, BOSS_PIC[i % BOSS_PIC.size()]][chapter]
+	return ["t%d" % i, "f%d" % i, "u%d" % (i % Sim.FINDS.size()), BOSS_PIC[i % BOSS_PIC.size()], "d%d" % (i % Duo.ANZAHL)][chapter]
 
 static func book_name(chapter: int, i: int) -> String:
-	return [Sim.T_NAMES[i % Sim.KINDS], Sim.T_NAMES[Sim.KNOCHEN + i % Sim.MIX.size()], Sim.FINDS[i][0], BOSS_NAME[i % BOSS_NAME.size()]][chapter]
+	return [Sim.T_NAMES[i % Sim.KINDS], Sim.T_NAMES[Sim.KNOCHEN + i % Sim.MIX.size()], Sim.FINDS[i % Sim.FINDS.size()][0], BOSS_NAME[i % BOSS_NAME.size()], Duo.NAMES[i % Duo.ANZAHL]][chapter]

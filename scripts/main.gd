@@ -63,6 +63,7 @@ func _ready() -> void:
 	hud.redeal_pressed.connect(decide.bind("neu"))
 	hud.pin_pressed.connect(func(id: String) -> void: decide("merk:" + id))
 	hud.kino_pressed.connect(_szene.bind(to_kino))
+	hud.result.merken_pressed.connect(func() -> void: save.merken(Save.zettel_von(sim)))
 	hud.result.kino_pressed.connect(_szene.bind(to_kino))
 	hud.result.again_pressed.connect(func(same: bool) -> void: _vorhang(sim.seed_value if same else randi() % 1000000))
 	hud.speed_pressed.connect(func() -> void:
@@ -527,8 +528,11 @@ func _advance(delta: float) -> void:
 			sim.step()
 			mess.add(Messung.SIM, before)
 			mess.steps += 1
+		var duos := sim.events.filter(func(ev: Dictionary) -> bool: return ev.e == "duo")
 		var combos := sim.events.filter(func(ev: Dictionary) -> bool: return ev.e == "combo")
-		if not combos.is_empty():
+		if not duos.is_empty(): # beides zugleich wäre zu viel, und die Combo steht ohnehin schon auf der Karte
+			hud.show_duo(duos[0].i)
+		elif not combos.is_empty():
 			hud.show_combos(combos)
 		for ev: Dictionary in sim.events:
 			if mess.active():

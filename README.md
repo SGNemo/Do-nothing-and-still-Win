@@ -35,16 +35,22 @@ Der Kessel wandert von Ort zu Ort und spuckt Diener aus. Weg und Orte: `_walk`, 
 - Bosse kommen bei x1 nach etwa 4,5, 9,6 und 15 Minuten. Danach wird es mit `ENDLESS_HP` und `ENDLESS_DMG` schnell härter.
 - Schwierigkeit: `HP_A`, `HP_B`, `HP_C` (Leben der Gegner über den Run). `LEAK` und `SOFT` bestimmen, wie der Kessel Schaden nimmt: einzelne Treffer zählen, im Gedränge bricht er langsam.
 - Schwung: ab Level 8, 15 und 22 werden Gang, Beschwören und alle Truppen je 5 Punkte schneller, im Takt der Musik (`scripts/schwung.gd`, im Kampf `drive`). Gegner nicht, dafür wächst ihr Leben steiler (`HP_B`). Die Stufen sind fest in die Musik eingespielt, also nie allein ändern.
-- Stand 0.21, je 40 Runs: Startausrüstung `blind` 22 %, `schlau` 55 %, alle Relikte 28 und 82 %. Runs vergleichen immer mit denselben Seeds (`FROM=900`), ganze Seed-Blöcke unterscheiden sich um bis zu 10 Punkte.
+- Stand 0.22, je 24 bis 32 Runs: Startausrüstung `blind` 16 %, `schlau` 59 %, alles frei 29 und 71 %. Acht angesteuerte Builds mit Merkzettel gewinnen im Schnitt 84 %. Runs vergleichen immer mit denselben Seeds (`FROM=900`), ganze Seed-Blöcke unterscheiden sich um bis zu 10 Punkte.
 - Ziele beim Einstellen (Startausrüstung / alle Relikte): `blind` höchstens 15 / 30 %, `ein Favorit` etwa 35 / 55 %, `schlau` etwa 65 / 85 %. Vorsicht: Einstellungen, die nur mit allem frei gemessen sind, können den allerersten Run viel zu leicht machen.
 
 ## Gewürze, Tauschgeschäfte, Meisterkarten
 - `scripts/karten.gd`: Namen, Texte und Stellschrauben. Kürzel `g0` bis `g11` (Nummer / 2 ist der Geschmack), `p0` bis `p7`, `m0` bis `m7`. Wirkung in `sim.gd`, zu finden über `gewuerze[…]`, `handel_[…]` und `meister`, bei Treffern gebündelt in `_wuerzen`.
 - `Karten.wer(sim, id)`: Arten im Topf, denen die Karte hilft. Dieselbe Liste steht unten auf der Karte. `Karten.passt(sim, id)`: 0 bis 1, für die Automaten.
 - Höchstens eine Meisterkarte je Run. Nach dem ersten Boss liegt sicher eine dabei, bis man etwas nimmt oder auslässt. Häufigkeit und erstes Level: `G_…`, `P_…`, `M_…`, `S_GEWICHT` (Zahlenkarten).
-- Neu ziehen: `redeal()`, zweimal je Run, einmal mehr je Boss, zweimal mehr mit dem Relikt. Vormerken: `pin(id)`, die Karte liegt dann bei jedem Angebot, bis man sie nimmt oder löst, und nimmt einer neuen den Platz weg. In der gespeicherten Wahl stehen dafür `neu` und `merk:<Kürzel>`.
+- Neu ziehen: `redeal()`, dreimal je Run, einmal mehr je Boss, zweimal mehr mit dem Relikt. Vormerken: `pin(id)`, die Karte liegt dann bei jedem Angebot, bis man sie nimmt oder löst, und nimmt einer neuen den Platz weg. In der gespeicherten Wahl stehen dafür `neu` und `merk:<Kürzel>`.
 - Neue Spieler: im ersten Run nur Gewürze, im zweiten auch Tauschgeschäfte, ab dem dritten Meisterkarten (`Einstieg.kartensorten`).
 - Neue Karte: Zeile und Nummer in `karten.gd`, `_hilft` und `passt` ergänzen, Wirkung in `sim.gd`, Bild in `tools/werkstatt/karten.py` und Szene in `szenen.py`, englischer Text. Prüfen: `godot --headless --path . --script tools/karten.gd` (wirkt jede Karte?). Ansehen: Startoptionen `karten=g0,p1,m2` (liegen zuerst aus) und `hat=g3,p0` (schon genommen).
+
+## Zusammenspiele und Merkzettel
+- `scripts/duo.gd`: zwölf Paare, jede Truppe hat genau zwei Partner. Sind beide im Topf, wirkt das Zusammenspiel sofort. Wirkung und Stärken in `sim.gd` unter „Zusammenspiele“, der Schaden daraus zählt in `duo_dmg`. `set=DUOS:false` misst ohne.
+- Das Spiel verrät ein Zusammenspiel erst, wenn man es erlebt hat: Meldung im Kampf, Seite im Rezeptbuch, danach steht der Partner auf der Karte. Nie dieselben Paare wie die geheimen Mischungen nehmen.
+- Merkzettel: `Save.merken` hebt Truppen und besondere Karten eines Runs auf, höchstens drei. Der gültige Zettel geht als `rezept` in den nächsten Run, seine Karten liegen dann öfter aus (`REZEPT_ART`, `REZEPT_KARTE`), Partner von Truppen im Topf ohnehin (`DUO_ZUG`).
+- Neues Zusammenspiel: Zeile in `duo.gd` (Kürzel nie ändern), Wirkung in `sim.gd`, englischer Text. Messen mit `tools/bau.sh`.
 
 ## Zwischen den Runs
 - `scripts/meta.gd`: Aufgaben, Relikte mit Preisen, Kesselarten, Rezeptbuch. Reine Daten und Regeln.
@@ -63,7 +69,7 @@ Der Kessel wandert von Ort zu Ort und spuckt Diener aus. Weg und Orte: `_walk`, 
   - Alter Kessel: ohne Zusatz, daran wird alles andere gemessen.
   - Schnellkochtopf: jede Karte +1 Druck, mehr Druck heißt schneller beschwören, die vierte knallt (`_bang`). Auslassen senkt den Druck um zwei.
   - Suppentopf: nach ein- oder zweimal Auslassen zählt die nächste Karte zwei- oder vierfach (`card_times`, `card_gain`).
-  - Fonduetopf: sieben Arten zu höchstens zwei, ab der vierten macht jede Art alle stärker (`variety`).
+  - Fonduetopf: sieben Arten zu höchstens zwei, alle fangen schwächer an, ab der vierten macht jede Art alle stärker (`variety`).
 - Aussehen und Charakter: `scripts/kesselwesen.gd`, je Kessel eine Klasse mit Maßen, Miene, Marotten im Stehen (`tricks`, `marotte`) und Beiwerk. `regel()` bekommt in jedem Bild Druck, Sud, gelernte Arten und die Zahl der Karten, daraus kommen alle Reaktionen. `scripts/kessel.gd` läuft und zeichnet für alle vier gleich, die Beine sind bei allen dieselben. Teile: `tools/werkstatt/kesselteile.py`, ansehen mit `tools/werkstatt/kesselprobe.gd` (`regel`, `tricks`).
 - Im Kino steht derselbe Kessel (`scripts/kinokessel.gd`). Nach Änderungen am Aussehen die kleinen Bilder neu machen: `tools/kesselsymbole.gd`.
 - Der Beschwörer: `scripts/beschwoerer.gd` entscheidet, was er tut (`ducken`, `jubeln`, `einmal`, `MUSSE` für die Langeweile), gezeichnet in `tools/werkstatt/figuren/zauberer.py`.
@@ -140,6 +146,8 @@ Welche Welt läuft, steht im Spielstand unter `welt` und in der Ausrüstung des 
 ## Werkzeuge (Godot 4.7.2 als `godot` im Pfad)
 - Simulation auf allen Kernen: `tools/schnell.sh 24 "styles=zufällig,Golem" "keep=nie auslassen,jedes 4."` (Runs je Feld). Dazu `ausr=start` oder `ausr=voll`, `endlos=1` und `set=POWER:1.3,T_DMG.3:60` zum Ausprobieren von Werten. Etwa 35 Runs je Minute, unter 200 Runs ist die Streuung groß.
 - Spielweisen zum Vergleichen: `blind` (irgendeine Karte), `erste Karte`, `ein Favorit` (einfacher Plan) und `schlau`, dazu `schlau Scharf` und je ein Plan für jeden Geschmack. Die schlauen stehen in `scripts/schlau.gd`, nutzen nur, was auf dem Bildschirm steht, und lassen selbst aus. Neue Kartenart: ein Fall in `Schlau.wert`.
+- Wie stark ist ein fester Build: Datei mit Zeilen wie `Name|t1:3:2 t10:2 s0:2 g4 p2 m3` (Art:Karten:Stufe), dann `tools/bau.sh datei seeds=4 kraft=1 set=difficulty:6` (ohne das höhere Leben sterben alle Gegner, und jeder Build sieht gleich gut aus). Ausgabe: Schaden je Seed, je Quelle, durch Zusammenspiele.
+- Wie oft klappt ein angesteuerter Build: `tools/schnell.sh 24 plaene=datei zettel=1`, je Zeile `Name|t1 t10 g4 m3`, das Wichtigste zuerst. Ohne `zettel=1` steht nichts auf dem Merkzettel.
 - Ein Run als Protokoll: `godot --headless --path . --script tools/trace.gd -- 5 "jedes 4." zufällig`
 - Gleicher Seed, gleiches Ergebnis: `godot --headless --path . --script tools/simulate.gd -- check=1`
 - Screenshots vom laufenden Spiel: `tools/shots.sh /tmp/bilder 3 "ein Favorit" "jedes 4." 70,450,560`
