@@ -348,14 +348,14 @@ func _card(g: Node, id: String) -> void:
 	face.set_anchors_and_offsets_preset(PRESET_CENTER_LEFT)
 	face.position = Vector2(8, -25)
 	if hud.einstieg.zeigt("wellen"): # Hut der Frage, gegen die diese Karte hilft
-		var x := 0.0
+		var y := 30.0 # rechts am Bild, links sitzt die Nadel
 		for q in Fragen.offen(sim):
 			if Fragen.hilft(sim, id, q) > 0.0:
 				var hut := Icon.make("q%d" % q, 24)
 				face.add_child(hut)
 				hut.size = Vector2(24, 24)
-				hut.position = Vector2(-4.0 + x, 30)
-				x += 34.0
+				hut.position = Vector2(30.0, y)
+				y -= 24.0
 	var v := _words(b, words[0], words[1], 56)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	(v.get_child(1) as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
