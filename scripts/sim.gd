@@ -318,6 +318,8 @@ var summon_turn := 0
 var hp := K_HP
 var kettle_cd := 0.0
 var count: Array[int] = [] # je Art, siehe _init
+var aroma: Array[int] = [0, 0, 0, 0, 0, 0] # Arten je Geschmack, siehe geschmack.gd. Nur _taste() schreibt hier.
+var prise: Array[int] = [0, 0, 0, 0, 0, 0] # zählt wie zusätzliche Arten, für Karten und Fundstücke. Danach _taste() aufrufen.
 var level: Array[int] = []
 var merged: Array[int] = [] # in einer Mischung aufgegangen
 var mixes: Array[int] = []
@@ -795,6 +797,27 @@ func _fuse(i: int) -> void:
 	if record_events:
 		events.append({"e": "fuse", "kind": k})
 
+## Zählt die Geschmäcker neu. Eine Mischung schmeckt weiter nach allem, was in ihr steckt.
+func _taste() -> void:
+	var before := aroma.duplicate()
+	aroma.assign(prise)
+	for k in KINDS:
+		if count[k] > 0 or merged.has(k):
+			for g: int in Geschmack.VON[k]:
+				aroma[g] += 1
+	if record_events:
+		for g in Geschmack.ANZAHL:
+			if Geschmack.stufe(aroma[g]) > Geschmack.stufe(before[g]):
+				events.append({"e": "combo", "g": g, "stufe": Geschmack.stufe(aroma[g])})
+
+## Erreichte Stufe eines Geschmacks: 0, oder 1 bis 3 ab zwei, drei und vier Arten.
+func combo(g: int) -> int:
+	return Geschmack.stufe(aroma[g])
+
+## Geschmäcker, die diese Karte weiterbringt: nur bei Arten, die noch nicht dabei sind.
+func new_taste(id: String) -> Array:
+	return Geschmack.VON[num(id)] if id[0] == "t" and count[num(id)] == 0 else []
+
 func _refresh_hp() -> void:
 	for u in troops:
 		var m := _troop_hp(u.kind)
@@ -841,6 +864,7 @@ func _dps_grow() -> float:
 
 ## Der Kessel lernt eine Art oder bekommt mehr davon: Die Neuen springen sofort heraus.
 func _add_troop(k: int) -> void:
+	_taste()
 	for i in BODIES[k]:
 		_add_body(k, (count[k] - 1) * BODIES[k] + i, i == 0)
 

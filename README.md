@@ -6,6 +6,7 @@ Prototyp eines Idle-Roguelites. Der Kessel beschwört alle Einheiten, du entsche
 
 ## Aufbau
 - `scripts/sim.gd`: komplette Spiellogik, fester Takt, eigener Zufall mit Seed. Alle Zahlen stehen oben.
+- `scripts/geschmack.gd`: welche Truppe wie schmeckt (Combos). `sim.aroma[g]` zählt die Arten, `sim.combo(g)` ist die Stufe 0 bis 3, `sim.prise[g]` lässt Karten mitzählen (danach `_taste()`). Neue Art: eine Zeile in `VON`.
 - `scripts/bots.gd`: Spielweisen für die Simulation.
 - `stil/`: alle Figuren, Effekte und Landschaft als Bilder, dazu `figur.gd`. Zum Austauschen nur hier ändern.
 - `scripts/*.gdshader`: Ringe, Giftfelder, Tropfen, Schatten und Landschaft im selben Look.
