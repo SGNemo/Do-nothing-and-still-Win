@@ -171,9 +171,12 @@ func _step(dt: float, p: Vector2, v: Vector2, heading: float, k: float) -> void:
 	var lean := 0.0 # nach vorn
 	var bob := phase * TAU
 	if walking:
-		lat = -sin(bob) * 7.0 * vigor
-		hy = 64.0 - cos(bob * 2.0 - 0.35) * 7.0 * vigor + (9.0 if skip > 0.0 else 0.0)
-		lean = -0.09 + 0.13 * cos(bob * 2.0 + 0.9) * vigor # stolz zurückgelehnt, Brust raus
+		# Storchenschritt nach dem Vorbild der Person: hoch hinaus, solange das Bein vorn steht, dann tief hineinfallen
+		var u := fmod(phase * 2.0, 1.0)
+		var big := clampf(speed / 2.2, 0.35, 1.0)
+		lat = -sin(bob) * 6.0 * vigor
+		hy = lerpf(60.0, _key(u, HIP), big) + (6.0 if skip > 0.0 else 0.0)
+		lean = _key(u, LEAN) * big * vigor
 	else:
 		stand += dt
 		lat = sin(t * 0.9) * 7.0 # Gewicht wandert von einem Bein aufs andere
@@ -184,11 +187,11 @@ func _step(dt: float, p: Vector2, v: Vector2, heading: float, k: float) -> void:
 		hold[i] = Vector2.INF
 	var arm_goal := [0.0, 0.0]
 	if walking:
-		var big := (1.25 if skip <= 0.0 else 1.7) * vigor
-		for i in 2:
-			var a := -feet[i].side * -1.0 * cos(bob) * big
-			var front := (feet[i].side * side.y > 0.0) and absf(d.x) > 0.5
-			arm_goal[i] = a * (0.72 if front else 1.0) if a > 0.0 else a # vorn nicht vors Gesicht
+		var big := clampf(speed / 2.2, 0.35, 1.0) * minf(vigor, 1.1)
+		for i in 2: # der Arm gegenüber dem gehobenen Bein geht mit nach vorn
+			var q := fmod(phase + (1 - i) * 0.5, 1.0)
+			var lift := _key((q - 0.5) * 2.0, REACH) if q >= 0.5 else 0.0
+			arm_goal[i] = lerpf(-0.55, 1.45 if feet[i].side * side.y < 0.3 else 1.05, lift) * big
 	if trick >= 0:
 		trick_t += dt
 		var q := trick_t
@@ -254,12 +257,26 @@ func _step(dt: float, p: Vector2, v: Vector2, heading: float, k: float) -> void:
 	var sway := lat * side.x
 	roll.to(clampf(-d.x * lean - 0.021 * sway + acc.x * 0.035, -0.42, 0.42), 11.0, 0.3, dt)
 	for i in 2:
-		arm[i].to(arm_goal[i], 8.5, 0.28, dt)
-		hand[i].to(arm[i].x, 13.0, 0.3, dt)
+		arm[i].to(arm_goal[i], 12.0 if walking else 8.5, 0.62 if walking else 0.28, dt)
+		hand[i].to(arm[i].x, 14.0, 0.5 if walking else 0.3, dt)
 		grip[i] = move_toward(grip[i], 1.0 if hold[i] != Vector2.INF else 0.0, dt * 5.0)
 	blink -= dt
 	if blink < -0.13:
 		blink = randf_range(1.2, 4.0)
+
+# Kurven über einen Schritt, abgelesen aus dem Video: Zeitpunkt, Wert
+const HIP: Array[float] = [0.0, 50.0, 0.1, 43.0, 0.32, 63.0, 0.5, 72.0, 0.76, 71.0, 0.9, 60.0, 1.0, 50.0]
+const LEAN: Array[float] = [0.0, 0.16, 0.12, 0.2, 0.36, 0.0, 0.6, -0.17, 0.8, -0.1, 1.0, 0.16]
+const REACH: Array[float] = [0.0, 0.1, 0.2, 0.25, 0.46, 1.0, 0.8, 1.0, 1.0, 0.45]
+const AHEAD: Array[float] = [0.0, 0.0, 0.24, 0.48, 0.4, 0.68, 0.56, 1.32, 0.78, 1.38, 1.0, 1.0] # 0: hinten, 1: Landepunkt
+const RISE: Array[float] = [0.0, 0.0, 0.12, 17.0, 0.34, 44.0, 0.56, 51.0, 0.78, 47.0, 1.0, 0.0]
+const TOE: Array[float] = [0.0, -0.8, 0.2, -1.0, 0.4, -0.45, 0.56, 0.75, 0.8, 0.85, 1.0, 0.25]
+
+static func _key(x: float, k: Array[float]) -> float:
+	for i in range(2, k.size(), 2):
+		if x <= k[i]:
+			return lerpf(k[i - 1], k[i + 1], smoothstep(k[i - 2], k[i], x))
+	return k[-1]
 
 func _end_trick() -> void:
 	trick = -1
@@ -280,7 +297,7 @@ func _face_goal(d: Vector2) -> float:
 	return s * (b * 0.52 if b < PI * 0.5 else lerpf(0.82, 1.12, b / (PI * 0.5) - 1.0))
 
 func _step_feet(dt: float, p: Vector2, speed: float, d: Vector2, side: Vector2, k: float) -> void:
-	var stride := clampf(0.8 + speed * 0.92, 0.8, 4.3) * size
+	var stride := clampf(0.8 + speed * 0.78, 0.8, 4.0) * size
 	var rate := speed / (2.0 * stride) # volle Schritte je Sekunde
 	if walking:
 		phase = fmod(phase + rate * dt, 1.0)
@@ -295,6 +312,9 @@ func _step_feet(dt: float, p: Vector2, speed: float, d: Vector2, side: Vector2, 
 					_land(f)
 				_keep_apart(f, p, side, k)
 				_rest_toe(f, dt)
+				var push := smoothstep(0.3, 0.5, q) # hinten auf die Zehen, bevor er abhebt
+				f.toe = lerpf(f.toe, -0.8, push * 0.6)
+				f.up = 5.0 * push
 				continue
 			if f.swing < 0.0:
 				f.swing = 0.0
@@ -320,13 +340,22 @@ func _step_feet(dt: float, p: Vector2, speed: float, d: Vector2, side: Vector2, 
 				_land(f)
 				continue
 		var s := f.swing
+		if walking:
+			var big := clampf(speed / 2.2, 0.35, 1.0)
+			var back := (f.from - p).dot(d)
+			var front := (goal - p).dot(d) if s > 0.95 else stride * 0.5
+			var e := _key(s, AHEAD)
+			f.pos = p + d * lerpf(back, front, lerpf(minf(e, 1.0), e, big)) + side * f.side * (APART + 5.0 * sin(PI * s)) * k
+			var rise := _key(s, RISE) * big
+			# Zur Kamera hin liegt der Boden im Bild tiefer. Etwas mehr heben, sonst sieht der Tritt nach vorn flach aus.
+			f.up = rise * (1.15 if skip > 0.0 else 1.0) + clampf((f.pos.y - p.y) * 0.8 / k, 0.0, 60.0) * 0.55 * absf(d.x) * rise / 50.0
+			f.toe = _key(s, TOE)
+			continue
 		# erst die Ferse hoch, dann das Bein weit nach vorn werfen, dann aufklatschen
 		var e := smoothstep(0.02, 0.78, s) * 1.1 - 0.1 * smoothstep(0.78, 1.0, s)
 		f.pos = f.from.lerp(goal, e) + side * f.side * sin(PI * s) * 6.0 * k # im Bogen am Standbein vorbei
 		_keep_apart(f, p, side, k)
 		var high := (22.0 if walking else 13.0) * (1.5 if skip > 0.0 and walking else 1.0)
-		if walking: # der vordere Fuß zieht flach durch, der hintere hoch, so liegen sie nie übereinander
-			high *= 1.0 - 0.5 * f.side * side.y
 		f.up = high * pow(sin(PI * pow(s, 1.15)), 0.8) * (1.0 + 0.4 * s)
 		f.toe = lerpf(-1.1, 0.85, smoothstep(0.1, 0.65, s)) * smoothstep(0.0, 0.12, s)
 
@@ -356,13 +385,16 @@ func _build(cam: Basis, k: float) -> void:
 	var d := Vector2.from_angle(yaw.x)
 	var side := Vector2(-d.y, d.x)
 	var hip := Vector2(hip_x.x, hip_y.x)
-	var sq := clampf(1.0 + hip_y.v * 0.0017 + 0.012 * sin(t * 2.6), 0.8, 1.2)
+	var sq := clampf(1.0 + hip_y.v * 0.0009 + 0.012 * sin(t * 2.6), 0.87, 1.13)
 	var body := Transform2D(roll.x, hip) * Transform2D(0.0, Vector2(1.0 / sq, sq), 0.0, Vector2.ZERO)
 	var near := 1 if side.y > 0.0 else 0
 	var fs := clampf(d.x * 1.15, -1.0, 1.0) # wohin die Schuhe zeigen
 	fs = signf(fs) * maxf(0.5, absf(fs))
+	# Die Beine sitzen am Bauch in derselben Reihenfolge wie die Füße im Bild. So kreuzen sie sich auch im Wenden nicht.
+	var gone := feet[1].pos - feet[0].pos
+	var order := clampf((gone.x * cam.x.x + gone.y * cam.x.z) / k / 26.0, -1.0, 1.0)
 	for i: int in [1 - near, near]:
-		_leg(feet[i], body, d, side, fs, cam, k)
+		_leg(feet[i], order * (i * 2 - 1), body, d, side, fs, cam, k)
 		if i != near:
 			_arm(i, body, d, side)
 	tf = body
@@ -385,29 +417,33 @@ func _build(cam: Basis, k: float) -> void:
 	a[Mesh.ARRAY_INDEX] = ix
 	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 
-func _leg(f: Foot, body: Transform2D, d: Vector2, side: Vector2, fs: float, cam: Basis, k: float) -> void:
-	var a := body * Vector2(f.side * side.x * 14.0 - d.x * 1.0, 1.0 - f.side * side.y * 2.5)
+func _leg(f: Foot, hang: float, body: Transform2D, d: Vector2, side: Vector2, fs: float, cam: Basis, k: float) -> void:
+	var a := body * Vector2(hang * 14.0 * (1.0 - 0.65 * absf(d.x)), 1.0 - f.side * side.y * 2.5)
 	var off := Vector3(f.pos.x - pos.x, 0, f.pos.y - pos.y)
 	var b := Vector2(off.dot(cam.x), off.dot(cam.y)) / k + Vector2(0, f.up)
 	var ankle := b + Vector2(-2.5 * fs, 9.0)
 	var gap := ankle - a
 	var bend := sqrt(maxf(LEG * LEG - gap.length_squared(), 0.0)) * (0.5 if walking else 0.36)
-	bend = 23.0 * tanh(bend / 23.0) # Gummibein, faltet sich nie eng zusammen
-	var out := clampf(d.x * 1.7 + f.side * side.x * 0.75, -1.0, 1.0)
+	var most := lerpf(23.0, 40.0, absf(d.x))
+	bend = most * tanh(bend / most) # Gummibein, faltet sich nie eng zusammen
+	var out := clampf(d.x * 1.7 + hang * 0.75, -1.0, 1.0)
 	var knee := (a + ankle) * 0.5 + Vector2(-gap.y, gap.x).normalized() * bend * out
 	tf = Transform2D()
 	var mid := (a + ankle) * 0.5
 	_hose(_curve(a, mid + (knee - mid) * 1.75, ankle, 11), 6.4)
-	_part("schuh", b, f.toe * signf(fs), Vector2(fs, 1.0) * 1.3)
+	_part("schuh", b, f.toe * signf(fs), Vector2(fs, 1.0) * 1.3 * (1.0 + 0.3 * maxf(0.0, d.y) * clampf(f.up / 50.0, 0.0, 1.0)))
 
 func _arm(i: int, body: Transform2D, d: Vector2, side: Vector2) -> void:
 	var s := feet[i].side
-	var root := Vector2(s * side.x * 28.0 - d.x * 11.0, 18.0)
+	var root := Vector2(s * side.x * 28.0 - d.x * 11.0, 18.0 - 9.0 * maxf(0.0, s * side.y))
 	var free: Array[Vector2] = []
 	for a: float in [arm[i].x, hand[i].x + 0.25 * signf(hand[i].x) * minf(1.0, absf(hand[i].x))]:
 		var ahead := sin(a)
 		free.append(Vector2(ahead * d.x + s * side.x * (0.28 + 0.25 * absf(ahead)), -cos(a) - ahead * d.y * 0.3))
 	var elbow := root + free[0] * ARM * 0.55
+	if arm[i].x > 0.3 and walking: # beim Vorschwingen hängt der Ellbogen durch und die Hand zeigt nach oben
+		var bent := minf(1.0, arm[i].x - 0.3)
+		elbow = elbow.lerp(root + Vector2(d.x * 13.0 + s * side.x * 12.0, -31.0), bent)
 	var tip := root + free[1] * ARM
 	var g := smoothstep(0.0, 1.0, grip[i])
 	if hold[i] != Vector2.INF:
