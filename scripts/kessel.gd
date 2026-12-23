@@ -1,0 +1,560 @@
+class_name Kessel
+extends MeshInstance3D
+## Der laufende Kessel, aus Einzelteilen in jedem Bild neu zusammengesetzt (ein Zeichenaufruf).
+## Die Füße haften am Boden, alles andere hängt an Federn: Körper, Neigung, Gesicht und Arme schwingen nach.
+## Reine Darstellung. Liest nur Ort und Richtung, der Weg selbst kommt aus der Simulation.
+
+const U := 2.0 * 2.4 / 112.0 # Meter je Zeicheneinheit
+const LEG := 90.0
+const APART := 13.0 # so weit bleiben die Füße seitlich von der Mitte weg, damit sich die Beine nie kreuzen
+const LONG := 64.0 # länger wird ein gestrecktes Bein in der Luft nie, am Boden wenig mehr
+const ARM := 53.0
+const DUTY := 0.66 # Anteil des Schrittzyklus am Boden, darüber stehen kurz beide Füße
+const FRONT := 0.5 # so weit vor dem Körper setzt der Fuß auf, in Schrittlängen
+const ROUND := 29.0 # Radius des Bauchs, auf dem das Gesicht sitzt
+const VIGOR: Array[float] = [0.85, 1.0, 1.12, 1.25] # Schwung je Kesselstand
+
+class Foot:
+	var side := 1.0
+	var pos := Vector2.ZERO # auf dem Boden, in Metern
+	var from := Vector2.ZERO
+	var swing := -1.0 # -1: steht, sonst 0 bis 1
+	var up := 0.0
+	var toe := 0.0
+	var landed := 9.0
+	var stiff := 0.0 # 1: Bein durchgestreckt
+
+class Spring:
+	var x := 0.0
+	var v := 0.0
+	func to(goal: float, w: float, damp: float, dt: float) -> void:
+		v += ((goal - x) * w * w - 2.0 * damp * w * v) * dt
+		x += v * dt
+
+static var parts := {}
+const FLAT: PackedVector2Array = [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
+
+var feet: Array[Foot] = [Foot.new(), Foot.new()]
+var pos := Vector2.ZERO
+var vel := Vector2.ZERO
+var acc := Vector2.ZERO
+var yaw := Spring.new()
+var face := Spring.new()
+var hip_x := Spring.new()
+var hip_y := Spring.new()
+var roll := Spring.new()
+var arm: Array[Spring] = [Spring.new(), Spring.new()]
+var hand: Array[Spring] = [Spring.new(), Spring.new()]
+var grip: Array[float] = [0.0, 0.0] # wie sehr eine Hand gerade eine Haltung einnimmt
+var hold: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
+var eyes := Vector2(0.3, 0.0)
+var phase := 0.0
+var walking := false
+var fresh := true
+var t := 0.0
+var stand := 0.0
+var trick := -1
+var trick_t := 0.0
+var last_trick := -1
+var next_trick := 1.4
+var skip := 0.0 # Hüpfer beim Laufen
+var next_skip := 5.0
+var blink := 2.0
+var stage := 0
+var size := 1.0
+var tint := Color.WHITE
+var mat := ShaderMaterial.new()
+var am := ArrayMesh.new()
+var vs := PackedVector3Array()
+var uv := PackedVector2Array()
+var uw := PackedVector2Array()
+var cs := PackedColorArray()
+var ix := PackedInt32Array()
+var tf := Transform2D()
+
+func _init() -> void:
+	if parts.is_empty():
+		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://stil/kessel/teile.json"))
+		var atlas := Vector2(d.groesse[0], d.groesse[1])
+		for n: String in d.teile: # Ecken und Bildausschnitt vorab ausrechnen
+			var r: Array = d.teile[n]
+			var a := Vector2(-r[4], r[5]) / 4.0
+			var b := a + Vector2(r[2], -r[3]) / 4.0
+			var u0 := Vector2(r[0], r[1]) / atlas
+			var u1 := Vector2(r[0] + r[2], r[1] + r[3]) / atlas
+			parts[n] = [a, Vector2(b.x, a.y), b, Vector2(a.x, b.y), PackedVector2Array([u0, Vector2(u1.x, u0.y), u1, Vector2(u0.x, u1.y)])]
+	mat.shader = load("res://scripts/kessel.gdshader")
+	mesh = am
+	material_override = mat
+	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	custom_aabb = AABB(Vector3(-160, -60, -1), Vector3(320, 260, 2))
+	sorting_offset = 1.0
+	sorting_use_aabb_center = false
+	feet[0].side = -1.0
+
+func reset(bild: String, heading: float) -> void:
+	mat.set_shader_parameter("bild", load("res://stil/kessel/%s.png" % bild))
+	fresh = true
+	yaw.x = heading
+	yaw.v = 0.0
+	trick = -1
+	stand = 0.0
+
+## Stoß von innen, wenn der Kessel etwas ausspuckt.
+func jolt(k: float) -> void:
+	hip_y.v -= 95.0 * k
+	roll.v += randf_range(-1.0, 1.0) * k
+
+## Oberkante des Topfs in der Welt.
+func top() -> Vector3:
+	return global_transform * Vector3(hip_x.x - sin(roll.x) * 42.0, hip_y.x + 42.0, 0)
+
+func update(delta: float, at: Vector3, heading: float, now_stage: int, now_size: float, basis_: Basis) -> void:
+	var p := Vector2(at.x, at.z)
+	stage = now_stage
+	size = now_size
+	var k := U * size
+	if fresh or p.distance_to(pos) > 6.0:
+		fresh = false
+		pos = p
+		vel = Vector2.ZERO
+		var d := Vector2.from_angle(yaw.x)
+		for f in feet:
+			f.pos = p + d.orthogonal() * -f.side * 15.0 * k
+			f.swing = -1.0
+		hip_y.x = 56.0
+	delta = clampf(delta, 0.001, 0.12)
+	var v := (p - pos) / delta
+	pos = p
+	var n := ceili(delta / 0.017)
+	var dt := delta / n
+	var start := p - v * delta
+	for i in n:
+		_step(dt, start + v * dt * (i + 1), v, heading, k)
+	pos = p
+	global_transform = Transform3D(basis_.scaled_local(Vector3.ONE * k), at)
+	_build(basis_, k)
+
+# ---------------------------------------------------------------- Bewegung
+
+func _step(dt: float, p: Vector2, v: Vector2, heading: float, k: float) -> void:
+	t += dt
+	var before := vel
+	vel = vel.lerp(v, 1.0 - exp(-dt * 12.0))
+	acc = acc.lerp((vel - before) / dt, 1.0 - exp(-dt * 8.0))
+	var speed := vel.length()
+	var vigor := VIGOR[stage]
+	if not walking: # im Stehen dreht er sich halb zum Publikum
+		heading = atan2(0.92, 0.4 if cos(heading) >= 0.0 else -0.4)
+	yaw.to(yaw.x + wrapf(heading - yaw.x, -PI, PI), 5.0, 0.5, dt)
+	var d := Vector2.from_angle(yaw.x)
+	var side := Vector2(-d.y, d.x)
+	var was := walking
+	walking = speed > (0.3 if walking else 0.55)
+	if walking != was:
+		if walking: # der hintere Fuß geht zuerst
+			phase = DUTY if (feet[0].pos - feet[1].pos).dot(d) < 0.0 else DUTY - 0.5
+			_end_trick()
+		else:
+			stand = 0.0
+			next_trick = randf_range(0.9, 1.8)
+			roll.v -= signf(d.x) * 2.2 * vigor # der Schwung trägt weiter
+			hip_y.v -= 40.0
+			trick = 6 if absf(d.x) > 0.3 else 3
+			trick_t = 0.0
+	if walking:
+		skip = maxf(0.0, skip - dt)
+		next_skip -= dt
+		if next_skip <= 0.0:
+			next_skip = randf_range(5.0, 9.0)
+			skip = 1.5
+	_step_feet(dt, p, speed, d, side, k)
+	# Körper
+	var lat := 0.0 # seitliches Wiegen, positiv zur eigenen rechten Seite
+	var hy := 57.0
+	var lean := 0.0 # nach vorn
+	var bob := phase * TAU
+	if walking:
+		# Storchenschritt nach dem Vorbild der Person: hoch hinaus, solange das Bein vorn steht, dann tief hineinfallen
+		var u := fmod(phase * 2.0, 1.0)
+		var big := clampf(speed / 2.2, 0.35, 1.0)
+		lat = -sin(bob) * 6.0 * vigor
+		hy = lerpf(60.0, _key(u, HIP), big) + (6.0 if skip > 0.0 else 0.0)
+		lean = _key(u, LEAN) * big * vigor
+	else:
+		stand += dt
+		lat = sin(t * 0.9) * 7.0 # Gewicht wandert von einem Bein aufs andere
+		hy = 53.0 + sin(t * 2.6) * 1.6 - absf(cos(t * 0.9)) * 2.0
+	var goal_face := _face_goal(d) * (1.0 if walking else 1.8)
+	var look := Vector2(0.32, 0.14 + 0.1 * sin(t * 0.7))
+	for i in 2:
+		hold[i] = Vector2.INF
+	var arm_goal := [0.0, 0.0]
+	if walking:
+		var big := clampf(speed / 2.2, 0.35, 1.0) * minf(vigor, 1.1)
+		for i in 2: # der Arm gegenüber dem gehobenen Bein geht mit nach vorn
+			var q := fmod(phase + (1 - i) * 0.5, 1.0)
+			var lift := _key((q - 0.5) * 2.0, REACH) if q >= 0.5 else 0.0
+			arm_goal[i] = lerpf(-0.55, 1.45 if feet[i].side * side.y < 0.3 else 1.05, lift) * big
+	if trick >= 0:
+		trick_t += dt
+		var q := trick_t
+		var s := signf(face.x) if absf(face.x) > 0.05 else 1.0
+		var near := 0 if s * side.x < 0.0 else 1 # Arm auf der Seite, zu der er schaut
+		var wide := [-signf(side.x), signf(side.x)] # auf welcher Bildseite liegt welcher Arm
+		match trick:
+			0: # Ausschau halten, Hand an der Stirn
+				goal_face = 1.05 * sin(q * 1.9) * signf(d.x)
+				near = 0 if d.x * side.x < 0.0 else 1
+				hold[near] = Vector2(ROUND * sin(face.x) + signf(d.x) * 9.0, 33.0)
+				lean = 0.12
+				look = Vector2(0.4 * signf(goal_face), 0.1)
+			1: # Hände in die Hüften, mit dem Fuß tippen
+				for i in 2:
+					hold[i] = Vector2(wide[i] * 31.0, 5)
+				feet[near].toe = 0.75 * maxf(0.0, sin(q * 10.0))
+				look = Vector2(-0.25, 0.35)
+				lat = -feet[near].side * 9.0
+			2: # ein Bein ausschütteln und dabei balancieren
+				var on := smoothstep(0.0, 0.35, q) * smoothstep(2.4, 2.0, q)
+				feet[near].up = on * (24.0 + 5.0 * sin(q * 25.0))
+				feet[near].toe = on * (0.5 + 0.5 * sin(q * 25.0 + 1.0))
+				lat = -feet[near].side * 13.0 * on
+				lean = -0.16 * on
+				for i in 2:
+					arm_goal[i] = (1.9 + 0.5 * sin(q * 13.0 + i * 2.0)) * on * (1.0 if i == near else -1.0)
+				look = Vector2(0.2, -0.4)
+			3: # Tänzchen im Stand
+				lat = 13.0 * sin(q * 5.2)
+				hy = 52.0 + 8.0 * absf(cos(q * 5.2))
+				for i in 2:
+					arm_goal[i] = 1.2 * sin(q * 5.2 + 0.6)
+			4: # strecken, gähnen, zusammensacken
+				var on := smoothstep(0.0, 0.5, q) * smoothstep(1.7, 1.5, q)
+				hy = 55.0 + 13.0 * on - 14.0 * smoothstep(1.6, 1.8, q) * smoothstep(2.6, 2.2, q)
+				if q < 1.6:
+					for i in 2:
+						hold[i] = Vector2(wide[i] * 26.0, 64)
+				lean = -0.1 * on
+			5: # an der Seite kratzen
+				hold[near] = Vector2(s * (6.0 + 5.0 * sin(q * 17.0)), 6.0 + 3.0 * cos(q * 17.0))
+				look = Vector2(0.1, -0.5)
+				lean = 0.06
+			6: # nach dem Anhalten: vornüber kippen und mit den Armen rudern
+				var on := smoothstep(1.3, 0.8, q)
+				for i in 2:
+					var w := q * 13.0 + i * PI
+					hold[i] = Vector2(feet[i].side * -side.x * 27.0 + cos(w) * 34.0 * signf(d.x), 24.0 + sin(w) * 34.0) if q < 1.0 else Vector2.INF
+				lean = 0.3 * on * cos(q * 5.0)
+				look = Vector2(0.4, -0.4)
+		if trick_t > [3.2, 2.6, 2.4, 2.4, 2.8, 1.9, 1.4, 0.0][trick]:
+			_end_trick()
+	elif not walking and stand > next_trick:
+		var pick := randi() % 6
+		trick = pick if pick != last_trick else (pick + 1) % 6
+		last_trick = trick
+		trick_t = 0.0
+	face.to(goal_face, 8.0, 0.45, dt)
+	eyes = eyes.lerp(Vector2(look.x * (signf(face.x) if trick != 0 else 1.0), look.y), 1.0 - exp(-dt * 10.0))
+	hip_x.to(lat * side.x + d.x * (1.5 if walking else 0.0), 11.0, 0.4, dt)
+	hip_y.to(hy, 21.0 if walking else 17.0, 0.36, dt)
+	var sway := lat * side.x
+	roll.to(clampf(-d.x * lean - 0.021 * sway + acc.x * 0.035, -0.42, 0.42), 14.0 if walking else 11.0, 0.34, dt)
+	for i in 2:
+		arm[i].to(arm_goal[i], 12.0 if walking else 8.5, 0.62 if walking else 0.28, dt)
+		hand[i].to(arm[i].x, 14.0, 0.5 if walking else 0.3, dt)
+		grip[i] = move_toward(grip[i], 1.0 if hold[i] != Vector2.INF else 0.0, dt * 5.0)
+	blink -= dt
+	if blink < -0.13:
+		blink = randf_range(1.2, 4.0)
+
+# Kurven über einen Schritt, abgelesen aus dem Video: Zeitpunkt, Wert
+const HIP: Array[float] = [0.0, 54.0, 0.12, 48.0, 0.3, 60.0, 0.54, 73.0, 0.8, 72.0, 0.92, 63.0, 1.0, 54.0]
+const LEAN: Array[float] = [0.0, 0.16, 0.12, 0.2, 0.36, 0.0, 0.6, -0.17, 0.8, -0.1, 1.0, 0.16]
+const REACH: Array[float] = [0.0, 0.1, 0.25, 0.25, 0.55, 1.0, 0.86, 1.0, 1.0, 0.45]
+const AHEAD: Array[float] = [0.0, 0.0, 0.24, 0.48, 0.4, 0.74, 0.58, 1.42, 0.78, 1.5, 1.0, 1.0] # 0: hinten, 1: Landepunkt
+const RISE: Array[float] = [0.0, 0.0, 0.12, 17.0, 0.34, 44.0, 0.56, 51.0, 0.78, 47.0, 1.0, 0.0]
+const TOE: Array[float] = [0.0, -0.8, 0.2, -1.0, 0.4, -0.45, 0.56, 0.75, 0.8, 0.85, 1.0, 0.6]
+const STIFF: Array[float] = [0.0, 0.9, 0.14, 0.2, 0.34, 0.0, 0.56, 1.0, 1.0, 1.0] # Bein in der Luft: 0 angewinkelt, 1 durchgestreckt
+const STAND: Array[float] = [0.0, 1.0, 0.1, 0.35, 0.3, 0.95, 1.0, 1.0] # Bein am Boden: federt kurz ein, drückt dann durch
+
+static func _key(x: float, k: Array[float]) -> float:
+	for i in range(2, k.size(), 2):
+		if x <= k[i]:
+			return lerpf(k[i - 1], k[i + 1], smoothstep(k[i - 2], k[i], x))
+	return k[-1]
+
+func _end_trick() -> void:
+	trick = -1
+	stand = 0.0
+	next_trick = randf_range(0.8, 2.6)
+	for f in feet:
+		if f.swing < 0.0:
+			f.up = 0.0
+
+## Wohin zeigt das Gesicht auf dem runden Bauch? 0 ist zur Kamera, plus ist rechts.
+## Bleibt auch beim Weglaufen am Rand sichtbar und wandert beim Wenden vorn herum.
+func _face_goal(d: Vector2) -> float:
+	var a := atan2(d.x, d.y)
+	var b := absf(a)
+	var s := signf(a)
+	if b > 2.6 and absf(face.x) > 0.3:
+		s = signf(face.x)
+	return s * (b * 0.52 if b < PI * 0.5 else lerpf(0.82, 1.12, b / (PI * 0.5) - 1.0))
+
+func _step_feet(dt: float, p: Vector2, speed: float, d: Vector2, side: Vector2, k: float) -> void:
+	var stride := clampf(0.7 + speed * 0.6, 0.7, 3.2) * size
+	var rate := speed / (2.0 * stride) # volle Schritte je Sekunde
+	if walking:
+		phase = fmod(phase + rate * dt, 1.0)
+	for i in 2:
+		var f := feet[i]
+		f.landed += dt
+		var goal: Vector2
+		if walking:
+			var q := fmod(phase + i * 0.5, 1.0)
+			if q < DUTY:
+				if f.swing >= 0.0:
+					_land(f)
+				_keep_apart(f, p, side, k)
+				_rest_toe(f, dt)
+				var push := smoothstep(0.4, DUTY, q) # hinten auf die Zehen, bevor er abhebt
+				f.toe = lerpf(f.toe, -0.95, push * 0.6)
+				f.up = 9.0 * push
+				f.stiff = _key(q / DUTY, STAND)
+				continue
+			if f.swing < 0.0:
+				f.swing = 0.0
+				f.from = f.pos
+			f.swing = maxf(f.swing, (q - DUTY) / (1.0 - DUTY))
+			goal = p + vel * (1.0 - q) / maxf(rate, 0.05) + d * stride * FRONT + side * f.side * APART * k
+		else:
+			f.stiff = move_toward(f.stiff, 0.0, dt * 4.0)
+			goal = p + side * f.side * 17.0 * k + d * f.side * 5.0 * k
+			if f.swing < 0.0:
+				var other := feet[1 - i]
+				if other.swing < 0.0 and f.pos.distance_to(goal) > 0.5 * size and f.pos.distance_to(goal) >= other.pos.distance_to(p + side * other.side * 17.0 * k + d * other.side * 5.0 * k) - 0.01:
+					f.swing = 0.0
+					f.from = f.pos
+				else:
+					if trick != 1 and trick != 2:
+						_rest_toe(f, dt)
+						f.up = move_toward(f.up, 0.0, dt * 120.0)
+					_keep_apart(f, p, side, k)
+					continue
+			f.swing += dt / 0.4
+			if f.swing >= 1.0:
+				f.pos = goal
+				_land(f)
+				continue
+		var s := f.swing
+		if walking:
+			var big := clampf(speed / 2.2, 0.35, 1.0)
+			var back := (f.from - p).dot(d)
+			var front := (goal - p).dot(d) if s > 0.95 else stride * FRONT
+			var e := _key(s, AHEAD)
+			f.pos = p + d * lerpf(back, front, lerpf(minf(e, 1.0), e, big * lerpf(0.1, 1.0, absf(d.x)))) + side * f.side * (APART + 5.0 * sin(PI * s)) * k
+			var rise := _key(s, RISE) * big
+			# Zur Kamera hin liegt der Boden im Bild tiefer. Etwas mehr heben, sonst sieht der Tritt nach vorn flach aus.
+			f.up = rise * (1.15 if skip > 0.0 else 1.0) + clampf((f.pos.y - p.y) * 0.8 / k, 0.0, 60.0) * lerpf(0.75, 0.55, absf(d.x)) * rise / 50.0
+			f.toe = _key(s, TOE)
+			f.stiff = _key(s, STIFF)
+			continue
+		# erst die Ferse hoch, dann das Bein weit nach vorn werfen, dann aufklatschen
+		var e := smoothstep(0.02, 0.78, s) * 1.1 - 0.1 * smoothstep(0.78, 1.0, s)
+		f.pos = f.from.lerp(goal, e) + side * f.side * sin(PI * s) * 6.0 * k # im Bogen am Standbein vorbei
+		_keep_apart(f, p, side, k)
+		var high := (22.0 if walking else 13.0) * (1.5 if skip > 0.0 and walking else 1.0)
+		f.up = high * pow(sin(PI * pow(s, 1.15)), 0.8) * (1.0 + 0.4 * s)
+		f.toe = lerpf(-1.1, 0.85, smoothstep(0.1, 0.65, s)) * smoothstep(0.0, 0.12, s)
+
+## Dreht sich der Körper über einen Fuß hinweg, rutscht der Fuß auf seine Seite zurück.
+func _keep_apart(f: Foot, p: Vector2, side: Vector2, k: float) -> void:
+	var off := (f.pos - p).dot(side) * f.side
+	if off < APART * 0.8 * k:
+		f.pos += side * f.side * (APART * 0.8 * k - off)
+
+func _land(f: Foot) -> void:
+	f.swing = -1.0
+	f.up = 0.0
+	f.landed = 0.0
+	hip_y.v -= 55.0 * VIGOR[stage]
+
+func _rest_toe(f: Foot, dt: float) -> void:
+	f.toe = lerpf(f.toe, 0.0, 1.0 - exp(-dt * 22.0))
+
+# ---------------------------------------------------------------- Zeichnen
+
+func _build(cam: Basis, k: float) -> void:
+	vs.clear()
+	uv.clear()
+	uw.clear()
+	cs.clear()
+	ix.clear()
+	var d := Vector2.from_angle(yaw.x)
+	var side := Vector2(-d.y, d.x)
+	var hip := Vector2(hip_x.x, hip_y.x)
+	var sq := clampf(1.0 + hip_y.v * 0.0009 + 0.012 * sin(t * 2.6), 0.87, 1.13)
+	var body := Transform2D(roll.x, hip) * Transform2D(0.0, Vector2(1.0 / sq, sq), 0.0, Vector2.ZERO)
+	var near := 1 if side.y > 0.0 else 0
+	var fs := clampf(d.x * 1.15, -1.0, 1.0) # wohin die Schuhe zeigen
+	fs = signf(fs) * maxf(0.5, absf(fs))
+	# Die Beine sitzen am Bauch in derselben Reihenfolge wie die Füße im Bild. So kreuzen sie sich auch im Wenden nicht.
+	var gone := feet[1].pos - feet[0].pos
+	var order := clampf((gone.x * cam.x.x + gone.y * cam.x.z) / k / 26.0, -1.0, 1.0)
+	for i: int in [1 - near, near]:
+		_leg(feet[i], order * (i * 2 - 1), body, d, side, fs, cam, k)
+		if i != near:
+			_arm(i, body, d, side)
+	tf = body
+	_part("saum")
+	_part("sud%d%d" % [stage, int(t * [3.0, 5.0, 8.0, 11.0][stage]) % 6])
+	_part("bauch")
+	if stage > 1:
+		_part("tropf%d" % stage)
+	for s: float in [-1.0, 1.0]:
+		_part("griff", Vector2(s * 32.5, 24.5))
+	_face()
+	_arm(near, body, d, side)
+	am.clear_surfaces()
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = vs
+	a[Mesh.ARRAY_TEX_UV] = uv
+	a[Mesh.ARRAY_TEX_UV2] = uw
+	a[Mesh.ARRAY_COLOR] = cs
+	a[Mesh.ARRAY_INDEX] = ix
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+
+func _leg(f: Foot, hang: float, body: Transform2D, d: Vector2, side: Vector2, fs: float, cam: Basis, k: float) -> void:
+	var a := body * Vector2(hang * 14.0 * (1.0 - 0.65 * absf(d.x)), 1.0 - f.side * side.y * 2.5)
+	var off := Vector3(f.pos.x - pos.x, 0, f.pos.y - pos.y)
+	var b := Vector2(off.dot(cam.x), off.dot(cam.y)) / k + Vector2(0, f.up)
+	var ankle := b + Vector2(-2.5 * fs, 9.0)
+	var gap := ankle - a
+	var limit := LONG if f.swing >= 0.0 else LONG + 6.0
+	if gap.length() > limit: # der Fuß bleibt am Bein, statt es in die Länge zu ziehen
+		var back := gap - gap.limit_length(limit)
+		b -= back
+		ankle -= back
+		gap -= back
+	var bend := sqrt(maxf(LEG * LEG - gap.length_squared(), 0.0)) * (0.5 if walking else 0.36)
+	var most := lerpf(23.0, 40.0, absf(d.x))
+	bend = most * tanh(bend / most) * (1.0 - 0.92 * f.stiff) # Gummibein, faltet sich nie eng zusammen
+	var out := clampf(d.x * 1.7 + hang * 0.75, -1.0, 1.0)
+	var knee := (a + ankle) * 0.5 + Vector2(-gap.y, gap.x).normalized() * bend * out
+	tf = Transform2D()
+	var mid := (a + ankle) * 0.5
+	_hose(_curve(a, mid + (knee - mid) * 1.75, ankle, 11), 6.4)
+	_part("schuh", b, f.toe * signf(fs), Vector2(fs, 1.0) * 1.3 * (1.0 + 0.3 * maxf(0.0, d.y) * clampf(f.up / 50.0, 0.0, 1.0)))
+
+func _arm(i: int, body: Transform2D, d: Vector2, side: Vector2) -> void:
+	var s := feet[i].side
+	var root := Vector2(s * side.x * 28.0 - d.x * 11.0, 18.0 - 9.0 * maxf(0.0, s * side.y))
+	var free: Array[Vector2] = []
+	for a: float in [arm[i].x, hand[i].x + 0.25 * signf(hand[i].x) * minf(1.0, absf(hand[i].x))]:
+		var ahead := sin(a)
+		free.append(Vector2(ahead * d.x + s * side.x * (0.28 + 0.25 * absf(ahead)), -cos(a) - ahead * d.y * 0.3))
+	var elbow := root + free[0] * ARM * 0.55
+	if arm[i].x > 0.3 and walking: # beim Vorschwingen hängt der Ellbogen durch und die Hand zeigt nach oben
+		var bent := minf(1.0, arm[i].x - 0.3)
+		elbow = elbow.lerp(root + Vector2(d.x * 13.0 + s * side.x * 12.0, -31.0), bent)
+	var tip := root + free[1] * ARM
+	var g := smoothstep(0.0, 1.0, grip[i])
+	if hold[i] != Vector2.INF:
+		set_meta("h%d" % i, hold[i])
+	if g > 0.0:
+		var want: Vector2 = get_meta("h%d" % i, tip)
+		tip = tip.lerp(want, g)
+		var gap := want - root
+		var o := sqrt(maxf(ARM * ARM * 1.1 - gap.length_squared(), 0.0)) * 0.5
+		var n := Vector2(-gap.y, gap.x).normalized()
+		if n.x * (s * side.x if absf(side.x) > 0.3 else -d.x) < 0.0:
+			n = -n
+		elbow = elbow.lerp((root + want) * 0.5 + n * o * 1.5, g)
+	root = body * root
+	elbow = body * elbow
+	tip = body * tip
+	tf = Transform2D()
+	var line := _curve(root, elbow, tip, 9)
+	_hose(line, 5.6)
+	var to := (tip - elbow).angle()
+	var open := trick in [2, 3, 6] or stage > 1 or skip > 0.0
+	_part("offen" if open else "faust", tip, to, Vector2(1.15, 1.15 if cos(to) >= 0.0 else -1.15))
+
+func _face() -> void:
+	var f := face.x
+	var big: float = [0.92, 1.0, 1.06, 1.16][stage]
+	for s: float in [-1.0, 1.0]:
+		var a := f + s * 0.62
+		if cos(a) > 0.1:
+			_part("backe", Vector2(ROUND * sin(a), 8.0), 0.0, Vector2(cos(a), 1.0))
+	var shut := blink < 0.0 or (trick == 4 and trick_t < 1.6)
+	for o: float in [-1.0, 1.0]:
+		var s := o if f >= 0.0 else -o # das hintere Auge zuerst
+		var a := f + s * 0.31
+		var w := cos(a)
+		if w < 0.12:
+			continue
+		w = lerpf(w, 1.0, 0.35)
+		var at := Vector2(ROUND * 0.98 * sin(a), 17.5)
+		if shut:
+			_part("zu", at, 0.0, Vector2(w, 1.0) * big)
+		else:
+			_part("auge", at, 0.0, Vector2(w, 1.0) * big)
+			_part("pupille", at + Vector2(eyes.x * 7.0 * w, eyes.y * 8.0) * big, 0.0, Vector2(w * (1.0 if f >= 0.0 else -1.0), 1.0) * big)
+			if stage == 0 or trick in [1, 5]:
+				_part("lid", at + Vector2(0, 2.0 if trick in [1, 5] else 5.5), 0.0, Vector2(w, 0.95) * big)
+		var tilt: float = [-0.3, -0.25, 0.4, -0.45][stage] * s
+		var c := at + Vector2(0, 14.5 * big + 1.5 * sin(t * 3.0) + (3.0 if trick in [0, 6] else 0.0))
+		var e := Vector2(cos(tilt), sin(tilt)) * 4.6 * w
+		_hose(PackedVector2Array([c - e, c + e]), 1.6, 0.0)
+	var c0 := cos(f)
+	if c0 > 0.1:
+		var m := "mundo" if trick in [4, 6] and trick_t < 1.6 else "mund%d" % stage
+		_part(m, Vector2(ROUND * sin(f + 0.02), 3.5), 0.0, Vector2(lerpf(c0, 1.0, 0.15) * (1.0 if f >= 0.0 else -1.0), 1.0))
+		_part("nase", Vector2(ROUND * 1.06 * sin(f + 0.03), 9.0), 0.0, Vector2(lerpf(c0, 1.0, 0.6), 1.0))
+
+func _part(n: String, at := Vector2.ZERO, rot := 0.0, sc := Vector2.ONE) -> void:
+	var r: Array = parts[n]
+	var m := tf * Transform2D(rot, sc, 0.0, at)
+	_quad(m * r[0], m * r[1], m * r[2], m * r[3])
+	uv.append_array(r[4])
+	uw.append_array(FLAT)
+	for i in 4:
+		cs.append(tint)
+
+func _quad(a: Vector2, b: Vector2, c: Vector2, d: Vector2) -> void:
+	var n := vs.size()
+	vs.append(Vector3(a.x, a.y, 0))
+	vs.append(Vector3(b.x, b.y, 0))
+	vs.append(Vector3(c.x, c.y, 0))
+	vs.append(Vector3(d.x, d.y, 0))
+	ix.append_array([n, n + 1, n + 2, n, n + 2, n + 3])
+
+static func _curve(a: Vector2, b: Vector2, c: Vector2, n: int) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for i in n:
+		var q := i / (n - 1.0)
+		out.append(a.lerp(b, q).lerp(b.lerp(c, q), q))
+	return out
+
+## Gleichmäßig dicke Tuschelinie mit hellem Saum (rim: Anteil des Saums)
+func _hose(p: PackedVector2Array, w: float, rim := 0.26) -> void:
+	var n := p.size()
+	var c := Color(1, 1, 1, rim)
+	for i in n:
+		var e := (p[mini(i + 1, n - 1)] - p[maxi(i - 1, 0)]).normalized() * w * 0.5
+		var a := tf * Vector2(p[i].x - e.y, p[i].y + e.x)
+		var b := tf * Vector2(p[i].x + e.y, p[i].y - e.x)
+		if i > 0:
+			var k := vs.size()
+			ix.append_array([k - 2, k - 1, k + 1, k - 2, k + 1, k])
+		vs.append(Vector3(a.x, a.y, 0))
+		vs.append(Vector3(b.x, b.y, 0))
+		uv.append(Vector2.ZERO)
+		uv.append(Vector2.ZERO)
+		uw.append(Vector2(-1, 1))
+		uw.append(Vector2(1, 1))
+		cs.append(c)
+		cs.append(c)

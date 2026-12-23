@@ -1,0 +1,17 @@
+shader_type spatial;
+render_mode unshaded, cull_disabled, depth_test_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+// Der Kessel in einem Zug: Bildteile und glatte Tuschelinien (UV2.y = 1, UV2.x läuft quer von -1 bis 1).
+uniform sampler2D bild : source_color, filter_linear_mipmap;
+void fragment() {
+	vec4 c;
+	if (UV2.y > 0.5) {
+		float d = 1.0 - abs(UV2.x), w = max(fwidth(UV2.x), 0.0001); // Abstand vom Rand
+		c.rgb = mix(vec3(0.95, 0.92, 0.82), vec3(0.10, 0.07, 0.094), clamp((d - COLOR.a) / w + 0.5, 0.0, 1.0));
+		if (!OUTPUT_IS_SRGB) c.rgb = pow(c.rgb, vec3(2.2));
+		c.a = clamp(d / w, 0.0, 1.0);
+	} else {
+		c = texture(bild, UV) * COLOR;
+	}
+	ALBEDO = c.rgb;
+	ALPHA = c.a;
+}

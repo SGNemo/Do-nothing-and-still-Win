@@ -127,7 +127,10 @@ Tempo x%d	Speed x%d
 Nur zum Testen	For testing only
 Ton an	Sound on
 Ton aus	Sound off
+Film an	Film on
+Film aus	Film off
 Vollbild (F11)	Fullscreen (F11)
+Vollbild	Fullscreen
 Ins Kino	To the cinema
 Level %d	Level %d
 Nichts nehmen: +%d %% XP bis zum Ende des Runs	Take nothing: +%d%% XP until the end of the run
@@ -364,3 +367,15 @@ Gegner von allen Seiten	enemies from all sides
 alles gleichzeitig	everything at the same time
 der Kessel erholt sich	the cauldron recovers
 Satt! Alle wieder draußen!	Full! Everybody out again!
+# Kleines Fenster
+Klein	Mini
+Kleines Fenster in der Bildschirmecke (F9)	Mini window in the corner of the screen (F9)
+Größe	Size
+Groß	Expand
+Nichts nehmen	Take nothing
++%d %% XP bis zum Ende	+%d%% XP until the end
+Neue Karten	New cards
+einmal pro Run	once per run
++%d Ruhm	+%d Fame
+Erledigte Aufgaben: %d	Tasks completed: %d
+Auswertung ansehen	Show results

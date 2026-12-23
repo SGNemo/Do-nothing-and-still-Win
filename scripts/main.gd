@@ -27,6 +27,7 @@ var kino := Kino.new()
 var save: Save
 var run := {} # läuft gerade: Startwert und alle Entscheidungen, siehe save.gd
 var in_kino := false
+var fenster: Fenster
 var replay: Array = [] # Entscheidungen, die beim Fortsetzen noch nachzuspielen sind
 var replaying := false
 var quit_after := false # nach dem Nachspielen gleich beenden
@@ -46,13 +47,16 @@ func _ready() -> void:
 	save = Save.new(opt.get("save", "user://auto" if opt.has("auto") else "user://"))
 	set_language(opt.get("lang", save.data.sprache))
 	muted = not save.data.ton
+	Film.an = save.data.film and opt.get("film", "1") != "0"
 	add_child(world)
 	add_child(hud)
 	add_child(kino)
+	fenster = Fenster.new(get_window(), save.data.klein)
 	mess.main = self
 	add_child(mess)
 	kino.hide()
 	hud.sound_btn.text = "Ton aus" if muted else "Ton an"
+	hud.film_btn.text = "Film an" if Film.an else "Film aus"
 	add_child(player)
 	player.volume_db = -14.0
 	snd_pause = tone([523.0, 659.0, 784.0], 0.16, 0.9)
@@ -73,19 +77,30 @@ func _ready() -> void:
 		speed = SPEEDS[(SPEEDS.find(speed) + 1) % SPEEDS.size()]
 		hud.speed_btn.text = tr("Tempo x%d") % int(speed))
 	hud.sound_pressed.connect(toggle_sound)
+	hud.film_pressed.connect(toggle_film)
 	hud.fullscreen_pressed.connect(toggle_fullscreen)
+	hud.small_pressed.connect(toggle_small)
+	hud.klein.big_pressed.connect(toggle_small)
+	hud.klein.size_pressed.connect(func() -> void:
+		fenster.next_size()
+		save.store())
+	hud.klein.fenster = fenster
 	kino.start_pressed.connect(func() -> void: new_run(randi() % 1000000))
 	kino.resume_pressed.connect(resume)
 	kino.finish_pressed.connect(func() -> void:
 		quit_after = true
 		resume())
 	kino.sound_pressed.connect(toggle_sound)
+	kino.film_pressed.connect(toggle_film)
 	kino.fullscreen_pressed.connect(toggle_fullscreen)
 	kino.quit_pressed.connect(func() -> void: get_tree().quit())
 	kino.language_pressed.connect(func() -> void:
 		set_language("en" if TranslationServer.get_locale() == "de" else "de")
 		save.store()
 		kino.refresh())
+	if opt.has("nah"): # für Clips: dicht heran, ohne Anzeige
+		world.cam.position *= float(opt.nah)
+		hud.root.modulate.a = 0.0
 	randomize()
 	if opt.has("shotat"):
 		for s: String in opt.shotat.split(","):
@@ -94,6 +109,8 @@ func _ready() -> void:
 	if opt.has("auto"):
 		new_run(int(opt.get("seed", str(randi() % 1000000))))
 		waited = float(opt.get("waited", "0"))
+		if opt.has("klein"): # gleich im kleinen Fenster starten
+			toggle_small()
 		if opt.has("messen"): # -- auto=… ab=<Spielzeit> messen=<Sekunden>, vorspulen und dann nur die normale Einstellung messen
 			while sim.time < float(opt.get("ab", "0")) and not sim.over:
 				if sim.paused:
@@ -119,8 +136,18 @@ func toggle_sound() -> void:
 	if in_kino:
 		kino.sound_btn.text = hud.sound_btn.text
 
+func toggle_film() -> void:
+	Film.an = not Film.an
+	save.data.film = Film.an
+	save.store()
+	hud.film_btn.text = "Film an" if Film.an else "Film aus"
+	if in_kino:
+		kino.film_btn.text = hud.film_btn.text
+
 ## Ins Kino. Ein laufender Run bleibt stehen und wartet dort.
 func to_kino() -> void:
+	if fenster.on:
+		toggle_small()
 	in_kino = true
 	world.hide()
 	hud.hide()
@@ -253,9 +280,14 @@ func _begin() -> void:
 	nags = 0
 	end_shown = false
 	world.start(sim)
+	if run.wahl.any(func(w: String) -> bool: return not w in ["nichts", "neu", "weiter", "aufhören"]):
+		world.bring_colour(true)
+	hud.draw_grey(world.colour_hole())
 	hud.start(sim)
 
-func chosen(id: String) -> void:
+func chosen(id: String, took := id != "") -> void:
+	if took:
+		world.bring_colour()
 	waited = 0.0
 	_announce()
 	hud.close_shop(tr("%s rastet aus!") % tr(Sim.T_NAMES[int(id[1])]) if id != "" and id[0] == "l" and sim.raging(int(id[1])) else "")
@@ -286,6 +318,11 @@ func _process(delta: float) -> void:
 		perf[2] = maxf(perf[2], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
 	before = Time.get_ticks_usec()
 	hud.draw(delta)
+	if fenster.on:
+		if fenster.update(delta):
+			save.store()
+		hud.klein.draw(delta)
+	hud.draw_grey(world.colour_hole())
 	mess.add(Messung.ANZEIGE, before)
 	if not opt.has("auto"):
 		pacing(moving)
@@ -302,7 +339,7 @@ func pacing(moving: bool) -> void:
 		want = 10
 	else:
 		# Vorne jedes Monitorbild. Im Hintergrund, in der Pause und im Kino nur jedes zweite, dritte …, aber mindestens 45.
-		var part := 1.0 if focused and moving else maxf(1.0, floorf(hz / 45.0))
+		var part := 1.0 if focused and moving and not fenster.on else maxf(1.0, floorf(hz / 45.0))
 		# Bei Teiler 1 gibt VSync den Takt vor, die Bremse liegt etwas darüber und greift nur, wenn VSync abgeschaltet ist.
 		want = ceili(hz * 1.1) if part == 1.0 else roundi(hz / part)
 	if Engine.max_fps != want:
@@ -323,21 +360,27 @@ func _advance(delta: float) -> void:
 				get_tree().quit()
 		return
 	if sim.paused:
+		if waited < float(opt.get("zeig", "0")): # für Clips: Karten so lange stehen lassen
+			waited += delta
+			return
 		if opt.has("auto"):
+			waited = 0.0
 			await snap(("level%02d" % sim.player_level) if not sim.decision else "boss%d" % sim.bosses)
 			hud.ask.hide()
 			var had := sim.level.duplicate()
+			var bonus := sim.xp_bonus
 			Bots.choose(sim, opt.get("keep", "jedes 4."), opt.auto, auto_rng)
 			var up := ""
 			for i in Sim.KINDS:
 				if sim.level[i] > had[i]:
 					up = "l%d" % i
-			chosen(up)
+			chosen(up, sim.xp_bonus == bonus)
 			return
 		waited += delta
 		if nags < NAG_AT.size() and waited > NAG_AT[nags]:
 			hud.show_nag(randi())
-			sound(snd_nag)
+			if not fenster.on: # nebenbei bleibt es bei dem einen leisen Ton
+				sound(snd_nag)
 			nags += 1
 		return
 	if opt.has("skip"): # Für Screenshots: bis kurz vor das nächste Bild ohne Zeichnen vorspulen
@@ -422,12 +465,28 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	match event.keycode:
 		KEY_F11:
 			toggle_fullscreen()
+		KEY_F9:
+			toggle_small()
 		KEY_F3:
 			mess.toggle()
 		KEY_F4:
 			mess.run_all(8.0)
 
+## Kleines Fenster in der Ecke und zurück
+func toggle_small() -> void:
+	if fenster.on:
+		fenster.leave()
+	elif not in_kino and sim != null:
+		fenster.enter()
+		save.store()
+	hud.set_small(fenster.on)
+	world.near(fenster.on)
+
 func toggle_fullscreen() -> void:
+	if fenster.on: # aus dem kleinen Fenster immer ins Vollbild
+		toggle_small()
+		if fenster.before.mode == Window.MODE_FULLSCREEN:
+			return
 	var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
 

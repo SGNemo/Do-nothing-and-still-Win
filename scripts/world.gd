@@ -54,11 +54,13 @@ var drops: Array[Drop] = []
 var unit_root := Node3D.new()
 var fx_root := Node3D.new()
 var rig := Node3D.new() # Kamera und Boden wandern mit dem Kessel
+const CAM := Vector3(0, 38, 28)
 var cam := Camera3D.new()
-var kettle: Figur
+var kettle := Kessel.new()
 var summoner: Figur
 var ground := ShaderMaterial.new()
-var film := ShaderMaterial.new()
+var film := Film.new()
+var farbe_t := -1.0 # Sekunden seit der ersten Karte, -1: noch alles grau
 var scene_mat: Array[ShaderMaterial] = []
 var scene_mm: Array[MultiMesh] = []
 var shadow_mm: MultiMesh
@@ -75,6 +77,7 @@ var kpos := Vector3.ZERO # Kessel im Bild, zwischen zwei Schritten geglättet
 var shake := 0.0
 var t := 0.0
 var kick := 0.0
+var last_kick := 0.0
 var shown_scale := STAGE_SCALE[0]
 var color_r := 0.0 # Radius der bunten Fläche
 var brew := STAGE_COLOR[0]
@@ -99,7 +102,7 @@ func _ready() -> void:
 	add_child(we)
 	add_child(rig)
 	cam.fov = 40.5
-	cam.position = Vector3(0, 38, 28)
+	cam.position = CAM
 	rig.add_child(cam)
 	cam.look_at(Vector3(0, 0, 0.6))
 	add_child(unit_root)
@@ -145,19 +148,12 @@ func _ready() -> void:
 	bolt_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	bolt_mat.no_depth_test = true
 	bolt_mat.render_priority = P_DROP
-	kettle = _figure("figuren/kessel")
-	kettle.sorting_offset = 1.0
 	add_child(kettle)
 	summoner = _figure("figuren/beschwoerer")
 	add_child(summoner)
 	var layer := CanvasLayer.new() # Filmrand und Korn, liegt unter der Anzeige
 	layer.layer = 0
-	var rect := ColorRect.new()
-	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
-	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	film.shader = load("res://stil/shader/film.gdshader")
-	rect.material = film
-	layer.add_child(rect)
+	layer.add_child(film)
 	add_child(layer)
 	film_layer = layer
 	floor_mesh = floor_
@@ -249,8 +245,7 @@ func _scenery(p: Vector2) -> void:
 
 func start(s: Sim) -> void:
 	sim = s
-	kettle.sprite_frames = load("res://stil/figuren/%s.tres" % Meta.POTS[s.pot].bild)
-	kettle.play(STAGE_ANIM[0])
+	kettle.reset(Meta.POTS[s.pot].bild, s.heading)
 	for c in unit_root.get_children() + fx_root.get_children():
 		c.queue_free()
 	shows.clear()
@@ -266,6 +261,9 @@ func start(s: Sim) -> void:
 	rig.position = Vector3.ZERO
 	shown_scale = STAGE_SCALE[0]
 	color_r = 0.0
+	farbe_t = -1.0
+	film.kraft = 1.0
+	film.auf.call_deferred(film.size * Vector2(0.5, 0.45))
 	warm = 3
 	_warm_up()
 
@@ -350,10 +348,74 @@ func draw(delta: float, alpha: float, moving: bool) -> void:
 		drop_mm.visible_instance_count = drops.size() + 1
 	ring_mm.visible_instance_count = rings
 	field_mm.visible_instance_count = fields
-	film.set_shader_parameter("tt", t)
+	_draw_colour(delta)
+	film.kraft = move_toward(film.kraft, 1.0 if farbe_t < DROP_T else 0.6, delta * 0.5)
+	film.lauf(delta)
 	shake = maxf(0.0, shake - delta * 1.6)
-	cam.h_offset = sin(t * 47.0) * shake * 0.35
-	cam.v_offset = cos(t * 39.0) * shake * 0.35
+	cam.h_offset = sin(t * 47.0) * shake * 0.35 + film.wackeln.x * 35.0
+	cam.v_offset = cos(t * 39.0) * shake * 0.35 + film.wackeln.y * 35.0
+
+# ---------------------------------------------------------------- Farbe kommt in die Welt
+
+const DROP_T := 1.1 # so lange fällt der erste Farbtropfen
+const BURST_T := 1.5 # dann läuft die Farbe über das ganze Bild
+
+## Die erste Karte bringt die Farbe. sofort: der Run lief schon, nichts vorspielen.
+func bring_colour(sofort := false) -> void:
+	if farbe_t < 0.0:
+		farbe_t = 99.0 if sofort else 0.0
+		film.offen()
+
+func _draw_colour(delta: float) -> void:
+	if farbe_t < 0.0 or farbe_t > 90.0:
+		return
+	var before := farbe_t
+	farbe_t += delta
+	if before < DROP_T and farbe_t >= DROP_T: # Platsch
+		kettle.jolt(2.4)
+		shake = 1.0
+		_fx("explosion-gold", kpos + Vector3(0, 3.6, 0), 3.2)
+		for i in 34:
+			_splat(kpos + Vector3(0, 3.8 * shown_scale, 0), DROPS[i % 5], 6.0, 1.0)
+	elif farbe_t < DROP_T:
+		var at := drop_mm.visible_instance_count
+		drop_mm.visible_instance_count = at + 1
+		drop_mm.set_instance_transform(at, Transform3D(Basis.from_scale(Vector3.ONE * 2.2), _drop_pos()))
+		drop_mm.set_instance_color(at, DROPS[int(farbe_t * 20.0) % 5])
+	if farbe_t > DROP_T + BURST_T + 0.5:
+		farbe_t = 99.0
+
+func _drop_pos() -> Vector3:
+	var q := clampf(farbe_t / DROP_T, 0.0, 1.0)
+	return kpos + Vector3(0, lerpf(24.0, 3.6 * shown_scale, q * q), 0)
+
+## Wo im Bild ist schon Farbe? Mitte (0 bis 1) und Radius in Bildhöhen. Radius -1: überall.
+func colour_hole() -> Vector3:
+	if farbe_t > 90.0:
+		return Vector3(0, 0, -1)
+	var full := Vector2(get_viewport().get_visible_rect().size)
+	var p := kpos + Vector3(0, 2.0, 0)
+	var r := 0.0
+	if farbe_t >= DROP_T:
+		var q := (farbe_t - DROP_T) / BURST_T
+		if q >= 1.0:
+			return Vector3(0, 0, -1)
+		r = 0.10 + 1.6 * pow(q, 1.35)
+	elif farbe_t >= 0.0:
+		p = _drop_pos()
+		r = 0.055
+	var c := cam.unproject_position(p) / full
+	return Vector3(c.x, c.y, r)
+
+## Im kleinen Fenster geht die Kamera näher heran, damit man den Kessel erkennt.
+func near(on: bool) -> void:
+	cam.position = CAM * (0.68 if on else 1.0)
+
+## Radius der bunten Fläche am Boden: platzt groß auf und zieht sich dann um den Kessel zusammen.
+func _ground_goal(s: int) -> float:
+	if farbe_t < DROP_T:
+		return 0.0
+	return 45.0 if farbe_t < DROP_T + BURST_T else Figur.bunt_radius(s, H)
 
 func _farewell(s: Show) -> void:
 	if corpses.size() >= MAX_CORPSES or not s.f.visible or not s.f.sprite_frames.has_animation("sterben"):
@@ -444,8 +506,8 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 	if u.emerge > 0.0: # steigt aus dem Boden
 		squash = clampf(1.0 - u.emerge / 0.9, 0.05, 1.0)
 	if enemy and u.kind == Sim.DECKEL and u.look == 1 and u.air <= 0.0: # sitzt oben auf dem Kessel und wackelt
-		p = kpos + Vector3(0, 0, 0.05)
-		y = 4.25 * shown_scale + 0.12 * absf(sin(t * 7.0))
+		p = kettle.top()
+		y = 0.12 * absf(sin(t * 7.0))
 		f.sorting_offset = 3.0
 	elif s.wide < 1.3:
 		_shadow(p, 1.1)
@@ -524,21 +586,19 @@ func _site_mat(f: Figur) -> ShaderMaterial:
 func _draw_kettle(delta: float, moving: bool) -> void:
 	var s := sim.stage()
 	shown_scale = lerpf(shown_scale, STAGE_SCALE[s], minf(1.0, delta * 4.0))
-	color_r = lerpf(color_r, Figur.bunt_radius(s, H), minf(1.0, delta * 1.6))
+	color_r = lerpf(color_r, _ground_goal(s), minf(1.0, delta * 1.6))
 	brew = brew.lerp(STAGE_COLOR[s], minf(1.0, delta * 3.0))
 	kick = maxf(0.0, kick - delta * 6.0)
-	_play(kettle, STAGE_ANIM[s])
-	kettle.speed_scale = clampf(0.45 + sim.pace_now, 0.5, 1.6) * sqrt(pace) if moving else 0.4
+	if kick > last_kick:
+		kettle.jolt(minf(1.6, kick - last_kick))
+	last_kick = kick
+	kettle.update(delta, kpos, sim.heading, s, shown_scale, cam.global_basis)
 	var face := cos(sim.heading)
-	if absf(face) > 0.25 and kettle.flip_h != (face < 0.0):
-		kettle.schau(face < 0.0)
+	if absf(face) > 0.25 and summoner.flip_h != (face < 0.0):
 		summoner.schau(face < 0.0)
-	var beat := sin(t * 9.0) * 0.02 * float(s)
-	kettle.position = kpos
-	kettle.scale = Vector3(1.0 + beat + kick * 0.05, 1.0 - beat - kick * 0.07, 1.0) * shown_scale
 	var life := sim.hp / sim.max_hp
 	var danger := clampf((0.45 - life) / 0.3, 0.0, 1.0) * (0.55 + 0.45 * sin(t * 7.0))
-	kettle.modulate = Color.WHITE.lerp(Color(1.5, 0.55, 0.5), danger)
+	kettle.tint = Color.WHITE.lerp(Color(1.5, 0.55, 0.5), danger)
 	_shadow(kpos, 4.6 * shown_scale)
 	if moving:
 		walk += delta * pace * (2.4 * sim.pace_now + 0.25)

@@ -8,6 +8,7 @@ signal resume_pressed
 signal finish_pressed
 signal language_pressed
 signal sound_pressed
+signal film_pressed
 signal fullscreen_pressed
 signal quit_pressed
 
@@ -34,13 +35,14 @@ var props := Control.new() # alles, was sich mit dem Fortschritt ändert
 var overlay := Control.new()
 var wall := ShaderMaterial.new()
 var seats := ShaderMaterial.new()
-var film := ShaderMaterial.new()
+var film := Film.new()
 var kettle: AnimatedSprite2D
 var crowd := Node2D.new()
 var sign_: Marquee
 var bubble: Label
 var corner: HBoxContainer
 var sound_btn: Button
+var film_btn: Button
 var open_panel := "" # aufgaben, buch, relikte, kessel
 var tab := 0
 var detail: Label
@@ -122,7 +124,6 @@ func _ready() -> void:
 	stage.add_child(kettle)
 	stage.add_child(crowd)
 	_picture("sitze", seats, Rect2(-1280.0 / 6.0, 606, 5120.0 / 3.0, 160))
-	film.shader = load("res://stil/shader/film.gdshader")
 	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	corner = Ui.line(root, 6)
@@ -131,11 +132,8 @@ func _ready() -> void:
 	corner.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	corner.offset_right = -16
 	corner.offset_top = 14
-	var grain := ColorRect.new()
-	grain.set_anchors_preset(Control.PRESET_FULL_RECT)
-	grain.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	grain.material = film
-	root.add_child(grain)
+	film.kraft = 0.75
+	root.add_child(film)
 
 func _picture(n: String, m: ShaderMaterial, r: Rect2) -> void:
 	var p := TextureRect.new()
@@ -166,7 +164,7 @@ func _color_radius() -> float:
 
 func draw(delta: float) -> void:
 	t += delta
-	film.set_shader_parameter("tt", t)
+	film.lauf(delta)
 	radius = lerpf(radius, _color_radius(), minf(1.0, delta * 1.5))
 	wall.set_shader_parameter("radius", radius)
 	seats.set_shader_parameter("radius", radius)
@@ -213,6 +211,7 @@ func _corner() -> void:
 	var b := Ui.button(corner, "English" if TranslationServer.get_locale() == "de" else "Deutsch", 14, func() -> void: language_pressed.emit())
 	b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	sound_btn = Ui.button(corner, "Ton an" if save.data.ton else "Ton aus", 14, func() -> void: sound_pressed.emit())
+	film_btn = Ui.button(corner, "Film an" if Film.an else "Film aus", 14, func() -> void: film_pressed.emit())
 	Ui.button(corner, "Vollbild (F11)", 14, func() -> void: fullscreen_pressed.emit())
 	Ui.button(corner, "Beenden", 14, func() -> void: quit_pressed.emit())
 
