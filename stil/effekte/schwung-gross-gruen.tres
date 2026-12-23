@@ -1,0 +1,99 @@
+[gd_resource type="SpriteFrames" format=3]
+
+[ext_resource type="Texture2D" path="schwung-gross-gruen.png" id="1"]
+
+[sub_resource type="AtlasTexture" id="b0"]
+atlas = ExtResource("1")
+region = Rect2(49, 233, 1, 1)
+margin = Rect2(0, 0, 191, 143)
+
+[sub_resource type="AtlasTexture" id="b1"]
+atlas = ExtResource("1")
+region = Rect2(1, 233, 46, 25)
+margin = Rect2(42, 14, 146, 119)
+
+[sub_resource type="AtlasTexture" id="b2"]
+atlas = ExtResource("1")
+region = Rect2(1, 197, 88, 34)
+margin = Rect2(42, 14, 104, 110)
+
+[sub_resource type="AtlasTexture" id="b3"]
+atlas = ExtResource("1")
+region = Rect2(1, 116, 97, 79)
+margin = Rect2(43, 14, 95, 65)
+
+[sub_resource type="AtlasTexture" id="b4"]
+atlas = ExtResource("1")
+region = Rect2(72, 1, 83, 110)
+margin = Rect2(57, 14, 109, 34)
+
+[sub_resource type="AtlasTexture" id="b5"]
+atlas = ExtResource("1")
+region = Rect2(1, 1, 69, 113)
+margin = Rect2(71, 17, 123, 31)
+
+[sub_resource type="AtlasTexture" id="b6"]
+atlas = ExtResource("1")
+region = Rect2(157, 1, 71, 95)
+margin = Rect2(69, 35, 121, 49)
+
+[sub_resource type="AtlasTexture" id="b7"]
+atlas = ExtResource("1")
+region = Rect2(100, 116, 71, 63)
+margin = Rect2(69, 67, 121, 81)
+
+[sub_resource type="AtlasTexture" id="b8"]
+atlas = ExtResource("1")
+region = Rect2(91, 197, 60, 34)
+margin = Rect2(69, 96, 132, 110)
+
+[sub_resource type="AtlasTexture" id="b9"]
+atlas = ExtResource("1")
+region = Rect2(153, 197, 40, 28)
+margin = Rect2(69, 102, 152, 116)
+
+[sub_resource type="AtlasTexture" id="b10"]
+atlas = ExtResource("1")
+region = Rect2(195, 197, 28, 26)
+margin = Rect2(69, 104, 164, 118)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("b0")
+}, {
+"duration": 1.0,
+"texture": SubResource("b1")
+}, {
+"duration": 1.0,
+"texture": SubResource("b2")
+}, {
+"duration": 1.0,
+"texture": SubResource("b3")
+}, {
+"duration": 1.0,
+"texture": SubResource("b4")
+}, {
+"duration": 1.0,
+"texture": SubResource("b5")
+}, {
+"duration": 1.0,
+"texture": SubResource("b6")
+}, {
+"duration": 1.0,
+"texture": SubResource("b7")
+}, {
+"duration": 1.0,
+"texture": SubResource("b8")
+}, {
+"duration": 1.0,
+"texture": SubResource("b9")
+}, {
+"duration": 1.0,
+"texture": SubResource("b10")
+}],
+"loop": false,
+"name": &"spielen",
+"speed": 26.0
+}]

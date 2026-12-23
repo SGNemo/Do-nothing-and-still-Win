@@ -1,0 +1,764 @@
+{
+ "figuren/boss-deckel": {
+  "bild": [
+   500,
+   392
+  ],
+  "fuss": [
+   250,
+   368
+  ],
+  "speicher_kb": 19200,
+  "faktor": 1
+ },
+ "figuren/boss-feinschmecker": {
+  "bild": [
+   516,
+   392
+  ],
+  "fuss": [
+   200,
+   352
+  ],
+  "speicher_kb": 28224,
+  "faktor": 1.02
+ },
+ "figuren/boss-umruehrer": {
+  "bild": [
+   500,
+   344
+  ],
+  "fuss": [
+   192,
+   320
+  ],
+  "speicher_kb": 20512,
+  "faktor": 1.2
+ },
+ "figuren/mix-drache": {
+  "bild": [
+   600,
+   336
+  ],
+  "fuss": [
+   256,
+   304
+  ],
+  "speicher_kb": 17120,
+  "faktor": 1.1
+ },
+ "figuren/kessel": {
+  "bild": [
+   380,
+   352
+  ],
+  "fuss": [
+   190,
+   332
+  ],
+  "speicher_kb": 14042
+ },
+ "figuren/skelett": {
+  "bild": [
+   216,
+   188
+  ],
+  "fuss": [
+   84,
+   160
+  ],
+  "speicher_kb": 3555,
+  "faktor": 1.04
+ },
+ "figuren/bombenschleim": {
+  "bild": [
+   260,
+   180
+  ],
+  "fuss": [
+   128,
+   144
+  ],
+  "speicher_kb": 3248,
+  "faktor": 1
+ },
+ "figuren/golem": {
+  "bild": [
+   284,
+   192
+  ],
+  "fuss": [
+   136,
+   172
+  ],
+  "speicher_kb": 5567,
+  "faktor": 1
+ },
+ "figuren/kraehen": {
+  "bild": [
+   312,
+   192
+  ],
+  "fuss": [
+   132,
+   172
+  ],
+  "speicher_kb": 5681,
+  "faktor": 1
+ },
+ "figuren/geist": {
+  "bild": [
+   240,
+   172
+  ],
+  "fuss": [
+   100,
+   160
+  ],
+  "speicher_kb": 4048,
+  "faktor": 1
+ },
+ "figuren/feuerteufel": {
+  "bild": [
+   224,
+   172
+  ],
+  "fuss": [
+   92,
+   156
+  ],
+  "speicher_kb": 3630,
+  "faktor": 1
+ },
+ "figuren/pilz": {
+  "bild": [
+   208,
+   148
+  ],
+  "fuss": [
+   96,
+   124
+  ],
+  "speicher_kb": 3052,
+  "faktor": 1
+ },
+ "figuren/irrlicht": {
+  "bild": [
+   128,
+   152
+  ],
+  "fuss": [
+   64,
+   136
+  ],
+  "speicher_kb": 2244,
+  "faktor": 1
+ },
+ "figuren/beschwoerer": {
+  "bild": [
+   176,
+   164
+  ],
+  "fuss": [
+   80,
+   148
+  ],
+  "speicher_kb": 2782,
+  "faktor": 1
+ },
+ "figuren/gegner-tintenteufel": {
+  "bild": [
+   184,
+   124
+  ],
+  "fuss": [
+   80,
+   108
+  ],
+  "speicher_kb": 2637,
+  "faktor": 1
+ },
+ "figuren/gegner-tintenfass": {
+  "bild": [
+   184,
+   124
+  ],
+  "fuss": [
+   84,
+   108
+  ],
+  "speicher_kb": 2244,
+  "faktor": 1
+ },
+ "figuren/gegner-fliegeauge": {
+  "bild": [
+   176,
+   124
+  ],
+  "fuss": [
+   84,
+   96
+  ],
+  "speicher_kb": 2068,
+  "faktor": 1
+ },
+ "figuren/gegner-feuermagier": {
+  "bild": [
+   228,
+   232
+  ],
+  "fuss": [
+   76,
+   216
+  ],
+  "speicher_kb": 3826,
+  "faktor": 1
+ },
+ "figuren/gegner-koloss": {
+  "bild": [
+   408,
+   244
+  ],
+  "fuss": [
+   204,
+   220
+  ],
+  "speicher_kb": 7718,
+  "faktor": 1.25
+ },
+ "figuren/gegner-waechter": {
+  "bild": [
+   280,
+   216
+  ],
+  "fuss": [
+   132,
+   196
+  ],
+  "speicher_kb": 7241,
+  "faktor": 1
+ },
+ "figuren/boss-deckel-sitz": {
+  "bild": [
+   440,
+   272
+  ],
+  "fuss": [
+   220,
+   192
+  ],
+  "speicher_kb": 16053,
+  "faktor": 1
+ },
+ "figuren/boss-deckel-benommen": {
+  "bild": [
+   392,
+   300
+  ],
+  "fuss": [
+   196,
+   256
+  ],
+  "speicher_kb": 20640,
+  "faktor": 1
+ },
+ "figuren/diener-1-winzling": {
+  "bild": [
+   120,
+   100
+  ],
+  "fuss": [
+   56,
+   78
+  ],
+  "speicher_kb": 937,
+  "faktor": 1.06
+ },
+ "figuren/diener-2-spucker": {
+  "bild": [
+   160,
+   112
+  ],
+  "fuss": [
+   68,
+   92
+  ],
+  "speicher_kb": 1286,
+  "faktor": 1.09
+ },
+ "figuren/diener-3-brocken": {
+  "bild": [
+   248,
+   168
+  ],
+  "fuss": [
+   116,
+   140
+  ],
+  "speicher_kb": 3795,
+  "faktor": 1.17
+ },
+ "figuren/diener-4-kracher": {
+  "bild": [
+   160,
+   132
+  ],
+  "fuss": [
+   76,
+   112
+  ],
+  "speicher_kb": 1771,
+  "faktor": 0.87
+ },
+ "figuren/mix-knochenkoloss": {
+  "bild": [
+   376,
+   280
+  ],
+  "fuss": [
+   156,
+   256
+  ],
+  "speicher_kb": 10402,
+  "faktor": 1.07
+ },
+ "figuren/mix-vulkanschleim": {
+  "bild": [
+   292,
+   296
+  ],
+  "fuss": [
+   144,
+   264
+  ],
+  "speicher_kb": 6479,
+  "faktor": 1.33
+ },
+ "figuren/mix-gewitterschwarm": {
+  "bild": [
+   340,
+   224
+  ],
+  "fuss": [
+   160,
+   192
+  ],
+  "speicher_kb": 8416,
+  "faktor": 1.1
+ },
+ "figuren/mix-geisterritter": {
+  "bild": [
+   380,
+   260
+  ],
+  "fuss": [
+   144,
+   212
+  ],
+  "speicher_kb": 7675,
+  "faktor": 1.21
+ },
+ "figuren/mix-sporenbombe": {
+  "bild": [
+   248,
+   248
+  ],
+  "fuss": [
+   120,
+   216
+  ],
+  "speicher_kb": 6971,
+  "faktor": 1.15
+ },
+ "figuren/auferstanden-tintenteufel": {
+  "bild": [
+   184,
+   124
+  ],
+  "fuss": [
+   80,
+   108
+  ],
+  "speicher_kb": 2663,
+  "faktor": 1
+ },
+ "figuren/auferstanden-tintenfass": {
+  "bild": [
+   184,
+   124
+  ],
+  "fuss": [
+   84,
+   108
+  ],
+  "speicher_kb": 2279,
+  "faktor": 1
+ },
+ "figuren/auferstanden-koloss": {
+  "bild": [
+   408,
+   244
+  ],
+  "fuss": [
+   204,
+   220
+  ],
+  "speicher_kb": 7718,
+  "faktor": 1.25
+ },
+ "orte/ort-nest": {
+  "bild": [
+   240,
+   112
+  ],
+  "fuss": [
+   120,
+   80
+  ],
+  "speicher_kb": 1197
+ },
+ "orte/ort-friedhof": {
+  "bild": [
+   280,
+   128
+  ],
+  "fuss": [
+   140,
+   96
+  ],
+  "speicher_kb": 1867
+ },
+ "orte/ort-lagerfeuer": {
+  "bild": [
+   136,
+   152
+  ],
+  "fuss": [
+   68,
+   116
+  ],
+  "speicher_kb": 828
+ },
+ "orte/kiste": {
+  "bild": [
+   168,
+   168
+  ],
+  "fuss": [
+   92,
+   148
+  ],
+  "speicher_kb": 645
+ },
+ "orte/geschoss-spucke": {
+  "bild": [
+   64,
+   40
+  ],
+  "fuss": [
+   32,
+   36
+  ],
+  "speicher_kb": 36
+ },
+ "orte/geschoss-tinte": {
+  "bild": [
+   64,
+   40
+  ],
+  "fuss": [
+   32,
+   36
+  ],
+  "speicher_kb": 36
+ },
+ "effekte/explosion-gruen": {
+  "bild": [
+   192,
+   168
+  ],
+  "fuss": [
+   96,
+   84
+  ],
+  "speicher_kb": 682
+ },
+ "effekte/explosion-gold": {
+  "bild": [
+   192,
+   168
+  ],
+  "fuss": [
+   96,
+   84
+  ],
+  "speicher_kb": 682
+ },
+ "effekte/explosion-gegner": {
+  "bild": [
+   192,
+   168
+  ],
+  "fuss": [
+   96,
+   84
+  ],
+  "speicher_kb": 682
+ },
+ "effekte/auftritt-gruen": {
+  "bild": [
+   128,
+   208
+  ],
+  "fuss": [
+   64,
+   104
+  ],
+  "speicher_kb": 357
+ },
+ "effekte/auftritt-gegner": {
+  "bild": [
+   128,
+   208
+  ],
+  "fuss": [
+   64,
+   104
+  ],
+  "speicher_kb": 357
+ },
+ "effekte/bodenring-gruen": {
+  "bild": [
+   272,
+   112
+  ],
+  "fuss": [
+   136,
+   56
+  ],
+  "speicher_kb": 623
+ },
+ "effekte/bodenring-gegner": {
+  "bild": [
+   272,
+   112
+  ],
+  "fuss": [
+   136,
+   56
+  ],
+  "speicher_kb": 623
+ },
+ "effekte/welle-gruen": {
+  "bild": [
+   272,
+   172
+  ],
+  "fuss": [
+   136,
+   86
+  ],
+  "speicher_kb": 894
+ },
+ "effekte/welle-gegner": {
+  "bild": [
+   272,
+   172
+  ],
+  "fuss": [
+   136,
+   86
+  ],
+  "speicher_kb": 894
+ },
+ "effekte/treffer-gruen": {
+  "bild": [
+   112,
+   112
+  ],
+  "fuss": [
+   56,
+   56
+  ],
+  "speicher_kb": 248
+ },
+ "effekte/treffer-gegner": {
+  "bild": [
+   112,
+   112
+  ],
+  "fuss": [
+   56,
+   56
+  ],
+  "speicher_kb": 248
+ },
+ "effekte/schwung-gross-gruen": {
+  "bild": [
+   192,
+   144
+  ],
+  "fuss": [
+   96,
+   72
+  ],
+  "speicher_kb": 260
+ },
+ "effekte/schwung-gross-hell": {
+  "bild": [
+   192,
+   144
+  ],
+  "fuss": [
+   96,
+   72
+  ],
+  "speicher_kb": 260
+ },
+ "effekte/schwung-klein-gruen": {
+  "bild": [
+   192,
+   128
+  ],
+  "fuss": [
+   96,
+   64
+  ],
+  "speicher_kb": 192
+ },
+ "effekte/schwung-klein-gegner": {
+  "bild": [
+   192,
+   128
+  ],
+  "fuss": [
+   96,
+   64
+  ],
+  "speicher_kb": 192
+ },
+ "effekte/flamme-gold": {
+  "bild": [
+   112,
+   128
+  ],
+  "fuss": [
+   56,
+   64
+  ],
+  "speicher_kb": 314
+ },
+ "effekte/zacken-gruen": {
+  "bild": [
+   256,
+   120
+  ],
+  "fuss": [
+   128,
+   60
+  ],
+  "speicher_kb": 612
+ },
+ "effekte/kraft-gold": {
+  "bild": [
+   144,
+   144
+  ],
+  "fuss": [
+   72,
+   72
+  ],
+  "speicher_kb": 575
+ },
+ "effekte/blitztreffer-tuerkis": {
+  "bild": [
+   112,
+   112
+  ],
+  "fuss": [
+   56,
+   56
+  ],
+  "speicher_kb": 248
+ },
+ "landschaft/baum-1": {
+  "bild": [
+   220,
+   184
+  ],
+  "fuss": [
+   110,
+   172
+  ]
+ },
+ "landschaft/baum-2": {
+  "bild": [
+   220,
+   184
+  ],
+  "fuss": [
+   110,
+   172
+  ]
+ },
+ "landschaft/grab-1": {
+  "bild": [
+   80,
+   80
+  ],
+  "fuss": [
+   40,
+   68
+  ]
+ },
+ "landschaft/grab-2": {
+  "bild": [
+   80,
+   92
+  ],
+  "fuss": [
+   40,
+   80
+  ]
+ },
+ "landschaft/knochen": {
+  "bild": [
+   100,
+   56
+  ],
+  "fuss": [
+   50,
+   44
+  ]
+ },
+ "landschaft/zaun": {
+  "bild": [
+   156,
+   84
+  ],
+  "fuss": [
+   78,
+   72
+  ]
+ },
+ "landschaft/stein": {
+  "bild": [
+   120,
+   68
+  ],
+  "fuss": [
+   60,
+   56
+  ]
+ },
+ "landschaft/busch": {
+  "bild": [
+   100,
+   60
+  ],
+  "fuss": [
+   50,
+   48
+  ]
+ }
+}

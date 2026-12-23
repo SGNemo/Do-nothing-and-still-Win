@@ -11,9 +11,15 @@ signal speed_pressed
 signal sound_pressed
 signal fullscreen_pressed
 
-const GOLD := Color(1.0, 0.82, 0.35)
-const PALE := Color(0.93, 0.92, 1.0)
-const DIM := Color(0.68, 0.66, 0.8)
+const GOLD := Color("ffc93a")
+const PALE := Color("f9f0dc") # Schrift auf Tusche
+const DIM := Color("cdbfa8")
+const INK := Color("1a1218")
+const PANEL := Color("2a2026")
+const PAPER := Color("f6ebd2") # Karten sehen aus wie Tafeln in alten Stummfilmen
+const PAPER_DIM := Color("7a675c")
+const RED := Color("e8402c")
+const LOBSTER: FontFile = preload("res://stil/lobster.ttf")
 const RAGE_TEXT: Array[String] = ["Steht sofort wieder auf", "Wirft drei Mini-Schleime", "Blitz springt fünfmal", "Zerbricht in Brocken", "Stiehlt Essenz", "Jeder Tote steht auf", "Gift springt weiter", "Brennende explodieren"]
 const NEW_TEXT: Array[String] = ["Geht als Vorhut", "Springt in Gruppen", "Beschützt den Kessel", "Steht wie eine Mauer", "Jagen weit draußen", "Weckt Besiegte auf", "Giftfeld am Weg", "Legt Feuerspuren"]
 const MIX_TEXT: Array[String] = ["Mauer, die Skelette abwirft", "Springt und hinterlässt Feuer", "Wolke voller Blitze", "Reitet durch, Tote folgen ihm", "Lässt Giftwolken stehen", "Speit Feuer von oben"]
@@ -82,14 +88,16 @@ func _ready() -> void:
 	var th := Theme.new()
 	th.default_font_size = 18
 	th.set_color("font_color", "Label", PALE)
-	th.set_stylebox("panel", "PanelContainer", box(Color(0.1, 0.08, 0.18, 0.96), Color(0.4, 0.34, 0.62), 14, 14))
-	th.set_stylebox("normal", "Button", box(Color(0.24, 0.2, 0.4), Color(0.5, 0.43, 0.78), 8, 8))
-	th.set_stylebox("hover", "Button", box(Color(0.34, 0.28, 0.56), GOLD, 8, 8))
-	th.set_stylebox("pressed", "Button", box(Color(0.18, 0.15, 0.3), GOLD, 8, 8))
-	th.set_stylebox("disabled", "Button", box(Color(0.14, 0.12, 0.21), Color(0.24, 0.21, 0.34), 8, 8))
+	th.set_stylebox("panel", "PanelContainer", box(Color(PANEL, 0.97), PAPER, 16, 16))
+	th.set_stylebox("normal", "Button", box(PAPER, INK, 10, 8))
+	th.set_stylebox("hover", "Button", box(GOLD, INK, 10, 8))
+	th.set_stylebox("pressed", "Button", box(GOLD.darkened(0.2), INK, 10, 8))
+	th.set_stylebox("disabled", "Button", box(Color("a89c8a"), INK, 10, 8))
 	th.set_stylebox("focus", "Button", StyleBoxEmpty.new())
-	th.set_color("font_disabled_color", "Button", Color(0.55, 0.52, 0.66))
-	th.set_stylebox("background", "ProgressBar", box(Color(0.08, 0.06, 0.13, 0.9), Color(0.3, 0.26, 0.45), 6, 0))
+	for st: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
+		th.set_color(st, "Button", INK)
+	th.set_color("font_disabled_color", "Button", Color("5c5048"))
+	th.set_stylebox("background", "ProgressBar", box(Color(PANEL, 0.95), INK, 8, 0))
 	root.theme = th
 	add_child(root)
 	_build_danger()
@@ -105,7 +113,7 @@ static func box(bg: Color, border: Color, radius: int, pad: int) -> StyleBoxFlat
 	var s := StyleBoxFlat.new()
 	s.bg_color = bg
 	s.border_color = border
-	s.set_border_width_all(2)
+	s.set_border_width_all(3)
 	s.set_corner_radius_all(radius)
 	s.set_content_margin_all(pad)
 	return s
@@ -118,28 +126,34 @@ func label(p: Node, text := "", size := 18, c := PALE) -> Label:
 	p.add_child(l)
 	return l
 
+## Überschrift in geschwungener Schrift
+func title(p: Node, text := "", size := 34, c := PALE) -> Label:
+	var l := label(p, text, size, c)
+	l.add_theme_font_override("font", LOBSTER)
+	return l
+
 func bar(p: Node, c: Color, size: Vector2) -> ProgressBar:
 	var b := ProgressBar.new()
 	b.show_percentage = false
 	b.custom_minimum_size = size
 	b.max_value = 1.0
 	b.step = 0.001
-	b.add_theme_stylebox_override("fill", box(c, c.lightened(0.25), 6, 0))
+	b.add_theme_stylebox_override("fill", box(c, INK, 8, 0))
 	p.add_child(b)
 	return b
 
 func _shadow(l: Label) -> void:
-	l.add_theme_color_override("font_outline_color", Color(0.04, 0.03, 0.08))
+	l.add_theme_color_override("font_outline_color", INK)
 	l.add_theme_constant_override("outline_size", 8)
 
 func _build_danger() -> void:
 	danger = _frame(Color(1.0, 0.08, 0.05), 90)
 	veil = ColorRect.new()
-	veil.color = Color(0.08, 0.05, 0.2, 0.55)
+	veil.color = Color(0.1, 0.07, 0.09, 0.62)
 	veil.set_anchors_preset(Control.PRESET_FULL_RECT)
 	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(veil)
-	glow = _frame(GOLD, 60)
+	glow = _frame(GOLD, 34)
 
 func _frame(c: Color, w: int) -> Panel:
 	var p := Panel.new()
@@ -161,13 +175,13 @@ func _build_top() -> void:
 	left.add_theme_constant_override("separation", 3)
 	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(left)
-	stage_label = label(left, "", 34, GOLD)
+	stage_label = title(left, "", 40, GOLD)
 	_shadow(stage_label)
-	ess_label = label(left, "", 24)
+	ess_label = title(left, "", 27)
 	_shadow(ess_label)
 	next_label = label(left, "", 16, DIM)
 	_shadow(next_label)
-	hp_bar = bar(left, Color(0.35, 0.85, 0.4), Vector2(270, 20))
+	hp_bar = bar(left, Color("74e048"), Vector2(270, 20))
 	hp_label = label(left, "", 16, DIM)
 	_shadow(hp_label)
 	var mid := VBoxContainer.new()
@@ -176,17 +190,17 @@ func _build_top() -> void:
 	mid.offset_top = 16
 	mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(mid)
-	wave_label = label(mid, "", 24)
+	wave_label = title(mid, "", 29)
 	_shadow(wave_label)
 	wave_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	wave_bar = bar(mid, Color(0.55, 0.45, 0.9), Vector2(340, 10))
+	wave_bar = bar(mid, PAPER, Vector2(340, 13))
 	next_wave = label(mid, "", 15, DIM)
 	_shadow(next_wave)
 	next_wave.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	boss_box = VBoxContainer.new()
 	mid.add_child(boss_box)
-	boss_bar = bar(boss_box, Color(0.9, 0.18, 0.2), Vector2(520, 24))
-	banner = label(root, "", 60, GOLD)
+	boss_bar = bar(boss_box, RED, Vector2(520, 24))
+	banner = title(root, "", 76, PALE)
 	_shadow(banner)
 	banner.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	banner.offset_top = 110
@@ -246,7 +260,7 @@ func _build_finds() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 0)
 	h.add_child(v)
-	toast_title = label(v, "", 24)
+	toast_title = title(v, "", 30)
 	toast_text = label(v, "", 16)
 	toast_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	toast_text.custom_minimum_size.x = 230
@@ -259,7 +273,7 @@ func show_chest(rare: int, text: String) -> void:
 	toast_text.text = text
 	toast_icon.tint = c
 	toast_icon.queue_redraw()
-	toast.add_theme_stylebox_override("panel", box(Color(0.1, 0.08, 0.18, 0.95), c, 12, 10))
+	toast.add_theme_stylebox_override("panel", box(Color(PANEL, 0.97), c, 14, 12))
 	(toast_glow.get_theme_stylebox("panel") as StyleBoxFlat).border_color = c
 	if toast_tween != null:
 		toast_tween.kill()
@@ -294,17 +308,20 @@ func _icons(p: Node, sep := 3) -> HBoxContainer:
 	return h
 
 ## Diese Werte fehlen noch für die nächste Stufe.
-func _needs(p: Node, i: int, size: float) -> void:
+func _needs(p: Node, i: int, size: float, paper := false) -> void:
 	var h := _icons(p)
+	var c := Color("b0301c") if paper else GOLD
 	if sim.raging(i):
-		label(h, "ausgerastet!", int(size * 0.8), GOLD)
+		label(h, "ausgerastet!", int(size * 0.8), c)
 		return
 	var miss := sim.missing(i)
 	for k in 3: # nur was fehlt, damit fünf Einheiten nebeneinander passen
 		for n in miss[k]:
-			h.add_child(Icon.make("s%d" % k, size, false))
+			var ic := Icon.make("s%d" % k, size, false)
+			ic.rim = INK if paper else Icon.COLOR["s%d" % k]
+			h.add_child(ic)
 	if miss.max() == 0:
-		label(h, "bereit", int(size * 0.8), GOLD)
+		label(h, "bereit", int(size * 0.8), c)
 
 ## Leiste unten: je Einheit Anzahl, Stufe und was ihr zum Aufstieg fehlt.
 func refresh_units() -> void:
@@ -320,12 +337,12 @@ func refresh_units() -> void:
 			continue
 		var pc := PanelContainer.new()
 		var on := true
-		pc.add_theme_stylebox_override("panel", box(Color(0.1, 0.08, 0.18, 0.85), GOLD if sim.raging(i) or (on and sim.ready(i)) else Color(0.35, 0.3, 0.55), 10, 6))
+		pc.add_theme_stylebox_override("panel", box(Color(PANEL, 0.92), GOLD if sim.raging(i) or (on and sim.ready(i)) else Color("8a7a6a"), 12, 6))
 		pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		pc.modulate.a = 1.0 if on else 0.5
 		unit_row.add_child(pc)
 		var h := _icons(pc, 8)
-		h.add_child(Icon.make(Icon.of(i), 34))
+		h.add_child(Icon.make(Icon.of(i), 44))
 		if i >= Sim.KINDS:
 			label(h, Sim.T_NAMES[i], 17, GOLD)
 			continue
@@ -336,8 +353,8 @@ func refresh_units() -> void:
 			label(h, "?", 22, GOLD)
 	for i in Sim.MAX_KINDS - sim.kinds(): # freie Plätze
 		var pc := PanelContainer.new()
-		pc.add_theme_stylebox_override("panel", box(Color(0.1, 0.08, 0.18, 0.4), Color(0.35, 0.3, 0.55, 0.5), 10, 6))
-		pc.custom_minimum_size = Vector2(46, 46)
+		pc.add_theme_stylebox_override("panel", box(Color(PANEL, 0.35), Color("8a7a6a", 0.5), 12, 6))
+		pc.custom_minimum_size = Vector2(56, 56)
 		pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		unit_row.add_child(pc)
 	var st := _icons(unit_row, 4)
@@ -360,7 +377,7 @@ func _build_shop() -> void:
 	shop.offset_top = -40
 	shop.offset_bottom = -40
 	shop.add_theme_constant_override("separation", 12)
-	shop_title = label(shop, "", 42, GOLD)
+	shop_title = title(shop, "", 54, PALE)
 	_shadow(shop_title)
 	shop_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	shop_wave = label(shop, "", 19)
@@ -369,22 +386,22 @@ func _build_shop() -> void:
 	card_row = _icons(shop, 16)
 	keep_btn = Button.new()
 	keep_btn.custom_minimum_size = Vector2(0, 74)
-	keep_btn.add_theme_stylebox_override("normal", box(Color(0.12, 0.2, 0.17), Color(0.4, 0.85, 0.5), 12, 8))
-	keep_btn.add_theme_stylebox_override("hover", box(Color(0.18, 0.32, 0.26), GOLD, 12, 8))
+	keep_btn.add_theme_stylebox_override("normal", box(Color("cdee9a"), INK, 14, 8))
+	keep_btn.add_theme_stylebox_override("hover", box(Color("e6ffb8"), GOLD, 14, 8))
 	keep_btn.pressed.connect(func() -> void: keep_pressed.emit())
 	shop.add_child(keep_btn)
 	var h := _icons(keep_btn, 14)
 	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	keep_icon = Icon.make("kessel", 52)
+	keep_icon = Icon.make("kessel", 64)
 	h.add_child(keep_icon)
-	keep_label = label(h, "", 24)
+	keep_label = label(h, "", 24, INK)
 	nag = PanelContainer.new()
 	nag.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	nag.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	nag.offset_top = 86
-	nag.add_theme_stylebox_override("panel", box(Color(0.95, 0.93, 0.85), GOLD, 16, 8))
+	nag.add_theme_stylebox_override("panel", box(PAPER, INK, 18, 10))
 	root.add_child(nag)
-	nag_label = label(nag, "", 19, Color(0.15, 0.1, 0.25))
+	nag_label = label(nag, "", 19, INK)
 
 func _add_card(id: String) -> void:
 	var i := int(id[1])
@@ -393,41 +410,43 @@ func _add_card(id: String) -> void:
 	var special := id[0] == "l" or id[0] == "f"
 	var b := Button.new()
 	b.custom_minimum_size = Vector2(218 if sim.offer.size() < 5 else 200, 262)
-	b.add_theme_stylebox_override("normal", box(Color(0.13, 0.1, 0.23, 0.97), GOLD if special else c.darkened(0.35), 14, 10))
-	b.add_theme_stylebox_override("hover", box(Color(0.25, 0.2, 0.42, 0.98), Color.WHITE, 14, 10))
+	b.add_theme_stylebox_override("normal", box(Color("ffe9a8") if special else PAPER, INK, 16, 10))
+	b.add_theme_stylebox_override("hover", box(Color("fffaf0"), GOLD, 16, 10))
 	b.disabled = not sim.can_take(id)
 	b.pressed.connect(func() -> void: take_pressed.emit(id))
 	card_row.add_child(b)
 	var v := VBoxContainer.new()
 	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	v.offset_top = 14
+	v.offset_top = 12
 	v.offset_left = 10
 	v.offset_right = -10
 	v.offset_bottom = -12
-	v.add_theme_constant_override("separation", 7)
+	v.add_theme_constant_override("separation", 4)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(v)
-	v.add_child(Icon.make(own, 84))
-	var title := ""
+	var face := Icon.make(own, 104)
+	face.disc = c
+	v.add_child(face)
+	var head := ""
 	var text := ""
 	match id[0]:
 		"f":
-			title = Sim.T_NAMES[Sim.KNOCHEN + i]
+			head = Sim.T_NAMES[Sim.KNOCHEN + i]
 			text = MIX_TEXT[i]
-			b.add_theme_stylebox_override("normal", box(Color(0.32, 0.22, 0.05, 0.98), GOLD, 14, 10))
+			b.add_theme_stylebox_override("normal", box(GOLD, INK, 16, 10))
 		"s":
-			title = Sim.S_NAMES[i]
+			head = Sim.S_NAMES[i]
 			text = S_TEXT[i]
 		"t":
-			title = "%s +1" % Sim.T_NAMES[i] if sim.count[i] > 0 else Sim.T_NAMES[i]
+			head = "%s +1" % Sim.T_NAMES[i] if sim.count[i] > 0 else Sim.T_NAMES[i]
 			text = NEW_TEXT[i] if sim.count[i] == 0 else "%d ► %d" % [sim.count[i], sim.count[i] + 1]
 		"l":
 			var rage := sim.level[i] == Sim.MAX_LEVEL - 1
-			title = "%s" % Sim.T_NAMES[i]
+			head = "%s" % Sim.T_NAMES[i]
 			text = "Rastet aus! " + RAGE_TEXT[i] if rage else "Stufe %d ► %d" % [sim.level[i], sim.level[i] + 1]
-	var tl := label(v, title, 21, c.lightened(0.2))
+	var tl := title(v, head, 25, INK)
 	tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var x := label(v, text, 18, GOLD if special else PALE)
+	var x := label(v, text, 17, INK)
 	x.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	x.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var gap := Control.new()
@@ -439,19 +458,19 @@ func _add_card(id: String) -> void:
 		for k in Sim.KINDS:
 			if sim.count[k] > 0 and sim.missing(k)[i] > 0:
 				if h.get_child_count() == 0:
-					label(h, "für", 15, DIM)
-				h.add_child(Icon.make("t%d" % k, 28))
+					label(h, "für", 15, PAPER_DIM)
+				h.add_child(Icon.make("t%d" % k, 36))
 	elif id[0] == "t":
-		_needs(v, i, 22)
+		_needs(v, i, 22, true)
 	if id[0] == "t" and sim.count[i] == 0:
-		var neu := label(b, "NEU", 15, Color(0.1, 0.08, 0.16))
-		neu.add_theme_stylebox_override("normal", box(c, c, 6, 3))
+		var neu := label(b, "NEU", 15, INK)
+		neu.add_theme_stylebox_override("normal", box(c, INK, 8, 4))
 		neu.position = Vector2(8, 8)
 	if id[0] == "f":
-		var gold := label(b, "GEHEIME MISCHUNG", 14, Color(0.1, 0.08, 0.16))
-		gold.add_theme_stylebox_override("normal", box(GOLD, GOLD, 6, 3))
+		var gold := label(b, "GEHEIME MISCHUNG", 14, INK)
+		gold.add_theme_stylebox_override("normal", box(PAPER, INK, 8, 4))
 		gold.position = Vector2(12, -14)
-	var cost := label(v, "%d Essenz" % sim.price(), 15, DIM)
+	var cost := label(v, "%d Essenz" % sim.price(), 15, PAPER_DIM)
 	cost.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 func _wrap(l: Label, h: int) -> Label:
@@ -466,7 +485,7 @@ func _build_end() -> void:
 	v.custom_minimum_size.x = 640
 	v.add_theme_constant_override("separation", 14)
 	end_box.add_child(v)
-	end_title = label(v, "", 40, GOLD)
+	end_title = title(v, "", 46, GOLD)
 	end_text = _wrap(label(v, "", 21), 90)
 	end_stats = _wrap(label(v, "", 17, DIM), 80)
 	end_stats.custom_minimum_size.x = 700
@@ -488,7 +507,7 @@ func _build_decision() -> void:
 	v.custom_minimum_size.x = 680
 	v.add_theme_constant_override("separation", 14)
 	ask.add_child(v)
-	ask_title = label(v, "", 38, GOLD)
+	ask_title = title(v, "", 46, GOLD)
 	ask_text = _wrap(label(v, "", 20), 60)
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 12)
@@ -631,7 +650,7 @@ func show_end() -> void:
 		end_text.text = "Zerstört von: %s (%d %% des Schadens am Ende).\n%s" % [Sim.E_NAMES[r.kind], r.share, r.tip]
 		if sim.bosses > 0:
 			end_text.text += "\nRuhm: %d (halbiert, weil der Kessel zerbrochen ist)" % sim.glory()
-	end_title.add_theme_color_override("font_color", GOLD if sim.won else Color(1.0, 0.45, 0.4))
+	end_title.add_theme_color_override("font_color", GOLD if sim.won else Color("ff6a50"))
 	end_stats.text = "Welle %d, %s Minuten, %d Gegner besiegt, Level %d, %d-mal im Kessel gelassen, %d Kisten\nSchaden: %s" % [
 		sim.wave + 1, clock(sim.time / Sim.PACE), sim.kills, sim.player_level, sim.kept, sim.chests, ", ".join(parts)]
 	end_box.show()
@@ -650,10 +669,9 @@ func draw(delta: float) -> void:
 	next_label.text = "höchste Stufe" if s == 3 else "noch %d bis „%s“: dazu %s" % [Sim.STAGE_AT[s + 1] - sim.essence, Sim.STAGE_NAMES[s + 1], Sim.F_NAMES[s + 1]]
 	var life := sim.hp / Sim.K_HP
 	hp_bar.value = life
-	var c := Color(0.35, 0.85, 0.4) if life > 0.6 else (Color(0.95, 0.75, 0.2) if life > 0.3 else Color(0.95, 0.2, 0.15))
+	var c := Color("74e048") if life > 0.6 else (GOLD if life > 0.3 else RED)
 	var fill: StyleBoxFlat = hp_bar.get_theme_stylebox("fill")
 	fill.bg_color = c
-	fill.border_color = c.lightened(0.25)
 	hp_label.text = "Kessel hält zu %d %%" % ceili(life * 100.0)
 	var k := sim.wave_kinds[sim.wave]
 	wave_label.text = ("Welle %d von %d: %s" % [sim.wave + 1, Sim.WAVES, Sim.W_NAMES[k]]) if sim.wave < Sim.WAVES else "Endlos, Welle %d: %s" % [sim.wave + 1, Sim.W_NAMES[k]]

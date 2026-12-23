@@ -5,10 +5,11 @@ Erster Prototyp eines Idle-Roguelites. Was du im Kessel lässt, macht ihn stärk
 ## Aufbau
 - `scripts/sim.gd`: komplette Spiellogik, fester Takt, eigener Zufall mit Seed. Alle Zahlen stehen oben.
 - `scripts/bots.gd`: Spielweisen für die Simulation.
-- `scripts/figures.gd`: alle Figuren. Nur hier ändern, um Modelle auszutauschen.
+- `stil/`: alle Figuren, Effekte und Landschaft als Bilder, dazu `figur.gd`. Zum Austauschen nur hier ändern.
+- `scripts/*.gdshader`: Ringe, Giftfelder, Tropfen, Schatten und Landschaft im selben Look.
 - `scripts/world.gd`, `scripts/hud.gd`, `scripts/main.gd`: Darstellung, Anzeige, Spielschleife. Ändern nie das Ergebnis eines Runs.
 
-## Kampf (Version 6)
+## Kampf (seit Version 6)
 Der Kessel wandert von Ort zu Ort und spuckt Diener aus. Weg und Orte: `_walk`, `_next_place`, `_arrive_at`. Begegnungen: `_encounter`. Der Weg darf nie auf Gegner reagieren.
 - Kesselstufen: Jede Stufe bringt eine neue Dienerart (`M_BURST`, Zeile = Stufe).
 - Geheime Mischungen: `MIX`, `_fuse`. Zwei ausgerastete Truppen werden zu einer neuen Figur.
