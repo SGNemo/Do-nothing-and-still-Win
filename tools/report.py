@@ -26,7 +26,7 @@ for l in sys.stdin:
         if "error" in l.lower() and l not in seen: seen.add(l); print(l, end="")
         continue
     f = l.rstrip("\n").split(";")[1:]
-    rows.append(dict(style=f[0], keep=f[1], won=int(f[3]), t=int(f[4]) / MIN, wave=int(f[8]), kinds=ints(f[9]), killer=int(f[10]), lt=ints(f[11]), lv=int(f[12]), kept=int(f[13]),
+    rows.append(dict(seed=f[2], style=f[0], keep=f[1], won=int(f[3]), t=int(f[4]) / MIN, wave=int(f[8]), kinds=ints(f[9]), killer=int(f[10]), lt=ints(f[11]), lv=int(f[12]), kept=int(f[13]),
         chests=int(f[14]), dealt=ints(f[15]), count=ints(f[16]), level=ints(f[17]), finds=ints(f[18]), bosses=int(f[19]), mixes=ints(f[20]), bt=ints(f[21]), low=ints(f[22]), karten=[x for x in f[23].split(",") if x] if len(f) > 23 else []))
 if stand: # Prüfstand, siehe tools/fragen.gd
     print("%-10s" % "" + "".join("%13s" % n for n in ["ohne Frage", "Schwarm", "Gepanzerte", "Fernkämpfer", "Schnelle"]))
@@ -58,6 +58,10 @@ print("Verloren in Wellenart:", ", ".join("%s %d" % (W[k], n) for k, n in collec
 for b in range(3):
     c = [r["bt"] for r in r0 if len(r["bt"]) > 2 * b]; d = [x[2 * b + 1] - x[2 * b] for x in c if len(x) > 2 * b + 1]
     if c: print("Boss %d kommt nach %.1f min, besiegt %.0f%%, Kampf in Sekunden bei x1 10/50/90 %%: %.0f / %.0f / %.0f" % (b + 1, sum(x[2 * b] for x in c) / len(c) / MIN, 100 * len(d) / len(c), q(d, .1) / 2.2, q(d, .5) / 2.2, q(d, .9) / 2.2))
+ZU_LANG = 3 * MIN # auch verlorene Kämpfe zählen: Ein Patt darf es nicht geben
+lang = sorted(((e - r["bt"][i], i // 2 + 1, r["seed"], r["style"], r["won"]) for r in rows for i in range(0, len(r["bt"]), 2) for e in [r["bt"][i + 1] if len(r["bt"]) > i + 1 else r["t"] * MIN]), reverse=True)
+n = sum(x[0] > ZU_LANG for x in lang)
+print("Bosskämpfe über 3 min bei x1: %d von %d%s" % (n, len(lang), " | die längsten: " + ", ".join("%.1f min Boss %d Seed %s %s %s" % (x[0] / MIN, x[1], x[2], x[3], "Sieg" if x[4] else "verloren") for x in lang[:4]) if lang else ""))
 g = lambda a, b: [(y - x) / 2.2 for r in r0 for x, y in zip(r["lt"], r["lt"][1:]) if a * MIN <= y < b * MIN]
 print("Sekunden zwischen Level-ups bei x1, Minute 0-2, 2-5, 5-10, 10-15:", " / ".join("%.0f" % (sum(v) / max(1, len(v))) for v in (g(0, 2), g(2, 5), g(5, 10), g(10, 15))))
 if "nie auslassen" in ks: print("Level bei Boss 1/2/3 (nie auslassen):", " / ".join("%.1f" % (sum(sum(t <= r["bt"][2 * b] for t in r["lt"]) for r in c) / len(c)) for b in range(3) if (c := [r for r in rows if r["keep"] == "nie auslassen" and len(r["bt"]) > 2 * b])))
