@@ -1158,6 +1158,17 @@ func _kesselzettel() -> Dictionary:
 		z.append(Erklaerung.zeile(tr("Vorstellung: %s") % tr(Meta.STUFEN[sim.stufe].name), "", "leise"))
 	return Erklaerung.zettel(tr("Kessel %s") % tr(Sim.STAGE_NAMES[s]), z, "@topf-" + Meta.POTS[sim.pot].id, "voller geht es nicht" if s == 3 else tr("ab Level %d: %s") % [Sim.STAGE_LEVEL[s + 1], tr(Sim.STAGE_NAMES[s + 1])])
 
+func _zeilen(text: String, breit: float) -> String:
+	var fertig := ""
+	var zeile := ""
+	for wort in text.split(" "):
+		var laenger := wort if zeile == "" else zeile + " " + wort
+		if zeile != "" and Ui.TEXT.get_string_size(laenger, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.punkt(16)).x > breit:
+			fertig += zeile + "\n"
+			laenger = wort
+		zeile = laenger
+	return fertig + zeile
+
 ## Tafel neben dem Kessel: wie voll er ist und die eine Meldung, die gerade zählt. Sie wird nie höher als drei Zeilen.
 func _tafel(life: float) -> void:
 	var s := sim.stage()
@@ -1179,6 +1190,9 @@ func _tafel(life: float) -> void:
 	hp_label.text = sagt
 	hp_label.visible = sagt != ""
 	var wide := Ui.TEXT.get_multiline_string_size(sagt, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.punkt(16)).x > 224.0
-	hp_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wide else TextServer.AUTOWRAP_OFF
-	hp_label.custom_minimum_size.x = (230.0 if Ui.gross else 205.0) if wide else 0.0
-	left_sign.size = Vector2(0, 999) # rückt sich beim nächsten Bild zurecht
+	var breit := 230.0 if Ui.gross else 205.0
+	# selbst umbrechen: Ein Label mit eigenem Umbruch kennt seine Höhe erst ein Bild später, bis dahin füllt die Tafel das halbe Bild
+	hp_label.text = _zeilen(sagt, breit) if wide else sagt
+	hp_label.custom_minimum_size.x = breit if wide else 0.0
+	left_sign.reset_size()
+	left_sign.position.y = 16.0 + maxf(0.0, (90.0 - left_sign.size.y) * 0.5)
