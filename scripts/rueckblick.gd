@@ -51,7 +51,10 @@ static func balken(p: Node, liste: Array, breit: float, hoch := 38.0, warte := -
 	for i in liste.size():
 		var id: String = liste[i][0]
 		var h := Ui.line(p, 8)
-		h.add_child(Icon.make(quelle_bild(id), hoch))
+		var ic := Icon.make(quelle_bild(id), hoch)
+		h.add_child(ic)
+		if id[0] == "t":
+			Erklaerung.an(ic, erklaert.bind(id))
 		var v := Ui.rows(h, 1)
 		v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var oben := Ui.line(v)
@@ -73,20 +76,24 @@ static func build(p: Node, karten: Array, werte: Array, breit: float, gross := 4
 	for id: String in karten:
 		var art := id[0] == "t"
 		var ic := Icon.make(id, gross if art else gross * 0.86)
-		ic.tooltip_text = _tr(Sim.T_NAMES[Sim.num(id)]) if art else karten_text(id)
-		ic.mouse_filter = Control.MOUSE_FILTER_PASS
+		Erklaerung.an(ic, erklaert.bind(id))
 		(arten if art else rest).add_child(ic)
 	for s in 4:
 		if int(werte[s]) > 0:
 			var h := Ui.line(rest, 2)
-			h.tooltip_text = _tr(Sim.S_NAMES[s])
-			h.mouse_filter = Control.MOUSE_FILTER_PASS
+			Erklaerung.an(h, Erklaerung.wert.bind(null, s))
 			h.add_child(Icon.make("s%d" % s, 24))
 			Ui.label(h, str(int(werte[s])), 17, Ui.INK).size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
-static func karten_text(id: String) -> String:
+## Zettel unter der Maus für eine Truppe oder eine besondere Karte, auch lange nach dem Run
+static func erklaert(id: String) -> Dictionary:
+	if id[0] == "t":
+		return Erklaerung.truppe(null, Sim.num(id))
 	var k: Array = {"g": Karten.GEWUERZE, "p": Karten.HANDEL, "m": Karten.MEISTER}[id[0]][Sim.num(id)]
-	return "%s: %s" % [_tr(k[0]), _tr(k[1]).replace("%s: ", "")]
+	var z := [Erklaerung.zeile(_tr(k[1]).replace("%s", _tr("Truppe")))]
+	if k.size() > 2:
+		z.append(Erklaerung.zeile(k[2], "", "schlecht"))
+	return Erklaerung.zettel(k[0], z, id, Erklaerung.SORTE[id[0]][0], Icon.farbe(id))
 
 static func _reihe(p: Node, breit: float) -> HFlowContainer:
 	var f := HFlowContainer.new()
