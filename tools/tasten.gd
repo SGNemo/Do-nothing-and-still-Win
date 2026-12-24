@@ -79,6 +79,9 @@ func _run() -> void:
 	await tippe(KEY_DOWN)
 	await tippe(KEY_ENTER)
 	ist(text() == "Weniger" and Film.ruhig, "weniger Wackeln")
+	await tippe(KEY_DOWN)
+	await tippe(KEY_ENTER)
+	ist(text() == "Größer" and Ui.gross and m.pause.tafel.size.y < 710.0, "größere Schrift, Fenster passt ins Bild, %d" % m.pause.tafel.size.y)
 	await tippe(KEY_DOWN, 3)
 	await tippe(KEY_ENTER)
 	ist(TranslationServer.get_locale() == "en" and m.pause.seite == "einstellungen", "Sprache gewechselt, Fenster bleibt offen")
@@ -87,7 +90,7 @@ func _run() -> void:
 	await tippe(KEY_ESCAPE)
 	ist(not m.pause.offen(), "Esc schließt")
 	var s := stand()
-	ist(int(s.musik) == 50 and int(s.filmklang) == 50 and int(s.filmlook) == 3 and s.ruhig and s.sprache == "de" and int(s.ruhm) == 777, "gesichert")
+	ist(int(s.musik) == 50 and int(s.filmklang) == 50 and int(s.filmlook) == 3 and s.ruhig and s.schrift and s.sprache == "de" and int(s.ruhm) == 777, "gesichert")
 	for tafel: String in ["aufgaben", "buch", "relikte", "kessel", "stufe", "filme"]:
 		m.kino.show_panel(tafel)
 		await warte()

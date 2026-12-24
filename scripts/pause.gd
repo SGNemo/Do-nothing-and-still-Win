@@ -124,7 +124,7 @@ func _knopf(p: Node, text: String, c: Color, f: Callable) -> Button:
 	b.neigung = 0.0
 	b.text = text
 	b.add_theme_font_override("font", Ui.LOBSTER)
-	b.add_theme_font_size_override("font_size", 27)
+	Ui.schrift(b, 27)
 	b.custom_minimum_size = Vector2(440, 62)
 	b.pressed.connect(f)
 	p.add_child(b)
@@ -146,15 +146,15 @@ func _frage() -> void:
 
 func _einstellungen() -> void:
 	var pc := PanelContainer.new()
-	var s := Ui.box(Ui.PAPER, Ui.INK, 14, 26)
+	var s := Ui.box(Ui.PAPER, Ui.INK, 14, 22 if Ui.gross else 26)
 	s.zier = 1
 	s.zier_farbe = Color(Ui.INK, 0.25)
 	s.dick = 5.0
 	s.wurf = Vector2(7, 9)
 	pc.add_theme_stylebox_override("panel", s)
-	pc.custom_minimum_size.x = 800
+	pc.custom_minimum_size.x = 860
 	_mitte(pc)
-	var v := Ui.rows(pc, 14)
+	var v := Ui.rows(pc, 8 if Ui.gross else 12)
 	var kopf := Ui.line(v, 10)
 	var band := PanelContainer.new()
 	band.add_theme_stylebox_override("panel", Ui.box(Ui.RED, Ui.INK, 0, 0, "band").rand_innen(34, 1))
