@@ -67,7 +67,7 @@ static var UEBERFALL: Array = [
 	[120, 60, 30, 20, 12.7, 2, 4.71],
 	[50, 24, 0, 8, 12.7, 1, 4.71]]
 ## Duellant, Abkuppler, Gegenzug
-static var BOSS_ZUG: Array[float] = [13000.0, 60000.0, 170000.0]
+static var BOSS_ZUG: Array[float] = [13000.0, 60000.0, 135000.0]
 static var ZIEHT := 6.0 # so lange hast du beim Duell Zeit
 static var NERVEN := 0.07 # so viel seines Lebens musst du ihm dabei nehmen
 static var LIEGT := 6.0 # so lange liegt der Verlierer

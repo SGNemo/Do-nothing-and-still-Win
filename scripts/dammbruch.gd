@@ -790,7 +790,7 @@ func _hurt_kettle(k: int, dmg: float) -> void:
 		super(k, minf(dmg * 0.8, max_hp * BOSS_SCHLAG))
 		return
 	if kipp:
-		dmg *= 0.6 * haerte * (1.0 if notkarten >= 4 or art(wave) != MAUER else clampf((l - 0.05) / 0.2, 0.0, 1.0))
+		dmg *= 0.6 * haerte * (clampf((l - 0.02) / 0.2, 0.0, 1.0) if not nackt and art(wave) in [NORMAL, ZWISCHENBOSS] and zorn() <= 1.0 else 1.0) * (1.0 if notkarten >= 4 or art(wave) != MAUER else clampf((l - 0.05) / 0.2, 0.0, 1.0))
 	elif wave < mauern()[0] and (wave < 3 or zwischen.is_empty()): # die ersten Stürme tun weh, beenden aber keinen Versuch
 		dmg *= 0.6 * clampf((l - 0.25) / 0.4, 0.0, 1.0)
 	elif nackt or wave < 7: # solange noch eine Karte aus der Not kommen kann, geht es knapp aus

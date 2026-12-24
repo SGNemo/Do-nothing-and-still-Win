@@ -43,7 +43,7 @@ static var EIGENLICHT := 1.3
 static var HALBDUNKEL := 0.55
 static var LICHT_WUCHT := 0.1 # je Karte "Mehr Licht"
 static var BLENDET := 1.8 # so viel mehr tut selbst gemachtes Licht den Bossen weh
-static var HAERTER := 1.4 # Härte aller Stürme ab dem zweiten Akt
+static var HAERTER := 1.1 # Härte aller Stürme ab dem zweiten Akt
 const FLIEHT := 1 # steht bei Langfingern in `look`: hat Licht im Sack und will weg
 
 ## Wie bei Dammbruch: Gegner je Schub, Leben, Seiten, Motten, Ganoven, Schübe, Härte

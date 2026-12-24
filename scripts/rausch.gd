@@ -8,7 +8,7 @@ const T := Sim.TICK
 ## Stellwerte je Art: so hart trifft ihr Ausraster im Vergleich, 1 wirft beim ersten Kipppunkt jeden Schläger um
 static var STARK: Array[float] = [1.0, 1.1, 1.0, 1.05, 1.0, 1.0, 1.0, 1.1, 1.0, 1.0, 1.2, 1.0]
 ## Und so viel mehr gegen einen einzelnen Großen. Wer selten, aber kräftig zuschlägt, käme sonst nie gegen Bosse an.
-static var EINZEL: Array[float] = [1.0, 2.6, 1.0, 3.0, 1.0, 1.0, 1.4, 1.9, 1.0, 2.0, 4.0, 1.0]
+static var EINZEL: Array[float] = [1.0, 2.6, 1.0, 3.0, 1.0, 1.0, 1.8, 2.4, 1.0, 2.0, 4.0, 1.0]
 static var FUNKE := 0.07 # so oft löst ein Gelandeter eine andere ausgerastete Truppe aus
 
 static func takt(s: Dammbruch, u: Sim.Unit) -> bool:
