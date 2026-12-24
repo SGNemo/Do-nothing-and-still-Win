@@ -79,6 +79,11 @@ func zu(mitte: Callable, rest: float, warten: float, dauer: float) -> void:
 	blende.tween_property(self, "iris", rest * 0.85, dauer * 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 	blende.tween_property(self, "iris", rest, dauer * 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
+## Das Licht fällt auf eine Stelle, ringsum wird es dunkler. Der Kessel behält sein eigenes. ort, topf: Anteil am Bild, r: Radius in Bildhöhen, stark: 0 bis 1.
+func scheinwerfer(ort: Vector2, topf: Vector2, r: float, stark: float) -> void:
+	mat.set_shader_parameter("spot", Vector4(ort.x, ort.y, r, stark))
+	mat.set_shader_parameter("spot_topf", topf)
+
 ## Blende sofort ganz öffnen, weil es losgeht.
 func offen() -> void:
 	zieht_mit = Callable()

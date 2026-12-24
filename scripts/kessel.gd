@@ -96,6 +96,7 @@ var tritt_d := Vector2.RIGHT
 var nur_topf := false # ohne Arme und Beine und ohne Marotten, für die kleinen Bilder im Regal
 var size := 1.0
 var tint := Color.WHITE
+var blitz := 0.0 # leuchtet nach einem Treffer auf, 0 bis 1
 var mat := ShaderMaterial.new()
 var am := ArrayMesh.new()
 var vs := PackedVector3Array()
@@ -184,6 +185,13 @@ func jolt(k: float) -> void:
 	hip_y.v -= 95.0 * k
 	roll.v += randf_range(-1.0, 1.0) * k
 
+## Schlag von außen: Er taumelt zur Seite (-1 nach links, 1 nach rechts) und leuchtet kurz auf.
+func hieb(seite: float, wucht: float) -> void:
+	hip_x.v += seite * 190.0 * wucht
+	hip_y.v -= 60.0 * wucht
+	roll.v -= seite * 5.5 * wucht
+	blitz = maxf(blitz, 0.35 + 0.65 * wucht)
+
 ## Oberkante des Topfs in der Welt.
 func top() -> Vector3:
 	return global_transform * Vector3(hip_x.x - sin(roll.x) * 42.0, hip_y.x + 42.0, 0)
@@ -207,6 +215,8 @@ func update(delta: float, at: Vector3, heading: float, now_stage: int, now_size:
 	if laune_t <= 0.0:
 		laune = ""
 	tiefst = minf(tiefst, leben)
+	blitz = maxf(0.0, blitz - delta * 5.5)
+	mat.set_shader_parameter("blitz", blitz * blitz)
 	var v := (p - pos) / delta
 	pos = p
 	beat_time = lerpf(beat_time, beat_goal, 1.0 - exp(-delta * 5.0))
