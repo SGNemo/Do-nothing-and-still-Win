@@ -17,10 +17,11 @@ static var TEMPO := 2.7 # Meter je Spielsekunde, gewöhnlich geht er 1.25
 static var RENNZEIT := 7.0 # so lange reicht eine volle Puste
 static var KEUCHZEIT := 5.0 # so lange steht er danach da
 static var ERHOLT := 10.0 # so lange dauert freiwilliges Durchschnaufen von leer bis voll
-static var NAH := 8.5 # kommt ein Boss so nahe, rennt er los
-static var WEIT := 12.5 # so weit weg fühlt er sich sicher
+static var NAH := 10.0 # kommt ein Boss so nahe, rennt er los
+static var WEIT := 13.5 # so weit weg fühlt er sich sicher
+static var DECKEL_NAH := 1.5 # vor dem Deckel genügt so viel weniger, der springt ohnehin weit
 static var SCHWACH := 1.35 # so viel mehr tut alles weh, solange er keucht
-static var ARENA := 10.0 # weiter läuft er nicht von der Stelle weg, an der die Jagd begann
+static var ARENA := 11.0 # weiter läuft er nicht von der Stelle weg, an der die Jagd begann
 static var HOPP := 0.18 # so viel Puste kostet ein Sprung zur Seite
 static var OFFEN := 1.4 # so viel mehr nimmt ein benommener Boss
 ## Kein Kampf darf ewig dauern: Nach so vielen Spielsekunden tut allen alles immer mehr weh, dem Boss und dem Kessel.
@@ -41,13 +42,13 @@ static var SPRUNG_ZEIT := 1.4
 static var SPRUNG_TREFF := 2.4 # so nahe muss er landen
 static var SPRUNG_REST := 3.5
 static var SPRUENGE := 3 # so oft hüpft er gleich weiter, bevor er liegen bleibt
-static var SITZ_WUCHT := 1.5
+static var SITZ_WUCHT := 1.1
 # Feinschmecker: schlürft ihn an
 static var SOG_ALLE := 9.0
 static var SOG_ZEIT := 5.0
-static var SOG := 2.9
+static var SOG := 2.5
 static var SOG_WEIT := 11.0
-static var BISS_WUCHT := 2.0
+static var BISS_WUCHT := 1.3
 static var HUNGER := 64.0 # Truppen in diesem Umkreis (zum Quadrat) frisst er lieber
 # Western
 static var GLEIS := 2.0 # so schnell rennt er mit dem Zug am Haken
@@ -57,7 +58,7 @@ static var SCHUSS_ZIEL := 1.1
 static var SCHUESSE := 3
 # Krimi
 static var SCHATTEN_TEMPO := 2.5
-static var SCHATTEN_WUCHT := 1.5
+static var SCHATTEN_WUCHT := 1.0
 
 # ---------------------------------------------------------------- Der Kessel
 
@@ -106,7 +107,8 @@ static func lauf(s: Sim) -> bool:
 	var b := s.boss
 	var weit := b.pos.distance_to(s.kp)
 	var ruht := b.akt == BENOMMEN or b.kind == Sim.DECKEL and b.look == 2 or b.kind == Sim.SCHLEMMER and b.home > 0.0
-	var gefahr := weit < NAH and not ruht and s._boss_wach()
+	var ab := DECKEL_NAH if b.kind == Sim.DECKEL else 0.0
+	var gefahr := weit < NAH - ab and not ruht and s._boss_wach()
 	if s.flucht == GEHT:
 		if not gefahr:
 			return false
@@ -122,7 +124,7 @@ static func lauf(s: Sim) -> bool:
 		s.kp += Vector2.from_angle(s.heading) * 0.7 * Sim.TICK
 		b.pos = s.kp
 		return true
-	atem(s, gefahr, ruht or weit > WEIT or not s._boss_wach(), 1.5 if b.akt == SCHLUERFT else 1.0)
+	atem(s, gefahr, ruht or weit > WEIT - ab or not s._boss_wach(), 1.5 if b.akt == SCHLUERFT else 1.0)
 	s.tempo = move_toward(s.tempo, TEMPO if s.flucht == RENNT else 0.0, 9.0 * Sim.TICK)
 	if s.flucht == RENNT:
 		s.heading = rotate_toward(s.heading, s._fluchtweg(_weg(s)).angle(), 4.5 * Sim.TICK)
