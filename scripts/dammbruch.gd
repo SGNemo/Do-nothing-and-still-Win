@@ -664,7 +664,7 @@ func _boss_kommt() -> void:
 	boss_times.append(time)
 
 func boss_mal() -> float:
-	return 1.0 if nackt else boss_mul() * pow(Zutaten.ENDLOS_BOSS, maxi(0, bosses - 2))
+	return 1.0 if nackt else boss_mul() * Zutaten.AKT_BOSS[mini(bosses, 2)] * pow(Zutaten.ENDLOS_BOSS, maxi(0, bosses - 2))
 
 ## Wachen und Verstärkung kommen hier wie ein kleiner Sturm.
 func _boss_guards() -> void:
@@ -739,6 +739,10 @@ func _packs() -> void: # wer sich aufgestellt hat, wandert mit, bis es losgeht
 func _eile(e: Unit) -> float:
 	return (RENNT if e.pack != null and e.pack.attack else 1.0) * (1.25 if e.kind == KOLOSS else 1.0)
 
+## Wer drängelt, läuft an deinen Leuten vorbei. Aufhalten kann ihn nur, wer ihn umwirft oder erledigt.
+func _draengelt(e: Unit) -> bool:
+	return not nackt and e.kind != WERFER and (e.id * 37) % 100 < Zutaten.DRAENGLER[clampi(wave / 7, 0, 2)] * 100.0
+
 # ---------------------------------------------------------------- Not: eingekeilt
 
 func _eng() -> void:
@@ -789,9 +793,14 @@ func _hurt_kettle(k: int, dmg: float) -> void:
 		dmg *= 0.6 * haerte * (1.0 if notkarten >= 4 or art(wave) != MAUER else clampf((l - 0.05) / 0.2, 0.0, 1.0))
 	elif wave < mauern()[0] and (wave < 3 or zwischen.is_empty()): # die ersten Stürme tun weh, beenden aber keinen Versuch
 		dmg *= 0.6 * clampf((l - 0.25) / 0.4, 0.0, 1.0)
-	else: # solange noch eine Karte aus der Not kommen kann, geht es knapp aus
-		dmg *= 1.9 * (clampf((l - 0.1) / 0.25, 0.0, 1.0) if notkarten < 4 and zorn() <= 1.0 else 1.0)
+	elif nackt or wave < 7: # solange noch eine Karte aus der Not kommen kann, geht es knapp aus
+		dmg *= 1.9 * (clampf((l - 0.1) / 0.25, 0.0, 1.0) if notkarten < (4 if nackt else 3) and zorn() <= 1.0 else 1.0)
+	else: # danach entscheidet es sich an den Mauern und Bossen, dazwischen geht es knapp aus
+		dmg *= 1.9 * (clampf((l - 0.02) / 0.2, 0.0, 1.0) if art(wave) in [NORMAL, ZWISCHENBOSS] and zorn() <= 1.0 else 1.0)
+	var vorher := hp
 	super(k, dmg)
+	if not nackt:
+		hp -= maxf(0.0, vorher - hp) * (Zutaten.AKT_WEH[clampi(wave / 7, 0, 2)] - 1.0)
 
 # ---------------------------------------------------------------- Wucht: wer getroffen wird, fliegt
 
@@ -927,6 +936,9 @@ func _enemy(e: Unit) -> void:
 		return
 	if kipp and _rennt_weg(e):
 		return
+	if wave >= 7 and _draengelt(e):
+		e.stun = 0.0
+		e.shove_t = 0.0
 	super(e)
 
 func _troop(u: Unit) -> void:

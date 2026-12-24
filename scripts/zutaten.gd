@@ -23,6 +23,12 @@ static var SUPPE_WUCHT := 0.13 # so viel von Omas Nachschlag wird Wucht
 static var FONDUE_WUCHT := 0.14 # je Art über dreien
 static var FONDUE_NEU := 1.6 # so viel öfter liegt dort eine neue Truppe aus
 static var FADEN_VOLL := Vector2(0.25, 0.09) # so hart trifft es die anderen am Käsefaden, dazu je Art
+# So schwer ist jeder der drei Akte im ganzen Spiel, gemessen am Versuch ohne Ausrüstung: Härte und Leben der Gegner
+static var AKT_HAERTE: Array[float] = [1.0, 1.6, 2.2]
+static var AKT_LEBEN: Array[float] = [1.3, 3.0, 6.0]
+static var DRAENGLER: Array[float] = [0.15, 0.35, 0.5] # dieser Anteil der Horde lässt sich von deinen Leuten nicht aufhalten oder betäuben und will nur zum Kessel
+static var AKT_WEH: Array[float] = [1.0, 1.5, 2.0] # so viel mehr tut die Horde dem Kessel weh
+static var AKT_BOSS: Array[float] = [1.0, 1.3, 1.5]
 # Vorstellungen, Relikte, Endlosrunde
 static var STUFE_HAERTE := 0.55 # so viel vom Mehrleben der Gegner wird Härte
 static var ENDLOS_HAERTE := 1.16 # je Sturm nach dem letzten
@@ -67,8 +73,9 @@ static func zeile(s: Dammbruch, w: int) -> Array:
 	if s.nackt:
 		return z
 	var n := maxi(0, w - s.sturm_zahl() + 1)
-	z[s.leben_spalte()] *= pow(ENDLOS_LEBEN, n)
-	z[6] *= pow(ENDLOS_HAERTE, n) * (1.0 + STUFE_HAERTE * (s.tough() - 1.0))
+	var akt := clampi(w / 7, 0, 2)
+	z[s.leben_spalte()] *= pow(ENDLOS_LEBEN, n) * AKT_LEBEN[akt]
+	z[6] *= pow(ENDLOS_HAERTE, n) * AKT_HAERTE[akt] * (1.0 + STUFE_HAERTE * (s.tough() - 1.0))
 	var mehr := (Sim.STUFE_RATE if s.stufe >= Sim.V_TRUPPS else 1.0) * (1.25 if s.handel(Karten.LOCKSTOFF) else 1.0)
 	for i in 1 if s.leben_spalte() == 1 else s.leben_spalte():
 		z[i] = roundi(z[i] * mehr)

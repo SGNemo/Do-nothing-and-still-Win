@@ -3271,6 +3271,10 @@ func _friend_near(p: Vector2, r: float, nur_truppen := false) -> Unit:
 func _eile(e: Unit) -> float:
 	return Fragen.TEMPO if e.frage == Fragen.SCHNELL and not is_boss(e.kind) else 1.0
 
+## Lässt sich dieser Gegner von Truppen nicht aufhalten? Siehe dammbruch.gd
+func _draengelt(_e: Unit) -> bool:
+	return false
+
 func _enemy(e: Unit) -> void:
 	if e.emerge > 0.0:
 		e.emerge -= TICK
@@ -3327,7 +3331,7 @@ func _enemy(e: Unit) -> void:
 	var reach := E_REACH[k] + 0.7
 	if k != WERFER:
 		if (tick + e.id) % 4 == 0 or (e.target != null and (e.target.dead > 0.0 or e.target.gone)):
-			e.target = _friend_near(e.pos, reach + (1.6 if k != BOSS else 0.5), e.frage == Fragen.SCHNELL and k != BOSS and e.slow_t <= 0.0)
+			e.target = null if _draengelt(e) else _friend_near(e.pos, reach + (1.6 if k != BOSS else 0.5), e.frage == Fragen.SCHNELL and k != BOSS and e.slow_t <= 0.0)
 		if e.target != null: # Truppen und Diener halten den Gegner auf
 			var d2 := e.target.pos.distance_squared_to(e.pos)
 			if d2 < reach * reach:
@@ -3348,7 +3352,7 @@ func _enemy(e: Unit) -> void:
 				_swing(e, g.pos)
 				_hurt_friend(g, _enemy_dmg(e))
 				return
-		elif k != BOSS and d2 < 25.0:
+		elif k != BOSS and d2 < 25.0 and not _draengelt(e):
 			e.pos = e.pos.move_toward(g.pos, sp)
 			return
 	if e.pack != null and not e.pack.attack: # streift mit der Gruppe umher
