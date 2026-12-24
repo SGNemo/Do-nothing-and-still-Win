@@ -126,7 +126,7 @@ var vorrat := 0.0 # angesparte Karten aus zusätzlicher XP
 var stoss_ab := 0.0 # ab wann ein Knall des Kessels wieder wirft
 var in_kiste := false
 var tief := 0 # so viele Knalle stecken gerade ineinander
-var spaeter: Array = []
+var nachknall: Array = []
 var mischt := false # gerade schlägt eine Mischung zu, die kennt nur die Originale
 
 func _init(s: int, with_events := false, load_out := {}) -> void:
@@ -486,8 +486,8 @@ func _dps_grow() -> float: # Winzlinge und Fundstücke halten mit den Stürmen h
 
 func _blast(p: Vector2, r: float, dmg: float, src: int, echo := false) -> void:
 	if tief >= 6 and not nackt: # knallt es wegen eines Knalls wegen eines Knalls, geht es im nächsten Augenblick weiter
-		if spaeter.size() < 60:
-			spaeter.append([p, r, dmg, src, echo])
+		if nachknall.size() < 60:
+			nachknall.append([p, r, dmg, src, echo])
 		return
 	tief += 1
 	super(p, r, dmg, src, echo)
@@ -515,9 +515,9 @@ func step() -> void:
 	fackeln = 0
 	for e in enemies:
 		fackeln += 1 if e.fackel > 0.0 else 0
-	if not spaeter.is_empty():
-		var jetzt := spaeter
-		spaeter = []
+	if not nachknall.is_empty():
+		var jetzt := nachknall
+		nachknall = []
 		for b: Array in jetzt:
 			_blast(b[0], b[1], b[2], b[3], b[4])
 	super()
