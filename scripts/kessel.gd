@@ -93,6 +93,16 @@ var saft := Color.WHITE # Farbe des Suds, tropft aus den Rissen
 var stage := 0
 var tritt := -1.0 # 0 bis 1: er tritt gerade nach jemandem, nur gezeichnet, der Schritt läuft darunter weiter
 var tritt_d := Vector2.RIGHT
+# Flucht vor einem Boss, setzt jagdbild.gd. Der Gang der Beine bleibt derselbe, nur viel hastiger
+var jagd := 0 # Flucht.GEHT, RENNT, KEUCHT oder SCHNAUFT
+var hetze := 0.0 # weich: 1, solange er rennt
+var jagd_t := 0.0 # seit wann es so ist
+var jaeger := Vector2.RIGHT # Richtung zum Boss, am Boden
+var tritte := 0 # zählt jedes Aufsetzen, für den Staub
+var luft := 1.0 # Hüpfer mit dem ganzen Körper, 0 bis 1
+var luft_dur := 0.3
+var luft_hoch := 0.0
+var schweiss := 0.0
 var nur_topf := false # ohne Arme und Beine und ohne Marotten, für die kleinen Bilder im Regal
 var size := 1.0
 var tint := Color.WHITE
@@ -146,6 +156,9 @@ func reset(bild: String, heading: float) -> void:
 	tritt = -1.0
 	leben = 1.0
 	tiefst = 1.0
+	jagd = 0
+	hetze = 0.0
+	luft = 1.0
 
 ## Kurze Gefühle, nur im Gesicht. Der Gang bleibt, wie er ist. Schmerz und Schreck unterbrechen die Freude nicht.
 func freu(sek: float) -> void:
@@ -168,7 +181,24 @@ func _fuehl(was: String, sek: float) -> void:
 	laune_t = maxf(laune_t, sek) if laune == was else sek
 	laune = was
 
-## Welche Miene gerade gilt: Gefühl, dann Last auf dem Kopf, dann Erschöpfung.
+## Er wird gejagt, ist außer Atem oder schnauft durch
+func fluechtet(zustand: int, zum_boss: Vector2) -> void:
+	jaeger = zum_boss
+	if zustand != jagd:
+		jagd = zustand
+		jagd_t = 0.0
+		if trick >= 0:
+			_end_trick()
+
+## Hüpfer mit allem, was er hat: vor Schreck, zur Seite oder weil ihn etwas getroffen hat. dreh: so sehr kippt er dabei
+func huepf(hoch: float, dauer: float, dreh := 0.0) -> void:
+	luft = 0.0
+	luft_dur = dauer
+	luft_hoch = hoch
+	hip_y.v += 120.0
+	roll.v += dreh
+
+## Welche Miene gerade gilt: Gefühl, dann Last auf dem Kopf, dann die Flucht, dann Erschöpfung.
 func _miene() -> String:
 	if aus:
 		return "aus"
@@ -176,6 +206,10 @@ func _miene() -> String:
 		return laune
 	if last:
 		return "last"
+	if jagd == Flucht.RENNT:
+		return "schreck"
+	if jagd == Flucht.KEUCHT:
+		return "matt"
 	return "matt" if leben < 0.3 else ""
 
 ## Stoß von innen, wenn der Kessel etwas ausspuckt.
@@ -203,6 +237,10 @@ func update(delta: float, at: Vector3, heading: float, now_stage: int, now_size:
 			f.swing = -1.0
 		hip_y.x = 56.0
 	delta = clampf(delta, 0.001, 0.12)
+	jagd_t += delta
+	luft = minf(1.0, luft + delta / luft_dur)
+	at.y += luft_hoch * 4.0 * luft * (1.0 - luft) * size
+	_schwitzen(delta, basis_)
 	laune_t -= delta
 	if laune_t <= 0.0:
 		laune = ""
@@ -258,7 +296,23 @@ func _wehen(delta: float, weg: Vector2, cam: Basis) -> void:
 		w.at += w.v * delta - fort * 0.5 # nur halb, sonst ist der Dampf beim Gehen sofort aus dem Bild
 		w.rot += w.dreh * delta
 
+## Auf der Flucht fliegt der Schweiß nach hinten weg, danach dampft der Atem.
+func _schwitzen(delta: float, cam: Basis) -> void:
+	if last or aus or jagd == Flucht.GEHT:
+		return
+	schweiss -= delta
+	var weg := Vector2(vel.x * cam.x.x + vel.y * cam.x.z, vel.x * cam.y.x + vel.y * cam.y.z).normalized()
+	if jagd == Flucht.RENNT and schweiss <= 0.0:
+		schweiss = 0.11
+		wolke("perle", Vector2(randf_range(-20.0, 20.0), randf_range(26.0, 44.0)), -weg * randf_range(60.0, 120.0) + Vector2(0, randf_range(40.0, 90.0)), 0.5, 1.5, 0.9, -260.0)
+	elif jagd == Flucht.KEUCHT and schweiss <= 0.0: # bei jedem Ausatmen eine Wolke
+		schweiss = ATEM
+		var s := signf(face.x) if absf(face.x) > 0.05 else 1.0
+		wolke("dampf", Vector2(rund * sin(face.x) + s * 6.0, wesen.mund_y - 2.0), Vector2(s * 70.0, 6.0), 0.55, 0.35, 1.15, 24.0)
+
 # ---------------------------------------------------------------- Bewegung
+
+const ATEM := 0.52 # Sekunden je Atemzug, wenn er keucht
 
 func _step(dt: float, p: Vector2, v: Vector2, heading: float, k: float) -> void:
 	t += dt
@@ -267,6 +321,7 @@ func _step(dt: float, p: Vector2, v: Vector2, heading: float, k: float) -> void:
 	acc = acc.lerp((vel - before) / dt, 1.0 - exp(-dt * 8.0))
 	var speed := vel.length()
 	var vigor := VIGOR[stage]
+	hetze = move_toward(hetze, 1.0 if jagd == Flucht.RENNT and speed > 1.5 else 0.0, dt * 5.0)
 	if not walking: # im Stehen dreht er sich halb zum Publikum
 		heading = atan2(0.92, 0.4 if cos(heading) >= 0.0 else -0.4)
 	yaw.to(yaw.x + wrapf(heading - yaw.x, -PI, PI), 5.0, 0.5, dt)
@@ -304,6 +359,10 @@ func _step(dt: float, p: Vector2, v: Vector2, heading: float, k: float) -> void:
 		lat = -sin(bob) * 6.0 * vigor
 		hy = lerpf(60.0, _key(u, HIP), big) + (6.0 if skip > 0.0 else 0.0)
 		lean = _key(u, LEAN) * big * vigor
+		if hetze > 0.0: # tief geduckt nach vorn, der Körper bleibt fast ruhig, die Beine wirbeln
+			hy = lerpf(hy, 51.0 + 4.0 * sin(bob * 2.0), hetze)
+			lean = lerpf(lean, 0.46 + 0.05 * sin(t * 19.0), hetze)
+			lat = lerpf(lat, 0.0, hetze * 0.6)
 	else:
 		stand += dt
 		lat = sin(t * 0.9) * 7.0 # Gewicht wandert von einem Bein aufs andere
@@ -320,7 +379,18 @@ func _step(dt: float, p: Vector2, v: Vector2, heading: float, k: float) -> void:
 			var q := fmod(phase + (1 - i) * 0.5, 1.0)
 			var lift := _key((q - 0.5) * 2.0, REACH) if q >= 0.5 else 0.0
 			arm_goal[i] = lerpf(-0.55, 1.45 if feet[i].side * side.y < 0.3 else 1.05, lift) * big
-	if trick >= 0:
+	if not walking and not last and not aus and not nur_topf and (jagd == Flucht.KEUCHT or jagd == Flucht.SCHNAUFT and jagd_t < 2.6):
+		var s := signf(jaeger.x) if absf(jaeger.x) > 0.2 else 1.0
+		var near := 0 if s * side.x < 0.0 else 1
+		var h := wesen.keucht(jagd_t, s, near, wide_) if jagd == Flucht.KEUCHT else wesen.schnauft(jagd_t, s, near, wide_)
+		hy = 53.0 + h.hy
+		lat = h.lat
+		lean = h.lean
+		look = h.look
+		goal_face = 0.55 * s
+		stand = 0.0
+		trick = -1
+	elif trick >= 0:
 		trick_t += dt
 		var q := trick_t
 		var s := signf(face.x) if absf(face.x) > 0.05 else 1.0
@@ -386,6 +456,10 @@ func _step(dt: float, p: Vector2, v: Vector2, heading: float, k: float) -> void:
 		trick = wesen.tricks[pick] if wesen.tricks[pick] != last_trick else wesen.tricks[(pick + 1) % wesen.tricks.size()]
 		last_trick = trick
 		trick_t = 0.0
+	elif hetze > 0.4 and not last:
+		wesen.flieht(wide_, signf(d.x) if absf(d.x) > 0.2 else 1.0)
+		if fmod(jagd_t, 2.1) > 1.35: # Blick über die Schulter: Ist er noch da?
+			goal_face = _face_goal(jaeger)
 	else:
 		wesen.haende(wide_)
 	face.to(goal_face, 8.0, 0.45, dt)
@@ -393,7 +467,7 @@ func _step(dt: float, p: Vector2, v: Vector2, heading: float, k: float) -> void:
 	hip_x.to(lat * side.x + d.x * (1.5 if walking else 0.0), 11.0, 0.4, dt)
 	hip_y.to(hy, 21.0 if walking else 17.0, 0.36, dt)
 	var sway := lat * side.x
-	roll.to(clampf(-d.x * lean - 0.021 * sway + acc.x * 0.035, -0.42, 0.42), 14.0 if walking else 11.0, 0.34, dt)
+	roll.to(clampf(-d.x * lean - 0.021 * sway + acc.x * 0.035 * (1.0 - hetze), -0.42 - 0.12 * hetze, 0.42 + 0.12 * hetze), 14.0 if walking else 11.0, 0.34, dt)
 	for i in 2:
 		arm[i].to(arm_goal[i], 12.0 if walking else 8.5, 0.62 if walking else 0.28, dt)
 		hand[i].to(arm[i].x, 14.0, 0.5 if walking else 0.3, dt)
@@ -443,9 +517,10 @@ func _step_feet(dt: float, p: Vector2, speed: float, d: Vector2, side: Vector2, 
 	# Die Schrittlänge folgt aus dem Lauftempo, deshalb rutschen die Füße nicht.
 	var pace := 0.25 / beat_time
 	if walking:
-		if speed * 0.5 / (pace * steps) > FAR * size:
+		var weit := FAR * size * (1.0 - 0.55 * hetze) # auf der Flucht lieber viele kleine Schritte
+		if speed * 0.5 / (pace * steps) > weit:
 			steps *= 2.0
-		elif steps > 1.0 and speed * 0.5 / (pace * steps) < FAR * size * 0.42:
+		elif steps > 1.0 and speed * 0.5 / (pace * steps) < weit * 0.42:
 			steps *= 0.5
 	var late := wrapf(beat * 0.25 * steps - phase, -0.25, 0.25) # so viel fehlt ihm bis zum Takt
 	var rate := pace * steps * (1.0 + clampf(late * 4.0, -0.25, 0.25)) # volle Schritte je Sekunde
@@ -524,10 +599,11 @@ func _keep_apart(f: Foot, p: Vector2, side: Vector2, k: float) -> void:
 		f.pos += side * f.side * (APART * 0.8 * k - off)
 
 func _land(f: Foot) -> void:
+	tritte += 1
 	f.swing = -1.0
 	f.up = 0.0
 	f.landed = 0.0
-	hip_y.v -= 55.0 * VIGOR[stage]
+	hip_y.v -= 55.0 * VIGOR[stage] * (1.0 - 0.8 * hetze)
 
 func _rest_toe(f: Foot, dt: float) -> void:
 	f.toe = lerpf(f.toe, 0.0, 1.0 - exp(-dt * 22.0))
@@ -668,7 +744,7 @@ func _arm(i: int, body: Transform2D, d: Vector2, side: Vector2) -> void:
 	var line := _curve(root, elbow, tip, 9)
 	_hose(line, 5.6)
 	var to := (tip - elbow).angle()
-	var open := trick in [2, 3, 6] or wesen.hand_offen(i) or stage > 1 or skip > 0.0
+	var open := trick in [2, 3, 6] or jagd != Flucht.GEHT or wesen.hand_offen(i) or stage > 1 or skip > 0.0
 	_part("offen" if open else "faust", tip, to, Vector2(1.15, 1.15 if cos(to) >= 0.0 else -1.15))
 
 # Winkel neben dem Gesicht, Höhe, Teil, Drehung, ab diesem Leben zu sehen

@@ -80,7 +80,7 @@ static func atem(s: Sim, gefahr: bool, sicher: bool, zug := 1.0) -> void:
 			if s.flucht_t <= 0.0:
 				_wechsel(s, RENNT if gefahr else SCHNAUFT)
 		RENNT:
-			s.puste -= Sim.TICK / RENNZEIT * zug
+			s.puste -= Sim.TICK / RENNZEIT * zug * hitze(s) # je länger der Kampf, desto schneller ist die Luft raus
 			if s.puste <= 0.0:
 				s.puste = 0.0
 				s.flucht_t = KEUCHZEIT

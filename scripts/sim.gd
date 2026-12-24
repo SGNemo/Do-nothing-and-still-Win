@@ -3327,8 +3327,9 @@ func _gourmet(e: Unit) -> void:
 	e.hold -= TICK
 	var prey: Unit = null
 	var bd := Flucht.HUNGER if Flucht.AN else 260.0
+	var wild := Flucht.hitze(self) > 1.0 # keine Geduld mehr zum Fressen, jetzt will er den Topf
 	for u in troops:
-		if u.dead <= 0.0 and u.air <= 0.0:
+		if not wild and u.dead <= 0.0 and u.air <= 0.0:
 			var d := u.pos.distance_squared_to(e.pos)
 			if d < bd:
 				bd = d
