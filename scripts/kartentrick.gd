@@ -7,10 +7,14 @@ extends Control
 
 const FLUG := 0.34 # so lange fliegt eine Karte
 const TAKT := 0.055 # Abstand zwischen zwei Karten
-const HOPS := 130.0 # so hoch fliegt sie im Bogen
+const HOPS := 100.0 # so hoch fliegt sie im Bogen
 
 var flieger: Array[Requisite.Karte] = [] # noch nicht gelandet
 var teilchen: Array[Dictionary] = []
+var neu_legen: Callable # Karten messen ihren Text aus, nach dem Umstellen der Schriftgröße werden sie deshalb neu gebaut
+
+func neue_schrift() -> void:
+	neu_legen.call_deferred()
 
 ## Rückseite, liegt über der ganzen Karte, solange sie verdeckt ist
 class Ruecken extends Control:
@@ -20,7 +24,7 @@ class Ruecken extends Control:
 	func _ready() -> void:
 		var ic := Icon.make("@topf-alt", 104)
 		add_child(ic)
-		ic.set_anchors_and_offsets_preset(PRESET_CENTER)
+		ic.position = (size - Vector2(104, 104)) * 0.5
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size)
 		Requisite.form(Requisite.eckig(r, 13.0, true), Requisite.PAPER, 3.0, 3, 0.1, 4.0)

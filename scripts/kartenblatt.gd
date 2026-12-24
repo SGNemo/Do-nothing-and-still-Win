@@ -7,7 +7,7 @@ extends RefCounted
 const BILD := 114.0 # Bildhöhe, bei allen Karten gleich
 const HOCH := 356.0
 const ABRISS := 52.0
-const FELD := HOCH - ABRISS - BILD - 74.0 # so hoch darf werden, was unter dem Namen steht
+const FELD := HOCH - ABRISS - BILD - 78.0 # so hoch darf werden, was unter dem Namen steht
 const KLEINSTE := 14 # darunter wird keine Schrift auf der Karte
 const GUT := Color("2f7a1c")
 const SCHLECHT := Color("b3261a")
@@ -59,11 +59,11 @@ class Schild extends Control:
 		text = t
 		farbe = f
 		mouse_filter = MOUSE_FILTER_IGNORE
-		size = Vector2(Requisite.LOBSTER.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 32.0, 30.0)
+		size = Vector2(Requisite.LOBSTER.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.punkt(19)).x + 32.0, 30.0)
 	func _draw() -> void:
 		var k := 8.0
 		Requisite.form(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), Vector2(size.x - k, size.y * 0.5), size, Vector2(0, size.y), Vector2(k, size.y * 0.5)]), farbe, 2.4, 2, 0.1, 2.0)
-		Requisite.schrift(self, size * 0.5, text, 19, Requisite.INK)
+		Requisite.schrift(self, size * 0.5, text, Ui.punkt(19), Requisite.INK)
 		Requisite.raus(self)
 
 ## Rundes Zeichen vor dem, was man bekommt (Plus) oder verliert (Minus)
@@ -143,22 +143,26 @@ static func _zeile(v: Node, sep := 8) -> HBoxContainer:
 
 ## Größte Schrift, mit der dieser Text in Breite und Höhe passt
 static func gross(texte: Array, breit: float, hoch: float, g: int) -> int:
-	while g > KLEINSTE and hoehe(texte, breit, g) > hoch:
+	while Ui.punkt(g) > KLEINSTE and hoehe(texte, breit, g) > hoch:
 		g -= 1
 	return g
+
+## Übersetzt, und Zahl und Prozentzeichen bleiben in einer Zeile
+static func _fest(t: String) -> String:
+	return String(TranslationServer.translate(t)).replace(" %", "\u00a0%")
 
 static func hoehe(texte: Array, breit: float, g: int) -> float:
 	var h := 0.0
 	for t: String in texte:
-		var s: String = TranslationServer.translate(t)
-		h += Ui.TEXT.get_multiline_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, breit, g).y
+		var s := _fest(t)
+		h += Ui.TEXT.get_multiline_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, breit, Ui.punkt(g)).y
 		for w in s.split(" "): # ein zu langes Wort bricht das Label nicht um
-			if Ui.TEXT.get_string_size(w, HORIZONTAL_ALIGNMENT_LEFT, -1, g).x > breit:
+			if Ui.TEXT.get_string_size(w, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.punkt(g)).x > breit:
 				return INF
 	return h
 
 static func _satz(v: Node, text: String, breit: float, gross := 16, c := Ui.INK) -> Label:
-	var l := Ui.block(v, text, gross, c)
+	var l := Ui.block(v, _fest(text), gross, c)
 	l.add_theme_constant_override("line_spacing", -3)
 	l.custom_minimum_size.x = breit
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -259,7 +263,7 @@ static func bauen(hud: Hud, id: String) -> Requisite.Karte:
 		"g", "p", "m":
 			var haken := Hud.card_catch(s, id)
 			if haken == "":
-				_satz(mitte, words[1], breit, gross([words[1]], breit, FELD, 20))
+				_satz(mitte, words[1], breit, gross([words[1]], breit, FELD - 8.0, 20))
 			else:
 				var zahlen := tausch_zahlen(s, id)
 				var g := gross([words[1], haken], breit - 26.0, FELD - 2.0, 19)
@@ -279,7 +283,7 @@ static func bauen(hud: Hud, id: String) -> Requisite.Karte:
 					Ui.label(unten, "hilft gerade niemandem", 17, SCHLECHT)
 			_wer(hud, unten, wer)
 		_:
-			_satz(mitte, words[1], breit, gross([words[1]], breit, FELD, 19))
+			_satz(mitte, words[1], breit, gross([words[1]], breit, FELD - 8.0, 19))
 	if unten.get_child_count() == 0: # Aufdruck, damit der Abschnitt nicht leer ist
 		unten.add_child(Requisite.Schnoerkel.new())
 	_auf_dem_bild(hud, b, id)

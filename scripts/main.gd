@@ -47,6 +47,7 @@ func _ready() -> void:
 	set_language(opt.get("lang", save.data.sprache))
 	ton.setzen(save.data.ton, int(save.data.musik), int(save.data.geraeusche), int(save.data.filmklang))
 	Film.ruhig = save.data.ruhig
+	Ui.gross = opt.schrift == "1" if opt.has("schrift") else save.data.schrift
 	if save.data.vollbild and not opt.has("auto"):
 		get_window().mode = Window.MODE_FULLSCREEN
 	Film.staerke = clampi(int(opt.get("film", save.data.filmlook)), 0, 3) # Startoption film=0 bis 3
@@ -202,6 +203,8 @@ func einstellung(was: String) -> Variant:
 			return bool(save.data.ton)
 		"ruhig":
 			return Film.ruhig
+		"schrift":
+			return Ui.gross
 	return int(save.data[was])
 
 func einstellen(was: String, wert: Variant) -> void:
@@ -221,17 +224,26 @@ func einstellen(was: String, wert: Variant) -> void:
 		"ruhig":
 			Film.ruhig = wert
 			save.data.ruhig = wert
+		"schrift":
+			Ui.gross = wert
+			save.data.schrift = wert
+			Ui.nachziehen(get_tree().root)
+			_neu_aufbauen()
 		"vollbild":
 			toggle_fullscreen()
 		"klein":
 			save.data.klein.groesse = wert
 		"sprache":
 			set_language(wert)
-			if in_kino:
-				kino.refresh()
-			else:
-				hud.neue_sprache()
-			pause.neu.call_deferred() # der Knopf, der das ausgelöst hat, muss erst fertig werden
+			_neu_aufbauen()
+
+## Nach einem Wechsel von Sprache oder Schriftgröße
+func _neu_aufbauen() -> void:
+	if in_kino:
+		kino.refresh()
+	else:
+		hud.neue_sprache()
+	pause.neu.call_deferred() # der Knopf, der das ausgelöst hat, muss erst fertig werden
 
 func _sichern() -> void:
 	if ungesichert:

@@ -183,7 +183,7 @@ func _schreiben(was: Dictionary) -> void:
 			breit -= 33.0
 		var l := Ui.block(h, z.text, 18, FARBE[z.art], 0.0, false)
 		l.add_theme_constant_override("line_spacing", -2)
-		l.custom_minimum_size.x = minf(breit, Ui.TEXT.get_string_size(l.atr(z.text), HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 3.0) if z.bilder.is_empty() else 0.0
+		l.custom_minimum_size.x = minf(breit, Ui.TEXT.get_string_size(l.atr(z.text), HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.punkt(18)).x + 3.0) if z.bilder.is_empty() else 0.0
 		if not z.bilder.is_empty():
 			l.autowrap_mode = TextServer.AUTOWRAP_OFF
 			for b: String in z.bilder:
