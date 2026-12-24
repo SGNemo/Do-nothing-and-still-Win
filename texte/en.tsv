@@ -125,6 +125,9 @@ Welle %d: %s	Wave %d: %s
 Kessel in Gefahr!	Cauldron in danger!
 Endlos, Welle %d: %s	Endless, wave %d: %s
 danach: %s	then: %s
+Gleich kommt: %s	Coming up: %s
+Puh, gerettet!	Phew, saved!
+Stufe %d!	Rank %d!
 Moment, ich spule vor …	Hold on, fast-forwarding …
 %s rastet aus!	%s goes berserk!
 %s gefressen!	%s eaten!
@@ -1021,3 +1024,8 @@ Ein Klick gibt %d Ruhm zurück.	One click returns %d Fame.
 Erst muss eins darüber leuchten.	One above it has to shine first.
 Dir fehlen noch %d.	You need %d more.
 Gespielt: %d, gewonnen: %d	Played: %d, won: %d
+Mein Run	My run
+Werte	Stats
+Dabei	Kit
+Kommt	Next up
+Anteil am Schaden	Share of damage
