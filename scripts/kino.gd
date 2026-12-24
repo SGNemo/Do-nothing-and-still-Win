@@ -1387,7 +1387,7 @@ func _kasse(head: Node, bewegt: int, flug: float) -> Control:
 	return stern
 
 ## Drei Äste nebeneinander, die Regie hat eine eigene Seite: Sie ist teuer und ändert Regeln, deshalb steht dort auch gleich, was sie tut.
-const REGIE_ORT: Array[Vector2] = [Vector2(150, 190), Vector2(420, 72), Vector2(420, 282), Vector2(690, 190), Vector2(950, 190)]
+const REGIE_ORT: Array[Vector2] = [Vector2(150, 190), Vector2(420, 72), Vector2(420, 274), Vector2(690, 190), Vector2(950, 190)]
 
 func _relic_page(head: Node, p: Node, regie := false) -> void:
 	var liste := range(Meta.REGIE, Meta.RELICS.size()) if regie else range(Meta.REGIE)

@@ -196,7 +196,7 @@ Welche Welt läuft, steht im Spielstand unter `welt` und in der Ausrüstung des 
 
 ### Anzeigen im Kampf
 - Bilder der Karten: `stil/szenen/<Kürzel>.png`, gezeichnet von `python3 tools/werkstatt/szenen.py stil/szenen [Kürzel oder Sorte ...]`. Sorten: `t` neue Art, `n` mehr davon, `l` Stufe, `x` rastet aus, `f` Mischung, `s` Werte, `w`, `h`, `g` Gewürz (Küchentisch), `p` Tausch (Riss in der Mitte, links Gewinn, rechts Preis), `m` Meisterkarte (Bühne mit Vorhang). `scripts/szenen.gd` wählt die Szene und den Ausschnitt fürs kleine Fenster. Fehlt ein Bild, zeigt die Karte ihr Symbol auf Strahlen. Keine Schrift und keine Zahlen in die Bilder.
-- Fundstücke (`u0` bis `u15`) und Relikte (`r0` bis `r14`): `tools/werkstatt/fundstuecke.py stil/karten`. Neue Bilder in beiden Ordnern mit `mipmaps/generate=true` importieren.
+- Fundstücke (`u0` bis `u15`) und Relikte (`r0` bis `r19`): `tools/werkstatt/fundstuecke.py stil/karten`. Neue Bilder in beiden Ordnern mit `mipmaps/generate=true` importieren.
 - `scripts/requisite.gd` zeichnet, was kein Kasten ist: `Karte` (Eintrittskarte zum Anklicken, `hinein()` wirft sie in den Kessel), `Tafel` (hängt an Schnüren oder wird von einer Hand gehalten), `Band` (Banderole hinter einem Label), `Rohr`, `Topf` (Leben), `Streifen` und `Filmbild` (Truppenleiste), `Knopf` (rund mit Zeichen, Text erst unter der Maus), `Lampen` (hier wartet eine Wahl), `Zacken` (Kessel knapp).
 - Ordnung im Kampf (`hud.gd`): Links der Kessel mit höchstens einer Meldung (`_tafel`: was die Welt sagt, sonst der Kessel, alles Weitere unter der Maus). Oben der Weg durch den Abschnitt, ein Feld je Welle (`Rohr.teile`), am Ende der Boss. Unten nur Bild, Anzahl und Sterne jeder Truppe und die Combos, die schon wirken. Was zum Aufstieg fehlt, Geschmäcker, freie Plätze und Werte stehen erst bei der Kartenwahl da (`refresh_units`, `wahl`). Bis zu acht Arten passen nebeneinander.
 - Das Level steht auf einer kleinen Eintrittskarte mitten auf der XP-Leiste (groß in `hud.gd`, klein in `klein.gd`), der Stern läuft dahinter durch. Schrift nie direkt auf eine Leiste legen, die sich füllt.
@@ -331,6 +331,14 @@ Ganzer Run auf dem Friedhof mit neuen Regeln, getrennt vom normalen Spiel. `scri
 - Zwischenboss ansehen: `dammbruch=1 zb=<1..6> wave=3|5|10|12|17|19`. Ohne sie messen: `zb=0` bei `tools/dammbruch.gd`. Zeichnen: `PYTHONPATH=tools/werkstatt:tools/werkstatt/figuren python3 tools/werkstatt/zwischenbosse.py packen stil [Name]`, dazu braucht es scipy und imagequant.
 - Messen: `godot --headless --path . -s tools/dammbruch.gd -- runs=12 art=alle [style=nimm|fast|blind|nichts] [verlauf=1]`. `art=alle` legt sich bei Seed n auf Truppe n fest.
 - Ansehen: `dammbruch=1 rausch=4,9 wave=10` startet mit fertigen Ausrastern, `art=4` legt den Automaten auf eine Truppe fest.
+
+### Rollen der Truppen und die Regie (Ruhm)
+- Jede Truppe hat neben dem Original zwei Rollen, je mit anderen Werten, Körpern und eigenem Ausraster. `scripts/variante.gd`: Texte, Preise (`PREIS`), Ausgleich (`stark`) und Regeln, `scripts/variantenbild.gd`: Bilder (`tools/werkstatt/varianten.py`).
+- Eine Rolle ist nicht stärker, sondern anders. Je Truppe gibt es so für jeden der drei Werte eine Fassung.
+- Kauf und Wahl: Kino, Tafel Relikte, Reiter Truppen (`_rollen_page`). Im Spielstand `varianten` (Truppe, gelernte Stufe, Wahl), in der Ausrüstung `varianten` als Liste mit 0, 1 oder 2 je Truppe. Gelerntes bleibt, Relikte lassen sich weiter zurückgeben.
+- Regie, der vierte Relikt-Ast ab `Meta.REGIE`: fünf teure Relikte (`COST_REGIE`), jedes ändert eine Regel. Wirkung in `scripts/regie.gd`, nur im neuen Kampf.
+- Messen: `tools/varianten.sh 1` (`FASSUNG=2 ART=4 RUNS=4`), Regie mit `tools/dammbruch.gd -- relikte=15,16,17,18,19`. Ansehen: `tools/variantenbilder.sh /tmp/bilder was=0:1,3:2`, Startoption `varianten=0,2,1,…`, Kino mit `tools/kinobilder.sh /tmp/bilder was=rollen,rollenkauf,regie,regiekauf stand=voll ruhm=3000`.
+- Stand 24.12.2026: gezielt gespielt gewinnen Originale 24 von 24, die Rollen 22 von 24 und nach dem Ausgleich 10 bis 11 von 12. Wahllos mit Rollen 2 von 10, wahllos mit der ganzen Regie 8 von 24, fast alle Niederlagen an der ersten Mauer.
 
 ### Western mit dem neuen Kampf
 `scripts/volldampf.gd` erbt von `Dammbruch`, `scripts/volldampf_welt.gd` von `DammbruchWelt`. Start: `dammbruch=1 welt=western`. Das alte `scripts/western.gd` läuft im normalen Spiel weiter.

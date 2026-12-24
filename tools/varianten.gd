@@ -1,6 +1,6 @@
 extends SceneTree
 ## Zeigt die Truppenvarianten nach dem Ausrasten: tools/variantenbilder.sh <Ordner> [was=0:1,3:2,…] [wave=8] [ab=9] [bilder=3] [alle=8]
-## was: Truppe:Fassung, leer heißt alle 24. ab: so viele Spielsekunden werden vorgespult. alle: Bilder Abstand. film=1 speichert jedes Bild einzeln.
+## was: Truppe:Fassung, leer heißt alle 24. ab: so viele Spielsekunden werden vorgespult. alle: Bilder Abstand. lang=en: englisch.
 
 var main: Node
 var opt := {}
@@ -27,6 +27,7 @@ func _los() -> void:
 		main.opt.varianten = ",".join(wahl)
 		main.opt.rausch = str(k)
 		main.opt.wave = opt.get("wave", "8")
+		Texte.use(opt.get("lang", "de"))
 		main.new_run(3)
 		main.world.bring_colour(true)
 		var s: Dammbruch = main.sim

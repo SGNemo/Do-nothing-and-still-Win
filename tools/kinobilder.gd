@@ -91,8 +91,11 @@ func _run() -> void:
 			kino.show_panel("relikte")
 			await create_timer(1.0).timeout
 			kino.relikt(7)
-		elif was == "regie":
+		elif was in ["regie", "regiekauf"]:
 			kino.show_panel("relikte", 1)
+			if was == "regiekauf":
+				await create_timer(1.0).timeout
+				kino.relikt(Meta.REGIE)
 		elif was in ["rollen", "rollenkauf", "rolle-zu"]: # rolle=3 zeigt diese Truppe
 			kino.rollen_k = int(opt.get("rolle", "3" if was != "rolle-zu" else "10"))
 			kino.show_panel("relikte", 2)

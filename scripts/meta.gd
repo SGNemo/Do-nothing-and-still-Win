@@ -215,7 +215,7 @@ const RELICS: Array[Dictionary] = [ # Reihenfolge wie Sim.R_...
 	{"id": "druck", "name": "Überdruck", "text": "Fällt der Kessel zum ersten Mal unter ein Drittel, knallt es gewaltig."},
 	{"id": "stamm", "name": "Stammbesetzung", "text": "Dein erstes Level-up zeigt nur Truppen, zuerst die mit neuer Rolle."},
 	{"id": "zweit", "name": "Zweitbesetzung", "text": "Rastet eine Truppe aus, steigt die nächste gleich eine Stufe auf."},
-	{"id": "doppelt", "name": "Doppelt hält besser", "text": "Dieselbe Karte zweimal nacheinander: Die zweite zählt doppelt. Dafür liegt eine Karte weniger aus."},
+	{"id": "doppelt", "name": "Doppelt hält besser", "text": "Dieselbe Karte zweimal in Folge zählt doppelt. Dafür liegt eine Karte weniger aus."},
 	{"id": "domino", "name": "Dominoeffekt", "text": "Reißt eine Kette viele Gegner mit, geht sie am anderen Ende der Horde von vorn los."},
 	{"id": "probe", "name": "Generalprobe", "text": "Steht es schlecht, rastet deine beste Truppe kurz zur Probe aus. Einmal je Akt."}]
 
