@@ -22,13 +22,16 @@ func _init(sim: Sim, faehrt: bool) -> void:
 	rechts.scale.x = -1.0
 	rechts.set_anchors_preset(PRESET_TOP_RIGHT)
 	var oben := Schabracke.new()
+	resized.connect(func() -> void: # der Vorhang reicht immer bis zum Boden
+		links.scale.y = maxf(1.0, size.y / 720.0)
+		rechts.scale.y = links.scale.y)
 	add_child(links)
 	add_child(rechts)
 	add_child(oben)
 	var reihe := Control.new() # Kessel, Publikum und Sitze, mittig wie im Kino
 	reihe.mouse_filter = MOUSE_FILTER_IGNORE
-	reihe.set_anchors_preset(PRESET_CENTER)
-	reihe.position = Vector2(-640, -360)
+	reihe.set_anchors_preset(PRESET_CENTER_BOTTOM) # steht immer unten, auch in hohen Fenstern
+	reihe.position = Vector2(-640, -720)
 	add_child(reihe)
 	topf = Kinokessel.new(Meta.POTS[sim.pot].bild, 2, 1.2)
 	topf.position = KESSEL
