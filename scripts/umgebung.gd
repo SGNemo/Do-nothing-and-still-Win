@@ -4,7 +4,8 @@ extends Node3D
 ## Je Akt eine andere Gegend mit eigenem Licht und Wetter, siehe stimmung.gd. Sonst hängt alles nur vom Ort ab, nie vom Kampf. Gemalt wird mit tools/werkstatt/kulissen.py und boden.py.
 
 const UNITS := World.UNITS
-const PLATZ := 700 # so viele Dinge stehen höchstens zugleich da
+const PLATZ := 1500 # so viele Dinge stehen höchstens zugleich da
+const WEIT := 1.4 # weiteste Stellung der Kamera, bis dahin steht überall etwas
 const KARTE := 144.0 # Meter, die karte-friedhof.png abdeckt
 
 ## Boden, Dunst in der Ferne, wie viel davon
@@ -47,6 +48,8 @@ var vorn: MultiMesh
 var karte: Image
 var basis_: Basis # so steht die Kamera, sie dreht sich nie
 var _kein_vorn := false
+var zoom := 1.0 # Abstand der Kamera gegenüber früher, 0.6 nah bis 1.4 weit, setzt World vor jedem lauf()
+var weit := 1.0 # so weit wird gerade gestreut: 1.0, oder WEIT, sobald herausgezoomt ist
 var t := 0.0
 var akt := 0 # der wievielte Abschnitt, siehe Stimmung.AKTE
 var verlauf := 0.0 # wie weit er ist, 0 bis 1
@@ -77,11 +80,11 @@ func _init(welt: String, kamera: Basis) -> void:
 	basis_ = kamera
 	var w: Array = WELT[art]
 	boden.shader = load("res://stil/shader/%s.gdshader" % w[0])
-	boden.set_shader_parameter("papier", load("res://stil/kulissen/papier.png"))
+	boden.set_shader_parameter("flecken", load("res://stil/kulissen/flecken.png"))
 	boden.set_shader_parameter("boden", load("res://stil/kulissen/boden-%s.png" % art))
 	if art == "friedhof":
 		var k: Texture2D = load("res://stil/kulissen/karte-friedhof.png")
-		boden.set_shader_parameter("karte", k)
+		boden.set_shader_parameter("weg_karte", load("res://stil/kulissen/weg-friedhof.png"))
 		karte = k.get_image()
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(170, 130)
@@ -104,7 +107,7 @@ func _init(welt: String, kamera: Basis) -> void:
 	wetter_mat.render_priority = World.P_DROP + 1
 	schatten = _vielfach(schatten_mat, PLATZ)
 	dinge = _vielfach(mat, PLATZ)
-	wind = _vielfach(mat, 40 + Getier.VIELE)
+	wind = _vielfach(mat, WEHT + Getier.VIELE)
 	getier = Getier.new(self)
 	wetter = _vielfach(wetter_mat, WETTER)
 	vorn = _vielfach(vorn_mat, 40)
@@ -247,6 +250,8 @@ func lauf(delta: float, kessel: Vector3, mitte: Vector3, takt: float) -> void:
 	setze("kessel", kessel)
 	setze("mitte", mitte)
 	setze("zeit", t)
+	vorn_mat.set_shader_parameter("zoom", zoom)
+	wetter_mat.set_shader_parameter("zoom", maxf(1.0, zoom))
 	for i in stoesse.size():
 		stoesse[i].w += delta
 		if stoesse[i].w > 3.0:
@@ -273,6 +278,9 @@ func klein(an: bool) -> void: # im kleinen Fenster zählt jeder Bildpunkt
 func _streuen(m: Vector3) -> void:
 	const F := 4.0
 	var c := Vector2i(floori(m.x / F), floori(m.z / F) if art == "friedhof" else 0)
+	if (zoom > 1.01) != (weit > 1.0):
+		weit = WEIT if zoom > 1.01 else 1.0
+		zelle = Vector2i(99999, 0)
 	if c != zelle:
 		zelle = c
 		stellen.clear()
@@ -281,7 +289,7 @@ func _streuen(m: Vector3) -> void:
 			"friedhof": _friedhof(c, F)
 			"western": _western(c.x * F)
 			"krimi": _krimi(c.x * F)
-		if wahrzeichen[0] != "" and absf(wahrzeichen[1] - m.x) < 60.0 and absf(wahrzeichen[2] - m.z) < 40.0:
+		if wahrzeichen[0] != "" and absf(wahrzeichen[1] - m.x) < 60.0 * weit and absf(wahrzeichen[2] - m.z) < 40.0 * weit:
 			_stell(wahrzeichen[0], wahrzeichen[1], wahrzeichen[2], 1.35, false)
 		stellen.sort() # von hinten nach vorn
 		var n := mini(stellen.size(), PLATZ)
@@ -342,11 +350,14 @@ const GROSS := 7 # alle 28 m ein großes Stück
 func _friedhof(c: Vector2i, f: float) -> void:
 	var alle: Array = []
 	var neu := {}
-	for gz in range(floori((c.y - 9) / float(GROSS)), floori((c.y + 7) / float(GROSS)) + 1):
-		for gx in range(floori((c.x - 13) / float(GROSS)), floori((c.x + 13) / float(GROSS)) + 1):
+	var nx := ceili(12.0 * weit)
+	var oben := ceili(9.0 * weit)
+	var unten := ceili(6.0 * weit)
+	for gz in range(floori((c.y - oben) / float(GROSS)), floori((c.y + unten + 1) / float(GROSS)) + 1):
+		for gx in range(floori((c.x - nx) / float(GROSS)), floori((c.x + nx) / float(GROSS)) + 1):
 			_merken(neu, Vector3i(gx, gz, 1), alle, f)
-	for z in range(c.y - 9, c.y + 7):
-		for x in range(c.x - 13, c.x + 14):
+	for z in range(c.y - oben, c.y + unten + 1):
+		for x in range(c.x - nx, c.x + nx + 1):
 			_merken(neu, Vector3i(x, z, 0), alle, f)
 	gemerkt = neu
 	stellen = alle
@@ -495,10 +506,13 @@ func _laterne(px: float, pz: float) -> void:
 func _western(mx: float) -> void:
 	const F := 4.0
 	var c := floori(mx / F)
-	for x in range(floori((mx - 60.0) / 15.0), floori((mx + 60.0) / 15.0) + 1): # Tafelberge
+	for x in range(floori((mx - 60.0 * weit) / 15.0), floori((mx + 60.0 * weit) / 15.0) + 1): # Tafelberge
 		r.seed = hash(Vector2i(x, 77))
 		_hin("tafel-%d" % r.randi_range(1, 3), (x + r.randf_range(-0.15, 0.15)) * 15.0, r.randf_range(-21.5, -19.0), r.randf_range(1.7, 2.1))
-	for x in range(floori((mx - 50.0) / 21.0), floori((mx + 50.0) / 21.0) + 1):
+		if weit > 1.0: # dahinter noch zwei Ketten, versetzt
+			for i in 2:
+				_hin("tafel-%d" % r.randi_range(1, 3), (x + 0.5 * (1 - i) + r.randf_range(-0.2, 0.2)) * 15.0, -31.0 - 11.0 * i + r.randf_range(-1.5, 1.5), r.randf_range(1.9, 2.4))
+	for x in range(floori((mx - 50.0 * weit) / 21.0), floori((mx + 50.0 * weit) / 21.0) + 1):
 		_stell("mast", x * 21.0, -4.6, 1.1, false)
 		r.seed = hash(Vector2i(x, 78)) # je Mast ein größeres Stück, hinten oder vorn
 		var n: String = ["windrad", "bogen", "planwagen", "wasserturm", "fels-1", "bogen", "planwagen"][r.randi() % 7]
@@ -506,10 +520,10 @@ func _western(mx: float) -> void:
 			_strassenrand(x)
 			continue
 		_hin(n, (x + r.randf_range(0.3, 0.7)) * 21.0, -6.0 if n == "wasserturm" else (r.randf_range(-16.0, -10.0) if r.randf() < 0.65 else r.randf_range(12.0, 14.5)), 1.15)
-	for z in range(-6, 5):
+	for z in range(-ceili(6.0 * weit), ceili(5.0 * weit)):
 		if absf((z + 0.5) * F) < 5.0:
 			continue
-		for x in range(c - 13, c + 14):
+		for x in range(c - ceili(12.0 * weit), c + ceili(12.0 * weit) + 1):
 			r.seed = hash(Vector2i(x, z + 100))
 			var px := (x + r.randf()) * F
 			var pz := (z + r.randf()) * F
@@ -584,7 +598,7 @@ func _strassenrand(x: int) -> void:
 func _krimi(mx: float) -> void:
 	const F := 3.0
 	var c := floori(mx / F)
-	for x in range(c - 17, c + 18):
+	for x in range(c - ceili(17.0 * weit), c + ceili(17.0 * weit) + 1):
 		r.seed = hash(x)
 		if x % 3 == 0:
 			var g := _gegend(x * F)
@@ -611,6 +625,9 @@ func _krimi(mx: float) -> void:
 		if x % 5 == 0: # Fernsicht über den Dächern, im Hafen das offene Meer
 			if _gegend(x * F) != 2:
 				_stell("fern-%d" % (1 + posmod(x / 5, 2)), x * F, -19.0, 1.95, false)
+				if weit > 1.0: # dahinter noch zwei Straßen
+					_stell("fern-%d" % (1 + posmod(x / 5 + 1, 2)), x * F + 6.0, -28.0, 2.05, false)
+					_stell("fern-%d" % (1 + posmod(x / 5, 2)), x * F - 4.0, -37.0, 2.15, false)
 			elif posmod(x / 5, 4) == 0:
 				_stell("leuchtturm", x * F, -20.5, 1.5, false)
 		if _gegend(x * F) == 2:
@@ -647,31 +664,33 @@ func _vordergrund(m: Vector3) -> void:
 	var c := floori(m.x / F)
 	var n := 0
 	for x in range(c - 6, c + 7):
+		var nah := m.x + ((x + 0.5) * F - m.x) * zoom # mit der Kamera mitgeschoben, steht so bei jedem Zoom gleich im Bild
 		if absf((x + 0.5) * F - m.x) < 7.0:
 			continue
 		r.seed = hash(Vector2i(x, 555))
 		if r.randf() < 0.25:
 			continue
-		var wahl: Array = NAH[art][_gegend((x + 0.5) * F)]
+		var wahl: Array = NAH[art][_gegend(nah)]
 		var teil: String = wahl[r.randi() % wahl.size()] # Kleines wird größer, sonst schaut es kaum über den Bildrand
-		_setze_ding(vorn, n, teil, Vector3((x + r.randf()) * F, Y, m.z + 20.3 + r.randf_range(0.0, 0.7)), clampf(r.randf_range(3.3, 4.4) / (KulissenTeile.TEILE[art][teil][3] * UNITS), 1.0, 2.7), r.randf() < 0.5)
+		_setze_ding(vorn, n, teil, Vector3(m.x + ((x + r.randf()) * F - m.x) * zoom, Y * zoom, m.z + (20.3 + r.randf_range(0.0, 0.7)) * zoom), zoom * clampf(r.randf_range(3.3, 4.4) / (KulissenTeile.TEILE[art][teil][3] * UNITS), 1.0, 2.7), r.randf() < 0.5)
 		n += 1
 	vorn.visible_instance_count = n
 
 # ---------------------------------------------------------------- Was der Wind bewegt
 
-const FELD := Vector2(76, 46) # darin fliegt alles im Kreis, die Kamera nimmt das Feld mit
+const WEHT := 64 # so viel weht und dreht sich höchstens
+const FELD := Vector2(106, 64) # darin fliegt alles im Kreis, die Kamera nimmt das Feld mit
 
 func _wind_saeen(g: int) -> void:
 	r.seed = 9
-	var viele: int = {"friedhof": [16, 9, 9], "western": [5, 12, 2], "krimi": [9, 9, 9]}[art][g]
+	var viele: int = {"friedhof": [30, 17, 17], "western": [9, 22, 4], "krimi": [17, 17, 17]}[art][g]
 	for i in viele:
 		var w := Weht.new()
 		w.p = Vector3(r.randf() * FELD.x, 0, r.randf() * FELD.y)
 		w.t = r.randf() * 10.0
 		match art:
 			"friedhof":
-				if g == 2 and i < 7:
+				if g == 2 and i < 13:
 					w.teil = "fledermaus"
 					w.v = Vector3(r.randf_range(2.5, 4.5) * (1.0 if i % 2 == 0 else -1.0), 0, r.randf_range(-0.8, 0.8))
 					w.gross = r.randf_range(0.9, 1.3)
@@ -685,16 +704,16 @@ func _wind_saeen(g: int) -> void:
 				w.v = Vector3(r.randf_range(3.2, 5.0) * (1.6 if g == 1 else 1.0), 0, r.randf_range(-0.3, 0.3))
 				w.gross = r.randf_range(0.9, 1.25)
 			"krimi":
-				w.teil = "dampf-%d" % (i % 2 + 1) if i < 7 else "zeitung"
-				w.v = Vector3(0.0, 0, 0) if i < 7 else Vector3(1.6, 0, 0.25)
+				w.teil = "dampf-%d" % (i % 2 + 1) if i < 13 else "zeitung"
+				w.v = Vector3(0.0, 0, 0) if i < 13 else Vector3(1.6, 0, 0.25)
 				w.gross = 0.9
 		weht.append(w)
 
 ## Hafennebel: große Schwaden, die quer über den Kai ziehen. Bleiben hinten und vorn, die Straße selbst bleibt frei.
 func _nebel_saeen() -> void:
-	if weht.size() > 12:
+	if weht.size() > 20:
 		return
-	for i in 14:
+	for i in 22:
 		var w := Weht.new()
 		w.p = Vector3(r.randf() * FELD.x, 0, 0)
 		w.t = r.randf() * 10.0
@@ -753,7 +772,7 @@ func _wehen(delta: float, m: Vector3) -> void:
 ## Windräder drehen sich, mal schneller, mal langsamer
 func _raeder(i: int, m: Vector3) -> int:
 	for w: Array in raeder:
-		if i < 40 and absf(w[0].x - m.x) < 40.0:
+		if i < WEHT and absf(w[0].x - m.x) < 40.0 * weit:
 			_setze_ding(wind, i, "windrad-rad", w[0] + basis_.y * 114.0 * UNITS * w[1], w[1], false, -t * 1.5 - 0.8 * sin(t * 0.4 + w[0].x))
 			i += 1
 	return i

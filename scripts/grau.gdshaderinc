@@ -32,10 +32,10 @@ vec3 entfaerben(vec3 c, vec2 uv) {
 		v.y += clamp(-v.y, 0.0, hoch);
 		vec3 p = texture(papier, b / 21.0).rgb;
 		vec3 q = texture(papier, b / 24.0 + 0.37).rgb;
-		float e = length(v) - radius + min(1.0, radius / 9.0) * (2.6 * (q.b - 0.5) + 0.7 * (p.b - 0.5)) + 0.2 * (p.r - 0.5);
-		bunt = smoothstep(0.14, -0.14, e);
+		float e = length(v) - radius + min(1.0, radius / 9.0) * (2.6 * (q.b - 0.5) + 0.7 * (p.b - 0.5));
+		bunt = smoothstep(0.05, -0.05, e);
 		g = mix(g, c, (1.0 - bunt) * smoothstep(2.4, 0.0, e) * (0.12 + 0.25 * q.g)); // hier zieht schon etwas Farbe ins Papier
-		c *= 1.0 - 0.38 * smoothstep(-0.85, -0.05, e) * smoothstep(0.05, -0.05, e); // Pigment sammelt sich am Rand
+		c *= 1.0 - 0.45 * smoothstep(-0.20, -0.14, e) * bunt; // Tuscherand wie bei allem auf der Karte
 	}
 	vec2 t = (uv - tropfen.xy) * vec2(seite, 1.0);
 	bunt = max(bunt, step(length(t), tropfen.z));
