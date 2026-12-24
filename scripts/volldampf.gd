@@ -25,7 +25,11 @@ static var WAGEN_HP := 900.0
 static var WAGEN_HAUT := 0.75
 static var FLICKEN_ZEIT := 26.0 # Spielsekunden, bis ein kaputter Wagen wieder rollt
 static var HOCH_WEIT := 4.0 # so viel weiter reicht, wer oben steht
-static var HOCH_MAL := 1.0
+static var HOCH_MAL := 1.15 # Schaden gewöhnlicher Angriffe von oben
+static var HOCH_MASS := 1.3 # so viel weiter reicht ihr Ausraster
+## Fahrtwind: was am fahrenden Zug besser oder schlechter geht als auf dem Friedhof. Oben zielt es sich gut, Feuer wird angefacht,
+## und wer zu Fuß mithalten muss, schlägt nicht mehr so hart zu.
+static var WIND: Array[float] = [0.75, 0.95, 1.1, 0.75, 1.0, 0.65, 1.5, 1.5, 0.7, 1.5, 1.5, 1.0]
 static var KNALL_FASS := 3.0
 static var SCHWER := 0.7 # so gut kommt der Golem mit
 const WECKT := 7.0 # so nah, dann bekommen Kakteen Beine
@@ -630,7 +634,13 @@ func _hen(u: Unit) -> void:
 		events.append({"e": "eiwurf", "id": u.id, "from": platz, "to": eggs[-1].pos if not in_eggs else eggs_neu[-1].pos})
 
 func _troop_dmg(k: int) -> float:
-	return super(k) * (HOCH_MAL if k in OBEN else 1.0)
+	return super(k) * (HOCH_MAL if k in OBEN else 1.0) * (sqrt(WIND[k]) if k < KINDS else 1.0)
+
+func wucht(k: int) -> float:
+	return super(k) * WIND[k]
+
+func mass(k: int) -> float:
+	return super(k) * (HOCH_MASS if k in OBEN else 1.0)
 
 func _minion(u: Unit) -> void:
 	var mit := kp - kp_prev
