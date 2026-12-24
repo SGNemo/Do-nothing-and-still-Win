@@ -184,7 +184,6 @@ func _ready() -> void:
 	add_child(gespann)
 	gespann.bereit()
 	add_child(wucht)
-	wucht.bereit()
 	kulisse = Umgebung.new(_kulisse(), cam.basis)
 	add_child(kulisse)
 	var flat := PlaneMesh.new()
