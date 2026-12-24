@@ -64,7 +64,7 @@ const HALTEN := 2 # hält er die Mauer so oft ohne Ausraster, ist er durch. Die 
 static var GEDULD := 45.0 # Spielsekunden, danach werden die Gegner eines Schubs wütend, damit kein Kampf hängt
 static var ZORN := 25.0 # und nach so vielen weiteren tut alles doppelt so weh
 static var RAENGE: Array[float] = [10.0, 24.0] # ab so viel Ausbau dreht eine Ausgerastete noch einmal auf
-static var RANG_WUCHT := 0.25 # so viel mehr Wucht je Rang
+static var RANG_WUCHT := 0.12 # so viel mehr Wucht je Rang
 static var RANG_TEMPO := 0.25 # und so viel öfter rastet sie aus
 const WILDER := 1.5 # so viel zählt ein Aufstieg nach dem Kipppunkt
 

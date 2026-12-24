@@ -16,7 +16,7 @@ static var VERWANDT := 0.9 # so viel Ausbau bekommt eine Ausgerastete für jede 
 static var NEULING := 0.9 # und für jede neue Art im Topf
 static var GEWUERZ_AUSBAU := 1.0
 # Jeder Kessel belohnt etwas anderes
-static var ALT_WUCHT := 0.65 # je Stufe seines stärksten Geschmacks, für alle Truppen, die ihn haben
+static var ALT_WUCHT := 0.9 # je Stufe seines stärksten Geschmacks, für alle Truppen, die ihn haben
 static var ALT_WURF := Vector2(3.0, 1.2) # so weit fliegt, wen er tritt, dazu je Stufe
 static var DRUCK_WUCHT := 0.2 # je Druck, für alles, was knallt
 static var DRUCK_TEMPO := 0.06 # je Druck sind alle schneller
