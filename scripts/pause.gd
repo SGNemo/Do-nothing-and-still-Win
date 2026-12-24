@@ -15,6 +15,8 @@ var hud: Hud
 var lies: Callable
 var setz: Callable
 var root := Control.new()
+var saal: Saal
+var film := Film.new() # derselbe Kinofilter wie überall
 var halter := Control.new() # der Inhalt, wird je Seite neu gebaut
 var tafel: Control
 var erster: Control # hier beginnt die Tastatur
@@ -35,7 +37,13 @@ func _ready() -> void:
 	halter.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(halter)
 	halter.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	film.kraft = 0.75
+	root.add_child(film)
 	hide()
+
+func _process(delta: float) -> void:
+	if visible:
+		film.lauf(delta)
 
 func offen() -> bool:
 	return seite != ""
@@ -57,6 +65,7 @@ func zu() -> void:
 		zugemacht.emit()
 	seite = ""
 	Ui.clear(halter)
+	_saal(false)
 	erster = null
 	hide()
 
@@ -79,9 +88,23 @@ func neu() -> void:
 	if offen():
 		_zeig(seite, false)
 
+## Im Kampf sitzt man in der Pause im Kino. Bleibt stehen, solange man zwischen den Seiten blättert.
+func _saal(an: bool, faehrt := true) -> void:
+	if saal != null and (not an or not faehrt):
+		root.remove_child(saal)
+		saal.queue_free()
+		saal = null
+	if an and saal == null:
+		saal = Saal.new(sim, faehrt)
+		root.add_child(saal)
+		root.move_child(saal, halter.get_index())
+
 func _zeig(was: String, springt := true) -> void:
+	var frisch := seite == ""
 	seite = was
 	show()
+	if im_kampf:
+		_saal(true, springt)
 	Ui.clear(halter)
 	match was:
 		"einstellungen":
@@ -93,7 +116,10 @@ func _zeig(was: String, springt := true) -> void:
 		_:
 			_pause()
 	if springt:
-		Kulisse.plopp(tafel, 0.0, 0.85)
+		if frisch or was == "run" or was == "einstellungen":
+			(tafel as Kulisse.Tafel).fallen()
+		else:
+			Kulisse.plopp(tafel, 0.0, 0.85)
 
 func _mitte(c: Control) -> void:
 	tafel = c
@@ -103,21 +129,57 @@ func _mitte(c: Control) -> void:
 	c.grow_vertical = Control.GROW_DIRECTION_BOTH
 	halter.add_child(c)
 
-## Schrifttafel wie im Stummfilm, dieselbe wie bei der Frage nach einem Boss
+## Leuchtschild mit Lampen ringsum, wie über der Leinwand im Kino
+class Leuchtschild extends Control:
+	var takt := 0
+	func _init() -> void:
+		mouse_filter = MOUSE_FILTER_IGNORE
+		custom_minimum_size = Vector2(440, 92)
+	func _process(_delta: float) -> void:
+		var jetzt := Time.get_ticks_msec() / 620
+		if jetzt != takt:
+			takt = jetzt
+			queue_redraw()
+	func _draw() -> void:
+		var r := Rect2(Vector2(4, 4), size - Vector2(8, 8))
+		for lage: Array in [[0.0, Ui.INK], [4.0, Color("2f2a42")], [22.0, Color("4d3f5e")]]:
+			draw_colored_polygon(_eck(r.grow(-lage[0])), lage[1])
+		var p := _eck(r.grow(-13.0))
+		var k := 0
+		for i in p.size():
+			var a := p[i]
+			var b := p[(i + 1) % p.size()]
+			var n := maxi(1, roundi(a.distance_to(b) / 25.0))
+			for j in n:
+				var m := a.lerp(b, float(j) / n)
+				var c := Color("fff3b0") if (k + takt) % 3 else Color("ffc93a")
+				draw_circle(m, 9.0, Color(c, 0.2), true, -1.0, true)
+				draw_circle(m, 5.4, Ui.INK, true, -1.0, true)
+				draw_circle(m, 3.8, c, true, -1.0, true)
+				k += 1
+	static func _eck(r: Rect2) -> PackedVector2Array:
+		var s := r.size.y * 0.3
+		return PackedVector2Array([r.position + Vector2(s, 0), Vector2(r.end.x - s, r.position.y), Vector2(r.end.x, r.get_center().y), Vector2(r.end.x - s, r.end.y), Vector2(r.position.x + s, r.end.y), Vector2(r.position.x, r.get_center().y)])
+
+## Tafel mit Leuchtschild und Knöpfen
 func _schild(titel: String, text: String) -> VBoxContainer:
-	var t := Requisite.Tafel.new(Vector4(56, 28, 56, 40))
-	t.farbe = Ui.PANEL
-	t.hohl = true
-	t.rad = 18.0
-	t.zier = Ui.PAPER
+	var t := Kulisse.Tafel.new()
+	t.sorte = "pause"
 	_mitte(t)
-	var v := Ui.rows(t, 12)
+	var rand := MarginContainer.new()
+	for s: Array in [["left", 26], ["right", 26], ["top", 10], ["bottom", 14]]:
+		rand.add_theme_constant_override("margin_" + s[0], s[1])
+	t.add_child(rand)
+	var v := Ui.rows(rand, 10)
 	v.custom_minimum_size.x = 440
-	Ui.title(v, titel, 54, Ui.GOLD).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	Ui.block(v, text, 20, Ui.PALE, 440)
-	var luft := Control.new()
-	luft.custom_minimum_size.y = 4
-	v.add_child(luft)
+	var schild := Leuchtschild.new()
+	v.add_child(schild)
+	var l := Ui.shadow(Ui.title(schild, titel, 52, Color("ffe9a0")), 10)
+	l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	Requisite.passend(l, 52, 350.0)
+	Ui.shadow(Ui.block(v, text, 20, Color("fff3d6"), 440), 6)
 	return v
 
 func _knopf(p: Node, text: String, c: Color, f: Callable) -> Button:
@@ -167,16 +229,16 @@ static func kopf(v: Node, titel: String, raus: Callable) -> void:
 	Ui.paint(x, Color("e58a80"), Color("ffb3a6"))
 
 func _einstellungen() -> void:
-	var pc := PanelContainer.new()
-	var s := Ui.box(Ui.PAPER, Ui.INK, 14, 22 if Ui.gross else 26)
-	s.zier = 1
-	s.zier_farbe = Color(Ui.INK, 0.25)
-	s.dick = 5.0
-	s.wurf = Vector2(7, 9)
-	pc.add_theme_stylebox_override("panel", s)
-	pc.custom_minimum_size.x = 860
+	var pc := Kulisse.Tafel.new()
+	pc.sorte = "einstellungen"
+	pc.custom_minimum_size.x = 900
 	_mitte(pc)
-	var v := Ui.rows(pc, 8 if Ui.gross else 12)
+	var rand := MarginContainer.new()
+	for s: String in ["left", "right"]:
+		rand.add_theme_constant_override("margin_" + s, 18)
+	rand.add_theme_constant_override("margin_bottom", 4)
+	pc.add_child(rand)
+	var v := Ui.rows(rand, 8 if Ui.gross else 12)
 	kopf(v, "Einstellungen", zurueck)
 	var e := Einstellungen.new(lies, setz)
 	v.add_child(e)

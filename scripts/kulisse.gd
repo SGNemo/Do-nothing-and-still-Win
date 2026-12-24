@@ -37,7 +37,7 @@ class Plakat extends Button:
 ## Tafel, die an zwei Seilen aus dem Schnürboden fällt. Der Hintergrund richtet sich nach dem Inhalt.
 class Tafel extends PanelContainer:
 	var sorte := ""
-	const GRUND := {"aufgaben": Color("8a5a3a"), "buch": Color("a33a3c"), "relikte": Color("2a2026"), "kessel": Color("946042"), "stufe": Color("8c2f38"), "filme": Color("8c2f38"), "zettel": Color("3a2c3c")}
+	const GRUND := {"aufgaben": Color("8a5a3a"), "buch": Color("a33a3c"), "relikte": Color("2a2026"), "kessel": Color("946042"), "stufe": Color("8c2f38"), "filme": Color("8c2f38"), "zettel": Color("3a2c3c"), "run": Color("33293f"), "pause": Color("33293f"), "einstellungen": Color("6b4a34")}
 	func _ready() -> void:
 		var s := Ui.box(GRUND[sorte], Ui.INK, 14, 22)
 		s.dick = 5.0
@@ -82,14 +82,35 @@ class Tafel extends PanelContainer:
 					for k in 3:
 						var a := Vector2(r.position.x + zufall.randf_range(20, r.size.x * 0.6), y + 24 + k * 32)
 						Tusche.pinsel(it, PackedVector2Array([a, a + Vector2(90, 5), a + Vector2(190, -3), a + Vector2(300, 2)]), 2.4, Color("8a5630"))
-			"filme", "stufe": # Samt in Falten
-				_flaeche(r, Color("a83a42"))
+			"einstellungen": # Schalttafel im Vorführraum: Papier, an den Ecken verschraubt
+				_flaeche(r, Ui.PAPER)
+				for e: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
+					var m := r.position + Vector2(13, 13) + e * (r.size - Vector2(26, 26))
+					draw_circle(m, 6.5, Ui.INK, true, -1.0, true)
+					draw_circle(m, 4.5, Color("c9bfae"), true, -1.0, true)
+					draw_line(m - Vector2(3, 2), m + Vector2(3, 2), Ui.INK, 1.8, true)
+			"filme", "stufe", "run", "pause": # Samt in Falten
+				var nacht := sorte in ["run", "pause"] # vor dem roten Vorhang dunkler Samt
+				_flaeche(r, Color("51415f") if nacht else Color("a83a42"))
 				for i in 15:
 					var x := r.position.x + (i + 0.5) * r.size.x / 15.0
 					var p := PackedVector2Array()
 					for k in 9:
 						p.append(Vector2(x + sin(k * 0.8 + i) * 5.0, r.position.y + 4 + (r.size.y - 8) * k / 8.0))
-					Tusche.pinsel(it, p, 9.0, Color("862630"))
+					Tusche.pinsel(it, p, 9.0, Color("45364f") if nacht else Color("862630"))
+	## Fällt aus dem Schnürboden, schlägt kurz durch und pendelt aus
+	func fallen() -> void:
+		offset_transform_enabled = true
+		offset_transform_pivot_ratio = Vector2(0.5, 0.0)
+		offset_transform_position.y = -780.0
+		var tw := create_tween()
+		tw.tween_property(self, "offset_transform_position:y", 16.0, 0.24).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		tw.tween_property(self, "offset_transform_position:y", -11.0, 0.1).set_ease(Tween.EASE_OUT)
+		tw.tween_property(self, "offset_transform_position:y", 0.0, 0.1).set_ease(Tween.EASE_IN)
+		var sw := create_tween()
+		sw.tween_interval(0.22)
+		for k: float in [0.012, -0.007, 0.003, 0.0]:
+			sw.tween_property(self, "offset_transform_rotation", k, 0.13).set_trans(Tween.TRANS_SINE)
 	func _flaeche(r: Rect2, c: Color) -> void:
 		draw_rect(r, c)
 		var p := PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y), r.position])
