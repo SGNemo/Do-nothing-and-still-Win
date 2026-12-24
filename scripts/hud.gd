@@ -115,6 +115,7 @@ var einstieg := Einstieg.new(self) # Tipps und was der erste Run noch versteckt
 var news := {} # Auswertung des letzten Runs
 var szene := false # ein Boss fällt um oder das Schlussbild läuft: noch keine Tafel und kein Schleier, siehe main.gd
 var grau := World.graufilter() # nimmt den Anzeigen die Farbe, mit jedem Level weniger
+var akzent := 0.0 # 1: kräftige Farben bleiben trotz Graufilter, damit man bei der Wahl alles erkennt
 var farblos := true # noch gar keine Farbe im Run
 var t := 0.0
 var titel := Titel.new(self) # Zwischentitel und Bossvorstellung, unter allen Anzeigen
@@ -880,7 +881,7 @@ func open_shop(ruhig := false) -> void:
 	kasten.programm(_vorschau())
 	small_btn.visible = einstieg.zeigt("klein")
 	speed_btn.visible = not Einstieg.erster_run(einstieg.save)
-	keep_btn.farbe = Color("b9b5ae") if farblos else Color("cdee9a") # am Anfang ist alles grau
+	keep_btn.farbe = Color("cdee9a")
 	shop_title.text = tr("Level %d") % sim.player_level
 	keep_icon.kind = "@topf-" + Meta.POTS[sim.pot].id
 	keep_icon.queue_redraw()
@@ -1039,10 +1040,13 @@ func draw_grey(world: World) -> void:
 	var satt := 0.0
 	if not farblos and sim != null:
 		satt = maxf(0.1 + 0.09 * sim.player_level, smoothstep(0.45, 0.3, sim.hp / sim.max_hp))
+	var wahl := sim != null and sim.paused and not sim.over and (shop.visible or klein.visible)
+	akzent = move_toward(akzent, 1.0 if wahl else 0.0, get_process_delta_time() * 3.0)
 	grau.visible = satt < 1.0 and not world.ganz_bunt()
 	if grau.visible:
 		world.farbfleck(grau.material)
 		(grau.material as ShaderMaterial).set_shader_parameter("satt", satt)
+		(grau.material as ShaderMaterial).set_shader_parameter("akzent", akzent)
 
 func draw(delta: float) -> void:
 	if sim == null:
