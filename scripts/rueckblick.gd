@@ -20,7 +20,7 @@ static func feind_bild(welt: String, kind: int) -> String:
 
 ## Bosse einer Welt in der Reihenfolge, in der sie kommen
 static func bosse(welt: String) -> Array:
-	return {"western": Ui.BOSS_PIC.slice(3, 6), "krimi": Ui.BOSS_PIC.slice(6, 7)}.get(welt, Ui.BOSS_PIC.slice(0, 3))
+	return {"western": Ui.BOSS_PIC.slice(3, 6), "krimi": [Ui.BOSS_PIC[7], Ui.BOSS_PIC[8], Ui.BOSS_PIC[6]]}.get(welt, Ui.BOSS_PIC.slice(0, 3))
 
 ## Woher der Schaden kam, das Stärkste zuerst: [Kürzel, Prozent]. Kürzel: w Winzlinge, t0 bis t11, f… Mischungen, u Fundstücke
 static func anteile(sim: Sim) -> Array:
@@ -150,6 +150,8 @@ class Weg extends Control:
 		besiegt = int(lauf.bosse)
 		rekord = beste
 		bilder = Rueckblick.bosse(lauf.welt)
+		if lauf.welt == "krimi" and laenge < 21: # Runs vor 0.30: neun Wellen, ein Boss
+			bilder = Ui.BOSS_PIC.slice(6, 7)
 		custom_minimum_size = Vector2(breit, 62)
 		mouse_filter = MOUSE_FILTER_IGNORE
 		for i in bilder.size():

@@ -414,6 +414,8 @@ func _card(g: Node, id: String) -> void:
 	var eng := _zeilen(words[1], 13) > 2
 	if eng:
 		(v.get_child(1) as Label).add_theme_font_size_override("font_size", 11)
+		if _zeilen(words[1], 11) > 3: # dann nur der erste Satz
+			(v.get_child(1) as Label).text = tr(words[1]).get_slice(". ", 0) + "."
 	var haken := Hud.card_catch(sim, id)
 	if haken != "": # wenig Platz: beide Sätze kleiner
 		(v.get_child(1) as Label).add_theme_font_size_override("font_size", 11)
@@ -471,7 +473,7 @@ func _card(g: Node, id: String) -> void:
 		nadel.set_anchors_and_offsets_preset(PRESET_BOTTOM_LEFT)
 		nadel.position = Vector2(3, b.size.y - 26)
 		nadel.pressed.connect(_pick.bind(hud.pin_pressed.emit.bind(id)))
-	_passend(v.get_child(0), 14 if eng else 18, 150.0 - (corner.get_combined_minimum_size().x if corner != null else 0.0))
+	_passend(v.get_child(0), 14 if eng else 18, 143.0 - (corner.get_combined_minimum_size().x if corner != null else 0.0))
 
 ## Zeichen oben rechts auf einer Karte, neben dem Namen
 func _corner(b: Control) -> HBoxContainer:
