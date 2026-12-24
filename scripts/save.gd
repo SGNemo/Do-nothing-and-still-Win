@@ -16,7 +16,7 @@ static func fresh() -> Dictionary:
 		"buch": {"truppen": [], "mischungen": [], "fundstuecke": [], "bosse": [], "zusammenspiele": []},
 		"stufe": 0, "stufe_frei": 0, # Schwierigkeit: gewählt und höchste offene, siehe Meta.STUFEN
 		"zahlen": {"runs": 0, "siege": 0, "gegner": 0, "welle": 0, "western": 0, "siege_western": 0, "krimi": 0, "siege_krimi": 0, "stempel": {}},
-		"sprache": "", "ton": true, "musik": 60, "geraeusche": 80, "film": true,
+		"sprache": "", "ton": true, "musik": 60, "geraeusche": 80, "filmlook": 2, # Kinofilter: 0 aus bis 3 stark
 		"klein": {"groesse": 0, "schirm": -1, "x": 1.0, "y": 1.0}, # kleines Fenster, siehe fenster.gd
 		"gesehen": [], # Tipps für neue Spieler, siehe einstieg.gd
 		"zettel": [], "zettel_an": -1, # Merkzettel: bis zu drei Builds aus früheren Runs, siehe merken()
@@ -71,6 +71,8 @@ func _clean(d: Dictionary) -> Dictionary:
 	var base := fresh()
 	if not d.has("gesehen") and d.get("zahlen") is Dictionary and int(d.zahlen.get("runs", 0)) >= 3: # kennt das Spiel schon
 		d.gesehen = Einstieg.TEXT.keys()
+	if not d.has("filmlook") and d.get("film") is bool and not d.film: # früher gab es nur an und aus
+		d.filmlook = 0
 	for k: String in base:
 		if not d.has(k) or not _same_kind(d[k], base[k]):
 			d[k] = base[k]
