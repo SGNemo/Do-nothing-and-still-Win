@@ -107,6 +107,7 @@ func _ready() -> void:
 		quit_after = true
 		resume())
 	kino.settings_pressed.connect(pause.einstellungen)
+	kino.klang.connect(func(n: String, db: float) -> void: ton.spiel(n, db))
 	kino.quit_pressed.connect(func() -> void: get_tree().quit())
 	_near()
 	if opt.has("zufall"): # zum Vergleichen zweier Fassungen: jedes Bild kommt genau gleich wieder

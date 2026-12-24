@@ -35,6 +35,13 @@ static func an(k: Control, schwung := 0.02) -> Feder:
 	f.set_process(false)
 	return f
 
+## Die Feder eines Knopfs, der schon eine hat
+static func von(k: Control) -> Feder:
+	for c in k.get_children(true):
+		if c is Feder:
+			return c
+	return Feder.an(k)
+
 ## Hängt oben an einem Nagel und pendelt um den Winkel `schief`
 func haengt(schief := 0.0) -> void:
 	ruhe = schief

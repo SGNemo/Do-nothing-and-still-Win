@@ -10,10 +10,7 @@ func _initialize() -> void:
 		m.kino.show_panel(was)
 		await _warte(1.7)
 		if was == "relikte":
-			m.save.toggle_relic(7)
-			m.kino.bought = 7
-			m.kino.refresh()
-			m.kino.bought = -1
+			m.kino.relikt(7)
 			await _warte(1.2)
 		m.kino.close()
 		await _warte(0.7)
