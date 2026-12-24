@@ -319,7 +319,8 @@ static func _truppe(hud: Hud, id: String, mitte: Node, unten: Node, breit: float
 	var taste := s.new_taste(id) if hud.einstieg.zeigt("combo") else []
 	var voll := Hud.combo_hits(s, taste)
 	var regeln := voll.map(func(g: int) -> String: return TranslationServer.translate(Geschmack.REGEL[g][Geschmack.stufe(s.aroma[g] + 1) - 1]))
-	var platz := FELD # zuerst die Regeln, der Satz zur Truppe nimmt, was übrig bleibt
+	var wo := s.wo(i)
+	var platz := FELD - (24.0 if wo != "" else 0.0) # zuerst die Regeln, der Satz zur Truppe nimmt, was übrig bleibt
 	if not voll.is_empty():
 		var g := gross(regeln, breit - 33.0, FELD - (44.0 if voll.size() < 2 else 2.0), 18)
 		platz -= hoehe(regeln, breit - 33.0, g) + 2.0
@@ -332,6 +333,8 @@ static func _truppe(hud: Hud, id: String, mitte: Node, unten: Node, breit: float
 	if voll.size() < 2:
 		var satz := _satz(mitte, Hud.NEW_TEXT[i], breit, gross([Hud.NEW_TEXT[i]], breit, platz, 19))
 		mitte.move_child(satz, 0)
+	if wo != "":
+		mitte.move_child(_satz(mitte, wo, breit, 17, LEISE), 0)
 	if taste.is_empty():
 		if zeichen:
 			hud._fehlt(unten, i, 26)

@@ -398,5 +398,5 @@ static func met(sim: Sim) -> Array:
 		if sim.duo_dmg[i] > 0.0:
 			out.append([4, i])
 	for b in mini(3, sim.bosses):
-		out.append([3, b + (3 if sim is Western else 6 if sim is Krimi else 0)])
+		out.append([3, b + (3 if sim.welt() == "western" else 6 if sim is Krimi else 0)])
 	return out

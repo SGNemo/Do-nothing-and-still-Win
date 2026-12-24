@@ -29,7 +29,7 @@ static var HOCH_MAL := 1.15 # Schaden gewöhnlicher Angriffe von oben
 static var HOCH_MASS := 1.3 # so viel weiter reicht ihr Ausraster, und mit dem Fahrtwind auch das Feuer
 ## Fahrtwind: was am fahrenden Zug besser oder schlechter geht als auf dem Friedhof. Oben zielt es sich gut, Feuer wird angefacht,
 ## und wer zu Fuß mithalten muss, schlägt nicht mehr so hart zu.
-static var WIND: Array[float] = [0.45, 0.95, 1.0, 0.75, 0.75, 0.2, 1.5, 1.2, 0.4, 1.6, 1.5, 1.0]
+static var WIND: Array[float] = [0.5, 0.95, 1.0, 0.75, 0.8, 0.35, 1.5, 1.2, 0.4, 1.6, 1.6, 1.0]
 static var KNALL_FASS := 1.6
 ## Pulverfässer: Wer von oben zielt, trifft den Zünder, und Feuer erst recht. Mit der Faust ist ihnen schlecht beizukommen.
 static var ZUENDER: Array[float] = [0.7, 0.8, 2.5, 0.6, 1.5, 0.8, 3.0, 4.0, 0.7, 3.0, 3.0, 2.5]
@@ -114,6 +114,9 @@ func _init(s: int, with_events := false, load_out := {}) -> void:
 
 func welt() -> String:
 	return "western"
+
+func wo(i: int) -> String:
+	return "Oben auf dem Wagen" if i in OBEN else ("Fliegt neben dem Zug" if i in FLIEGT else "Läuft neben dem Zug")
 
 func sturm(w: int) -> Array:
 	return UEBERFALL[mini(w, UEBERFALL.size() - 1)]
@@ -546,6 +549,8 @@ func _troop(u: Unit) -> void:
 			var m := mit * (SCHWER if u.kind == GOLEM else 1.0)
 			u.pos += m
 			u.goal += m
+	if u.kind < KINDS and WIND[u.kind] < 1.0: # gegen den Wind holt der Ausraster langsamer Luft
+		u.r_cd += TICK * _haste() * (1.0 - WIND[u.kind])
 	engine = kp
 	kp = _beim_boss() if _jagt_boss(u) else teil_pos(_heimat(u))
 	bent = true
