@@ -13,6 +13,7 @@ const SECTION := 7
 const WAVES := 21
 static var EASE_IN := 500.0 # so lange kommen am Anfang weniger Gegner
 static var GRACE := 1000.0 # so lange trifft den Kessel am Anfang weniger Schaden
+static var SCHON := 0.15 # mit diesem Anteil des Schadens fängt die Schonfrist an
 ## So viele Spielsekunden vergehen bei Tempo x1 in einer echten Sekunde. Alle Zeiten hier sind Spielsekunden.
 const PACE := 2.2
 const MAX_ENEMIES := 58
@@ -224,6 +225,7 @@ static var BOSS_HP: Array[float] = [8500.0, 36000.0, 44000.0]
 static var FULL := 5.0 # so viele Truppen frisst der Feinschmecker, bis er satt ist
 static var NAP := 8.0 # so lange döst er dann
 static var E_DMG_UP := 0.4
+static var FRUEH := 0.0 # so viel mehr Leben haben die Gegner der ersten Welle, bis zum Ende läuft es aus
 static var HP_A := 0.9 # Zuwachs an Leben je Härtestufe
 static var HP_B := 4.3
 static var HP_C := 1.5
@@ -1546,7 +1548,7 @@ func _tier() -> float:
 
 func _hp_grow() -> float:
 	var t := _tier()
-	return (1.0 + t * (HP_A + t * (HP_B + t * HP_C))) * pow(ENDLESS_HP, _late())
+	return (1.0 + t * (HP_A + t * (HP_B + t * HP_C))) * (1.0 + FRUEH * maxf(0.0, 1.0 - t / 2.5)) * pow(ENDLESS_HP, _late())
 
 ## Wellen nach dem dritten Boss. Jede davon macht alles deutlich härter, damit auch der stärkste Run ein Ende findet.
 func _late() -> int:
@@ -3433,7 +3435,7 @@ func _swing(e: Unit, to: Vector2) -> void:
 			events.append({"e": "throw", "from": e.pos, "to": to})
 
 func _hurt_kettle(k: int, dmg: float) -> void:
-	dmg *= (1.0 - K_ARMOR[stage()]) * clampf(0.15 + 0.85 * time / GRACE, 0.0, 1.0) # Schonfrist am Anfang
+	dmg *= (1.0 - K_ARMOR[stage()]) * minf(1.0, SCHON + (1.0 - SCHON) * time / GRACE) # Schonfrist am Anfang
 	dmg *= _shield()
 	if lid_on() and k != DECKEL: # unter dem Deckel ist der Kessel auch ein wenig geschützt
 		dmg *= 0.5

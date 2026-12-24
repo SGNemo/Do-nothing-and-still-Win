@@ -5,7 +5,8 @@ extends RefCounted
 const KEEP: Array[String] = ["nie auslassen", "erste 2", "erste 4", "erste 8", "jedes 4.", "jedes 3.", "jedes 2.", "Mitte", "spät", "ab Level 15 jedes 2.", "schwache Karten", "zum Kessel", "immer auslassen"]
 const STYLES: Array[String] = ["gleichmäßig", "ein Favorit", "zufällig", "Skelett", "Schleim", "Irrlicht", "Golem", "Krähen", "Geist", "Pilz", "Feuer", "Mops", "Hase", "Krake", "Huhn",
 	"Mischung 1", "Mischung 2", "Mischung 3", "Mischung 4", "Mischung 5", "Mischung 6", "Mischung 7", "Mischung 8", "Mischung 9", "Mischung 10", "Mischung 11", "Mischung 12", "Vielfalt",
-	"blind", "erste Karte", "schlau", "schlau Scharf", "schlau Knallig", "schlau Spukig", "schlau Schleimig", "schlau Herzhaft", "schlau Spritzig"]
+	"blind", "erste Karte", "schlau", "schlau Scharf", "schlau Knallig", "schlau Spukig", "schlau Schleimig", "schlau Herzhaft", "schlau Spritzig", "nebenbei"]
+static var FAHRIG := 0.2 # so oft klickt "nebenbei" einfach irgendwohin
 
 ## Wert einer Karte für eine Truppe im Mittelpunkt: ausrasten, dafür nötige Werte, mehr davon.
 static func _focus(sim: Sim, id: String, f: int) -> float:
@@ -23,6 +24,28 @@ static func _focus(sim: Sim, id: String, f: int) -> float:
 	if i == f:
 		return 9.0 if sim.count[i] < 3 else 6.5
 	return 7.5 if sim.count[i] == 0 and sim.player_level > 4 else 2.5
+
+## Wie ein Mensch, der nebenbei klickt: Stufen und mehr von dem, was er hat, das Schild COMBO, sonst nach Laune.
+## Schaut keine Vorschau an, rechnet nicht, lässt nie aus, zieht nie neu.
+static func _nebenbei(sim: Variant, id: String, r: RandomNumberGenerator) -> float:
+	var i := Sim.num(id)
+	var laune := r.randf() * 2.0
+	match id[0]:
+		"f", "m": # golden und groß
+			return 11.0
+		"l":
+			return 8.0 + laune
+		"t":
+			if sim.count[i] > 0:
+				return 6.0 + minf(sim.count[i], 3.0) * 0.5 + laune
+			if sim.new_taste(id).any(func(g: int) -> bool: return sim.aroma[g] >= 1 and sim.aroma[g] <= Geschmack.MAX_STUFE): # Schild COMBO
+				return 7.0 + laune
+			return 5.5 + laune if sim.kinds() < 3 else 4.0 + laune
+		"g", "s":
+			return 5.0 + laune
+		"w", "h":
+			return score(sim, id, "ein Favorit", r)
+	return 4.0 + laune # Tauschgeschäfte haben einen Haken
 
 static func score(sim: Variant, id: String, style: String, r: RandomNumberGenerator) -> float:
 	var i := Sim.num(id)
@@ -79,6 +102,17 @@ static func choose(sim: Sim, keep: String, style: String, r: RandomNumberGenerat
 		return
 	if style == "blind": # klickt irgendwo hin, "erste Karte" immer ganz links
 		nimm(sim, sim.offer[r.randi_range(0, sim.offer.size() - 1)])
+		return
+	if style == "nebenbei":
+		var wahl := sim.offer[r.randi_range(0, sim.offer.size() - 1)]
+		if r.randf() > FAHRIG:
+			var top := -9.0
+			for id in sim.offer:
+				var x := _nebenbei(sim, id, r)
+				if x > top:
+					top = x
+					wahl = id
+		nimm(sim, wahl)
 		return
 	if style == "erste Karte":
 		nimm(sim, sim.offer[0])
