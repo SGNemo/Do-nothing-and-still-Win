@@ -13,7 +13,7 @@ var erster: Control # hier beginnt die Tastatur
 func _init(l: Callable, s: Callable) -> void:
 	lies = l
 	setz = s
-	add_theme_constant_override("separation", 7)
+	add_theme_constant_override("separation", 2 if Ui.gross else 5)
 	_schalter("ton", "Ton", ["An", "Aus"], [true, false])
 	_regler("musik", "Musik")
 	_regler("geraeusche", "Geräusche")
@@ -21,6 +21,7 @@ func _init(l: Callable, s: Callable) -> void:
 	add_child(Strich.new())
 	_schalter("filmlook", "Alter Film", ["Aus", "Leicht", "Mittel", "Stark"], [0, 1, 2, 3])
 	_schalter("ruhig", "Bild wackelt", ["Normal", "Weniger"], [false, true])
+	_schalter("schrift", "Schrift", ["Normal", "Größer"], [false, true])
 	_schalter("vollbild", "Anzeige", ["Vollbild", "Fenster"], [true, false])
 	_schalter("klein", "Kleines Fenster", ["S", "M", "L"], [0, 1, 2])
 	add_child(Strich.new())
@@ -43,7 +44,7 @@ func _zeile(text: String) -> HBoxContainer:
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var r := Ui.line(h, 8)
-	r.custom_minimum_size = Vector2(BREIT, 42)
+	r.custom_minimum_size = Vector2(BREIT, 40)
 	return r
 
 ## Eine Reihe Knöpfe, der gültige ist dunkel. So sieht man die Wahl auch ganz ohne Farbe.

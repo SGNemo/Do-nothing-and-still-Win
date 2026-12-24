@@ -221,7 +221,11 @@ static func schrift(c: CanvasItem, m: Vector2, text: String, gross: int, f: Colo
 	c.draw_string(LOBSTER, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, gross, f)
 
 ## Schrift eines Labels verkleinern, bis der Text in die Breite passt
-static func passend(l: Label, gross: int, breit: float) -> void:
+static func passend(l: Label, gross: int, breit: float, fest := false) -> void: # fest: bleibt auch bei großer Schrift so
+	if not fest:
+		l.set_meta("schrift", gross) # beide für Ui.nachziehen
+		l.set_meta("schrift_breit", breit)
+		gross = Ui.punkt(gross)
 	var w := l.get_theme_font("font").get_string_size(l.atr(l.text), HORIZONTAL_ALIGNMENT_LEFT, -1, gross).x
 	l.add_theme_font_size_override("font_size", mini(gross, int(gross * breit / maxf(w, 1.0))))
 
