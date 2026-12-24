@@ -157,7 +157,7 @@ static func knall(s: Dammbruch, p: Vector2, nr: int) -> void:
 		s.events.append({"e": "knall", "pos": p, "r": r, "nr": nr})
 
 static func besitzen(s: Dammbruch, e: Sim.Unit) -> bool:
-	if e.bes > 0.0 or Sim.is_boss(e.kind) or not s.frei(e):
+	if e.bes > 0.0 or s.riese(e) or not s.frei(e):
 		return false
 	e.bes = 5.0
 	e.target = null
@@ -168,7 +168,7 @@ static func besitzen(s: Dammbruch, e: Sim.Unit) -> bool:
 	return true
 
 static func anzuenden(s: Dammbruch, e: Sim.Unit) -> bool:
-	if e.fackel > 0.0 or e.kind == Sim.KOLOSS or Sim.is_boss(e.kind) or not s.frei(e):
+	if e.fackel > 0.0 or e.kind == Sim.KOLOSS or s.riese(e) or not s.frei(e):
 		return false
 	e.fackel = s.rng.randf_range(1.6, 2.4)
 	e.vel = Vector2.from_angle(s.rng.randf() * TAU)
@@ -212,7 +212,7 @@ static func windhose(s: Dammbruch, u: Sim.Unit, g: float, a: float) -> bool:
 	var dran := s.geklebt(u)
 	var platz := 9 + int(4.0 * a) - dran.size()
 	for e in nahe(s, u.pos, 1.9 * g):
-		if e.kind == Sim.KOLOSS or Sim.is_boss(e.kind) or platz <= 0:
+		if e.kind == Sim.KOLOSS or s.riese(e) or platz <= 0:
 			s.umhauen(e, u.kind, (e.pos - u.pos).orthogonal(), 5.0, 0)
 			continue
 		platz -= 1
@@ -234,7 +234,7 @@ static func klatsche(s: Dammbruch, u: Sim.Unit, g: float, a: float) -> bool:
 		u.r_n = 0
 		var platz := 7 + int(3.0 * a)
 		for e in um:
-			if e.kind != Sim.KOLOSS and not Sim.is_boss(e.kind) and platz > 0:
+			if e.kind != Sim.KOLOSS and not s.riese(e) and platz > 0:
 				platz -= 1
 				s.kleben(e, u, 7 + int(3.0 * a) - platz)
 		melden(s, u, 2.6, 2.4 * g)
@@ -318,6 +318,7 @@ static func welt(s: Dammbruch) -> void:
 ## Ein Besessener: läuft zu den eigenen Leuten und haut sie um. Am Ende steht er für dich auf.
 static func besessen(s: Dammbruch, e: Sim.Unit) -> void:
 	e.bes -= T
+	e.spuk = e.bes # zeigt, dass ein Geist auf ihm reitet
 	if e.bes <= 0.0:
 		s.armee(e.pos, e.kind)
 		s.erledigt(e, Sim.GEIST)

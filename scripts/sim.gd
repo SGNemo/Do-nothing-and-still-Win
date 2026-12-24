@@ -364,6 +364,7 @@ class Unit:
 	var r_cd := 1.0 # nur Truppen: bis zum nächsten Ausraster, siehe rausch.gd
 	var r_t := 0.0 # und so lange dauert der laufende noch
 	var r_n := 0
+	var zb := 0 # Zwischenboss, 0 = keiner, siehe zwischenboss.gd
 	# nur Bosse, siehe flucht.gd: was er gerade vorhat, wie lange noch, und wann der nächste große Angriff kommt
 	var akt := 0
 	var akt_t := 0.0
