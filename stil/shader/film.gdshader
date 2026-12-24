@@ -18,7 +18,7 @@ uniform float an = 1.0; // 0: nur entfärben
 uniform float iris = 9.0; // Radius der Blende in Bildhöhen
 uniform vec2 iris_mitte = vec2(0.5);
 uniform vec4 spot = vec4(0.5, 0.5, 1.0, 0.0); // Scheinwerfer: Ort im Bild, Radius in Bildhöhen, Stärke
-uniform vec2 spot_topf = vec2(0.5); // der Kessel behält sein eigenes Licht
+uniform vec3 spot_topf = vec3(0.5, 0.5, 0.13); // der Kessel behält sein eigenes Licht
 #include "res://scripts/grau.gdshaderinc"
 
 float leucht(vec3 c, float ab, float bis) { // was auf Film überstrahlt: Helles, Farbiges mehr als Weißes
@@ -84,7 +84,7 @@ void fragment() {
 	if (spot.w > 0.0) {
 		vec2 v = bild / bild.y;
 		float im = smoothstep(spot.z * 1.7, spot.z, length((UV - spot.xy) * v * vec2(1.0, 1.35)));
-		float topf = smoothstep(0.24, 0.13, length((UV - spot_topf) * v));
+		float topf = smoothstep(spot_topf.z * 1.8, spot_topf.z, length((UV - spot_topf.xy) * v));
 		c = mix(c, bunt, im * spot.w * step(0.5, radius)); // im Licht ist auch im Grauen alles bunt
 		c = mix(c, mix(c, vec3(dot(c, vec3(0.3, 0.55, 0.15))), 0.4) * 0.58, (1.0 - max(im, topf)) * spot.w);
 	}

@@ -70,7 +70,7 @@ func start() -> void:
 	ruhe = 0.0
 	licht = 0.0
 	topf_dmg = 0.0
-	w.film.scheinwerfer(Vector2.ZERO, Vector2.ZERO, 1.0, 0.0)
+	w.film.scheinwerfer(Vector2.ZERO, Vector2.ZERO, 1.0, 1.0, 0.0)
 	for l in schilder:
 		if l.get_parent() == null:
 			w.film_layer.add_child(l)
@@ -157,7 +157,7 @@ func _im_bild(p: Vector3) -> bool:
 
 func _schild(k: Kette) -> void:
 	var name_ := _name(k.grund)
-	if name_ == "":
+	if name_ == "" or k.schild == null and w.skills.ruhe > 0.4: # da steht gerade der Name eines Skills, zwei Schriften liegen sonst übereinander
 		return
 	if k.schild == null:
 		if schilder.is_empty(): # eine größere Kette verdrängt eine kleinere
@@ -337,4 +337,4 @@ func laufen(delta: float, moving: bool) -> void:
 	if licht > 0.0:
 		licht = maxf(0.0, licht - delta / 0.9)
 		var full := Vector2(w.get_viewport().get_visible_rect().size)
-		w.film.scheinwerfer(w.cam.unproject_position(licht_ort + w.trick.by) / full, w.cam.unproject_position(w.kpos + w.trick.by * 3.0 * w.shown_scale) / full, licht_r, smoothstep(0.0, 0.45, licht) * smoothstep(1.0, 0.93, licht) if not Film.ruhig else 0.0)
+		w.film.scheinwerfer(w.cam.unproject_position(licht_ort + w.trick.by) / full, w.cam.unproject_position(w.kpos + w.trick.by * 3.0 * w.shown_scale) / full, licht_r / w.abstand(), 0.13 / w.abstand(), smoothstep(0.0, 0.45, licht) * smoothstep(1.0, 0.93, licht) if not Film.ruhig else 0.0)
