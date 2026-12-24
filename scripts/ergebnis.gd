@@ -26,6 +26,9 @@ func _ready() -> void:
 	body = Ui.rows(self, 10)
 	hide()
 	visibility_changed.connect(_mitte, CONNECT_DEFERRED)
+	resized.connect(func() -> void: # viel Text in großer Schrift: lieber etwas kleiner als über den Rand
+		pivot_offset = size * 0.5
+		scale = Vector2.ONE * minf(1.0, 700.0 / maxf(1.0, size.y)))
 
 ## Ist der Run im kleinen Fenster zu Ende gegangen, steht die Größe erst beim Vergrößern fest
 func _mitte() -> void:
@@ -74,8 +77,9 @@ func open(sim: Sim, news: Dictionary) -> void:
 	(k.get_child(0, true) as Feder).atmen()
 	show()
 	reset_size()
-	Kulisse.plopp(self, 0.0, 0.5)
 	ab.los(news, is_visible_in_tree())
+	if ab.laeuft:
+		Kulisse.plopp(self, 0.0, 0.5)
 
 func _umblaettern() -> void:
 	blick.visible = not blick.visible

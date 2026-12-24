@@ -50,7 +50,7 @@ func _tu(s: Array, x: float) -> void:
 		s[2].call()
 
 func _process(delta: float) -> void:
-	t += minf(delta, 0.05) * tempo # ein langes Bild beim Aufbau soll nichts überspringen
+	t += minf(delta, 0.1) * tempo # ein langes Bild beim Aufbau soll nichts überspringen
 	var rest: Array = []
 	for s: Array in _schritte:
 		if t < s[0]:
