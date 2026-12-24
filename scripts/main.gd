@@ -34,6 +34,8 @@ var busy := false
 var perf: Array[float] = [0.0, 0.0, 0.0]
 var pause := Pause.new()
 var tasten := Tastatur.new()
+var rad := 0.0 # angefangener Schritt am Mausrad
+var zoom_ruhe := Timer.new()
 var ungesichert := false # an den Einstellungen wurde gedreht
 var mess := Messung.new() # F3 und F4, siehe messung.gd
 
@@ -86,6 +88,9 @@ func _ready() -> void:
 		pause_aus()
 		sim.give_up())
 	pause.zugemacht.connect(_sichern)
+	zoom_ruhe.one_shot = true
+	zoom_ruhe.timeout.connect(_sichern)
+	add_child(zoom_ruhe)
 	hud.result.merken_pressed.connect(func() -> void: save.merken(Save.zettel_von(sim)))
 	hud.result.klang.connect(ton.spiel)
 	hud.klopfer.klopft.connect(func() -> void: ton.spiel("kessel-wartet"))
@@ -162,8 +167,9 @@ func _stage() -> void:
 	_near()
 
 func _near() -> void:
+	world.near(fenster.on, float(opt.get("zoom", save.data.klein.zoom if fenster.on else save.data.zoom)))
 	if opt.has("nah"): # für Clips: dicht heran, ohne Anzeige
-		world.cam.position *= float(opt.nah)
+		world.nah = float(opt.nah)
 		hud.root.modulate.a = 0.0
 
 func set_language(lang: String) -> void:
@@ -746,6 +752,31 @@ func _notification(what: int) -> void:
 	elif what == NOTIFICATION_WM_CLOSE_REQUEST and save != null:
 		_sichern()
 
+## Näher heran (1), weiter weg (-1) oder zurück auf normal (0). Nur im Kampf, nie während einer Wahl. Ändert nichts am Run.
+func zoomen(schritt: int) -> void:
+	if not _im_kampf():
+		return
+	var ziel := 1.0 if schritt == 0 else clampf(snappedf(world.zoom_ziel - 0.1 * schritt, 0.1), World.ZOOM_NAH, World.ZOOM_WEIT)
+	if ziel == world.zoom_ziel:
+		return
+	world.zoom_ziel = ziel
+	var wo: Dictionary = save.data.klein if fenster.on else save.data
+	wo.zoom = ziel
+	ungesichert = true
+	zoom_ruhe.start(1.0) # nicht bei jedem Rasten des Rads schreiben
+
+func _im_kampf() -> bool:
+	return not in_kino and not replaying and not blende.laeuft and not get_tree().paused and sim != null and not sim.paused and not sim.over
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and _im_kampf():
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP or event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			rad += (event.factor if event.factor > 0.0 else 1.0) * (1.0 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1.0)
+			if absf(rad) >= 0.99: # ein Touchpad schickt viele kleine Stücke
+				zoomen(int(signf(rad)))
+				rad = 0.0
+			get_viewport().set_input_as_handled()
+
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event.is_pressed() or event.is_echo():
 		return
@@ -763,6 +794,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			if not in_kino and not get_tree().paused:
 				hud.schluss.kurz()
 				hud.titel.kurz()
+		KEY_PLUS, KEY_EQUAL, KEY_KP_ADD:
+			zoomen(1)
+		KEY_MINUS, KEY_KP_SUBTRACT:
+			zoomen(-1)
+		KEY_0, KEY_KP_0:
+			zoomen(0)
 		KEY_F11:
 			toggle_fullscreen()
 		KEY_F9:
@@ -792,7 +829,7 @@ func toggle_small() -> void:
 		fenster.enter()
 		save.store()
 	hud.set_small(fenster.on)
-	world.near(fenster.on)
+	_near()
 
 func toggle_fullscreen() -> void:
 	if fenster.on: # aus dem kleinen Fenster immer ins Vollbild

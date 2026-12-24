@@ -91,6 +91,9 @@ Der Kessel wandert von Ort zu Ort und spuckt Diener aus. Weg und Orte: `_walk`, 
 - Messen: `tools/schnell.sh 16 "styles=zufällig,Vielfalt" "keep=jedes 4.,zum Kessel" topf=3 stufe=2 ausr=voll`. „zum Kessel" spielt so, wie der Kessel es belohnt. Ansehen: Startoptionen `topf=1 stufe=2`.
 
 ## Kleines Fenster
+- Zoom: Mausrad, Plus und Minus, 0 für normal (`main.gd`, `zoomen`). Nur im Kampf, bei Karten, Pause und Kino tut er nichts. Die Stufe steht im Spielstand unter `zoom`, für das kleine Fenster unter `klein.zoom`. Die Kamera rückt nur (`World.abstand`), sie dreht sich nie.
+- Der Zoom ändert nie einen Run: Gegner erscheinen immer außerhalb des weitesten Bildes (`Sim.BILD`), egal was eingestellt ist. Wer `World.ZOOM_WEIT`, den Blickwinkel oder `_bildmitte` ändert, muss `Sim.BILD` nachrechnen.
+- Trupps laufen in `ANLAUF` Spielsekunden herein (`Sim._kommt`) und sammeln sich dort, wo sie früher aus dem Boden kamen. Neue Gegnergruppe: erst wie gewohnt hinstellen, dann `_kommt(p)`. Hinterhalte, Gullys, Kakteen und Nestbrut kommen weiter aus dem Boden. Ansehen: Startoption `zoom=1.4`.
 - `scripts/fenster.gd`: Fenster in der Ecke (Knopf `Klein`, F9). Immer oben, nimmt nie den Tastaturfokus. Größe nach Höhe des Monitors, Platz als Anteil der freien Fläche, beides im Spielstand unter `klein`.
 - `scripts/klein.gd`: eigene Anzeige, gerechnet auf 480 x 270. Liest nur aus `Sim` und `Hud`, wählt über dieselben Signale. Neue Kartenarten bekommen ihre Texte in `Hud.card_words`, das gilt für beide Ansichten.
 - Prüfen: `godot --headless --path . --script tools/fenster.gd` rechnet erdachte Monitore durch. Bilder wie unten mit `EXTRA=klein=1 tools/shots.sh …`.
