@@ -8,9 +8,10 @@ signal kino # der Run wartet, siehe Main.to_kino
 signal beenden # Run beenden, Ruhm mitnehmen
 signal zugemacht # Einstellungen verlassen, bitte sichern
 
-var seite := "" # pause, frage, einstellungen oder leer
+var seite := "" # pause, run, frage, einstellungen oder leer
 var im_kampf := false
 var sim: Sim
+var hud: Hud
 var lies: Callable
 var setz: Callable
 var root := Control.new()
@@ -43,6 +44,7 @@ func offen() -> bool:
 func pause(s: Sim) -> void:
 	sim = s
 	im_kampf = true
+	MeinRun.zuletzt = ""
 	_zeig("pause")
 
 ## Im Kino: gleich die Einstellungen
@@ -63,7 +65,7 @@ func zurueck() -> void:
 	match seite:
 		"pause":
 			weiter.emit()
-		"frage":
+		"frage", "run":
 			_zeig("pause")
 		"einstellungen":
 			if im_kampf:
@@ -86,6 +88,8 @@ func _zeig(was: String, springt := true) -> void:
 			_einstellungen()
 		"frage":
 			_frage()
+		"run":
+			_mein_run()
 		_:
 			_pause()
 	if springt:
@@ -134,6 +138,7 @@ func _pause() -> void:
 	var stand := tr("Welle %d von %d, Level %d") % [sim.wave + 1, sim.last_wave(), sim.player_level] if sim.wave < sim.last_wave() else tr("Endlos, Welle %d, Level %d") % [sim.wave + 1, sim.player_level]
 	var v := _schild("Pause", stand + "\n" + tr("%s Minuten gespielt") % Hud.clock(sim.time / Sim.PACE))
 	erster = _knopf(v, "Weiterspielen", Color("cdee9a"), weiter.emit)
+	_knopf(v, "Mein Run", Ui.PAPER, _zeig.bind("run"))
 	_knopf(v, "Einstellungen", Ui.PAPER, _zeig.bind("einstellungen"))
 	_knopf(v, "Ins Kino, der Run wartet", Ui.PAPER, kino.emit)
 	if not sim.over:
@@ -143,6 +148,23 @@ func _frage() -> void:
 	var v := _schild("Run beenden?", tr("Du nimmst %d Ruhm mit. Diesen Run kannst du danach nicht mehr weiterspielen.") % sim.glory())
 	erster = _knopf(v, "Nein, weiterspielen", Color("cdee9a"), weiter.emit)
 	_knopf(v, "Ja, Run beenden", Color("f0a79c"), beenden.emit)
+
+func _mein_run() -> void:
+	var r := MeinRun.new(sim, hud, zurueck)
+	_mitte(r)
+	erster = r.erster
+
+## Kopfzeile einer Tafel: rotes Band und Zurück
+static func kopf(v: Node, titel: String, raus: Callable) -> void:
+	var h := Ui.line(v, 10)
+	var band := PanelContainer.new()
+	band.add_theme_stylebox_override("panel", Ui.box(Ui.RED, Ui.INK, 0, 0, "band").rand_innen(34, 1))
+	h.add_child(band)
+	Ui.shadow(Ui.title(band, titel, 36, Color("fff3d6")), 7)
+	Ui.push(h)
+	var x := Ui.button(h, "Zurück", 20, raus)
+	x.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	Ui.paint(x, Color("e58a80"), Color("ffb3a6"))
 
 func _einstellungen() -> void:
 	var pc := PanelContainer.new()
@@ -155,15 +177,7 @@ func _einstellungen() -> void:
 	pc.custom_minimum_size.x = 860
 	_mitte(pc)
 	var v := Ui.rows(pc, 8 if Ui.gross else 12)
-	var kopf := Ui.line(v, 10)
-	var band := PanelContainer.new()
-	band.add_theme_stylebox_override("panel", Ui.box(Ui.RED, Ui.INK, 0, 0, "band").rand_innen(34, 1))
-	kopf.add_child(band)
-	Ui.shadow(Ui.title(band, "Einstellungen", 36, Color("fff3d6")), 7)
-	Ui.push(kopf)
-	var x := Ui.button(kopf, "Zurück", 20, zurueck)
-	x.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	Ui.paint(x, Color("e58a80"), Color("ffb3a6"))
+	kopf(v, "Einstellungen", zurueck)
 	var e := Einstellungen.new(lies, setz)
 	v.add_child(e)
 	erster = e.erster

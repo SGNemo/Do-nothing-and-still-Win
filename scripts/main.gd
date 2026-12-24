@@ -57,6 +57,7 @@ func _ready() -> void:
 		add_child(n)
 	pause.lies = einstellung
 	pause.setz = einstellen
+	pause.hud = hud
 	add_child(pause)
 	tasten.bereich = _tasten_bereich
 	tasten.name_ = _tasten_name
