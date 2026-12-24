@@ -71,6 +71,7 @@ func _draw_ground_marks() -> void:
 	rausch.laufen(get_process_delta_time())
 	zwischen.laufen()
 	_fackeln()
+	trick.angriff.schlaege.clear()
 	if bruch.ring > 0.0:
 		_ring_at(kpos, bruch.ring, GOLD)
 	if not bruch.kipp:
@@ -107,27 +108,19 @@ func _fackeln() -> void:
 
 # ---------------------------------------------------------------- Wo trifft es?
 
-## Meldet die Fläche, die diese Truppe gleich trifft. Radien wie in sim.gd, damit nichts Falsches am Boden steht.
+## Schleim und Rollmops zeigen ihre Bahn, alle anderen stehen in angriff.gd.
 func _angriff(u: Sim.Unit) -> void:
-	var c := kind_color(u.kind) if u.kind != Sim.SKELETT else Color("ffe9a0")
-	var p := u.pos
-	var eile := bruch._haste()
 	match u.kind:
-		Sim.SKELETT:
-			if u.target != null and not u.target.gone and u.target.pos.distance_squared_to(p) < 6.0:
-				flaechen.zeig(u.id, Flaechen.FAECHER, p, Sim.E_SIZE[u.target.kind] + 1.3, 1.0 - u.cd * eile / 0.8, c, 1.0, (u.target.pos - p).normalized())
-		Sim.GOLEM:
-			if _jemand(p, 2.6):
-				flaechen.zeig(u.id, Flaechen.KREIS, p, 2.6, 1.0 - u.cd * eile / 1.4, c, 3.0)
 		Sim.SCHLEIM:
 			if u.air > 0.0 and u.hold > 0.0:
-				flaechen.zeig(u.id, Flaechen.KREIS, u.goal, 2.4, 1.0 - u.air / u.air_t, c, 2.5)
-		Sim.KRAEHEN, Sim.GEIST:
-			var r := 2.0 if u.kind == Sim.KRAEHEN else 1.8
-			if _jemand(p, r):
-				flaechen.zeig(u.id, Flaechen.KREIS, p, r, 1.0 - u.cd * eile / 0.4, c, 0.5)
+				flaechen.zeig(u.id, Flaechen.KREIS, u.goal, 2.4, 1.0 - u.air / u.air_t, kind_color(u.kind), 2.5)
+				if u.air <= 0.07:
+					flaechen.trifft(u.id)
 		Sim.MOPS:
 			_rollbahn(u, Color("3fd6c4"))
+		_:
+			if u.kind < Sim.KINDS and u.air <= 0.0:
+				trick.angriff.flaeche(flaechen, shows[u.id], u)
 
 ## Vor dem Losrollen füllt sich die Bahn, danach liegt sie voll vor ihm. Als Kugel zeigt er, wie weit es gleich spritzt.
 func _rollbahn(u: Sim.Unit, c: Color) -> void:
@@ -148,12 +141,6 @@ func _rollbahn(u: Sim.Unit, c: Color) -> void:
 		flaechen.zeig(u.id, Flaechen.BAHN, u.pos, breit, 1.0, c, 5.0, u.vel.normalized(), maxf(1.5, u.hold * u.vel.length()))
 	elif u.hold < 1.6 and bruch.geklebt(u).size() > 3:
 		flaechen.zeig(-u.id, Flaechen.KREIS, u.pos, bruch.kugel_r(0) + 4.5, 1.0 - u.hold / 1.6, c, 6.0)
-
-func _jemand(p: Vector2, r: float) -> bool:
-	for e in bruch.enemies:
-		if e.air <= 0.0 and not e.gone and e.pos.distance_squared_to(p) < r * r:
-			return true
-	return false
 
 # ---------------------------------------------------------------- Figuren
 

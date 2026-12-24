@@ -653,11 +653,17 @@ static func card_words(s: Sim, id: String) -> Array[String]:
 			if s.count[i] == 0:
 				return [Sim.T_NAMES[i], NEW_TEXT[i]]
 			return ["%s +%d" % [ts.translate(Sim.T_NAMES[i]), Sim.BODIES[i] * s.card_gain(id)], "%d ► %d" % [s.bodies(i, s.count[i]), s.bodies(i, s.count[i] + s.card_gain(id))]]
+	if s is Dammbruch and s.raging(i):
+		var w: Array[int] = s.wilder(i)
+		return [Sim.T_NAMES[i], ts.translate("Noch wilder! +%d %% Wucht, +%d %% Reichweite") % w]
 	if s.level[i] + s.card_gain(id) == Sim.MAX_LEVEL:
-		return [Sim.T_NAMES[i], ts.translate("Rastet aus! %s") % ts.translate(RAGE_TEXT[i])]
+		return [Sim.T_NAMES[i], ts.translate("Rastet aus! %s") % ts.translate(rage_text(s, i))]
 	if s.level[i] < Skill.GROSS and s.level[i] + s.card_gain(id) >= Skill.GROSS: # der Skill kann jetzt mehr
 		return [Sim.T_NAMES[i], "%s: %s" % [ts.translate(Skill.NAMES[i]), ts.translate(Skill.MEHR[i])]]
 	return [Sim.T_NAMES[i], ts.translate("Stufe %d ► %d") % [s.level[i], s.level[i] + s.card_gain(id)]]
+
+static func rage_text(s: Sim, i: int) -> String:
+	return Dammbruch.AUSRASTER[i] if s is Dammbruch else RAGE_TEXT[i]
 
 ## Was die Karte kostet, leer bei allen ohne Haken
 static func card_catch(s: Sim, id: String) -> String:

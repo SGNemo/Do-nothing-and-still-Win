@@ -28,21 +28,28 @@ static var STURM: Array = [
 	[90, 5.2, 6, 5, 6, 2, 1.35],
 	[90, 5.6, 2, 14, 0, 2, 1.45],
 	[100, 6.0, 4, 8, 8, 2, 1.6],
-	[150, 6.5, 5, 14, 8, 2, 1.8],
+	[170, 6.5, 5, 16, 8, 2, 2.4],
 	[60, 6.5, 4, 4, 4, 1, 1.8],
 	[110, 7.0, 6, 8, 8, 2, 1.95],
 	[120, 7.5, 3, 18, 0, 2, 2.1],
-	[130, 8.0, 6, 10, 12, 2, 2.25],
-	[130, 8.5, 2, 24, 0, 2, 2.4],
-	[140, 9.0, 5, 14, 12, 2, 2.6],
-	[200, 10.0, 6, 22, 12, 2, 2.9],
-	[80, 10.0, 4, 8, 8, 1, 2.9]]
-static var BOSS_LEBEN: Array[float] = [14000.0, 90000.0, 260000.0]
+	[130, 8.0, 6, 10, 12, 2, 2.4],
+	[130, 8.5, 2, 24, 0, 2, 2.6],
+	[140, 9.0, 5, 14, 12, 2, 2.9],
+	[250, 10.0, 6, 26, 14, 2, 4.4],
+	[80, 10.0, 4, 8, 8, 1, 3.2]]
+static var BOSS_LEBEN: Array[float] = [16000.0, 150000.0, 230000.0]
+## Was auf der Karte steht, wenn sie kippt
+const AUSRASTER: Array[String] = ["Kreiselt durch die Reihen, Gefallene stehen für dich auf", "Wer davonfliegt, platzt gleich mit", "Der Blitz springt durch die ganze Horde", "Jeder Schlag lässt den Boden beben",
+	"Wird zur Windhose und wirbelt alle hoch", "Fährt in Gegner, die dann für dich kämpfen", "Überall sprießen Pilze, die alle hochwerfen", "Zündet Gegner an, die durch die eigenen Reihen rennen",
+	"Rollt alles auf, bis die Kugel platzt", "Beim Trommelschlag hüpft die ganze Horde", "Packt einen Haufen und klatscht ihn auf den Boden", "Aus dem Riesenei stürmen Küken durch alles durch"]
 static var WEITWEG := 17.0 # so weit vom Kessel stellen sie sich auf
 static var RENNT := 1.7 # so viel schneller laufen sie im Sturm
 static var HAUT := 0.7 # Schaden am Kessel
 static var ENG_AB := 3.0 # so viele dicht am Kessel spürt er
 static var ENG_VOLL := 13.0 # und bei so vielen kommt er nicht mehr vom Fleck
+static var STANDFEST := 0.6 # unter so viel Wucht gegen die Härte bleiben sie einfach stehen
+static var BOSS_SCHLAG := 0.12 # so viel vom Leben nimmt ein Bosstreffer höchstens
+static var AUFATMEN := 0.25 # so viel Leben gibt es zurück, wenn eine Mauer bricht
 static var NOT_ZEIT := 3.0 # so lange Not, bis eine Karte kommt
 static var WURF: Array[float] = [0.0, 0.0, 4.0, 5.5, 8.5] # so weit fliegt ein Umgekegelter je Stufe
 static var KUGEL_ZEIT := 4.4
@@ -53,6 +60,7 @@ const SCHLAG_WEIT := 2.0 # so nah muss einer vorbeifliegen, damit ihn deine Leut
 const SCHLAG_PAUSE := 1.3 # Spielsekunden, je Figur
 const FURCHT := 5.5 # so weit um eine große Kugel rennen alle davon
 const FLUG_MAX := 60
+const WILDER := 1.5 # so viel zählt ein Aufstieg nach dem Kipppunkt
 
 enum { SAMMELN, STURMLAUF, LUFT }
 var lage := LUFT
@@ -302,7 +310,7 @@ func zeig_rausch(arten: Array, w: int) -> void:
 func _learn(sort: String, i: int) -> void:
 	var vorher := raging(i) if sort in ["l", "t"] else false
 	if sort == "l" and vorher: # noch wilder
-		ausbau[i] += 1.5
+		ausbau[i] += WILDER
 	else:
 		super(sort, i)
 	if sort == "t" and vorher:
@@ -319,6 +327,14 @@ func _learn(sort: String, i: int) -> void:
 ## So hart trifft ihr Ausraster, ohne Deckel
 func wucht(k: int) -> float:
 	return (1.0 + 0.16 * ausbau[k]) * Rausch.STARK[k]
+
+## Für die Karte: Um so viel Prozent wächst [Wucht, Reichweite], wenn eine Ausgerastete noch einmal aufsteigt
+func wilder(k: int) -> Array[int]:
+	var alt := [wucht(k), mass(k)]
+	ausbau[k] += WILDER
+	var neu := [wucht(k), mass(k)]
+	ausbau[k] -= WILDER
+	return [roundi((neu[0] / alt[0] - 1.0) * 100.0), roundi((neu[1] / alt[1] - 1.0) * 100.0)]
 
 ## Und so weit reicht er. Wächst langsamer, sonst füllt er bald das ganze Bild.
 func mass(k: int) -> float:
@@ -417,6 +433,8 @@ func _karte() -> void:
 
 func _geschafft() -> void:
 	_notiz("geschafft", int(hp / max_hp * 100.0))
+	if art(wave) == MAUER:
+		hp = minf(max_hp, hp + max_hp * AUFATMEN)
 	if wave >= sturm_zahl() - 1:
 		over = true
 		won = true
@@ -568,6 +586,9 @@ func _hurt_kettle(k: int, dmg: float) -> void:
 	var l := hp / max_hp
 	if luftholen > 0.0:
 		return
+	if is_boss(k): # ein Boss tut weh, aber nie mit einem einzigen Schlag das Ende
+		super(k, minf(dmg * 0.8, max_hp * BOSS_SCHLAG))
+		return
 	if kipp:
 		dmg *= 0.6 * haerte * (1.0 if notkarten >= 4 or art(wave) != MAUER else clampf((l - 0.05) / 0.2, 0.0, 1.0))
 	elif art(wave) != MAUER and (wave < 3 or zwischen.is_empty()): # die ersten Stürme tun weh, beenden aber keinen Versuch
@@ -626,12 +647,17 @@ func umhauen(e: Unit, k: int, dir: Vector2, weit: float, glied: int, voll := 1.0
 		return false
 	if e.kind == KOLOSS:
 		teil *= 0.7
+	var fest := teil < STANDFEST # wer hinterherhinkt, wirft sie nicht einmal mehr um
+	if teil < 1.0:
+		teil *= teil
 	var tot := teil >= 1.0 or e.hp <= e.max_hp * teil
 	if not tot:
 		e.von = k
 		_schaden(e, e.max_hp * teil)
 		if e.gone:
 			return true
+		if fest:
+			return false
 	werfen(e, dir, weit * (1.0 if tot else 0.6), tot, glied, k)
 	return tot
 

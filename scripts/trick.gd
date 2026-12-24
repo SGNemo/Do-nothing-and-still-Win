@@ -75,6 +75,7 @@ class Zug: # Haltung einer Figur, alles federt in die Ruhelage zurück
 	var nach := Vector3.ZERO # Rückstand aus dem Einfrieren, wird gleich aufgeholt
 	var eis := false
 	var fest := Vector3.ZERO
+	var ang: Angriff.Stand # nur deine Truppen, siehe angriff.gd
 
 class Akt: # eine Figur, die nur noch gespielt wird
 	var s: World.Show
@@ -115,6 +116,7 @@ var klein := false # kleines Fenster: weniger Trubel
 var gags := 0
 var frei := 6.0 # so viele Treffersterne dürfen gerade noch kommen
 var topf_ruhe := 0.0
+var angriff: Angriff # Schläge deiner Truppen
 var knall := Vector2.INF: # letzter Knall, schleudert von sich weg
 	set(p):
 		knall = p
@@ -142,6 +144,7 @@ var fahrt_ruhe := 0.0
 
 func _init(world: World) -> void:
 	w = world
+	angriff = Angriff.new(self)
 
 ## Nach dem Ausrichten der Kamera
 func bereit() -> void:
@@ -177,6 +180,7 @@ func start() -> void:
 	for a in akte:
 		a.s.f.queue_free()
 	akte.clear()
+	angriff.leer()
 	marken.clear()
 	flecken.clear()
 	plan.clear()
@@ -218,6 +222,8 @@ func rest_treffer(src: int, spielraum := 0.35) -> float:
 ## Ein Schlag aus den Regeln
 func will_schlagen(s: World.Show) -> void:
 	var z := s.z
+	if s.tr >= 0 and not angriff.will(s): # so schnell schaut niemand
+		return
 	z.seit = 0.0
 	if z.vorab > 0.0:
 		z.vorab = 0.0
@@ -370,6 +376,7 @@ func laufen(delta: float) -> void:
 	gags = 0
 	for a in akte:
 		gags += 1 if a.art != "puff" else 0
+	angriff.laufen(delta)
 	_topf_frei()
 	_zeichne(marken, oben, delta)
 	_zeichne(flecken, unten, delta)
@@ -508,9 +515,27 @@ func fuehren(s: World.Show, u: Sim.Unit, enemy: bool, delta: float, moving: bool
 	var gt := 0.0
 	var go := Vector2.ZERO
 	var gh := 0.0
+	var truppe := Angriff.macht(u, enemy)
+	if truppe:
+		angriff.fuehre(s, u, delta, moving)
 	var vor := 0.6 if enemy and Sim.is_boss(u.kind) else 0.3
 	z.holt = false
-	if not enemy and u.kind in [Sim.SCHLEIM, Sim.VULKAN, Sim.SPOREN]:
+	if truppe:
+		if z.ang.k > 0.0:
+			z.holt = true
+			z.wach = true
+			var h_ := angriff.haltung(s, _seite(s))
+			gq = h_[0]
+			gt = h_[1]
+			go = h_[2]
+			gh = h_[3]
+		if jetzt and not frei_tempo and moving and z.schlag_in < 0.0 and z.ang.k > 0.45 and s.tr != Sim.IRRLICHT and s.tr != Sim.SCHLEIM and u.cd < raster * 0.6 * w.pace: # der Takt ist da, die Regeln folgen gleich
+			z.vorab = raster
+			z.holt = false
+			w._act(s, "angriff", 0.3)
+			schlag(s)
+			return
+	elif not enemy and u.kind in [Sim.VULKAN, Sim.SPOREN]:
 		if u.cd < 0.6: # duckt sich vor dem Sprung
 			z.wach = true
 			gq = 0.62 + 0.05 * sin(w.t * 40.0)
@@ -607,6 +632,9 @@ func schlag(s: World.Show) -> void:
 	var f := _seite(s)
 	z.seit = 0.0
 	z.wach = true
+	if s.tr >= 0:
+		angriff.schlag(s, f)
+		return
 	if Bosse.ist(s): # die Wucht steckt in den Zeichnungen
 		z.qv = -3.0
 		z.ov = Vector2(5.0 * f, 0)
