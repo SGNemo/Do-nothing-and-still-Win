@@ -207,7 +207,7 @@ func karten() -> void:
 	elif _neu("zeichen") and l >= AB.zeichen and _karte(_hat_zeichen) != null:
 		_zeig("zeichen", _karte(_hat_zeichen), Vector2.UP)
 	elif _neu("fragen") and l >= AB.wellen + 1 and _karte(_hat_hut) != null:
-		_zeig("fragen", hud.programm, Vector2.LEFT)
+		_zeig("fragen", hud.programm, Vector2.DOWN)
 	elif _neu("meister") and _sorte("m") != null:
 		_zeig("meister", _sorte("m"), Vector2.UP)
 	elif _neu("handel") and _sorte("p") != null:

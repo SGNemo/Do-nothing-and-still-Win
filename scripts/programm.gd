@@ -31,8 +31,7 @@ func zeig(sim: Sim) -> void:
 			in_.add_child(Icon.make(_ohne(sim.wave_kinds[w]), BILD * 0.7))
 		if q >= 0:
 			in_.add_child(Icon.make("q%d" % q, BILD))
-		f.tooltip_text = tr(sim.wave_name(sim.wave_kinds[w]))
-		f.mouse_filter = MOUSE_FILTER_PASS
+		Erklaerung.an(f, Erklaerung.welle.bind(sim, w), Vector2.DOWN)
 
 static func boss_bild(sim: Sim, nr: int) -> int:
 	return clampi((3 if sim is Western else 6 if sim is Krimi else 0) + nr, 0, Ui.BOSS_PIC.size() - 1)

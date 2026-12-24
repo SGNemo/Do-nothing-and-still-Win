@@ -455,6 +455,7 @@ func _screen() -> void:
 		for i: int in can.slice(0, 3):
 			var k := Ui.rows(h, 0)
 			k.custom_minimum_size.x = 140
+			Erklaerung.an(k, func() -> Dictionary: return Erklaerung.zettel(Meta.RELICS[i].name, [Erklaerung.zeile(Meta.RELICS[i].text)], Ui.RELIC_PIC[i], "", Ui.GOLD), Vector2.DOWN)
 			var ic := Icon.make(Ui.RELIC_PIC[i], 76)
 			ic.disc = Color("a9dc6a")
 			k.add_child(ic)
@@ -551,13 +552,13 @@ func _programm() -> void:
 	var film_: Dictionary = Meta.WORLDS[Meta.world_index(str(l.get("welt", "")))]
 	var stufe := clampi(int(l.get("stufe", 0)), 0, Meta.STUFEN.size() - 1)
 	var pot: Dictionary = Meta.POTS[clampi(int(l.get("pot", 0)), 0, Meta.POTS.size() - 1)]
-	var zeilen: Array = [] # Tafel, Bild, Überschrift, Wert
+	var zeilen: Array = [] # Tafel, Bild, Überschrift, Wert, dazu Name und Text für den Zettel unter der Maus
 	if Einstieg.im_kino(save, "filme"):
-		zeilen.append(["filme", "@plakat-" + film_.id, "Film", tr(film_.genre)])
+		zeilen.append(["filme", "@plakat-" + film_.id, "Film", tr(film_.genre), film_.name, film_.text])
 	if Einstieg.im_kino(save, "kessel"):
-		zeilen.append(["kessel", "@topf-" + pot.id, "Kessel", tr(pot.name)])
+		zeilen.append(["kessel", "@topf-" + pot.id, "Kessel", tr(pot.name), pot.name, pot.text])
 	if int(save.data.stufe_frei) > 0 and film_.id != "krimi": # die Probe gibt es nur in einer Schwierigkeit
-		zeilen.append(["stufe", "@z-ruhm", tr("Vorstellung") + (" · " + _stufe_pay(stufe) if stufe > 0 else ""), tr(Meta.STUFEN[stufe].name)])
+		zeilen.append(["stufe", "@z-ruhm", tr("Vorstellung") + (" · " + _stufe_pay(stufe) if stufe > 0 else ""), tr(Meta.STUFEN[stufe].name), Meta.STUFEN[stufe].name, Meta.STUFEN[stufe].text])
 	if not running and not save.data.zettel.is_empty():
 		var an := int(save.data.zettel_an)
 		zeilen.append(["zettel", "@z-karten" if an < 0 else str(save.data.zettel[an].karten[0]), "Merkzettel", tr("Keiner") if an < 0 else zettel_name(save.data.zettel[an])])
@@ -579,6 +580,8 @@ func _programm() -> void:
 		var z: Array = zeilen[i]
 		var b := _spot(Rect2(959, tafel.position.y + 41 + i * (HOCH + 5), 294, HOCH), z[0], -1, Ui.PAPER)
 		b.disabled = running
+		if z.size() > 5:
+			Erklaerung.an(b, func() -> Dictionary: return Erklaerung.zettel(z[4], [Erklaerung.zeile(z[5])], z[1]), Vector2.LEFT)
 		var pic := Icon.make(z[1], 68)
 		pic.position = Vector2(7, 5)
 		pic.size = Vector2(68, 68)
@@ -866,7 +869,7 @@ func _task_page(p: Node) -> void:
 		b.custom_minimum_size = Vector2(64, 64)
 		for st: String in ["normal", "hover", "pressed"]:
 			b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
-		b.tooltip_text = "%s\n%s\n%s" % [tr(task.name), Ui.task_text(task), Ui.reward_text(task.lohn)]
+		Erklaerung.an(b, func() -> Dictionary: return Erklaerung.zettel(task.name, [Erklaerung.zeile(Ui.task_text(task)), Erklaerung.zeile(Ui.reward_text(task.lohn), "", "gut")], Ui.reward_pic(task.lohn)))
 		Feder.an(b, 0.03)
 		h.add_child(b)
 		var pic := Icon.make(Ui.reward_pic(task.lohn), 60)
@@ -1250,10 +1253,13 @@ func _zettel_page(p: Node) -> void:
 		for id: String in z.karten:
 			var ic := Icon.make(id, 76 if id[0] == "t" else 58)
 			(arten if id[0] == "t" else rest).add_child(ic)
+			Erklaerung.an(ic, _karte_kurz.bind(id))
 		var werte := _reihe(v)
 		for s in 4:
 			if int(z.werte[s]) > 0:
-				werte.add_child(Icon.make("s%d" % s, 32))
+				var ws := Icon.make("s%d" % s, 32)
+				werte.add_child(ws)
+				Erklaerung.an(ws, func() -> Dictionary: return Erklaerung.wert(null, s))
 				Ui.label(werte, str(int(z.werte[s])), 22, Ui.INK)
 		Ui.push(v)
 		var weg := Ui.button(v, "Wegwerfen", 15, func() -> void:
@@ -1265,6 +1271,16 @@ func _zettel_page(p: Node) -> void:
 			_next_up(b, "Gilt im nächsten Run")
 	Ui.push(p)
 	Ui.block(p, "Was auf dem Zettel steht, liegt im nächsten Run öfter aus. Nehmen musst du es selbst.", 18, Ui.PAPER)
+
+## Was eine Karte vom Merkzettel tut, ohne laufenden Run
+func _karte_kurz(id: String) -> Dictionary:
+	if id[0] == "t":
+		return Erklaerung.truppe(null, Sim.num(id), save)
+	var t: Array = {"g": Karten.GEWUERZE, "p": Karten.HANDEL, "m": Karten.MEISTER}[id[0]][Sim.num(id)]
+	var z := [Erklaerung.zeile(tr(t[1]).replace("%s", "…"), "", "gut")]
+	if t.size() > 2:
+		z.append(Erklaerung.zeile(t[2], "", "schlecht"))
+	return Erklaerung.zettel(t[0], z, id, Erklaerung.SORTE[id[0]][0], Icon.farbe(id))
 
 func _reihe(p: Node) -> HFlowContainer:
 	var f := HFlowContainer.new()
