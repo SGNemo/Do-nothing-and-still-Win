@@ -141,6 +141,7 @@ func welle(sim: Sim, tempo := 1.0) -> void:
 	for i in bilder:
 		i.kind = pic
 		i.queue_redraw()
+	tafel.modulate.a = 1.0
 	tafel.show()
 	tafel.reset_size()
 	var gross := 1.0 if neu else 0.8
@@ -160,6 +161,16 @@ func welle(sim: Sim, tempo := 1.0) -> void:
 	tw.tween_interval((TAFEL.x if neu else TAFEL.y) / tempo - 0.55)
 	tw.tween_property(tafel, "position:y", -tafel.size.y * gross - 30.0, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 	tw.tween_callback(tafel.hide)
+
+## Während der Kartenwahl wartet die Tafel, sonst hinge sie hinter den Karten und niemand läse sie.
+func warte(an: bool) -> void:
+	if tw == null or not tw.is_valid() or not tafel.visible or an == (tafel.modulate.a == 0.0):
+		return
+	tafel.modulate.a = 0.0 if an else 1.0
+	if an:
+		tw.pause()
+	else:
+		tw.play()
 
 ## Hängt gerade eine Tafel da? Dann ist das Schild mit der Welle nicht zu sehen.
 func besetzt() -> bool:

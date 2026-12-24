@@ -302,7 +302,10 @@ func _head(text: String, side: String) -> HBoxContainer:
 
 func _cards() -> void:
 	var sim := hud.sim
-	_head(tr("Level %d") % sim.player_level, hud._wave_hint())
+	var rat := hud._wave_hint()
+	if Ui.TEXT.get_string_size(rat, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x > 380.0: # zu lang, dann nur der Name
+		rat = hud._wave_parts()[0]
+	_head(tr("Level %d") % sim.player_level, rat)
 	var g := GridContainer.new()
 	g.columns = 2
 	g.mouse_filter = MOUSE_FILTER_IGNORE

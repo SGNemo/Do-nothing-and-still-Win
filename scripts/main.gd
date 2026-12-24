@@ -152,7 +152,7 @@ func _ready() -> void:
 			while sim.time < float(opt.get("ab", "0")) and not sim.over:
 				if sim.paused:
 					if sim is Dammbruch:
-						(sim as Dammbruch).nimm()
+						_automat()
 					else:
 						Bots.choose(sim, opt.get("keep", "jedes 4."), opt.auto, auto_rng)
 				sim.step()
@@ -711,7 +711,7 @@ func _advance(delta: float) -> void:
 			var had := sim.level.duplicate()
 			var bonus := sim.xp_bonus
 			if sim is Dammbruch:
-				(sim as Dammbruch).nimm()
+				_automat()
 			else:
 				Bots.choose(sim, opt.get("keep", "jedes 4."), opt.auto, auto_rng)
 			var up := ""
@@ -811,6 +811,17 @@ func _advance(delta: float) -> void:
 					ton.spiel("level-up")
 					hud.open_shop()
 			return
+
+## Testspieler im neuen Kampf: Passt keine Karte zu ihm, nimmt er nichts. Nach dem dritten Boss hört er auf.
+func _automat() -> void:
+	if (sim as Dammbruch).nimm():
+		return
+	if not sim.decision:
+		sim.keep()
+	elif sim.bosses < 3:
+		sim.go_on()
+	else:
+		sim.stop()
 
 func snap(label: String) -> void:
 	if not opt.has("shots"):

@@ -1158,6 +1158,7 @@ func draw(delta: float) -> void:
 	for b in zoom_btn: # bei der Kartenwahl steht der Kampf, da gibt es nichts zu zoomen
 		b.visible = small_btn.visible and not sim.paused and not sim.over
 	unten.visible = not schluss.visible and not result.visible
+	titel.warte(sim.paused and not szene)
 	wave_sign.modulate.a = 0.0 if titel.besetzt() else 1.0
 	corner.visible = (not schluss.visible or schluss.fertig()) and not result.visible # sonst lägen die Knöpfe auf der Schlusstafel
 	find_sign.modulate.a = 0.0 if schluss.visible else 1.0
