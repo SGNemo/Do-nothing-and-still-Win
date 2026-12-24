@@ -200,8 +200,8 @@ func karten() -> void:
 		_zeig("leiste", hud.xp_bar, Vector2.UP, 0.12)
 	elif _neu("combo") and l >= AB.combo and _karte(_macht_combo) != null:
 		var k := _karte(_macht_combo)
-		var seite := Vector2.LEFT if k.get_index() == 0 else Vector2.RIGHT if k.get_index() == hud.card_row.get_child_count() - 1 else Vector2.DOWN
-		_zeig("combo", k, seite, 0.5 if seite == Vector2.DOWN else 0.92) # auf die Geschmäcker am unteren Rand, möglichst neben den Knöpfen
+		var seite := Vector2.LEFT if k.get_index() == 0 else Vector2.RIGHT if k.get_index() == hud.card_row.get_child_count() - 1 else Vector2.ZERO
+		_zeig("combo", null if seite == Vector2.ZERO else k, seite, 0.92) # auf die Geschmäcker am unteren Rand. In der Mitte läge die Hand auf den Knöpfen, da genügt der Aufkleber
 	elif _neu("auslassen") and l >= AB.auslassen:
 		_zeig("auslassen", hud.keep_btn)
 	elif _neu("gold") and _karte(func(id: String) -> bool: return id[0] == "l") != null:
