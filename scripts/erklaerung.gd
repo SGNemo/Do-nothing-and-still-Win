@@ -5,13 +5,16 @@ extends CanvasLayer
 ## Der Inhalt wird erst beim Zeigen geholt, ist also immer aktuell. Ein leerer Inhalt ({}) zeigt nichts.
 ## Hört nur auf mouse_entered und mouse_exited und richtet sich am Teil aus, nicht an der Maus. Deshalb geht es auch mit der Tastatur.
 ## Fertige Inhalte unten: truppe, geschmack, wert, sorte, frage, karte. Eigene mit zettel() und zeile().
+## Bereiche mit oben(bereich) zeigen ihre Zettel breit und flach am oberen Rand, damit darunter alles frei bleibt (Kartenwahl).
 ## Liegt ein erklärtes Teil in einem anderen, gewinnt das innere. Ein tooltip_text am selben Teil wird geleert, sonst stünden zwei da.
 
 const WARTEN := 0.35 # so lange steht die Maus still, bevor der erste Zettel kommt
 const DANACH := 0.4 # wer so kurz danach das nächste Teil trifft, bekommt den Zettel sofort
-const BREIT := 300.0 # so breit wird ein Zettel höchstens, breiter mit "breit" im Inhalt
+const BREIT := 340.0 # so breit wird ein Zettel höchstens, breiter mit "breit" im Inhalt
 const RAND := 8.0
 const LUFT := 12.0
+const OBEN_BREIT := 640.0 # so breit wird er am oberen Rand
+const OBEN_RECHTS := 1090.0 # weiter rechts hängen die runden Knöpfe
 const FARBE := {"": Color("1a1218"), "leise": Color("7a675c"), "gut": Color("2f7a1c"), "schlecht": Color("b3261a")}
 
 static var _einer: Erklaerung
@@ -34,6 +37,22 @@ static func an(c: Control, was: Callable, wo := Vector2.UP) -> void:
 	if neu:
 		c.mouse_entered.connect(func() -> void: _holen(c)._rein(c))
 		c.mouse_exited.connect(func() -> void: _holen(c)._raus(c))
+
+## Alles in diesem Bereich erklärt sich am oberen Rand. Steckt es in einer Karte, rückt der Zettel über diese Karte.
+static func oben(bereich: Control, an_ := true) -> void:
+	if an_:
+		bereich.set_meta("erklaert_oben", true)
+	elif bereich.has_meta("erklaert_oben"):
+		bereich.remove_meta("erklaert_oben")
+
+## Worüber der Zettel oben steht: das Kind des Bereichs, in dem das Teil liegt, sonst das Teil selbst. null: ganz normal daneben
+static func _oben(c: Control) -> Control:
+	var kind: Node = c
+	while kind != null and kind is Control:
+		if kind.get_parent() is Control and kind.get_parent().has_meta("erklaert_oben"):
+			return kind if kind is Requisite.Karte else c
+		kind = kind.get_parent()
+	return null
 
 ## Alles weg, etwa bei einem Szenenwechsel
 static func zu() -> void:
@@ -109,6 +128,11 @@ func _hinstellen() -> void:
 	var r := teil.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, teil.size)
 	var g := blatt.size
 	var feld := halt.get_viewport_rect().grow(-RAND)
+	var ueber := _oben(teil)
+	if ueber != null: # Kopfzeile und höchstens der Rand der Kartenbilder liegen darunter, zu klicken gibt es dort nichts
+		var m := (ueber.get_global_transform_with_canvas() * (ueber.size * 0.5)).x
+		blatt.position = Vector2(clampf(m - g.x * 0.5, 28.0, maxf(28.0, OBEN_RECHTS - g.x)), 24.0).round()
+		return
 	var wo: Vector2 = teil.get_meta("erklaert_wo", Vector2.UP)
 	var beste := Vector2.ZERO
 	var passt := -INF
@@ -125,26 +149,41 @@ func _schreiben(was: Dictionary) -> void:
 	Ui.clear(blatt)
 	var weit: float = was.get("breit", BREIT)
 	blatt.add_theme_stylebox_override("panel", Ui.box(Ui.PAPER.lerp(was.get("farbe", Ui.PAPER), 0.16), Ui.INK, 12, 12))
-	var v := Ui.rows(blatt, 4)
-	var kopf := Ui.line(v, 10)
+	var quer := _oben(teil) != null
+	var v: BoxContainer = Ui.line(blatt, 18) if quer else Ui.rows(blatt, 4) # oben am Rand: links das Bild mit Namen, rechts der Text
+	var kopf: BoxContainer = Ui.rows(v, 0) if quer else Ui.line(v, 10)
+	if quer:
+		kopf.alignment = BoxContainer.ALIGNMENT_CENTER
+		kopf.custom_minimum_size.x = 150.0
+		weit = OBEN_BREIT - 168.0
 	if was.get("bild", "") != "":
-		kopf.add_child(Icon.make(was.bild, 46))
+		var ic := Icon.make(was.bild, 46)
+		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		kopf.add_child(ic)
 	var t := Ui.rows(kopf, -4)
 	t.alignment = BoxContainer.ALIGNMENT_CENTER
-	Requisite.passend(Ui.title(t, was.kopf, 25, Ui.INK), 25, weit - 60.0)
+	var name_ := Ui.title(t, was.kopf, 27, Ui.INK)
+	Requisite.passend(name_, 27, 150.0 if quer else weit - 60.0)
 	if was.get("sorte", "") != "":
-		Ui.label(t, was.sorte, 14, FARBE.leise)
+		var so := Ui.label(t, was.sorte, 16, FARBE.leise)
+		if quer:
+			Requisite.passend(so, 16, 150.0)
+			so.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if quer:
+		name_.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v = Ui.rows(v, 3)
+		v.alignment = BoxContainer.ALIGNMENT_CENTER
 	for z: Dictionary in was.get("zeilen", []):
 		var h := Ui.line(v, 7)
 		var breit := weit
 		if z.bild != "":
-			var ic := Icon.make(z.bild, 24)
+			var ic := Icon.make(z.bild, 26)
 			ic.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 			h.add_child(ic)
-			breit -= 31.0
-		var l := Ui.block(h, z.text, 16, FARBE[z.art], 0.0, false)
+			breit -= 33.0
+		var l := Ui.block(h, z.text, 18, FARBE[z.art], 0.0, false)
 		l.add_theme_constant_override("line_spacing", -2)
-		l.custom_minimum_size.x = minf(breit, Ui.TEXT.get_string_size(l.atr(z.text), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 3.0) if z.bilder.is_empty() else 0.0
+		l.custom_minimum_size.x = minf(breit, Ui.TEXT.get_string_size(l.atr(z.text), HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 3.0) if z.bilder.is_empty() else 0.0
 		if not z.bilder.is_empty():
 			l.autowrap_mode = TextServer.AUTOWRAP_OFF
 			for b: String in z.bilder:

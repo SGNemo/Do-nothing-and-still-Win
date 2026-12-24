@@ -341,17 +341,6 @@ class Karte extends Button:
 		bewegt.parallel().tween_property(self, "rotation", TAU, 0.42).set_ease(Tween.EASE_IN)
 		bewegt.parallel().tween_property(self, "scale", Vector2.ONE * 0.08, 0.42).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 		bewegt.tween_callback(queue_free)
-	## Wird umgedreht auf den Tisch gelegt
-	func geben(warten: float) -> void:
-		pivot_offset = size * 0.5
-		scale = Vector2(0.0, 1.1)
-		rotation = -0.12
-		if bewegt != null:
-			bewegt.kill()
-		bewegt = create_tween()
-		bewegt.tween_interval(warten)
-		bewegt.tween_property(self, "scale", Vector2.ONE, 0.42).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
-		bewegt.parallel().tween_property(self, "rotation", 0.0, 0.5).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
 	## Die Szene füllt ihr Feld ganz. Was zu hoch ist, fällt vor allem oben weg, denn die Füße sollen drauf bleiben.
 	func _plakat(s: int) -> void:
 		var r := Rect2(11, 11, size.x - 22, bildhoch)
