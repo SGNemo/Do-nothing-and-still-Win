@@ -1155,6 +1155,8 @@ func draw(delta: float) -> void:
 			toast_tween.pause()
 		elif not toast_tween.is_running():
 			toast_tween.play()
+	if Zwischenschild.haengt(): # nie über den Karten
+		Zwischenschild.da.visible = not sim.paused and not sim.over
 	if banner_tween != null and banner_tween.is_valid(): # auch die Banderole wartet, sonst läuft sie ungesehen hinter den Karten ab
 		if sim.paused and not szene:
 			banner_tween.pause()
