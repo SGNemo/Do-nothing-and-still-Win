@@ -36,9 +36,9 @@ func _ahead() -> Vector3:
 	return Vector3(2.5, 0, -0.6 * kpos.z - (0.6 if trick.klein else 1.0))
 
 ## Dafür ist der Ausschnitt etwas weiter: So sieht man die Häuser, und vorn verschwinden kaum mehr Gegner hinter der Truppenleiste.
-func near(on: bool) -> void:
-	super(on)
-	cam.fov = 40.5 if on else 43.0
+func near(on: bool, ziel := 1.0) -> void:
+	super(on, ziel)
+	cam.fov = 40.5 if on else 43.0 # weiter geht nicht, sonst reicht Sim.BILD nicht mehr
 
 func dahinter(feld: Rect2) -> bool:
 	if krimi == null:
