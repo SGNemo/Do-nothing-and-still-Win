@@ -25,6 +25,9 @@ static func run(args: PackedStringArray) -> void:
 	if o.has("bau"):
 		load("res://tools/bau.gd").run(o)
 		return
+	if o.has("jagd"): # nur die Bosskämpfe
+		load("res://tools/jagd.gd").run(o, gear(o.ausr, int(o.topf), int(o.stufe)))
+		return
 	if o.has("teil"): # Prüfstand für die Fragen
 		load("res://tools/fragen.gd").run(o)
 		return
