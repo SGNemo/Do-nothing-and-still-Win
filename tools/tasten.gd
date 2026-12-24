@@ -70,6 +70,9 @@ func _run() -> void:
 	await tippe(KEY_RIGHT, 3)
 	ist(m.einstellung("musik") == 50, "Regler mit Pfeilen, Musik %d" % m.einstellung("musik"))
 	await tippe(KEY_DOWN, 2)
+	await tippe(KEY_LEFT, 6)
+	ist(m.einstellung("filmklang") == 50 and m.ton.film.staerke == 50, "Regler Filmklang, %d" % m.einstellung("filmklang"))
+	await tippe(KEY_DOWN)
 	await tippe(KEY_RIGHT, 4)
 	await tippe(KEY_ENTER)
 	ist(text() == "Stark" and Film.staerke == 3, "Alter Film stark")
@@ -84,7 +87,7 @@ func _run() -> void:
 	await tippe(KEY_ESCAPE)
 	ist(not m.pause.offen(), "Esc schließt")
 	var s := stand()
-	ist(int(s.musik) == 50 and int(s.filmlook) == 3 and s.ruhig and s.sprache == "de" and int(s.ruhm) == 777, "gesichert")
+	ist(int(s.musik) == 50 and int(s.filmklang) == 50 and int(s.filmlook) == 3 and s.ruhig and s.sprache == "de" and int(s.ruhm) == 777, "gesichert")
 	for tafel: String in ["aufgaben", "buch", "relikte", "kessel", "stufe", "filme"]:
 		m.kino.show_panel(tafel)
 		await warte()

@@ -45,7 +45,7 @@ func _ready() -> void:
 	Texte.setup()
 	save = Save.new(opt.get("save", "user://auto" if opt.has("auto") else "user://"))
 	set_language(opt.get("lang", save.data.sprache))
-	ton.setzen(save.data.ton, int(save.data.musik), int(save.data.geraeusche))
+	ton.setzen(save.data.ton, int(save.data.musik), int(save.data.geraeusche), int(save.data.filmklang))
 	Film.ruhig = save.data.ruhig
 	if save.data.vollbild and not opt.has("auto"):
 		get_window().mode = Window.MODE_FULLSCREEN
@@ -170,6 +170,7 @@ func _ton_changed() -> void:
 	save.data.ton = ton.an
 	save.data.musik = ton.musik
 	save.data.geraeusche = ton.geraeusche
+	save.data.filmklang = ton.film.staerke
 	save.store()
 	hud.klein.sound_btn.text = ton.knopf()
 
@@ -208,9 +209,9 @@ func einstellen(was: String, wert: Variant) -> void:
 		return
 	ungesichert = true
 	match was:
-		"ton", "musik", "geraeusche":
+		"ton", "musik", "geraeusche", "filmklang":
 			save.data[was] = wert
-			ton.setzen(save.data.ton, int(save.data.musik), int(save.data.geraeusche))
+			ton.setzen(save.data.ton, int(save.data.musik), int(save.data.geraeusche), int(save.data.filmklang))
 			hud.klein.sound_btn.text = ton.knopf()
 			if was == "geraeusche":
 				ton.probe()
@@ -469,6 +470,7 @@ func _begin() -> void:
 	hud.schluss.zu()
 	_stage()
 	world.start(sim)
+	ton.film.anlaufen()
 	if opt.has("akt"): # zum Ansehen: Umgebung eines späteren Akts, dahinter wie weit er ist (über 0 gleich ganz bunt), etwa akt=2,0.5
 		world.ansicht = Vector2(float(opt.akt.split(",")[0]), float((opt.akt + ",0.5").split(",")[1]))
 	if run.wahl.any(func(w: String) -> bool: return not w in ["nichts", "neu", "weiter", "aufhören"] and not w.begins_with("merk:")) or opt.has("karten"):
