@@ -681,10 +681,10 @@ class Sterne extends Control:
 
 ## Rundes Siegel eines Geschmacks. Muss mit raus() enden, damit mehrere in einen Zeichenaufruf passen.
 static func siegel(m: Vector2, r: float, g: int, an := true) -> void:
-	var c := Geschmack.COLOR[g] if an else Color("b9ab92")
+	var c := Geschmack.COLOR[g] if an else Color("fff6e2") # wirkt noch nicht: nur das Zeichen ist bunt, nicht der Grund
 	punkt(m, r, INK)
 	punkt(m, r - maxf(1.5, r * 0.11), c)
-	var hell := PAPER
+	var hell := PAPER if an else Geschmack.COLOR[g]
 	var alt := lage
 	lage = alt * Transform2D(0.0, m)
 	var z := func(a: Array, f: Color) -> void:
