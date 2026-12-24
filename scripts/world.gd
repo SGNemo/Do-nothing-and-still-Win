@@ -573,7 +573,7 @@ func draw(delta: float, alpha: float, moving: bool) -> void:
 	rolle_endet = boss_naht
 	film.lauf(delta)
 	Messung.teil("Sonst", uhr)
-	shake = maxf(0.0, shake - delta * 1.6)
+	shake = 0.0 if Film.ruhig else maxf(0.0, shake - delta * 1.6)
 	cam.h_offset = sin(t * 47.0) * shake * shake * 0.35 + trick.ruck.x + film.wackeln.x * 35.0
 	cam.v_offset = cos(t * 39.0) * shake * shake * 0.35 + trick.ruck.y + film.wackeln.y * 35.0
 	uhr = Time.get_ticks_usec()
