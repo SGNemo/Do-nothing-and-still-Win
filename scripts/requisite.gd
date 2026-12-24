@@ -708,8 +708,6 @@ class Combo extends Control:
 		custom_minimum_size = Vector2(gross * 1.12 + gross * 0.4 * 4.0 + rand * 2.5, gross + rand * 2.0)
 		size_flags_vertical = SIZE_SHRINK_CENTER
 		mouse_filter = MOUSE_FILTER_STOP if tafel else MOUSE_FILTER_IGNORE
-	func _get_tooltip(_p: Vector2) -> String:
-		return Geschmack.erklaert(g, hat)
 	func _draw() -> void:
 		var h := size.y - rand * 2.0
 		if rand > 0.0:
