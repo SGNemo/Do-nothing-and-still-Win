@@ -7,7 +7,7 @@ extends RefCounted
 ## Gedanke: Wie viel stärker macht mich diese Karte, jetzt und als Schritt zur nächsten Stufe?
 
 ## "schlau" nimmt, was am meisten bringt. "schlau Scharf" und so weiter sammelt zuerst Arten dieses Geschmacks.
-const NAMEN: Array[String] = ["schlau", "schlau Scharf", "schlau Knallig", "schlau Spukig", "schlau Schleimig", "schlau Herzhaft", "schlau Spritzig", "schlau ohne Vorschau", "plan"]
+const NAMEN: Array[String] = ["schlau", "schlau Scharf", "schlau Knallig", "schlau Spukig", "schlau Schleimig", "schlau Herzhaft", "schlau Spritzig", "schlau ohne Vorschau", "plan", "schlau breit", "schlau tief"]
 ## "plan" spielt auf einen festen Build hin, den tools/lauf.gd vorgibt: Karten in der Reihenfolge, in der sie wichtig sind.
 static var ziel: Array[String] = []
 ## So viel hält ein Spieler von Stufe 1 bis 3 einer Combo, als Anteil der ganzen Stärke.
@@ -21,6 +21,7 @@ static var MERKEN := 0.9 # Zweitbeste vormerken, wenn sie so gut ist
 static var FRAGE := 0.6 # so viel mehr zählt eine Truppe, die auf die Leitfrage antwortet
 static var _gefragt: Array[float] = []
 static var SUPPE: Array[float] = [1.4, 2.4] # Suppentopf: nimmt erst, wenn es sich so sehr lohnt
+static var SUD_WEG: Array[float] = [1.0, 0.7, 0.45]
 static var LOG := 0.0
 static var MINDEST := 0.35 # auslassen, wenn die beste Karte weniger als diesen Anteil einer guten bringt
 
@@ -28,7 +29,11 @@ static var MINDEST := 0.35 # auslassen, wenn die beste Karte weniger als diesen 
 static func _geschmack(plan: Array) -> int:
 	return int(plan[0]) if not plan.is_empty() else -1
 
+## Spielweisen quer zum Geschmack: 1 = viele Arten, -1 = wenige Arten auf hoher Stufe
+static var _weite := 0
+
 static func _plan(sim: Sim, style: String) -> Array:
+	_weite = 1 if style == "schlau breit" else -1 if style == "schlau tief" else 0
 	var g := NAMEN.find(style) - 1
 	_vorschau(sim, style != "schlau ohne Vorschau")
 	return ZIEL if style == "plan" else [] if g < 0 or g >= Geschmack.ANZAHL else [g]
@@ -84,6 +89,15 @@ static func stark(sim: Sim, plan: Array, count: Array, level: Array, stat: Array
 		s += 3.0 * sim.power[m]
 	s *= _zum_kessel(sim, count, level)
 	var gut := 1.0
+	if _weite != 0:
+		var arten := 0
+		var tiefe := 0.0
+		for k in Sim.KINDS:
+			if count[k] > 0:
+				arten += 1
+				tiefe += count[k] * (level[k] - 1)
+		gut += 0.25 * arten if _weite > 0 else 0.12 * tiefe - 0.25 * maxi(0, arten - 3)
+		gut = maxf(gut, 0.3)
 	for g in Geschmack.ANZAHL:
 		var n: int = sim.prise[g]
 		for k in Sim.KINDS:
@@ -280,6 +294,8 @@ static func _beste(sim: Sim, plan: Array) -> Array:
 	var ueb := ueblich(sim)
 	for id in sim.offer:
 		var v := wert(sim, id, plan) if plan != ZIEL else _fuers_ziel(sim, id, wert(sim, id, []), ueb)
+		if sim.pot == Sim.K_SUPPE and "gpm".contains(id[0]): # was nur einmal zählt, verschwendet den Sud
+			v *= SUD_WEG[sim.sud]
 		if v > out[1]:
 			out = [id, v, out[0], out[1]]
 		elif v > out[3]:
