@@ -304,7 +304,7 @@ func _cards() -> void:
 		var again := _choice(last, hud.redeal_pressed.emit, Hud.PAPER)
 		again.size_flags_stretch_ratio = 0.6
 		again.tooltip_text = Hud.redeal_words(sim)
-		var w := _words(again, "Neue Karten", "" if tight else Hud.redeal_words(sim))
+		var w := _words(again, "Andere Karten", "" if tight else Hud.redeal_words(sim))
 		_centered(w)
 		if tight:
 			var l: Label = w.get_child(0)

@@ -174,6 +174,7 @@ Welche Welt läuft, steht im Spielstand unter `welt` und in der Ausrüstung des 
 - Ansehen: `tools/kartenwahl.sh /tmp/bild.png lang=de truppen=0:2,3:3 stat=2,1,3,0 karten=t8,s0,t3,g0 maus=310,260`. Passt der Text auf allen Karten: `tools/kartenwahl.sh alle lang=en` (auch `welt=western`, `welt=krimi`).
 
 ## Werkzeuge (Godot 4.7.2 als `godot` im Pfad)
+- Ganzer Weg als Bilderreihe (Kino, Karten, Kampf, Pause, Schlusstafel, Kino-Fenster), knapp anderthalb Minuten: `tools/durchgang.sh <Ordner> stand=neu|alt lang=de|en [welt=western] [klein=1]`. Mehrere zugleich sind möglich, jeder hat seinen eigenen Spielstand.
 - Simulation auf allen Kernen: `tools/schnell.sh 24 "styles=zufällig,Golem" "keep=nie auslassen,jedes 4."` (Runs je Feld). Dazu `ausr=start` oder `ausr=voll`, `endlos=1` und `set=POWER:1.3,T_DMG.3:60` zum Ausprobieren von Werten. Etwa 35 Runs je Minute, unter 200 Runs ist die Streuung groß.
 - Spielweisen zum Vergleichen: `blind` (irgendeine Karte), `erste Karte`, `ein Favorit` (einfacher Plan) und `schlau`, dazu `schlau Scharf` und je ein Plan für jeden Geschmack. Die schlauen stehen in `scripts/schlau.gd`, nutzen nur, was auf dem Bildschirm steht, und lassen selbst aus. Neue Kartenart: ein Fall in `Schlau.wert`.
 - Wie stark ist ein fester Build: Datei mit Zeilen wie `Name|t1:3:2 t10:2 s0:2 g4 p2 m3` (Art:Karten:Stufe), dann `tools/bau.sh datei seeds=4 kraft=1 set=difficulty:6` (ohne das höhere Leben sterben alle Gegner, und jeder Build sieht gleich gut aus). Ausgabe: Schaden je Seed, je Quelle, durch Zusammenspiele.

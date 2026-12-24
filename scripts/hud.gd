@@ -386,7 +386,7 @@ func refresh_finds() -> void:
 	find_state = stand
 	Ui.clear(find_box)
 	find_sign.visible = not sim.finds.is_empty() or not karten.is_empty()
-	find_box.columns = clampi(sim.finds.size() + karten.size(), 1, 6)
+	find_box.columns = clampi(ceili((sim.finds.size() + karten.size()) / 6.0), 1 if sim.finds.size() + karten.size() < 2 else 2, 6) # schmal, sonst liegt es auf der Vorschau über den Karten
 	for f in sim.finds:
 		_fund("u%d" % f, Erklaerung.zettel(Sim.FINDS[f][0], [Erklaerung.zeile(Sim.FINDS[f][1])], "u%d" % f, "Fundstück"))
 	for id in karten:
@@ -589,7 +589,7 @@ static func card_words(s: Sim, id: String) -> Array[String]:
 		"f":
 			return [Sim.T_NAMES[Sim.KNOCHEN + i], MIX_TEXT[i]]
 		"s":
-			return [Sim.S_NAMES[i], "%s: +%d %% ► +%d %%" % [ts.translate(WERT_WAS[i]), WERT_JE[i] * s.stat[i], WERT_JE[i] * (s.stat[i] + s.card_gain(id))]]
+			return [Sim.S_NAMES[i], "%s:\n+%d %% ► +%d %%" % [ts.translate(WERT_WAS[i]), WERT_JE[i] * s.stat[i], WERT_JE[i] * (s.stat[i] + s.card_gain(id))]]
 		"w", "h":
 			var own: Array[String] = []
 			own.assign(s.extra_card(id))

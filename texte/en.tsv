@@ -320,7 +320,7 @@ Diesmal nichts Neues. Im Kino hängen Vorschläge, was du ausprobieren kannst.	N
 Gleich nochmal	Go again
 Dieselben Wellen nochmal	Same waves again
 %s %d %%	%s %d%%
-Neue Art: %s	New kind: %s
+Neue Truppe: %s	New troop: %s
 Neues Fundstück: %s	New find: %s
 Neuer Kessel: %s	New pot: %s
 Goldrausch	Gold Rush
@@ -342,7 +342,6 @@ Größe	Size
 Groß	Expand
 Nichts nehmen	Take nothing
 +%d %% XP bis zum Ende	+%d%% XP until the end
-Neue Karten	New cards
 +%d Ruhm	+%d Fame
 Erledigte Aufgaben: %d	Tasks completed: %d
 Auswertung ansehen	Show results
@@ -516,10 +515,10 @@ Zensierte Fassung	Censored Cut
 Bei jedem Level-up fehlt eine Karte.	One card is missing from every level-up.
 Letzte Vorstellung	Final Show
 Unter halbem Leben schlägt jeder Boss härter zu und ruft Verstärkung.	Below half life every boss hits harder and calls for backup.
-Späte Vorstellung	Late showing
+Späte Vorstellung	Late Show
 %s ruft Verstärkung!	%s calls for backup!
 Druck: voll! Die nächste Karte knallt	Pressure: full! The next card goes bang
-Alter Tritt: wirkt %s	Old kick: works %s
+Alter Tritt: wirkt %s	Old kick: now %s
 Druck: %d von %d	Pressure: %d of %d
 Es köchelt: Die nächste Karte zählt %d-fach	Simmering: the next card counts %d times
 Vielfalt: alle %d %% stärker	Variety: everyone %d%% stronger
@@ -590,7 +589,7 @@ Autsch! Zerbreche ich, ist der Film vorbei. Ein bisschen flicke ich mich selbst.
 Dein erster Ruhm! Auf der Leinwand gibt es dafür Relikte. Die helfen in jedem Run.	Your first fame! Spend it on relics up on the screen. They help in every run.
 Die Plakate sind Aufgaben. Dafür gibt es neue Truppen und mehr.	The posters are tasks. They earn you new troops and more.
 Das Rezeptbuch merkt sich, wen du getroffen hast.	The recipe book remembers everyone you've met.
-Gewonnen! Jetzt gibt es eine härtere Vorstellung, mit mehr Ruhm.	You won! Now there's a tougher showing, with more fame.
+Gewonnen! Jetzt gibt es eine härtere Vorstellung, mit mehr Ruhm.	You won! Now there's a tougher show, with more fame.
 Ein Kessel zieht los.	A cauldron sets out.
 Er kocht sich seine eigene Truppe, und die kämpft ganz von allein.	It brews its own troupe, and they do all the fighting themselves.
 Du suchst nur die Zutaten aus.	You just pick the ingredients.
@@ -721,7 +720,7 @@ Fastenkur	Fasting Cure
 Jedes Auslassen macht alle Truppen 5 % stärker	Every skip makes all troops 5% stronger
 Eine Karte weniger zur Wahl	One card less to choose from
 Geschmacksverstärker	Flavour Enhancer
-Ab zwei Arten zählt jeder Geschmack eine mehr	From two kinds on, every taste counts one more
+Ab zwei Arten zählt jeder Geschmack eine mehr	From two kinds on, every flavour counts one more
 GEMERKT	NOTED
 Entdeckt: %s	Discovered: %s
 Zusammenspiel	Teamwork
@@ -923,9 +922,9 @@ Kessel	Cauldron
 Keiner	None
 Dieser Run wartet	This run is waiting
 Nächster Run	Next Run
-Welche Vorstellung?	Which showing?
+Welche Vorstellung?	Which show?
 Geschafft	Done
-Jede Vorstellung behält die Regeln der vorigen und legt eine drauf.	Every showing keeps the rules of the ones before and adds another.
+Jede Vorstellung behält die Regeln der vorigen und legt eine drauf.	Every show keeps the rules of the ones before and adds another.
 Pause	Pause
 Einstellungen	Settings
 An	On
@@ -951,12 +950,12 @@ Nein, weiterspielen	No, keep playing
 Ja, Run beenden	Yes, end the run
 Tasten: Pfeile wählen, Enter nimmt, Esc geht zurück, F9 kleines Fenster, F11 Vollbild	Keys: arrows select, Enter confirms, Esc goes back, F9 small window, F11 fullscreen
 # Kartenwahl und Erklärungen unter der Maus
-%s: +%d %% ► +%d %%	%s: +%d%% ► +%d%%
+%s:\n+%d %% ► +%d %%	%s:\n+%d%% ► +%d%%
 Köcheln lassen: Die nächste Karte zählt %d-fach	Let it simmer: the next card counts x%d
 Lässt Dampf ab	Lets off steam
 Mehr XP bis zum Ende des Runs	More XP until the end of the run
 Geheime Mischung	Secret mix
-Schmeckt:	Tastes:
+Schmeckt:	Flavours:
 Stufe %d von %d	Rank %d of %d
 Truppe	Troop
 Bereit: Die Karte zum Aufstieg kann jetzt kommen	Ready: the rank-up card can show up now
