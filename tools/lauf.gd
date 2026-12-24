@@ -51,6 +51,8 @@ static func run(args: PackedStringArray) -> void:
 ## Ausrüstung: ausr=start wie im allerersten Run, ausr=voll mit allen Relikten, sonst alles frei ohne Relikte.
 static func gear(n: String, pot := 0, stufe := 0) -> Dictionary:
 	var out := {"troops": range(Sim.KINDS), "finds": range(Sim.FINDS.size()), "relics": range(15) if n == "voll" else [], "pot": pot, "stufe": stufe}
+	if n.begins_with("r"): # einzelne Relikte zum Messen: r5.6.7
+		out.relics = Array(n.substr(1).split(".", false)).map(func(x: String) -> int: return int(x))
 	if n.begins_with("start"): # start, starttruppen (alle Funde), startfunde (alle Truppen)
 		out.troops = Meta.START_TROOPS if n != "startfunde" else out.troops
 		out.finds = Meta.START_FINDS if n != "starttruppen" else out.finds

@@ -846,3 +846,6 @@ func defeat_reason() -> Dictionary:
 
 func fingerprint() -> String:
 	return (super() + str(wagons.map(func(w: Wagon) -> float: return w.hp), benches)).md5_text()
+
+func relikt_haerte() -> float:
+	return 0.0

@@ -556,3 +556,6 @@ func defeat_reason() -> Dictionary:
 
 func fingerprint() -> String:
 	return (super() + str(helle, ausgefressen, gerettet, verpasst, snappedf(licht, 0.001))).md5_text()
+
+func relikt_haerte() -> float:
+	return 0.0

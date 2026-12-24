@@ -202,6 +202,8 @@ static var FONDUE_AB_WERK := 0.5 # um so viel sind alle zuerst schwächer
 # --- Schwierigkeitsstufen ("Vorstellungen"), jede behält die Regeln der vorigen. Namen und Texte: meta.gd ---
 enum { V_NORMAL, V_TRUPPS, V_WACHEN, V_ZUGABE, V_ZENSUR, V_FINALE }
 static var STUFE_HP := 0.09 # mehr Leben je Stufe
+static var RELIKT_HP := 0.02 # so viel mehr Leben je Relikt über RELIKT_AB, sonst gewinnt mit allen Relikten auch, wer planlos wählt
+static var RELIKT_AB := 5
 static var STUFE_DMG := 0.04 # mehr Schaden je Stufe
 static var STUFE_RATE := 1.1 # mehr Gegner ab V_TRUPPS. Sie bringen zusammen nicht mehr XP, sonst würde es leichter statt schwerer.
 static var STUFE_BOSS := 0.1 # Bosse ab V_WACHEN noch einmal
@@ -616,7 +618,11 @@ func will_bang() -> bool:
 
 ## So viel mehr hält ein Gegner auf dieser Stufe aus, Bosse etwas mehr.
 func tough() -> float:
-	return 1.0 + STUFE_HP * stufe
+	return 1.0 + STUFE_HP * stufe + RELIKT_HP * maxi(0, relics.size() - RELIKT_AB) * relikt_haerte()
+
+## Western und Krimi sind auch mit allen Relikten schwer genug und schalten das ab.
+func relikt_haerte() -> float:
+	return 1.0
 
 func boss_mul() -> float:
 	return tough() + (STUFE_BOSS if stufe >= V_WACHEN else 0.0)
