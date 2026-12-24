@@ -193,7 +193,7 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 ## Varianten tragen eine andere Farbe
 func _ton(s: Show, u: Sim.Unit, enemy: bool, c: Color) -> Color:
 	c = super(s, u, enemy, c)
-	return c if enemy or u.kind >= Sim.KINDS or bruch.varianten[u.kind] == 0 else c * Variantenbild.farbe(u.kind, bruch.varianten[u.kind])
+	return c if enemy or u.kind >= Sim.KINDS or bruch.varianten[u.kind] == 0 else c * Variantenbild.farbe(u.kind, bruch.varianten[u.kind]).lerp(Color.WHITE, 0.4)
 
 ## Der Roller im Rausch: riesig, und solange er rollt, dreht er sich wirklich.
 func _kugel(s: Show, u: Sim.Unit, delta: float, alpha: float) -> void:

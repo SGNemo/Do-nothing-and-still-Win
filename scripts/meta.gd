@@ -192,7 +192,9 @@ static func _kinds(entry: Dictionary) -> Array[int]:
 # ---------------------------------------------------------------- Relikte
 
 ## Drei Äste zu je fünf. "braucht": eins davon muss man haben.
-const BRANCHES: Array[String] = ["Drehbuch", "Besetzung", "Requisite"]
+const BRANCHES: Array[String] = ["Drehbuch", "Besetzung", "Requisite", "Regie"]
+const REGIE := 15 # ab hier der vierte Ast: teuer, und jedes Relikt ändert eine Regel
+const COST_REGIE: Array[int] = [800, 1500, 1500, 2500, 4000]
 const COST: Array[int] = [60, 250, 400, 900, 1600]
 const NEED: Array = [[], [0], [0], [1, 2], [3]]
 const RELICS: Array[Dictionary] = [ # Reihenfolge wie Sim.R_...
@@ -210,7 +212,12 @@ const RELICS: Array[Dictionary] = [ # Reihenfolge wie Sim.R_...
 	{"id": "kiste", "name": "Requisitenkiste", "text": "Jeder Run beginnt mit einer Kiste."},
 	{"id": "kur", "name": "Kräutertee", "text": "Nichts nehmen heilt den Kessel um 10 %."},
 	{"id": "snack", "name": "Pausensnack", "text": "Jeder besiegte Boss heilt den Kessel um ein Viertel."},
-	{"id": "druck", "name": "Überdruck", "text": "Fällt der Kessel zum ersten Mal unter ein Drittel, knallt es gewaltig."}]
+	{"id": "druck", "name": "Überdruck", "text": "Fällt der Kessel zum ersten Mal unter ein Drittel, knallt es gewaltig."},
+	{"id": "stamm", "name": "Stammbesetzung", "text": "Dein erstes Level-up zeigt nur Truppen, zuerst die mit neuer Rolle."},
+	{"id": "zweit", "name": "Zweitbesetzung", "text": "Rastet eine Truppe aus, steigt die nächste gleich eine Stufe auf."},
+	{"id": "doppelt", "name": "Doppelt hält besser", "text": "Dieselbe Karte zweimal nacheinander: Die zweite zählt doppelt. Dafür liegt eine Karte weniger aus."},
+	{"id": "domino", "name": "Dominoeffekt", "text": "Reißt eine Kette viele Gegner mit, geht sie am anderen Ende der Horde von vorn los."},
+	{"id": "probe", "name": "Generalprobe", "text": "Steht es schlecht, rastet deine beste Truppe kurz zur Probe aus. Einmal je Akt."}]
 
 static func relic_index(id: String) -> int:
 	for i in RELICS.size():
@@ -219,7 +226,7 @@ static func relic_index(id: String) -> int:
 	return -1
 
 static func cost(i: int) -> int:
-	return COST[i % 5]
+	return COST[i % 5] if i < REGIE else COST_REGIE[i - REGIE]
 
 ## Darf dieses Relikt an den Baum, wenn man die anderen schon hat? Der Preis zählt hier nicht.
 static func reachable(i: int, have: Array[int]) -> bool:

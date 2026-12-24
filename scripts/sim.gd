@@ -188,7 +188,8 @@ const FINDS: Array = [ # Name, Wirkung
 	["Popcorn", "Jeder achte Tote platzt"]]
 
 # --- Von außerhalb des Runs: Relikte und Kesselarten, siehe meta.gd. Ohne Angabe gilt nichts davon. ---
-enum { R_KARTEN, R_NEU, R_HUNGER, R_BEREIT, R_GOLD, R_VORSPEISE, R_KNALL, R_ZOMBIE, R_BROCKEN, R_APPLAUS, R_BODEN, R_KISTE, R_KUR, R_SNACK, R_DRUCK }
+enum { R_KARTEN, R_NEU, R_HUNGER, R_BEREIT, R_GOLD, R_VORSPEISE, R_KNALL, R_ZOMBIE, R_BROCKEN, R_APPLAUS, R_BODEN, R_KISTE, R_KUR, R_SNACK, R_DRUCK,
+	R_STAMM, R_ZWEIT, R_DOPPELT, R_DOMINO, R_PROBE } # ab R_STAMM: Regie, siehe regie.gd
 enum { K_ALT, K_DRUCK, K_SUPPE, K_FONDUE }
 # Schnellkochtopf: jede Karte +1 Druck, Auslassen lässt Dampf ab, über MAX_DRUCK knallt es.
 const MAX_DRUCK := 3

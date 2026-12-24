@@ -70,6 +70,11 @@ def takt(c, k, u): # Taktstock schlägt aus, Funken an der Spitze
     p = band([(-12, 12), (x, y)], [2.2 * z, 1.1 * z]); c.rand(p, 1.5 * z); c.fuell(p, W_); c.form(kreis(-13, 13, 5 * z), ROT, 'a8201c', (-1, -1), 1.6)
     c.form(stern(x, y, 7 * z, 3.2 * z, 5, .4 * k, np.random.RandomState(1)), GELB, None, ink=1.3)
 
-ZEILEN = [bumerang, seele, ball, klecks, tinte, strudel, buh, lohe, plumps, knall, takt]
+def domino(c, k, u): # Dominostein, überschlägt sich
+    c.c.save(); c.c.rotate(45 * k); c.form(pfad([(-9, -18), (9, -18), (9, 18), (-9, 18)]), 'fff6e0', 'd8c49a', (-1.4, -1.8), 2.2); c.fuell(band([(-8, 0), (8, 0)], [1, 1]), INK)
+    for x, y in ((-3.8, -12), (3.8, -6), (0, 5), (-3.8, 9), (3.8, 9), (0, 13)): c.fuell(kreis(x, y, 2.1), INK)
+    c.c.restore()
+
+ZEILEN = [bumerang, seele, ball, klecks, tinte, strudel, buh, lohe, plumps, knall, takt, domino]
 if __name__ == '__main__':
     schreibe(ZEILEN, 'varianten', sys.argv[1] if len(sys.argv) > 1 else '')

@@ -21,7 +21,7 @@ static var LISTE: Array = [
 	[{"id": "gewitter", "name": "Gewitterlicht", "text": "Lässt Blitze vom Himmel fallen", "rausch": "Blitze schlagen überall in die Horde ein", "werte": [K, TE], "figuren": 0, "leib": 1.0, "gross": 1.15, "stark": 1.0, "farbe": "ffe14a"},
 		{"id": "zaun", "name": "Stromzaun", "text": "Drei Lichter spannen einen Zaun um den Kessel", "rausch": "Der Zaun um den Kessel steht unter Strom. Mehr Lichter, größerer Zaun", "werte": [Z, TE], "figuren": 3, "leib": 1.0, "gross": 1.0, "stark": 1.2, "farbe": "ff8ae0"}],
 	[{"id": "gegnerwerfer", "name": "Gegnerwerfer", "text": "Packt Gegner und wirft sie auf andere Gegner", "rausch": "Schleudert Gegner in die Horde, wo sie landen, bebt der Boden", "werte": [K, TE], "figuren": 0, "leib": 1.0, "gross": 1.1, "stark": 1.0, "farbe": "ff8f7a"},
-		{"id": "kiesel", "name": "Kieselbande", "text": "Drei kleine statt einem großen, hüpfen im Takt", "rausch": "Stampfen reihum, und jeder Hopser ist ein kleines Beben", "werte": [TE, Z], "figuren": 3, "leib": 0.42, "gross": 0.62, "stark": 1.0, "farbe": "9fe0b0"}],
+		{"id": "kiesel", "name": "Kieselbande", "text": "Drei kleine statt einem großen, hüpfen im Takt", "rausch": "Stampfen reihum, und jeder Hopser ist ein kleines Beben", "werte": [TE, Z], "figuren": 3, "leib": 0.42, "gross": 0.62, "stark": 1.0, "farbe": "c4d4ff"}],
 	[{"id": "sturzflug", "name": "Sturzflieger", "text": "Stürzen sich auf den größten Gegner", "rausch": "Stürzen auf den Dicksten herab, Bosse trifft das besonders hart", "werte": [K, TE], "figuren": 0, "leib": 1.0, "gross": 1.2, "stark": 1.0, "farbe": "ff8a70"},
 		{"id": "diebe", "name": "Diebesbande", "text": "Klauen Gegner und werfen sie in den Kessel", "rausch": "Werfen Gegner in den Kessel, jeder heilt ihn ein bisschen", "werte": [Z, TE], "figuren": 0, "leib": 1.0, "gross": 1.0, "stark": 1.0, "farbe": "c9a0ff"}],
 	[{"id": "schreck", "name": "Schreckgespenst", "text": "Erschreckt alle so, dass sie ineinanderrennen", "rausch": "Buh! Alle ringsum fliegen vor Schreck in die Reihen hinter ihnen", "werte": [Z, TE], "figuren": 0, "leib": 1.0, "gross": 1.25, "stark": 1.0, "farbe": "b6ff9a"},
@@ -42,6 +42,19 @@ static var LISTE: Array = [
 ## v: 0 ist das Original und hat keinen Eintrag
 static func von(k: int, v: int) -> Dictionary:
 	return LISTE[k][v - 1] if v > 0 and k < Sim.KINDS else {}
+
+## Welche zwei Werte sie braucht, der wichtigere zuerst
+static func werte(k: int, v: int) -> Array[int]:
+	var w: Array[int] = []
+	if v > 0:
+		w.assign(von(k, v).werte)
+		return w
+	var n: Array = Sim.NEEDS[k][2]
+	var a := n.find(n.max())
+	for i in 3:
+		if i != a and n[i] > 0:
+			return [a, i]
+	return [a, a]
 
 static func titel(k: int, v: int) -> String:
 	return LISTE[k][v - 1].name if v > 0 and k < Sim.KINDS else Sim.T_NAMES[k]

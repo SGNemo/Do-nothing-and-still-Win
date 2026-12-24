@@ -3,7 +3,7 @@ extends Wuerze
 ## Zeichnet, was die Truppenvarianten tun (variante.gd). Reine Darstellung, mit demselben Baukasten wie die Skills.
 ## Bilder: tools/werkstatt/varianten.py, gleiche Reihenfolge wie hier. Die Figuren selbst sind die des Originals, anders gefärbt und anders groß.
 
-enum { V_KNOCHEN, V_SEELE, V_BALL, V_KLECKS, V_PFUETZE, V_SOG, V_BUH, V_LOHE, V_PLUMPS, V_KNALL, V_TAKT, V_FORMEN }
+enum { V_KNOCHEN, V_SEELE, V_BALL, V_KLECKS, V_PFUETZE, V_SOG, V_BUH, V_LOHE, V_PLUMPS, V_KNALL, V_TAKT, V_DOMINO, V_FORMEN }
 
 var orte := {} # id -> [Ort im Bild, noch da]
 
@@ -125,6 +125,25 @@ func gepackt(s: World.Show, u: Sim.Unit, delta: float) -> bool:
 
 # ---------------------------------------------------------------- Ereignisse
 
+## Generalprobe: Über dem Kessel ruft das Megafon
+func _megafon() -> void:
+	var m := Sprite3D.new()
+	m.texture = load("res://stil/karten/r19.png")
+	m.pixel_size = 3.0 / m.texture.get_height()
+	m.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	m.no_depth_test = true
+	m.render_priority = 5
+	m.position = w.kpos + w.trick.by * (4.6 + w.kettle.wesen.hoch) * w.shown_scale
+	w.add_child(m)
+	m.scale = Vector3.ONE * 0.2
+	var tw := m.create_tween()
+	tw.tween_property(m, "scale", Vector3.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	for i in 3:
+		tw.tween_property(m, "scale", Vector3(1.18, 0.9, 1.0), 0.09)
+		tw.tween_property(m, "scale", Vector3.ONE, 0.14)
+	tw.tween_property(m, "scale", Vector3.ONE * 0.05, 0.2).set_delay(0.5)
+	tw.tween_callback(m.queue_free)
+
 func ereignis(ev: Dictionary) -> void:
 	var tr := w.trick
 	match ev.e:
@@ -189,6 +208,18 @@ func ereignis(ev: Dictionary) -> void:
 			zeig(V_KNALL, VORN, World.v3(ev.pos, 0.9), ev.r * 1.3, 0.4)
 		"sog":
 			zeig(V_SOG, BODEN, World.v3(ev.pos, 0.05), ev.r * 2.2, _sek(0.9))
+		"domino":
+			var stein := zeig(V_DOMINO, VORN, World.v3(ev.von, 1.2), 3.4, 0.4)
+			if stein != null:
+				stein.zu = World.v3(ev.hin, 0.9)
+				stein.schleife = true
+				stein.spiegel = 0.0
+				stein.bogen = 6.0
+				stein.steif = true
+			zeig(V_KNALL, VORN, World.v3(ev.hin, 0.9), 3.6, 0.45, Vector3.ZERO, 0.0, 0.38)
+		"probe":
+			w.kettle.freu(2.0)
+			_megafon()
 		"suppe":
 			if ev.n > 0:
 				zeig(V_PLUMPS, VORN, w.kpos + w.trick.by * (3.6 + w.kettle.wesen.hoch) * w.shown_scale, 2.6 + 0.12 * ev.n, 0.6)

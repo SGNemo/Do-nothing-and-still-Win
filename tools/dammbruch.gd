@@ -1,6 +1,6 @@
 extends SceneTree
 ## Misst den neuen Kampf: godot --headless --path . -s tools/dammbruch.gd -- runs=8 [from=1] [art=4] [style=nimm|fast|blind|nichts] [zb=0: ohne Zwischenbosse] [verlauf=1]
-## v=1 oder v=2: alle Truppen in dieser Variante, varianten=0,1,2,... je Truppe
+## v=1 oder v=2: alle Truppen in dieser Variante, varianten=0,1,2,... je Truppe. relikte=15,16,17,18,19: die Regie
 ## art: diese Truppe zuerst, art=alle: Seed n nimmt Truppe n
 
 func _init() -> void:
@@ -9,7 +9,7 @@ func _init() -> void:
 		o[a.get_slice("=", 0)] = a.get_slice("=", 1)
 	Zwischenboss.AN = float(o.get("zb", "1"))
 	for s in range(int(o.from), int(o.from) + int(o.runs)):
-		var sim: Dammbruch = Meta.new_sim(s, false, {"versuch": 1, "troops": range(12), "finds": [], "relics": [], "karten": 0, "varianten": o.get("varianten", "").split(",") if not o.has("v") else range(12).map(func(_k: int) -> int: return int(o.v))})
+		var sim: Dammbruch = Meta.new_sim(s, false, {"versuch": 1, "troops": range(12), "finds": [], "relics": Array(o.get("relikte", "").split(",", false)).map(func(x: String) -> int: return int(x)), "karten": 0, "varianten": o.get("varianten", "").split(",") if not o.has("v") else range(12).map(func(_k: int) -> int: return int(o.v))})
 		sim.lieb = (s - 1) % 12 if o.art == "alle" else int(o.art)
 		if sim.lieb >= 0 and not sim.offer.has("t%d" % sim.lieb): # die erste Karte liegt zum Messen sicher aus
 			sim.offer[0] = "t%d" % sim.lieb
@@ -42,6 +42,8 @@ func _init() -> void:
 			str(sim.brueche.map(func(b: Array) -> String: return "%d:%s" % [b[0], Sim.T_NAMES[b[2]]])), str(sim.ausbau.slice(0, 12).filter(func(x: float) -> bool: return x > 0.0)), summe / sim.time * 0.1, lang])
 		if not sim.zwischen_log.is_empty() or not sim.zwischen.is_empty():
 			print("     Zwischenbosse: ", ", ".join(sim.zwischen_log.map(func(z: Array) -> String: return "%s %.0f s (%d%%)" % [Zwischenboss.NAMEN[z[0]].get_slice(" ", 1), z[2] / 1.76, z[3] * 100])), "" if sim.zwischen.is_empty() else ", offen: %s mit %d%% nach %.0f s" % [Zwischenboss.NAMEN[sim.zwischen_art], Zwischenboss.rest(sim) * 100, (sim.time - sim.zwischen_seit) / 1.76])
+		if not sim.relics.is_empty():
+			print("     Regie: %d Dominos, Generalprobe bis Akt %d" % [sim.dominos, sim.probe_ab])
 		if o.has("verlauf"):
 			for z in sim.protokoll:
 				print("  ", z)
