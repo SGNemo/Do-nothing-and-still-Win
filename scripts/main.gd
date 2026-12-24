@@ -188,7 +188,7 @@ func _versuch_stand() -> void:
 
 ## Kulisse wechseln, falls der Run in einer anderen Welt spielt als der letzte.
 func _stage() -> void:
-	var want: Script = DammbruchWelt if sim is Dammbruch else WesternWelt if sim is Western else KrimiWelt if sim is Krimi else World
+	var want: Script = ZugWelt if sim is Zug else DammbruchWelt if sim is Dammbruch else WesternWelt if sim is Western else KrimiWelt if sim is Krimi else World
 	if world.get_script() == want:
 		return
 	remove_child(world)
@@ -486,7 +486,7 @@ func _announce() -> void:
 func new_run(s: int) -> void:
 	var load_out: Dictionary = opt.load if opt.has("load") else {} if opt.has("auto") and not opt.has("save") else save.load_out()
 	if versuch:
-		load_out = {"versuch": 2 if gemischt else 1, "troops": [Sim.SKELETT, Sim.GOLEM, Sim.MOPS] if not gemischt else [Sim.SKELETT, Sim.SCHLEIM, Sim.IRRLICHT, Sim.KRAEHEN, Sim.GEIST], "finds": [], "relics": [], "pot": 0, "stufe": 0, "karten": 0, "welt": "suppe"}
+		load_out = {"versuch": 2 if gemischt else 1, "troops": [Sim.SKELETT, Sim.GOLEM, Sim.MOPS] if not gemischt else [Sim.SKELETT, Sim.SCHLEIM, Sim.IRRLICHT, Sim.KRAEHEN, Sim.GEIST], "finds": [], "relics": [], "pot": 0, "stufe": 0, "karten": 0, "welt": opt.get("welt", "suppe")}
 	if opt.has("welt"):
 		load_out = load_out.duplicate()
 		load_out.welt = opt.welt
