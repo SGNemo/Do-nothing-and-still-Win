@@ -27,6 +27,7 @@ var marken := 0 # Überblendzeichen oben rechts, noch so viele Filmbilder
 var wackeln := Vector2.ZERO # so weit springt das Filmbild gerade, in Bildhöhen
 var iris := 9.0
 var blende: Tween
+var zieht_mit := Callable() # wo das Guckloch gerade hingehört, solange es sich schließt
 var mat := ShaderMaterial.new()
 var glas := ColorRect.new()
 var takt := 0.0
@@ -51,6 +52,7 @@ func _init() -> void:
 
 ## Irisblende geht auf, wie am Anfang alter Trickfilme.
 func auf(mitte: Vector2) -> void:
+	zieht_mit = Callable()
 	if staerke == 0:
 		return
 	mat.set_shader_parameter("iris_mitte", mitte / size)
@@ -64,11 +66,11 @@ func auf(mitte: Vector2) -> void:
 	blende.tween_property(self, "iris", 1.3, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	blende.tween_property(self, "iris", 9.0, 0.0)
 
-## Irisblende schließt sich bis auf ein Guckloch, wie am Schluss alter Trickfilme, und bleibt so stehen.
-func zu(mitte: Vector2, rest: float, warten: float, dauer: float) -> void:
+## Irisblende schließt sich bis auf ein Guckloch, wie am Schluss alter Trickfilme, und bleibt so stehen. `mitte` gibt die Stelle im Bild, das Guckloch bleibt ihr auf den Fersen, auch wenn die Kamera noch fährt.
+func zu(mitte: Callable, rest: float, warten: float, dauer: float) -> void:
 	if staerke == 0:
 		return
-	mat.set_shader_parameter("iris_mitte", mitte / size)
+	zieht_mit = mitte
 	if blende != null:
 		blende.kill()
 	iris = 1.3
@@ -79,6 +81,7 @@ func zu(mitte: Vector2, rest: float, warten: float, dauer: float) -> void:
 
 ## Blende sofort ganz öffnen, weil es losgeht.
 func offen() -> void:
+	zieht_mit = Callable()
 	if blende != null and blende.is_valid():
 		blende.kill()
 		blende = create_tween()
@@ -104,6 +107,8 @@ func lauf(delta: float) -> void:
 			kratzer = 0.0
 			queue_redraw()
 		return
+	if zieht_mit.is_valid():
+		mat.set_shader_parameter("iris_mitte", zieht_mit.call() / size)
 	if blende != null and blende.is_valid():
 		mat.set_shader_parameter("iris", iris)
 	takt += delta
