@@ -342,3 +342,13 @@ Ganzer Run auf dem Friedhof mit neuen Regeln, getrennt vom normalen Spiel. `scri
 - In `_our_turn` steht in `enemies` nur, was hell ist, die volle Liste heißt `alle`. Wer dort Gegner erzeugt, muss über `_spawn` gehen, sonst verschwinden sie.
 - Messen: `tools/zug.sh 3 welten=krimi,western [arten=2,7] [licht=0..6] [werte=HAERTER:1.2]`. Bei `werte` geht jede `static var` aus `finster.gd`.
 - Bosse zeichnen: `python3 tools/werkstatt/bosse.py packen stil boss-krimi-obermotte boss-krimi-kommissar`.
+
+### Western mit dem neuen Kampf
+`scripts/volldampf.gd` erbt von `Dammbruch`, `scripts/volldampf_welt.gd` von `DammbruchWelt`. Start: `dammbruch=1 welt=western`. Das alte `scripts/western.gd` läuft im normalen Spiel weiter.
+- Oben und nebenher: Arten in `OBEN` stehen auf dem Wagen und brauchen einen Platz (`SEATS`), Schläger kommen nicht an sie heran. Alle anderen laufen neben dem Zug, `FLIEGT` fliegt. Auf der ersten Karte steht, wo eine Art kämpft (`Sim.wo`).
+- Wer oben steht, schießt zusätzlich zu seiner Kunst auf alles, was sie nicht erreicht (`_dachschuss`, `SCHUSS…`): erst Fässer, dann Boss, dann Revolver. Ohne das kommen Pilz, Hase und Krake an keinen Boss heran.
+- Was die Welt anders gewichtet: `WIND` (Wucht je Art, unter 1 holt der Ausraster auch langsamer Luft) und `ZUENDER` (Schaden an Pulverfässern je Art).
+- Stürme stehen in `UEBERFALL` (Reiter, Revolver, Kakteen, Fässer, Leben, Schübe, Härte), Bosse in `BOSS_ZUG`.
+- Der Zug fährt wirklich: `kp` bewegt sich, `_eng` macht ihn langsamer. Was mitfahren soll, muss `kp - kp_prev` dazurechnen, sonst bleibt es zurück. Das ist die häufigste Falle bei neuen Ausrastern.
+- Während eine Truppe oder ein Gegner dran ist, zeigt `kp` auf seinen Teil des Zuges (`bent`), der Kessel steht dann in `engine`.
+- Messen: `tools/zug.sh 8` vergleicht alle zwölf Arten in beiden Welten (`welten=western arten=6,9 stil=blind`). `verlauf=2` zeigt mit `ROH=1` das Leben am Anfang jedes Sturms und wer den Schaden gemacht hat, `verlauf=1` alle zehn Sekunden.

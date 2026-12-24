@@ -896,6 +896,10 @@ func last_wave() -> int:
 	return WAVES
 
 ## Kürzel der Welt für Spielstand und Aufgaben. Bosse in der Reihenfolge, in der sie kommen.
+## Wo diese Art in dieser Welt kämpft, steht auf ihrer ersten Karte
+func wo(_i: int) -> String:
+	return ""
+
 func welt() -> String:
 	return "suppe"
 

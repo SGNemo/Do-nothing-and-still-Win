@@ -95,7 +95,7 @@ func _lage(s: World.Show, u: Sim.Unit, geht: bool) -> Array:
 		"boss-western-duellant":
 			if u.home > 0.0:
 				return ["liegt", -1.0]
-			var duell: float = (sim as Western).duel
+			var duell: float = sim.get("duel") # steht in western.gd und volldampf.gd
 			if duell > 0.0:
 				return ["duell", 1.0 - duell / VOR if duell < VOR else -1.0]
 			if u.akt == Flucht.ZIELT:

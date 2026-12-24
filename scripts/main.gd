@@ -183,7 +183,7 @@ func _versuch_stand() -> void:
 
 ## Kulisse wechseln, falls der Run in einer anderen Welt spielt als der letzte.
 func _stage() -> void:
-	var want: Script = FinsterWelt if sim is Finster else DammbruchWelt if sim is Dammbruch else WesternWelt if sim is Western else KrimiWelt if sim is Krimi else World
+	var want: Script = FinsterWelt if sim is Finster else VolldampfWelt if sim is Volldampf else DammbruchWelt if sim is Dammbruch else WesternWelt if sim is Western else KrimiWelt if sim is Krimi else World
 	if world.get_script() == want:
 		return
 	remove_child(world)
@@ -486,6 +486,10 @@ func new_run(s: int) -> void:
 		load_out = load_out.duplicate()
 		load_out.welt = opt.welt
 	sim = Meta.new_sim(s, true, load_out)
+	if opt.has("lieb") and sim is Dammbruch: # für Clips und Messungen: diese Truppe zuerst
+		(sim as Dammbruch).lieb = int(opt.lieb)
+		if not sim.offer.has("t" + opt.lieb):
+			sim.offer[0] = "t" + opt.lieb
 	run = {"id": "%d-%d" % [Time.get_unix_time_from_system(), s], "spiel": Save.game_version(), "seed": s, "load": load_out, "wahl": [], "ruhm": 0}
 	save.store_run(run)
 	announced.clear()
@@ -567,6 +571,9 @@ func chosen(id: String, took := id != "") -> void:
 		hud.open_shop()
 
 func _process(delta: float) -> void:
+	if opt.has("ohneleiste"): # für Clips, die keine Truppen verraten sollen
+		for c in hud.leiste:
+			c.hide()
 	if mess.active():
 		mess.frame(delta)
 	if opt.has("woerter") and Engine.get_process_frames() % 15 == 0:

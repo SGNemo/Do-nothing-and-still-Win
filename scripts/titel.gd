@@ -119,7 +119,7 @@ func weg() -> void:
 	_boss_weg()
 
 static func welt(sim: Sim) -> int:
-	return 1 if sim is Western else 2 if sim.welt() == "krimi" else 0
+	return 1 if sim.welt() == "western" else 2 if sim.welt() == "krimi" else 0
 
 # ---------------------------------------------------------------- Zwischentitel
 
