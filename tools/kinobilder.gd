@@ -1,9 +1,9 @@
 extends SceneTree
-## Bilder von Kino, Tafeln und Schlusstafel ohne das ganze Spiel: tools/kinobilder.sh <Ordner> [was=kino,relikte,zettel,…] [stand=mitte|voll|neu] [lang=en]
+## Bilder von Kino, Tafeln und Schlusstafel ohne das ganze Spiel: tools/kinobilder.sh <Ordner> [was=kino,relikte,zettel,…] [stand=mitte|voll|neu] [lang=en] [neu=1] [ruhm=120] [stand=neu runs=1]
 ## Dazu: laeufe (Rückblick), aus und abbruch (Schlusstafel anders ausgegangen), zahlen (Schlusstafel umgeblättert), viel (viel Neues), erster (nach dem ersten Run)
 ## Eine Bildfolge statt eines Standbilds: folge=<Anzahl> takt=<Sekunden zwischen zwei Bildern>
 
-const ALLES := "kino,aufgaben,buch,relikte,kessel,filme,ende,sieg"
+const ALLES := "kino,aufgaben,buch,relikte,kessel,stufe,filme,zettel,ende,sieg"
 var opt := {"was": ALLES, "stand": "mitte", "lang": "de", "folge": "1", "takt": "0.05", "warte": "2.6"}
 
 func _initialize() -> void:
@@ -22,6 +22,10 @@ func _stand() -> Save:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(dir + f))
 	var s := Save.new(dir)
 	if opt.stand == "neu":
+		if opt.has("runs"): # nach dem ersten, zweiten, … Run
+			s.data.zahlen.runs = int(opt.runs)
+			s.data.aufgaben = ["premiere"]
+			s.data.ruhm = 90
 		return s
 	var voll: bool = opt.stand == "voll"
 	s.data.gesehen = Einstieg.TEXT.keys()
@@ -38,8 +42,8 @@ func _stand() -> Save:
 	s.data.buch.truppen = Meta.T_IDS.slice(0, 12 if voll else 7)
 	s.data.buch.fundstuecke = Meta.F_IDS.slice(0, 16 if voll else 9)
 	s.data.buch.zusammenspiele = Duo.IDS.slice(0, 12 if voll else 4)
-	s.data.zettel = [{"karten": ["t10", "t1", "t2", "g1", "g9", "p2", "m3"], "werte": [2, 5, 1, 0], "welle": 21, "sieg": true},
-		{"karten": ["t0", "t8", "t9", "t3", "g3"], "werte": [0, 3, 4, 1], "welle": 14, "sieg": false}]
+	s.data.zettel = [{"karten": ["t1", "t8", "t2", "g3", "p1"], "werte": [2, 3, 1, 0], "welle": 21, "sieg": true},
+		{"karten": ["t0", "t4", "t7", "g4"], "werte": [0, 3, 4, 1], "welle": 14, "sieg": false}]
 	s.data.zettel_an = 0
 	var topf := ["alt", "druck", "suppe", "fondue"]
 	for i in (Save.LAEUFE if voll else 5): # erfundene Runs, ihre Truppen ergeben weder Mischung noch Zusammenspiel
@@ -54,6 +58,15 @@ func _stand() -> Save:
 	for i: int in (range(15) if voll else [0, 1, 5, 6, 10]):
 		rel.append(i)
 	s.set_relics(rel)
+	for was_: String in s.data.angesehen:
+		s.data.angesehen[was_] = s.stand(was_)
+	if opt.has("neu"): # als käme man gerade aus einem guten Run
+		s.data.angesehen.aufgaben = s.data.aufgaben.slice(0, -2)
+		s.data.angesehen.buch = s.stand("buch").filter(func(id: String) -> bool: return not id in ["0-6", "2-7", "2-8"])
+		s.data.angesehen.kessel = []
+	if opt.has("ruhm"): # so viel ist frei
+		s.data.ruhm = 0
+		s.data.ruhm = int(opt.ruhm) - s.glory_free()
 	s.store()
 	return s
 
@@ -70,6 +83,7 @@ func _run() -> void:
 			kino.hide()
 			await _ende(was)
 			continue
+		kino.lauf = s.load_out()
 		kino.open(s, was == "laeuft")
 		if was == "kauf": # ein Relikt kaufen, am besten als Bildfolge
 			kino.show_panel("relikte")

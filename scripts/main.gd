@@ -307,6 +307,7 @@ func to_kino() -> void:
 	in_kino = true
 	world.hide()
 	hud.hide()
+	kino.lauf = run.get("load", {})
 	kino.open(save, not run.is_empty(), sim != null and sim.over and sim.hp <= 0.0)
 
 func leave_kino() -> void:

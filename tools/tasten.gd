@@ -85,7 +85,7 @@ func _run() -> void:
 	ist(not m.pause.offen(), "Esc schließt")
 	var s := stand()
 	ist(int(s.musik) == 50 and int(s.filmlook) == 3 and s.ruhig and s.sprache == "de" and int(s.ruhm) == 777, "gesichert")
-	for tafel: String in ["aufgaben", "buch", "relikte", "kessel", "filme"]:
+	for tafel: String in ["aufgaben", "buch", "relikte", "kessel", "stufe", "filme"]:
 		m.kino.show_panel(tafel)
 		await warte()
 		await tippe(KEY_DOWN)
