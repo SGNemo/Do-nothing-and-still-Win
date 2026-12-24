@@ -13,7 +13,7 @@ func _initialize() -> void:
 			for i in [7, 11, 11]: # kaufen, kaufen, zurückgeben
 				m.kino.relikt(i)
 				m.kino._explain(i)
-				await _warte(1.3)
+				await _warte(2.4)
 		elif was == "kessel":
 			m.kino._waehlen(func() -> void: m.save.set_pot(1))
 			await _warte(1.0)
