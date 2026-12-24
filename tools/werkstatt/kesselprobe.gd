@@ -1,6 +1,6 @@
 extends SceneTree
 ## Kessel allein ansehen: godot --path . -s tools/werkstatt/kesselprobe.gd -- <Ordner> <Ablauf> [Stufe] [Kesselbild] [erste Marotte]
-## Ablauf: laufen, wenden, stehen, tricks (alle Marotten), regel (zeigt, wie der Kessel seine Regel spielt)
+## Ablauf: jagd (rennen, keuchen, schnaufen), laufen, wenden, stehen, tricks (alle Marotten), regel (zeigt, wie der Kessel seine Regel spielt)
 var k: Kessel
 var cam := Camera3D.new()
 var at := Vector2.ZERO
@@ -68,6 +68,12 @@ func _process(_d: float) -> bool:
 			head = rotate_toward(head, 0.15 if t < 3.3 or t > 6.6 else 2.95, 1.1 * dt)
 		"wenden":
 			head = rotate_toward(head, 0.3 if fmod(t, 7.0) < 3.0 else 3.0, 1.1 * dt)
+		"jagd":
+			goal = 1.0 if t < 0.8 else 2.15 if t < 3.8 else 0.0
+			k.fluechtet(0 if t < 0.8 else 1 if t < 3.8 else 2 if t < 6.4 else 3, Vector2.from_angle(head + PI))
+			if n == 24:
+				k.huepf(1.6, 0.3)
+			pace = move_toward(pace, goal, 8.0 * dt)
 	pace = move_toward(pace, goal, 1.3 * dt)
 	at += Vector2.from_angle(head) * 2.75 * pace * dt
 	if a[1] == "tricks" and pace <= 0.0 and k.trick < 0 and k.stand > 0.3:
@@ -79,7 +85,7 @@ func _process(_d: float) -> bool:
 		k.trick = [2, 3, 1, 4][mini(3, k.last_trick + 1)]
 		k.last_trick += 1
 		k.trick_t = 0.0
-	cam.position.x = lerpf(cam.position.x, at.x, 0.08)
+	cam.position.x = lerpf(cam.position.x, at.x, 0.08 if a[1] != "jagd" else 0.3)
 	cam.position.z = 28 * (NAH) + at.y
 	var r := int(t / 2.0) if a[1] == "regel" else 0 # alle zwei Sekunden eine Karte, der Druckkessel platzt bei der vierten, danach wird ausgelassen
 	if a[1] == "regel":
@@ -93,7 +99,7 @@ func _process(_d: float) -> bool:
 	n += 1
 	if n > 2 and a[0] != "-":
 		root.get_texture().get_image().save_jpg("%s/%04d.jpg" % [a[0], n], 0.9)
-	if n >= {"laufen": 120, "vorn": 90, "wenden": 210, "stehen": 330, "tricks": 480, "regel": 480, "zeigen": 570}[a[1]]:
+	if n >= {"laufen": 120, "vorn": 90, "wenden": 210, "stehen": 330, "tricks": 480, "regel": 480, "jagd": 270, "zeigen": 570}[a[1]]:
 		print("Kessel je Bild %.0f µs" % (us / n))
 		quit()
 	return false
