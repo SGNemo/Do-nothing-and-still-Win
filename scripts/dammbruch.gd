@@ -531,7 +531,7 @@ func _hurt_kettle(k: int, dmg: float) -> void:
 
 ## Wirft einen Gegner im Bogen. tot: Er steht nicht mehr auf. glied: der wievielte in der Kette.
 func werfen(e: Unit, dir: Vector2, weit: float, tot: bool, glied: int, von := MOPS) -> void:
-	if is_boss(e.kind) or e.kind == NEST:
+	if riese(e):
 		return
 	if e.gone or e.air > 0.0 or e.an != null or e.emerge > 0.0 and e.anlauf <= 0.0:
 		return
@@ -555,6 +555,10 @@ func werfen(e: Unit, dir: Vector2, weit: float, tot: bool, glied: int, von := MO
 	if record_events:
 		events.append({"e": "wurf", "id": e.id, "pos": e.pos, "glied": glied, "tot": tot, "von": von})
 
+## Zu groß, um geworfen, gepackt oder besessen zu werden: Boss, Nest, Zwischenboss
+func riese(e: Unit) -> bool:
+	return is_boss(e.kind) or e.kind == NEST or e.zb > 0
+
 ## Steht er da und kann getroffen werden?
 func frei(e: Unit) -> bool:
 	return not e.gone and e.air <= 0.0 and e.an == null and (e.emerge <= 0.0 or e.anlauf > 0.0)
@@ -568,7 +572,7 @@ func umhauen(e: Unit, k: int, dir: Vector2, weit: float, glied: int, voll := 1.0
 	if e.gone or e.air > 0.0:
 		return false
 	var teil := voll * wucht(k) / haerte
-	if is_boss(e.kind) or e.kind == NEST:
+	if riese(e):
 		_boss_treffer(e, k, teil)
 		return false
 	if e.kind == KOLOSS:
@@ -784,7 +788,7 @@ func _aus(e: Unit, art_: String) -> void:
 func _hurt(e: Unit, dmg: float, src: int) -> void:
 	if e.gone or e.air > 0.0 or e.an != null:
 		return
-	if is_boss(e.kind) or e.kind == NEST or in_dot or src < 1 or src > KINDS:
+	if riese(e) or in_dot or src < 1 or src > KINDS:
 		super(e, dmg, src)
 		return
 	var k := src - 1
@@ -862,7 +866,7 @@ func _welle() -> void:
 	ring += 15.0 * TICK
 	for e in enemies:
 		var d := e.pos.distance_to(kp)
-		if d < ring and frei(e) and not is_boss(e.kind):
+		if d < ring and frei(e) and not riese(e):
 			werfen(e, (e.pos - kp).rotated(rng.randf_range(-0.25, 0.25)), rng.randf_range(6.5, 10.0), d < 6.5, 0, brueche[-1][2])
 	if ring > 11.0:
 		ring = -1.0
@@ -916,7 +920,7 @@ func _kugel(u: Unit) -> void:
 		if e.pos.distance_squared_to(u.pos) > reich * reich:
 			continue
 		gezaehlt[e.id] = true
-		if e.kind != KOLOSS and not is_boss(e.kind) and wucht(MOPS) >= haerte * 0.8 and dran.size() < KUGEL_VOLL + KUGEL_MEHR * int(ausbau[MOPS]) and gezaehlt.size() % 4 != 0:
+		if e.kind != KOLOSS and not riese(e) and wucht(MOPS) >= haerte * 0.8 and dran.size() < KUGEL_VOLL + KUGEL_MEHR * int(ausbau[MOPS]) and gezaehlt.size() % 4 != 0:
 			e.an = u
 			e.tot = true
 			e.anlauf = 0.0
