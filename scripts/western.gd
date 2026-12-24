@@ -248,7 +248,15 @@ func _walk() -> void:
 	if hooked < 0:
 		drag = move_toward(drag, 0.0, 7.0 * TICK)
 	pace_now = move_toward(pace_now, want, 0.6 * TICK)
-	kp += Vector2(WALK_SPEED * pace_now * drive * TICK, 0)
+	var weg := WALK_SPEED * pace_now * drive
+	if boss == null:
+		Flucht.ruhe(self)
+	elif Flucht.AN:
+		var rennt := Flucht.gleis(self)
+		if rennt != INF:
+			_mitnehmen((rennt - weg) * TICK)
+			weg = rennt
+	kp += Vector2(weg * TICK, 0)
 	var rest := wave_kinds[wave] == W_RUHE
 	for i in wagons.size():
 		var w := wagons[i]
@@ -265,6 +273,12 @@ func _walk() -> void:
 		_couple_hp()
 	if tick % 5 == 0 or duty.size() != wagons.size():
 		_duties()
+
+## Rennt er plötzlich los, fahren alle mit, die auf ihrem Platz sitzen.
+func _mitnehmen(x: float) -> void:
+	for u in troops:
+		if u.dead <= 0.0 and u.air <= 0.0 and u.pos.distance_squared_to(seat_pos(u)) < 9.0:
+			u.pos.x += x
 
 func _next_place() -> void:
 	pass
@@ -288,6 +302,19 @@ func _side() -> float:
 ## Irgendein Teil des Zuges, -1 ist der Kessel.
 func _any_part() -> float:
 	return kp.x if rng.randf() < 0.4 else wagon_pos(rng.randi_range(0, wagons.size() - 1)).x
+
+func _bildmitte() -> Vector2: # je länger der Zug, desto weiter hinten, beim Gegenzug wieder weiter vorn
+	var tail := -3.0 * wagons.size() + 1.0
+	if boss != null:
+		tail = minf(tail, (boss.pos.x - kp.x) * 0.52) if boss.kind == DECKEL else (3.0 if boss.kind == BOSS else tail * 0.4 + 2.0)
+	return kp + Vector2(tail, 0)
+
+## Reiter kommen von hinten am Gleis entlang, alle anderen quer aus der Wüste.
+func _am_rand(p: Vector2) -> Vector2:
+	var m := _bildmitte()
+	if p.x < wagon_pos(wagons.size() - 1).x - 10.0:
+		return Vector2(m.x - remap(p.y, BILD[0], -BILD[1], BILD[2], BILD[3]), p.y)
+	return Vector2(p.x, BILD[0] if p.y > 0.0 else -BILD[1])
 
 func _party(at: Vector2) -> Pack:
 	var p := _new_pack(at, 0)
@@ -319,8 +346,7 @@ func _riders(n: int) -> void:
 		e.pos += Vector2(-2.0 * (i / 2), 1.7 * (i % 2)) - e.off
 		e.prev = e.pos
 		e.emerge = 0.1 + 0.25 * i
-	if record_events:
-		events.append({"e": "alarm", "pos": p.pos})
+	_kommt(p)
 
 ## Pulverfässer kommen einzeln, mit Abstand, damit man sie im Laufen hochjagen kann.
 func _barrels(n: int) -> void:
@@ -329,7 +355,7 @@ func _barrels(n: int) -> void:
 		var e := _spawn(KOLOSS, p.pos, p)
 		e.pos = p.pos + Vector2(3.2 * i - 1.6 * (n - 1), 0.8 * (i % 2))
 		e.prev = e.pos
-		e.emerge = 0.2 + 0.5 * i
+	_kommt(p)
 
 ## Er greift nicht an, er will nur am Zug vorbei. Wer ihn erwischt, bekommt die Kiste.
 func _gold_rider() -> void:
@@ -340,6 +366,7 @@ func _gold_rider() -> void:
 	e.emerge = 0.1
 	e.max_hp *= GOLD_HP
 	e.hp = e.max_hp
+	_kommt(p)
 	if record_events:
 		events.append({"e": "gold", "pos": p.pos})
 
@@ -347,6 +374,7 @@ func _shooters(n: int) -> void:
 	var p := _party(Vector2(_any_part() + rng.randf_range(2.0, 9.0), _side() * rng.randf_range(11.0, 14.0)))
 	for i in n:
 		_spawn(WERFER if i % 4 != 3 else SCHLAEGER, p.pos, p)
+	_kommt(p)
 
 ## Kakteen stehen am Gleis herum, bis sie plötzlich Beine haben.
 func _cacti(n: int) -> void:
@@ -368,20 +396,29 @@ func _from_sides(_n: int) -> void:
 		var p := _party(Vector2(x, side * 12.0))
 		for j in 3:
 			_spawn(SCHLAEGER if j % 2 else WERFER, p.pos + Vector2(j * 1.5, 0), p)
+		_kommt(p)
 
 func _packs() -> void:
+	for p in packs:
+		if p.kommt > 0.0:
+			p.pos += kp - kp_prev
+			p.kommt -= TICK
+			if p.kommt <= 0.0 and p.n > 0 and record_events:
+				events.append({"e": "alarm", "pos": p.pos})
 	if tick % 20 != 0:
 		return
 	packs = packs.filter(func(p: Pack) -> bool: return p.n > 0)
 	var back := wagon_pos(wagons.size() - 1).x
 	for e in enemies:
-		if e.chest and e.pos.x > kp.x + 24.0:
+		if e.anlauf > 0.0:
+			continue
+		if e.chest and e.pos.x > kp.x + 24.0 and _draussen(e.pos):
 			gold_left += 1
 			if record_events:
 				events.append({"e": "goldgone"})
 			e.gone = true
 			e.pack.n -= 1
-		elif e != boss and (e.pos.x < back - 26.0 or e.pos.x > kp.x + 44.0):
+		elif e != boss and (e.pos.x < back - 26.0 or e.pos.x > kp.x + 44.0) and _draussen(e.pos):
 			e.gone = true
 			if e.pack != null:
 				e.pack.n -= 1
@@ -530,6 +567,9 @@ func _enemy(e: Unit) -> void:
 		DECKEL:
 			_uncoupler(e)
 			return
+	if e.anlauf > 0.0:
+		super(e)
+		return
 	if e.emerge <= 0.0:
 		if e.chest:
 			_gold_run(e)
@@ -565,7 +605,7 @@ func _hurt_kettle(k: int, dmg: float) -> void:
 	recent_hurt[k] += dmg * 0.5
 	var w := wagons[aim]
 	w.hit = 0.0
-	w.hp -= dmg * _shield() * clampf(0.15 + 0.85 * time / GRACE, 0.0, 1.0)
+	w.hp -= dmg * _shield() * minf(1.0, SCHON + (1.0 - SCHON) * time / GRACE)
 	if record_events:
 		events.append({"e": "wagonhit", "i": aim})
 	if w.hp <= 0.0:
@@ -637,7 +677,7 @@ func _duellist(e: Unit) -> void:
 	if e.emerge > 0.0:
 		e.emerge -= TICK
 		return
-	e.pos += kp - kp_prev
+	e.pos += (kp - kp_prev) * (0.7 if Flucht.AN else 1.0)
 	if e.home > 0.0: # verloren, liegt am Boden
 		e.home -= TICK
 		return
@@ -653,7 +693,12 @@ func _duellist(e: Unit) -> void:
 		elif duel <= 0.0:
 			_shot(e)
 		return
-	e.pos = e.pos.move_toward(kp + Vector2(11.0, 3.0 * sin(time * 0.5)), 1.6 * TICK)
+	if Flucht.AN:
+		if Flucht.visier(self, e):
+			return
+		e.pos = e.pos.move_toward(kp + Vector2(9.5, 3.0 * sin(time * 0.5)), 2.2 * TICK)
+	else:
+		e.pos = e.pos.move_toward(kp + Vector2(11.0, 3.0 * sin(time * 0.5)), 1.6 * TICK)
 	e.hold -= TICK
 	if e.hold <= 0.0:
 		duel_kind = _champion()
@@ -668,6 +713,8 @@ func _duellist(e: Unit) -> void:
 	if e.cd <= 0.0: # zwischendurch schießt er einfach so
 		e.cd = 1.5
 		var tg := _friend_near(e.pos, 7.5)
+		if tg == null and Flucht.AN: # der Kessel bekommt nur ab, was vorher angesagt war
+			return
 		_shoot_at(e, tg.pos if tg != null else kp)
 		if tg != null:
 			_hurt_friend(tg, _enemy_dmg(e))
@@ -732,7 +779,7 @@ func _uncoupler(e: Unit) -> void:
 			e.look = 0
 			hooked = -1
 			return
-		drag = minf(DRAG, drag + 1.3 * TICK)
+		drag = minf(DRAG, drag + (2.1 if flucht == Flucht.KEUCHT else 1.0 if flucht == Flucht.RENNT else 1.3) * TICK)
 		e.pos = wagon_pos(hooked) - Vector2(HALF + 2.4, 0)
 		if e.home - e.hp > e.max_hp * GRIP:
 			e.look = 2
@@ -751,7 +798,7 @@ func _uncoupler(e: Unit) -> void:
 		_knock(e)
 		return
 	var to := wagon_pos(last) - Vector2(HALF + 2.4, 0) if last >= 0 else kp - Vector2(KETTLE_R + 2.4, 0)
-	e.pos = e.pos.move_toward(to + kp - kp_prev, WALK_SPEED * pace_now * drive * TICK + 2.4 * TICK)
+	e.pos = e.pos.move_toward(to + kp - kp_prev, (3.1 if flucht != Flucht.GEHT else WALK_SPEED * pace_now * drive + 2.4) * TICK)
 	if e.pos.distance_squared_to(to) > 0.6:
 		return
 	if last >= 0:
@@ -766,7 +813,10 @@ func _uncoupler(e: Unit) -> void:
 	elif e.cd <= 0.0: # nichts mehr zum Abkuppeln, dann eben der Kessel
 		e.cd = E_INTERVAL[DECKEL]
 		_swing(e, kp)
-		_hurt_kettle(DECKEL, _enemy_dmg(e))
+		if Flucht.AN:
+			Flucht.erwischt(self, e, Flucht.HAU_WUCHT, 0.0)
+		else:
+			_hurt_kettle(DECKEL, _enemy_dmg(e))
 		_knock(e)
 
 ## Wer dem Abkuppler zu nahe kommt, bekommt den Haken ab.
@@ -796,12 +846,12 @@ func _oncoming(e: Unit) -> void:
 		if record_events:
 			events.append({"e": "pushed", "pos": e.pos})
 		return
-	e.pos.x -= TRAIN_SPEED * TICK * (0.8 if e.slow_t > 0.0 else 1.0)
+	e.pos.x -= (Flucht.ZUG_TEMPO if flucht != Flucht.GEHT else TRAIN_SPEED * 3.0 if Flucht.AN else TRAIN_SPEED) * TICK * (0.8 if e.slow_t > 0.0 else 1.0)
 	e.pos.y = 0.0
 	if e.pos.x - kp.x < 5.6:
 		crashes += 1
 		first_crashes += 1 if bosses < 3 else 0
-		super._hurt_kettle(BOSS, max_hp * CRASH / (1.0 - K_ARMOR[stage()]))
+		super._hurt_kettle(BOSS, max_hp * CRASH / (1.0 - K_ARMOR[stage()]) / (Flucht.SCHWACH if flucht == Flucht.KEUCHT else 1.0))
 		_fling(e, e.pos, kp + Vector2(20, 0), 1.2)
 		if record_events:
 			events.append({"e": "crash", "pos": e.pos})

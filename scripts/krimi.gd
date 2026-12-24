@@ -22,9 +22,9 @@ static var LAMPE_REST := 16.0 # danach geht sie wieder an, wenn der Kessel da is
 static var GRIFFE := 2 # nach so vielen Schlägen hat der Langfinger genug und haut ab
 static var BEUTE := 0.05 # Anteil am nächsten Level-up, den er mitnimmt
 static var RATE := 1.1 # Andrang im Vergleich zu Welt 1
-static var TOUGH := 1.65 # Leben der Gegner im Vergleich zu Welt 1
+static var TOUGH := 1.35 # Leben der Gegner im Vergleich zu Welt 1
 static var HARM := 1.1 # Schaden der Gegner im Vergleich zu Welt 1
-static var BOSS_LIFE := 45000.0
+static var BOSS_LIFE := 38000.0
 static var LAUER := 11.5 # so weit schleicht der Schattenmann um den Kessel
 static var PACKT := 13.0 # so lange bleibt er höchstens im Licht
 static var ERWISCHT := 0.15 # nach so viel verlorenem Leben ist er geblendet
@@ -167,6 +167,23 @@ func _walk() -> void:
 	kp.y = clampf(kp.y, -5.0, 7.0)
 	_lamps()
 
+## Der Schattenmann ist nur gefährlich, wenn er zugreift. Dann rennt der Kessel zur nächsten Laterne, dort ist er zu treffen.
+func _boss_wach() -> bool:
+	return boss.look == 1
+
+func _fluchtweg(d: Vector2) -> Vector2:
+	var best := Vector2.ZERO
+	var bd := 200.0
+	for l in laternen:
+		var zu := l.pos - kp
+		if l.an and zu.length_squared() < bd and zu.length_squared() > 6.0 and zu.dot(boss.pos - kp) < 0.0:
+			bd = zu.length_squared()
+			best = zu.normalized()
+	d = (d + best * 0.8)
+	if kp.y > 6.0 and d.y > 0.0 or kp.y < -4.0 and d.y < 0.0: # Hauswand
+		d = Vector2(signf(d.x if absf(d.x) > 0.05 else kp.x - boss.pos.x), -0.2 * signf(d.y))
+	return d.normalized()
+
 ## Laternen stehen abwechselnd links und rechts am Weg. Sie gehen an, wenn der Kessel vorbeikommt.
 func _lamps() -> void:
 	while next_lamp < kp.x + 48.0:
@@ -287,6 +304,15 @@ func _next_place() -> void:
 		c.max_hp *= 7.0
 		c.hp = c.max_hp
 		prize = c
+		_kommt(p, true)
+
+func _bildmitte() -> Vector2: # einen Meter darüber, damit die Häuserzeile unter der Wellentafel hervorschaut
+	return Vector2(kp.x + 2.5, kp.y * 0.4 - 1.0)
+
+## Auf dieser Straße kommt man nur von links oder rechts.
+func _am_rand(p: Vector2) -> Vector2:
+	var m := _bildmitte()
+	return Vector2(m.x + remap(p.y - m.y, BILD[0], -BILD[1], BILD[2], BILD[3]) * (1.0 if p.x > kp.x else -1.0), p.y)
 
 func _lamp_ahead(far: float) -> Laterne:
 	for l in laternen:
@@ -310,17 +336,20 @@ func _encounter(w: int) -> void:
 		p.attack = true
 		for i in 1 + pack_size / 3 + helle / 3:
 			_spawn(KOLOSS, p.pos, p)
+		_kommt(p)
 	elif r < m + parts[1]:
 		var p := _new_pack(_spot(), rng.randi_range(0, 1))
 		p.patience = rng.randf_range(1.0, 6.0)
 		for i in pack_size - 1:
 			_spawn(WERFER, p.pos, p)
+		_kommt(p)
 	elif r < m + parts[1] + parts[2] and time > 60.0:
 		_gully(pack_size + 2)
 	else:
 		var p := _new_pack(_spot(), rng.randi_range(0, 2))
 		for i in pack_size + 1:
 			_spawn(SCHLAEGER, p.pos, p)
+		_kommt(p)
 
 ## Sie klettern rings um den Kessel aus den Gullys.
 func _gully(n: int) -> void:
@@ -374,7 +403,7 @@ func _klaut(e: Unit) -> void:
 		events.append({"e": "klau", "pos": e.pos, "n": loot})
 
 func _enemy(e: Unit) -> void:
-	if e.emerge > 0.0 or e.shove_t > 0.0 or e.stun > 0.0 or frozen > 0.0 and e.kind != BOSS:
+	if e.emerge > 0.0 or e.anlauf > 0.0 or e.shove_t > 0.0 or e.stun > 0.0 or frozen > 0.0 and e.kind != BOSS:
 		super(e)
 		return
 	match e.kind:
@@ -467,11 +496,14 @@ func _schattenmann(e: Unit) -> void:
 		1:
 			var to := kp - e.pos
 			if to.length() > KETTLE_R + 2.0:
-				e.pos += to.normalized() * 2.3 * TICK * (0.85 if e.slow_t > 0.0 else 1.0)
+				e.pos += to.normalized() * (Flucht.SCHATTEN_TEMPO if Flucht.AN else 2.3) * TICK * (0.85 if e.slow_t > 0.0 else 1.0)
 			elif e.cd <= 0.0:
 				e.cd = E_INTERVAL[BOSS]
 				_swing(e, kp)
-				_hurt_kettle(BOSS, _enemy_dmg(e))
+				if Flucht.AN:
+					Flucht.erwischt(self, e, Flucht.SCHATTEN_WUCHT, 9.0)
+				else:
+					_hurt_kettle(BOSS, _enemy_dmg(e))
 				_wischt(e, 14.0, 6)
 			if e.home - e.hp > e.max_hp * ERWISCHT:
 				erwischt += 1

@@ -681,10 +681,10 @@ class Sterne extends Control:
 
 ## Rundes Siegel eines Geschmacks. Muss mit raus() enden, damit mehrere in einen Zeichenaufruf passen.
 static func siegel(m: Vector2, r: float, g: int, an := true) -> void:
-	var c := Geschmack.COLOR[g] if an else Color("b9ab92")
+	var c := Geschmack.COLOR[g] if an else Color("fff6e2") # wirkt noch nicht: nur das Zeichen ist bunt, nicht der Grund
 	punkt(m, r, INK)
 	punkt(m, r - maxf(1.5, r * 0.11), c)
-	var hell := PAPER
+	var hell := PAPER if an else Geschmack.COLOR[g]
 	var alt := lage
 	lage = alt * Transform2D(0.0, m)
 	var z := func(a: Array, f: Color) -> void:
@@ -821,6 +821,13 @@ class Knopf extends Button:
 				for i in 5:
 					Requisite.punkt(size * 0.5 + Vector2.from_angle(TAU * i / 5 - PI * 0.5) * g * 0.165, g * 0.062, PAPER)
 				Requisite.punkt(size * 0.5, g * 0.035, PAPER)
+			"naeher", "weiter": # Lupe mit Plus oder Minus
+				Requisite.strecke(Vector2(0.58, 0.58) * g, Vector2(0.75, 0.75) * g, INK, g * 0.11)
+				Requisite.punkt(Vector2(0.44, 0.44) * g, g * 0.24, INK)
+				Requisite.punkt(Vector2(0.44, 0.44) * g, g * 0.17, PAPER)
+				Requisite.strecke(Vector2(0.35, 0.44) * g, Vector2(0.53, 0.44) * g, INK, w)
+				if zeichen == "naeher":
+					Requisite.strecke(Vector2(0.44, 0.35) * g, Vector2(0.44, 0.53) * g, INK, w)
 			"pause":
 				for x: float in [0.33, 0.55]:
 					Requisite.flaeche(Requisite.eckig(Rect2(Vector2(x, 0.29) * g, Vector2(0.13, 0.42) * g), g * 0.03), INK)

@@ -1,6 +1,6 @@
 extends SceneTree
 ## Stellt Zwischentitel, Bossvorstellungen, Akt-Karten und Schlussbilder nach und fotografiert sie, ohne einen Run zu spielen.
-## tools/szenen.sh <Ordner> [was=titel,boss,akt,schluss] [welt=suppe,western,krimi] [lang=en] [klein=1] [nur=sieg|aus|boss] [truppen=3:4,4:3,7:2,9:1]
+## tools/szenen.sh <Ordner> [was=titel,boss,akt,schluss] [welt=suppe,western,krimi] [lang=en] [klein=1] [nur=sieg|aus|boss] [kino=1] [truppen=3:4,4:3,7:2,9:1]
 
 var main: Node
 var opt := {}
@@ -116,4 +116,8 @@ func _los() -> void:
 						await process_frame
 					await warte(3.2)
 					await foto(n + "-tafel")
+					if opt.has("kino"): # weiter ins Kino, für Filme
+						hud.result.kino_pressed.emit()
+						await warte(3.5)
+						await foto(n + "-kino")
 	quit()

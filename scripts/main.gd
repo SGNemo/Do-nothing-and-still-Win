@@ -3,7 +3,7 @@ extends Node
 ## Für Agenten: -- auto="ein Favorit" keep="jedes 4." seed=3 speed=8 shots=/pfad shotat=5,60 skip=1
 
 const SPEEDS: Array[float] = [1.0, 2.0, 4.0]
-const NAG_AT: Array[float] = [45.0, 180.0]
+const NAG_AT: Array[float] = [75.0, 240.0]
 
 var sim: Sim
 var world := World.new()
@@ -34,6 +34,8 @@ var busy := false
 var perf: Array[float] = [0.0, 0.0, 0.0]
 var pause := Pause.new()
 var tasten := Tastatur.new()
+var rad := 0.0 # angefangener Schritt am Mausrad
+var zoom_ruhe := Timer.new()
 var ungesichert := false # an den Einstellungen wurde gedreht
 var mess := Messung.new() # F3 und F4, siehe messung.gd
 
@@ -80,14 +82,20 @@ func _ready() -> void:
 	hud.pause_pressed.connect(pause_an)
 	pause.weiter.connect(pause_aus)
 	pause.kino.connect(func() -> void:
-		pause_aus()
-		_szene(to_kino))
+		_szene(func() -> void: # die Blende schließt sich über der Pause, erst im Dunkeln wird aufgeräumt
+			pause.zu(true)
+			get_tree().paused = false
+			to_kino()))
 	pause.beenden.connect(func() -> void:
 		pause_aus()
 		sim.give_up())
 	pause.zugemacht.connect(_sichern)
+	zoom_ruhe.one_shot = true
+	zoom_ruhe.timeout.connect(_sichern)
+	add_child(zoom_ruhe)
 	hud.result.merken_pressed.connect(func() -> void: save.merken(Save.zettel_von(sim)))
 	hud.result.klang.connect(ton.spiel)
+	hud.klopfer.klopft.connect(func() -> void: ton.spiel("kessel-wartet"))
 	hud.result.kino_pressed.connect(_szene.bind(to_kino))
 	hud.result.again_pressed.connect(func(same: bool) -> void: _vorhang(sim.seed_value if same else randi() % 1000000))
 	hud.speed_pressed.connect(func() -> void:
@@ -95,11 +103,19 @@ func _ready() -> void:
 		hud.speed_btn.text = tr("Tempo x%d") % int(speed))
 	hud.sound_pressed.connect(ton.umschalten)
 	hud.small_pressed.connect(toggle_small)
+	hud.zoom_pressed.connect(zoomen)
 	hud.klein.big_pressed.connect(toggle_small)
 	hud.klein.size_pressed.connect(func() -> void:
 		fenster.next_size()
 		save.store())
 	hud.klein.fenster = fenster
+	blende.oeffnet.connect(func() -> void:
+		if not in_kino and not hud.schluss.visible:
+			blende.auf = hud.topf
+		# die ersten Karten werden ausgeteilt, wenn man es sehen kann
+		if sim != null and not in_kino and hud.shop.visible and sim.paused:
+			hud.trick.fertig()
+			hud.trick.austeilen(hud.card_row.get_children(), hud.topf, 0.2))
 	kino.start_pressed.connect(func() -> void: _vorhang(randi() % 1000000))
 	kino.resume_pressed.connect(func() -> void: # steht der Run noch da, geht es mit der Blende hinüber, sonst erst nach dem Vorspulen
 		if sim != null and not sim.over and not run.is_empty():
@@ -161,8 +177,9 @@ func _stage() -> void:
 	_near()
 
 func _near() -> void:
+	world.near(fenster.on, float(opt.get("zoom", save.data.klein.zoom if fenster.on else save.data.zoom)))
 	if opt.has("nah"): # für Clips: dicht heran, ohne Anzeige
-		world.cam.position *= float(opt.nah)
+		world.nah = float(opt.nah)
 		hud.root.modulate.a = 0.0
 
 func set_language(lang: String) -> void:
@@ -267,7 +284,7 @@ func _tasten_bereich() -> Array[Control]:
 		return [hud.result]
 	if hud.ask.visible:
 		return [hud.ask, hud.corner]
-	if hud.shop.visible:
+	if hud.shop.visible and sim.paused:
 		return [hud.shop, hud.corner]
 	return []
 
@@ -299,13 +316,16 @@ func _szene(danach: Callable, titel := "", unter := "") -> void:
 	if opt.has("auto"): # Tests und Bilderreihen brauchen keine Übergänge
 		danach.call()
 		return
-	blende.wechsel(kino.focus() if in_kino else get_viewport().get_visible_rect().size * 0.5, danach, titel, unter)
+	# nach dem Run schließt sich das Bild um den Kessel, und im Kino steht er wieder da
+	var mitte := kino.focus() if in_kino else pause.saal.topf_mitte() if pause.saal != null else hud.result.topf_mitte() if hud.result.is_visible_in_tree() else get_viewport().get_visible_rect().size * 0.5
+	blende.wechsel(mitte, danach, titel, unter)
 
 ## Nach einem Boss weiterspielen: Akt-Karte in der Blende, im Dunkeln wechselt die Umgebung.
 func _naechster_akt() -> void:
 	if blende.laeuft or not sim.decision:
 		return
 	var text := Titel.akt_text(sim)
+	hud.ask_weg()
 	blende.wechsel(hud.topf, func() -> void:
 		decide("weiter")
 		world.neuer_akt(sim.bosses), text[0], text[1], Titel.schatten(sim))
@@ -325,6 +345,7 @@ func to_kino() -> void:
 	hud.hide()
 	kino.lauf = run.get("load", {})
 	kino.open(save, not run.is_empty(), sim != null and sim.over and sim.hp <= 0.0)
+	blende.auf = kino.focus()
 
 func leave_kino() -> void:
 	in_kino = false
@@ -549,6 +570,7 @@ func _process(delta: float) -> void:
 		perf[1] += used
 		perf[2] = maxf(perf[2], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
 	before = Time.get_ticks_usec()
+	hud.zoom_ziel = world.zoom_ziel
 	hud.draw(delta)
 	if fenster.on:
 		if fenster.update(delta):
@@ -595,9 +617,16 @@ func _advance(delta: float) -> void:
 				hud.szene = true
 			return
 		if not end_shown and hud.szene and world.schau <= 0.0:
-			if not hud.schluss.visible:
-				hud.schluss.open(world)
-				world.hide()
+			if not hud.schluss.visible: # dieselbe Blende wie überall, um den Kessel zu und um ihn wieder auf
+				var buehne := func() -> void:
+					hud.schluss.open(world)
+					world.hide()
+					blende.auf = hud.schluss.topf_mitte()
+				if opt.has("auto"):
+					buehne.call()
+				else:
+					blende.wechsel(hud.topf, buehne)
+					return
 			if not hud.schluss.fertig():
 				return
 			if opt.has("auto"):
@@ -640,7 +669,7 @@ func _advance(delta: float) -> void:
 		if nags < NAG_AT.size() and waited > NAG_AT[nags]:
 			hud.show_nag(randi())
 			if not fenster.on: # nebenbei bleibt es bei dem einen leisen Ton
-				ton.spiel("kessel-wartet")
+				hud.klopfer.los()
 			nags += 1
 		return
 	if opt.has("skip"): # Für Screenshots: bis kurz vor das nächste Bild ohne Zeichnen vorspulen
@@ -742,6 +771,31 @@ func _notification(what: int) -> void:
 	elif what == NOTIFICATION_WM_CLOSE_REQUEST and save != null:
 		_sichern()
 
+## Näher heran (1), weiter weg (-1) oder zurück auf normal (0). Nur im Kampf, nie während einer Wahl. Ändert nichts am Run.
+func zoomen(schritt: int) -> void:
+	if not _im_kampf():
+		return
+	var ziel := 1.0 if schritt == 0 else clampf(snappedf(world.zoom_ziel - 0.1 * schritt, 0.1), World.ZOOM_NAH, World.ZOOM_WEIT)
+	if ziel == world.zoom_ziel:
+		return
+	world.zoom_ziel = ziel
+	var wo: Dictionary = save.data.klein if fenster.on else save.data
+	wo.zoom = ziel
+	ungesichert = true
+	zoom_ruhe.start(1.0) # nicht bei jedem Rasten des Rads schreiben
+
+func _im_kampf() -> bool:
+	return not in_kino and not replaying and not blende.laeuft and not get_tree().paused and sim != null and not sim.paused and not sim.over
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and _im_kampf():
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP or event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			rad += (event.factor if event.factor > 0.0 else 1.0) * (1.0 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1.0)
+			if absf(rad) >= 0.99: # ein Touchpad schickt viele kleine Stücke
+				zoomen(int(signf(rad)))
+				rad = 0.0
+			get_viewport().set_input_as_handled()
+
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event.is_pressed() or event.is_echo():
 		return
@@ -759,6 +813,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			if not in_kino and not get_tree().paused:
 				hud.schluss.kurz()
 				hud.titel.kurz()
+		KEY_PLUS, KEY_EQUAL, KEY_KP_ADD:
+			zoomen(1)
+		KEY_MINUS, KEY_KP_SUBTRACT:
+			zoomen(-1)
+		KEY_0, KEY_KP_0:
+			zoomen(0)
 		KEY_F11:
 			toggle_fullscreen()
 		KEY_F9:
@@ -788,7 +848,7 @@ func toggle_small() -> void:
 		fenster.enter()
 		save.store()
 	hud.set_small(fenster.on)
-	world.near(fenster.on)
+	_near()
 
 func toggle_fullscreen() -> void:
 	if fenster.on: # aus dem kleinen Fenster immer ins Vollbild

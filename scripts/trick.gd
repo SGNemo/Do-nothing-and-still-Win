@@ -28,6 +28,7 @@ const BOSS_KOMMT := {"boss-umruehrer": "fall", "boss-deckel": "rollt", "boss-fei
 const BOSS_GEHT := {"boss-umruehrer": "kreisel", "boss-deckel": "scheppert", "boss-deckel-sitz": "scheppert", "boss-deckel-benommen": "scheppert", "boss-feinschmecker": "luftballon", "boss-western-abkuppler": "scheppert", "boss-krimi-schattenmann": "kreisel", "boss-western-duellant": "luftballon"}
 
 const MAX_GAGS := 9 # so viele auffällige Tode zugleich, der Rest verpufft einfach
+const MAX_GAGS_ALLTAG := 4 # ab so vielen verpufft, wen nicht der Aufbau des Spielers gefällt hat
 const MAX_GAGS_KLEIN := 3 # im kleinen Fenster und bei Zeitraffer
 const WITZ := 0.4 # so oft spielt ein Gegner seinen eigenen Abgang statt eines Gags der Waffe, die ihn trifft
 const SCHNELL := 0.3 # kürzere Schläge (über 200 je Minute): gewippt wird nur auf jeden zweiten
@@ -647,6 +648,7 @@ func schlag(s: World.Show) -> void:
 func treffer(s: World.Show, src: int, zuckt: bool) -> void:
 	var z := s.z
 	z.src = src
+	var grund := w.wucht.treffer(s, zuckt)
 	z.seite = signf(s.feet.x - (knall.x if knall != Vector2.INF and w.t - knall_t < 0.3 else w.kpos.x))
 	if z.seite == 0.0:
 		z.seite = 1.0
@@ -677,7 +679,7 @@ func treffer(s: World.Show, src: int, zuckt: bool) -> void:
 			z.qv = -5.0 * schwer
 	if not klein and w.wuerze.treffer(s, src): # schmeckt nach etwas, dann statt des Sterns das
 		return
-	if src != Sim.SRC_KESSEL and src != Sim.SRC_IRRLICHT and src != Sim.SRC_PILZ and frei >= 1.0 and not klein:
+	if src != Sim.SRC_KESSEL and src != Sim.SRC_IRRLICHT and src != Sim.SRC_PILZ and frei >= (1.0 if grund >= 0 else 3.0) and not klein:
 		frei -= 1.0
 		marke(STERN, s.feet + bx * randf_range(-0.4, 0.4) + by * randf_range(0.9, 1.6), 1.5, CREME if randf() < 0.5 else World.GOLD, 0.24)
 
@@ -736,7 +738,7 @@ func todesart(s: World.Show, kind: int) -> void:
 	if Sim.is_boss(kind):
 		s.z.tod = BOSS_GEHT.get(s.name.get_file(), "kreisel")
 		return
-	if s.z.src < 0 or gags >= (MAX_GAGS_KLEIN if klein or w.pace > 5.0 else MAX_GAGS):
+	if s.z.src < 0 or gags >= (MAX_GAGS_KLEIN if klein or w.pace > 5.0 else MAX_GAGS if w.wucht.gebaut(s.id) else MAX_GAGS_ALLTAG):
 		s.z.tod = "puff"
 	else:
 		s.z.tod = w.reaktion.todesart(s, s.z.src, kind == Sim.KOLOSS)
@@ -1061,11 +1063,10 @@ func kessel_getroffen(dmg: float) -> void:
 		w.kettle.jolt(clampf(dmg * 0.02, 0.15, 0.8))
 		w.kettle.weh(clampf(0.3 + dmg * 0.01, 0.35, 0.9))
 
-## Schlussbild. Gewonnen: Alle hüpfen, Konfetti, die Blende schließt sich um den Kessel. Verloren: Er läuft aus und das Licht geht aus.
+## Schlussbild. Gewonnen: Alle hüpfen, Konfetti. Verloren: Er läuft aus. Danach schließt sich die Blende um den Kessel (main.gd).
 func finale(gewonnen: bool) -> void:
 	w.kettle.sorting_offset = 60.0 # der Star steht vorn
 	var oben_ := func() -> Vector3: return w.kpos + Vector3(0, 4.0 * w.shown_scale, 0)
-	var guckloch := func() -> Vector2: return w.cam.unproject_position(oben_.call() - Vector3(0, 1.6, 0))
 	if gewonnen:
 		w.schau = 2.6
 		w.kettle.freu(9.0)
@@ -1077,7 +1078,6 @@ func finale(gewonnen: bool) -> void:
 				w.kettle.jolt(1.3)
 				for j in 9:
 					w._splat(oben_.call(), World.DROPS[j % 5], 7.0, 0.8))
-		w.film.zu(guckloch, 0.3, 1.0, 1.1)
 		return
 	w.schau = 1.9
 	w.kettle.aus = true
@@ -1097,4 +1097,3 @@ func finale(gewonnen: bool) -> void:
 			s.z.qv = -9.0
 		else:
 			s.z.hv = randf_range(5.0, 9.0)
-	w.film.zu(guckloch, 0.2, 0.9, 0.7)

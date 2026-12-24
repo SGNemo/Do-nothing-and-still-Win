@@ -12,7 +12,9 @@ signal pause_pressed
 signal speed_pressed
 signal sound_pressed # nur im kleinen Fenster
 signal small_pressed
+signal zoom_pressed(schritt: int) # 1 näher, -1 weiter weg
 
+const PUSTE := Color("7cc8ea")
 const GOLD := Color("ffc93a")
 const PALE := Color("f9f0dc") # Schrift auf Tusche
 const DIM := Color("cdbfa8")
@@ -48,6 +50,7 @@ var wave_sign: Requisite.Tafel
 var wave_bar: Requisite.Rohr
 var hp_bar: Requisite.Topf
 var hp_label: Label
+var puste_bar: Requisite.Rohr # nur im Bosskampf: wie viel Luft der Kessel zum Weglaufen noch hat
 var ess_label: Label
 var stage_label: Label
 var left_state := ""
@@ -62,12 +65,12 @@ var banner: Label
 var banner_tween: Tween
 var danger: Requisite.Zacken
 var veil: ColorRect
+var shop_geht: Tween # blendet gerade aus
+var ask_geht: Tween
 var glow: Requisite.Lampen
 var shop: VBoxContainer
 var shop_title: Label
-var shop_wave: Label # was als Nächstes kommt
-var shop_tipp: Label # und was dagegen hilft
-var shop_topf: Label # was der Kessel gerade treibt
+var kasten: Schaukasten # erklärt, worüber die Maus steht, sonst was als Nächstes kommt
 var trick := Kartentrick.new()
 var card_row: HBoxContainer
 var keep_btn: Requisite.Karte
@@ -105,6 +108,7 @@ var ask_go: Button
 var ask_stop: Button
 var nag: Requisite.Tafel
 var nag_label: Label
+var klopfer := Klopfhand.new()
 var speed_btn: Button
 var corner: HBoxContainer
 var wave_room := 0.0
@@ -112,10 +116,13 @@ var regung := Regung.new(self) # was die Anzeigen bewegt
 var klein := Klein.new() # Anzeige für das kleine Fenster
 var pause_btn: Button
 var small_btn: Button
+var zoom_ziel := 1.0 # so weit ist die Kamera gerade weg, setzt main.gd
+var zoom_btn: Array[Button] = [] # weiter weg, näher
 var einstieg := Einstieg.new(self) # Tipps und was der erste Run noch versteckt
 var news := {} # Auswertung des letzten Runs
 var szene := false # ein Boss fällt um oder das Schlussbild läuft: noch keine Tafel und kein Schleier, siehe main.gd
 var grau := World.graufilter() # nimmt den Anzeigen die Farbe, mit jedem Level weniger
+var akzent := 0.0 # 1: kräftige Farben bleiben trotz Graufilter, damit man bei der Wahl alles erkennt
 var farblos := true # noch gar keine Farbe im Run
 var t := 0.0
 var titel := Titel.new(self) # Zwischentitel und Bossvorstellung, unter allen Anzeigen
@@ -198,6 +205,13 @@ func _build_top() -> void:
 	stage_label = title(v, "", 28, INK)
 	hp_label = label(v, "", 16, INK)
 	hp_label.add_theme_constant_override("line_spacing", -3)
+	var luft := MarginContainer.new()
+	luft.add_theme_constant_override("margin_top", 6)
+	luft.add_theme_constant_override("margin_bottom", 3)
+	luft.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	luft.hide()
+	v.add_child(luft)
+	puste_bar = bar(luft, PUSTE, Vector2(190, 13))
 	hp_bar = Requisite.Topf.new(126.0)
 	left.add_child(hp_bar)
 	mid.set_anchors_preset(Control.PRESET_CENTER_TOP)
@@ -233,14 +247,14 @@ func _build_top() -> void:
 	boss_box = Ui.line(mid, 0)
 	boss_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	boss_box.custom_minimum_size.y = 62
-	boss_bar = bar(boss_box, RED, Vector2(430, 26))
+	boss_bar = bar(boss_box, RED, Vector2(396 if Ui.gross else 430, 26)) # mit großer Schrift ist das Schild daneben breiter
 	boss_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	boss_face = Icon.make("kiste", 62)
 	boss_face.disc = RED
 	boss_face.size = boss_face.custom_minimum_size
 	boss_face.position = Vector2(-38, -18)
 	boss_bar.add_child(boss_face)
-	banner = title(root, "", 46, PALE)
+	banner = title(root, "", 36, PALE) # klein genug, dass der Kampf darunter zu sehen bleibt
 	_shadow(banner)
 	banner.add_child(Requisite.Band.new())
 	banner.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
@@ -284,17 +298,18 @@ func _build_units() -> void:
 	stat_row = _icons(stat_sign, 4)
 	xp_bar = bar(v, GOLD, Vector2(0, 24), "stern")
 	leiste = [film, combo_seite, xp_bar]
-	xp_label = title(xp_bar, "", 21, Color.WHITE)
-	_shadow(xp_label)
-	xp_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	xp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	xp_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	ess_label = title(xp_bar, "", 18, Color("b6f58c")) # was das Auslassen gebracht hat
-	_shadow(ess_label)
-	ess_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	ess_label.anchor_left = 0.5 # gleich neben dem Level
-	ess_label.offset_left = 56
-	ess_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var karte_ := Requisite.Tafel.new(Vector4(20, 0, 20, 2)) # Eintrittskarte mitten auf der Leiste, der Stern läuft dahinter durch
+	karte_.hohl = true
+	karte_.rad = 7.0
+	karte_.wurf = 2.0
+	karte_.set_anchors_preset(Control.PRESET_CENTER)
+	karte_.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	karte_.grow_vertical = Control.GROW_DIRECTION_BOTH
+	xp_bar.add_child(karte_)
+	var kz := _icons(karte_, 10)
+	xp_label = title(kz, "", 21, INK)
+	ess_label = title(kz, "", 17, Color("2f7d32")) # was das Auslassen gebracht hat
+	ess_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
 func _build_finds() -> void:
 	find_sign = Requisite.Tafel.new(Vector4(12, 5, 12, 6)) # Zettel mit allem, was gefunden wurde
@@ -385,13 +400,16 @@ func show_toast(pic: String, head: String, text: String, c: Color, rare: int) ->
 ## Zettel oben rechts: Fundstücke und besondere Karten als Bilder, Name und Wirkung unter der Maus.
 func refresh_finds() -> void:
 	var karten := _besitz()
-	var stand := "%s %s" % [sim.finds, karten]
+	var wahl := shop.visible # dann links oben neben dem Level, rechts hängt der Schaukasten
+	var stand := "%s %s %s" % [sim.finds, karten, wahl]
 	if stand == find_state:
 		return
 	find_state = stand
 	Ui.clear(find_box)
 	find_sign.visible = not sim.finds.is_empty() or not karten.is_empty()
-	find_box.columns = clampi(ceili((sim.finds.size() + karten.size()) / 6.0), 1 if sim.finds.size() + karten.size() < 2 else 2, 6) # schmal, sonst liegt es auf der Vorschau über den Karten
+	var n := sim.finds.size() + karten.size()
+	find_box.columns = maxi(1, n if n < 8 else ceili(n / 2.0)) if wahl else clampi(ceili(n / 6.0), 1 if n < 2 else 2, 6)
+	Erklaerung.kasten(find_sign, kasten if wahl else null)
 	for f in sim.finds:
 		_fund("u%d" % f, Erklaerung.zettel(Sim.FINDS[f][0], [Erklaerung.zeile(Sim.FINDS[f][1])], "u%d" % f, "Fundstück"))
 	for id in karten:
@@ -401,8 +419,14 @@ func refresh_finds() -> void:
 			z.append(Erklaerung.zeile(w[2], "", "schlecht"))
 		_fund(id, Erklaerung.zettel(w[0], z, id, Erklaerung.SORTE[id[0]][0]))
 	(func() -> void: # erst danach steht fest, wie breit er wird
-		find_sign.offset_left = -26 - find_sign.get_combined_minimum_size().x
-		find_sign.offset_bottom = find_sign.offset_top + find_sign.get_combined_minimum_size().y).call_deferred()
+		var g := find_sign.get_combined_minimum_size()
+		find_sign.set_anchors_preset(Control.PRESET_TOP_LEFT if wahl else Control.PRESET_TOP_RIGHT)
+		find_sign.scale = Vector2.ONE * (minf(1.0, 240.0 / g.x) if wahl else 1.0)
+		find_sign.pivot_offset = Vector2.ZERO
+		find_sign.offset_left = 27.0 if wahl else -26.0 - g.x
+		find_sign.offset_right = find_sign.offset_left + g.x
+		find_sign.offset_top = 24.0 if wahl else 80.0
+		find_sign.offset_bottom = find_sign.offset_top + g.y).call_deferred()
 
 func _fund(pic: String, was: Dictionary) -> void:
 	var ic := Icon.make(pic, 32)
@@ -433,9 +457,9 @@ func refresh_units() -> void:
 		Ui.clear(c)
 	var combos := einstieg.zeigt("combo")
 	dazu.visible = wahl
-	Erklaerung.oben(unit_row, wahl)
-	Erklaerung.oben(stat_row, wahl)
-	Erklaerung.oben(combo_row, wahl)
+	Erklaerung.kasten(unit_row, kasten if wahl else null)
+	Erklaerung.kasten(stat_row, kasten if wahl else null)
+	Erklaerung.kasten(combo_row, kasten if wahl else null)
 	combo_seite.visible = combos and not wahl
 	combo_row.visible = combos
 	var wirkt := range(Geschmack.ANZAHL).filter(func(g: int) -> bool: return sim.aroma[g] >= 2).size()
@@ -540,8 +564,8 @@ func _build_shop() -> void:
 	shop = VBoxContainer.new()
 	_center(shop)
 	shop.grow_vertical = Control.GROW_DIRECTION_BEGIN # was größer wird, wächst nach oben
-	shop.offset_top = 193 # darunter bleiben Geschmäcker und Werte zu sehen (dazu)
-	shop.offset_bottom = 193
+	shop.offset_top = 182 # darunter bleiben Geschmäcker und Werte zu sehen (dazu)
+	shop.offset_bottom = 182
 	shop.add_theme_constant_override("separation", 12)
 	var kopf := _icons(shop, 26)
 	shop_title = title(kopf, "", 44, PALE)
@@ -554,17 +578,12 @@ func _build_shop() -> void:
 	programm.visibility_changed.connect(func() -> void: luft.visible = programm.visible)
 	kopf.add_child(programm)
 	programm.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var kommt := Ui.rows(kopf, -4)
-	kommt.alignment = BoxContainer.ALIGNMENT_CENTER
-	shop_wave = title(kommt, "", 23, PALE)
-	_shadow(shop_wave)
-	shop_tipp = label(kommt, "", 18)
-	_shadow(shop_tipp)
-	shop_tipp.add_theme_constant_override("line_spacing", -4)
-	shop_topf = label(kommt, "", 18, GOLD)
-	_shadow(shop_topf)
-	card_row = _icons(shop, 16)
-	Erklaerung.oben(card_row)
+	var tisch := _icons(shop, 16)
+	var links := Ui.rows(tisch, 12)
+	kasten = Schaukasten.new(246.0)
+	tisch.add_child(kasten)
+	Erklaerung.kasten(shop, kasten)
+	card_row = _icons(links, 14)
 	keep_btn = Requisite.Karte.new()
 	keep_btn.kerben = true
 	keep_btn.stolz = 1.02
@@ -575,8 +594,7 @@ func _build_shop() -> void:
 			trick.sterne(keep_btn.get_global_rect(), Vector2(root.size.x * 0.5, root.size.y - 35.0))
 		keep_pressed.emit())
 	keep_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var low := Ui.line(shop, 14)
-	Erklaerung.oben(low)
+	var low := Ui.line(links, 14)
 	low.add_child(keep_btn)
 	var h := _icons(keep_btn, 14)
 	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -609,6 +627,11 @@ func _build_shop() -> void:
 	nag.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	nag.offset_top = 582
 	root.add_child(nag)
+	klopfer.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	klopfer.offset_left = 170
+	klopfer.offset_top = -74
+	klopfer.offset_bottom = -74
+	root.add_child(klopfer)
 	nag_label = label(nag, "", 19, INK)
 
 ## Name und Wirkung einer Karte, auch für das kleine Fenster
@@ -772,13 +795,18 @@ func _build_decision() -> void:
 		b.add_theme_font_size_override("font_size", 21)
 		b.custom_minimum_size = Vector2(334, 84)
 		b.pressed.connect(func() -> void:
-			ask.hide()
+			ask_weg()
 			(go_on_pressed if go else stop_pressed).emit())
 		h.add_child(b)
 		if go:
 			ask_go = b
 		else:
 			ask_stop = b
+
+## Entschieden: Die Tafel fährt weg und nimmt schon nichts mehr an
+func ask_weg() -> void:
+	if ask.visible and ask.mouse_behavior_recursive != Control.MOUSE_BEHAVIOR_DISABLED:
+		ask_geht = Kulisse.hoch(ask, ask.hide)
 
 ## Nach einem Boss: aufhören oder weiter?
 func show_decision() -> void:
@@ -792,6 +820,10 @@ func show_decision() -> void:
 		ask_text.text = "Der Run ist gewonnen. Endlos wird es immer schwerer, dein Ruhm ist dabei sicher."
 		ask_go.text = "Endlos weiter"
 	ask_stop.text = tr("Aufhören\n%d Ruhm") % sim.glory(true)
+	if ask_geht != null:
+		ask_geht.kill()
+	ask.offset_transform_position = Vector2.ZERO
+	Kulisse.tot(ask, false)
 	ask.show()
 	ask.reset_size()
 	ask.modulate.a = 0.0
@@ -799,7 +831,7 @@ func show_decision() -> void:
 	ask.reset_size()
 	ask.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_KEEP_SIZE)
 	ask.modulate.a = 1.0
-	Requisite.plopp(ask, Vector2(0.7, 1.2))
+	Kulisse.fallen(ask)
 	einstieg.boss_frage()
 
 func _build_corner() -> void:
@@ -811,6 +843,7 @@ func _build_corner() -> void:
 	h.offset_top = 16
 	h.add_theme_constant_override("separation", 7)
 	root.add_child(h)
+	zoom_btn = [_small(h, "Weiter weg", "weiter", zoom_pressed.emit.bind(-1), "Mausrad", 40.0), _small(h, "Näher ran", "naeher", zoom_pressed.emit.bind(1), "Mausrad", 40.0)]
 	speed_btn = _small(h, tr("Tempo x%d") % 1, "tempo", speed_pressed.emit, "Nur zum Testen", 46.0)
 	small_btn = _small(h, "Klein", "klein", small_pressed.emit, "F9", 46.0)
 	pause_btn = _small(h, "Pause", "pause", pause_pressed.emit, "Esc", 56.0) # der wichtigste, deshalb am größten
@@ -832,6 +865,7 @@ func start(s: Sim) -> void:
 	result.hide()
 	ask.hide()
 	nag.hide()
+	klopfer.weg()
 	unit_state = ""
 	regung.start(s)
 	toast_wartet.clear()
@@ -846,8 +880,16 @@ func open_shop(ruhig := false) -> void:
 	var alte: Array = []
 	if shop.visible and not ruhig:
 		alte = card_row.get_children()
+	if shop_geht != null:
+		shop_geht.kill()
+		shop_geht = null
+	shop.modulate.a = 1.0
+	Kulisse.tot(shop, false)
+	if not shop.visible and not ruhig:
+		Kulisse.sanft(shop, true)
 	shop.show()
 	nag.hide()
+	klopfer.weg()
 	trick.fertig()
 	if root.visible:
 		trick.einsammeln(alte, topf) # neu ziehen
@@ -863,22 +905,14 @@ func open_shop(ruhig := false) -> void:
 	label(redeal_rest, redeal_words(sim), 17, Color("4a3a34"))
 	keep_btn.visible = einstieg.zeigt("auslassen")
 	programm.visible = einstieg.zeigt("wellen")
-	shop_wave.visible = programm.visible
-	shop_tipp.visible = programm.visible
 	if programm.visible:
 		programm.zeig(sim)
-	var kommt := _wave_parts()
-	shop_wave.text = kommt[0]
-	shop_tipp.text = kommt[1]
-	shop_tipp.visible = shop_tipp.visible and kommt[1] != ""
-	var lang := Ui.TEXT.get_string_size(kommt[1], HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.punkt(18)).x
-	shop_tipp.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if lang > 400.0 else TextServer.AUTOWRAP_OFF
-	shop_tipp.custom_minimum_size.x = lang * 0.6 if lang > 400.0 else 0.0
-	shop_topf.text = pot_words(sim)
-	shop_topf.visible = shop_topf.text != ""
+	kasten.custom_minimum_size.x = 246.0 if sim.offer.size() < 5 else 212.0
+	kasten.ersatz = "@topf-" + Meta.POTS[sim.pot].id
+	kasten.programm(_vorschau())
 	small_btn.visible = einstieg.zeigt("klein")
 	speed_btn.visible = not Einstieg.erster_run(einstieg.save)
-	keep_btn.farbe = Color("b9b5ae") if farblos else Color("cdee9a") # am Anfang ist alles grau
+	keep_btn.farbe = Color("cdee9a")
 	shop_title.text = tr("Level %d") % sim.player_level
 	keep_icon.kind = "@topf-" + Meta.POTS[sim.pot].id
 	keep_icon.queue_redraw()
@@ -896,6 +930,9 @@ func open_shop(ruhig := false) -> void:
 			Requisite.plopp(redeal_btn, Vector2(1.08, 0.8), 0.4)
 		trick.austeilen(card_row.get_children(), topf, 0.0 if alte.is_empty() else 0.12)
 	einstieg.karten()
+	var tief := 152.0 if einstieg.jetzt == "leiste" else 182.0 # da steht unten auch die Leiste, der Tipp braucht seinen Platz
+	shop.offset_top = tief
+	shop.offset_bottom = tief
 
 ## Nach einem Sprachwechsel alles neu aufbauen, was seinen Text nicht von selbst übersetzt
 func neue_sprache() -> void:
@@ -913,8 +950,12 @@ func neue_sprache() -> void:
 func close_shop(extra := "") -> void:
 	if shop.visible and root.visible:
 		trick.abwerfen(card_row.get_children())
-	shop.hide()
+		Kulisse.tot(shop)
+		shop_geht = Kulisse.sanft(shop, false, shop.hide)
+	else:
+		shop.hide()
 	nag.hide()
+	klopfer.weg()
 	if extra != "":
 		show_banner(extra)
 
@@ -926,6 +967,32 @@ func _wave_parts() -> Array[String]:
 	var q := sim.fragen[sim.wave + 1]
 	var tip := sim.wave_tip(k) if sim.wave_tip(k) != "" else W_TEXT[k]
 	return [tr("Als Nächstes: %s") % tr(sim.wave_name(k)), tr(Fragen.TEXT[q]).get_slice(". ", 1) if q >= 0 else tr(tip)] # der Rat reicht, der ganze Satz steht unter der Maus
+
+## Was im Schaukasten hängt, solange die Maus nirgends steht
+func _vorschau() -> Dictionary:
+	if not einstieg.zeigt("wellen"):
+		return Erklaerung.zettel("Programm", [Erklaerung.zeile("Zeig auf eine Karte. Dann steht hier, was sie kann.")], "@topf-" + Meta.POTS[sim.pot].id)
+	var w := sim.wave + 1
+	var d: Dictionary
+	if sim.boss != null:
+		d = Erklaerung.zettel(sim.enemy_name(sim.boss.kind), [], Ui.BOSS_PIC[Programm.boss_bild(sim, sim.bosses % 3)], "Ist gerade da!", RED)
+	else:
+		d = Erklaerung.welle(sim, w)
+		d.sorte = "Als Nächstes"
+		if d.bild == "":
+			d.bild = Programm._ohne(sim.wave_kinds[w])
+		if w == sim.boss_wave():
+			d.bild = Ui.BOSS_PIC[Programm.boss_bild(sim, sim.wave_kinds[w] - Sim.W_BOSS1)]
+			d.farbe = RED
+		for z: Dictionary in d.zeilen: # manche Sätze sind nur Stichworte
+			z.text = tr(z.text).left(1).to_upper() + tr(z.text).substr(1)
+		d.danach = []
+		for n in range(w + 1, mini(w + 3, sim.boss_wave()) + 1): # wie auf einem Kinoprogramm: was danach läuft
+			var boss := n == sim.boss_wave()
+			d.danach.append(Erklaerung.zeile(sim.wave_name(sim.wave_kinds[n]), Ui.BOSS_PIC[Programm.boss_bild(sim, sim.wave_kinds[n] - Sim.W_BOSS1)] if boss else "q%d" % sim.fragen[n] if sim.fragen[n] >= 0 else Programm._ohne(sim.wave_kinds[n]), "schlecht" if boss else "leise"))
+	if pot_words(sim) != "":
+		d.zeilen.append(Erklaerung.zeile(pot_words(sim), "@topf-" + Meta.POTS[sim.pot].id, "leise"))
+	return d
 
 ## Dasselbe in einer Zeile für das kleine Fenster, dort nur der Rat, was hilft
 func _wave_hint() -> String:
@@ -957,6 +1024,7 @@ func show_end(what: Dictionary) -> void:
 	news = what
 	shop.hide()
 	nag.hide()
+	klopfer.weg()
 	schluss.dahinter()
 	result.open(sim, news)
 
@@ -990,9 +1058,9 @@ func durchscheinen(world: World, delta: float) -> void:
 		var c := leiste[i]
 		durch[i] = maxf(0.0, durch[i] - delta)
 		if not frei and c.is_visible_in_tree() and world.dahinter(c.get_global_rect()):
-			durch[i] = 0.5
+			durch[i] = 2.0 # lange halten, sonst flackert die Leiste, wenn eine Horde vorbeizieht
 		if i == 0: # nur Streifen und Papier, Figuren und Zahlen bleiben kräftig
-			c.self_modulate.a = move_toward(c.self_modulate.a, 0.35 if durch[i] > 0.0 else 1.0, delta * 2.5)
+			c.self_modulate.a = move_toward(c.self_modulate.a, 0.55 if durch[i] > 0.0 else 1.0, delta * 2.5)
 			for b: Control in unit_row.get_children():
 				b.self_modulate.a = c.self_modulate.a
 		else:
@@ -1006,10 +1074,13 @@ func draw_grey(world: World) -> void:
 	var satt := 0.0
 	if not farblos and sim != null:
 		satt = maxf(0.1 + 0.09 * sim.player_level, smoothstep(0.45, 0.3, sim.hp / sim.max_hp))
+	var wahl := sim != null and sim.paused and not sim.over and (shop.visible or klein.visible)
+	akzent = move_toward(akzent, 1.0 if wahl else 0.0, get_process_delta_time() * 3.0)
 	grau.visible = satt < 1.0 and not world.ganz_bunt()
 	if grau.visible:
 		world.farbfleck(grau.material)
 		(grau.material as ShaderMaterial).set_shader_parameter("satt", satt)
+		(grau.material as ShaderMaterial).set_shader_parameter("akzent", akzent)
 
 func draw(delta: float) -> void:
 	if sim == null:
@@ -1069,13 +1140,17 @@ func draw(delta: float) -> void:
 	danger.modulate.a = clampf((0.45 - life) / 0.25, 0.0, 1.0) * (0.8 + 0.2 * sin(t * 4.0))
 	mid.visible = (not sim.paused or szene) and not sim.over # neben den Karten steht schon, was als Nächstes kommt
 	left.visible = not sim.paused and not sim.over and not titel.haelt
-	unten.visible = not schluss.visible
+	zoom_btn[0].modulate.a = 0.4 if zoom_ziel >= World.ZOOM_WEIT else 1.0 # weiter geht es nicht
+	zoom_btn[1].modulate.a = 0.4 if zoom_ziel <= World.ZOOM_NAH else 1.0
+	for b in zoom_btn: # bei der Kartenwahl steht der Kampf, da gibt es nichts zu zoomen
+		b.visible = small_btn.visible and not sim.paused and not sim.over
+	unten.visible = not schluss.visible and not result.visible
 	wave_sign.modulate.a = 0.0 if titel.besetzt() else 1.0
 	corner.visible = (not schluss.visible or schluss.fertig()) and not result.visible # sonst lägen die Knöpfe auf der Schlusstafel
 	find_sign.modulate.a = 0.0 if schluss.visible else 1.0
 	banner.visible = not sim.paused and not sim.over and not titel.haelt
-	veil.visible = (sim.paused or sim.over) and not szene
-	glow.visible = sim.paused and not szene and not sim.over and not farblos
+	Kulisse.blendet(veil, (sim.paused or sim.over) and not szene, delta)
+	Kulisse.blendet(glow, sim.paused and not szene and not sim.over and not farblos, delta)
 
 func _bild(i: Icon, k: String) -> void:
 	if i.kind != k:
@@ -1092,6 +1167,21 @@ func _kesselzettel() -> Dictionary:
 		z.append(Erklaerung.zeile(tr("Vorstellung: %s") % tr(Meta.STUFEN[sim.stufe].name), "", "leise"))
 	return Erklaerung.zettel(tr("Kessel %s") % tr(Sim.STAGE_NAMES[s]), z, "@topf-" + Meta.POTS[sim.pot].id, "voller geht es nicht" if s == 3 else tr("ab Level %d: %s") % [Sim.STAGE_LEVEL[s + 1], tr(Sim.STAGE_NAMES[s + 1])])
 
+func _zeilen(text: String, breit: float) -> String:
+	var fertig := ""
+	var zeile := ""
+	for wort in text.split(" "):
+		var laenger := wort if zeile == "" else zeile + " " + wort
+		if zeile != "" and Ui.TEXT.get_string_size(laenger, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.punkt(16)).x > breit:
+			fertig += zeile + "\n"
+			laenger = wort
+		zeile = laenger
+	return fertig + zeile
+
+## Puste: hellblau, rot blinkend, solange er keucht und mehr abbekommt
+func puste_farbe() -> Color:
+	return PUSTE if sim.flucht != Flucht.KEUCHT else RED.lightened(0.35) if Requisite.bild % 6 < 3 and not Film.ruhig else RED
+
 ## Tafel neben dem Kessel: wie voll er ist und die eine Meldung, die gerade zählt. Sie wird nie höher als drei Zeilen.
 func _tafel(life: float) -> void:
 	var s := sim.stage()
@@ -1100,7 +1190,13 @@ func _tafel(life: float) -> void:
 	var kopf := tr("Kessel in Gefahr!") if knapp else tr("Puh, gerettet!") if dank else tr("Kessel %s") % tr(Sim.STAGE_NAMES[s])
 	var extra := tr(sim.extra_line())
 	var sagt := extra if extra != "" else pot_words(sim)
-	var stand := str(kopf, sagt, s, sim.stufe)
+	var jagd := sim.flucht != Flucht.GEHT
+	var keucht := sim.flucht == Flucht.KEUCHT
+	puste_bar.value = sim.puste
+	puste_bar.farbe = puste_farbe()
+	if jagd and not knapp and not dank:
+		kopf = tr("Aus der Puste!") if keucht else tr("Nichts wie weg!") if sim.flucht == Flucht.RENNT else tr("Kurz verschnaufen")
+	var stand := str(kopf, sagt, s, sim.stufe, jagd)
 	if left_sign.size.y > left_sign.get_combined_minimum_size().y: # umbrochener Text ist erst im nächsten Bild richtig hoch
 		left_sign.reset_size()
 		left_sign.position.y = 16.0 + maxf(0.0, (90.0 - left_sign.size.y) * 0.5) # neben der Mitte des Kessels
@@ -1109,10 +1205,14 @@ func _tafel(life: float) -> void:
 	left_state = stand
 	stage_label.text = kopf
 	stage_label.add_theme_color_override("font_color", Color("a31f10") if knapp else INK)
-	left_sign.farbe = PAPER.lerp(RED, 0.35) if knapp else PAPER.lerp(GOLD, 0.6) if dank else PAPER.lerp(World.STAGE_COLOR[s], 0.35)
+	left_sign.farbe = PAPER.lerp(RED, 0.35) if knapp else PAPER.lerp(Color("ee8a2c"), 0.45) if keucht else PAPER.lerp(GOLD, 0.6) if dank else PAPER.lerp(World.STAGE_COLOR[s], 0.35)
 	hp_label.text = sagt
 	hp_label.visible = sagt != ""
+	(puste_bar.get_parent() as Control).visible = jagd
 	var wide := Ui.TEXT.get_multiline_string_size(sagt, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.punkt(16)).x > 224.0
-	hp_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wide else TextServer.AUTOWRAP_OFF
-	hp_label.custom_minimum_size.x = (230.0 if Ui.gross else 205.0) if wide else 0.0
-	left_sign.size = Vector2(0, 999) # rückt sich beim nächsten Bild zurecht
+	var breit := 230.0 if Ui.gross else 205.0
+	# selbst umbrechen: Ein Label mit eigenem Umbruch kennt seine Höhe erst ein Bild später, bis dahin füllt die Tafel das halbe Bild
+	hp_label.text = _zeilen(sagt, breit) if wide else sagt
+	hp_label.custom_minimum_size.x = breit if wide else 0.0
+	left_sign.reset_size()
+	left_sign.position.y = 16.0 + maxf(0.0, (90.0 - left_sign.size.y) * 0.5)

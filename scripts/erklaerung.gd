@@ -5,7 +5,7 @@ extends CanvasLayer
 ## Der Inhalt wird erst beim Zeigen geholt, ist also immer aktuell. Ein leerer Inhalt ({}) zeigt nichts.
 ## Hört nur auf mouse_entered und mouse_exited und richtet sich am Teil aus, nicht an der Maus. Deshalb geht es auch mit der Tastatur.
 ## Fertige Inhalte unten: truppe, geschmack, wert, sorte, frage, karte. Eigene mit zettel() und zeile().
-## Bereiche mit oben(bereich) zeigen ihre Zettel breit und flach am oberen Rand, damit darunter alles frei bleibt (Kartenwahl).
+## Bereiche mit kasten(bereich, schaukasten) zeigen ihre Zettel in diesem Schaukasten statt an der Maus (Kartenwahl).
 ## Liegt ein erklärtes Teil in einem anderen, gewinnt das innere. Ein tooltip_text am selben Teil wird geleert, sonst stünden zwei da.
 
 const WARTEN := 0.35 # so lange steht die Maus still, bevor der erste Zettel kommt
@@ -13,14 +13,14 @@ const DANACH := 0.4 # wer so kurz danach das nächste Teil trifft, bekommt den Z
 const BREIT := 340.0 # so breit wird ein Zettel höchstens, breiter mit "breit" im Inhalt
 const RAND := 8.0
 const LUFT := 12.0
-const OBEN_BREIT := 640.0 # so breit wird er am oberen Rand
-const OBEN_RECHTS := 1090.0 # weiter rechts hängen die runden Knöpfe
 const FARBE := {"": Color("1a1218"), "leise": Color("7a675c"), "gut": Color("2f7a1c"), "schlecht": Color("b3261a")}
 
 static var _einer: Erklaerung
 
 var offen: Array[Control] = [] # worüber die Maus gerade steht, das innerste zuletzt
 var teil: Control # dazu steht der Zettel da oder kommt gleich
+var da := false # gerade steht einer da, hier oder im Schaukasten
+var im_kasten: Schaukasten
 var warten := 0.0
 var ruhe := 99.0 # so lange ist schon keiner zu sehen
 var blatt := PanelContainer.new()
@@ -38,25 +38,25 @@ static func an(c: Control, was: Callable, wo := Vector2.UP) -> void:
 		c.mouse_entered.connect(func() -> void: _holen(c)._rein(c))
 		c.mouse_exited.connect(func() -> void: _holen(c)._raus(c))
 
-## Alles in diesem Bereich erklärt sich am oberen Rand. Steckt es in einer Karte, rückt der Zettel über diese Karte.
-static func oben(bereich: Control, an_ := true) -> void:
-	if an_:
-		bereich.set_meta("erklaert_oben", true)
-	elif bereich.has_meta("erklaert_oben"):
-		bereich.remove_meta("erklaert_oben")
+## Alles in diesem Bereich erklärt sich in diesem Schaukasten. null: wieder an der Maus
+static func kasten(bereich: Control, k: Schaukasten) -> void:
+	if k != null:
+		bereich.set_meta("erklaert_in", k)
+	elif bereich.has_meta("erklaert_in"):
+		bereich.remove_meta("erklaert_in")
 
-## Worüber der Zettel oben steht: das Kind des Bereichs, in dem das Teil liegt, sonst das Teil selbst. null: ganz normal daneben
-static func _oben(c: Control) -> Control:
-	var kind: Node = c
-	while kind != null and kind is Control:
-		if kind.get_parent() is Control and kind.get_parent().has_meta("erklaert_oben"):
-			return kind if kind is Requisite.Karte else c
-		kind = kind.get_parent()
+static func _kasten(c: Node) -> Schaukasten:
+	while c is Control:
+		if c.has_meta("erklaert_in"):
+			var k: Schaukasten = c.get_meta("erklaert_in")
+			return k if k.is_visible_in_tree() else null
+		c = c.get_parent()
 	return null
 
 ## Der Inhalt hat sich geändert, während der Zettel dasteht
 static func frisch() -> void:
-	if is_instance_valid(_einer) and _einer.blatt.visible:
+	if is_instance_valid(_einer) and _einer.da:
+		_einer.da = false
 		_einer.blatt.hide()
 		_einer.warten = 0.0
 
@@ -95,19 +95,23 @@ func _waehlen() -> void:
 	var c: Control = offen.back() if not offen.is_empty() else null
 	if c == teil:
 		return
-	var war := blatt.visible
+	var war := da
 	_weg()
 	teil = c
-	warten = 0.0 if war or ruhe < DANACH else WARTEN
+	warten = 0.0 if war or ruhe < DANACH else 0.1 if c != null and _kasten(c) != null else WARTEN # der Schaukasten verdeckt nichts und darf früher
 
 func _weg() -> void:
-	if blatt.visible:
+	if da:
 		ruhe = 0.0
+	da = false
+	if is_instance_valid(im_kasten):
+		im_kasten.ruhig()
+	im_kasten = null
 	blatt.hide()
 	teil = null
 
 func _process(delta: float) -> void:
-	if not blatt.visible:
+	if not da:
 		ruhe += delta
 	for i in range(offen.size() - 1, -1, -1): # was verschwindet, meldet sich nicht immer ab
 		if not is_instance_valid(offen[i]) or not offen[i].is_visible_in_tree():
@@ -116,10 +120,11 @@ func _process(delta: float) -> void:
 		teil = null
 		_waehlen()
 		if teil == null:
-			blatt.hide()
+			_weg()
 			return
-	if blatt.visible:
-		_hinstellen() # Karten wachsen unter der Maus, Leisten rutschen
+	if da:
+		if im_kasten == null:
+			_hinstellen() # Karten wachsen unter der Maus, Leisten rutschen
 		return
 	warten -= delta
 	if warten <= 0.0:
@@ -128,17 +133,17 @@ func _process(delta: float) -> void:
 			offen.erase(teil)
 			_waehlen()
 			return
-		_schreiben(was)
+		da = true
+		im_kasten = _kasten(teil)
+		if im_kasten != null:
+			im_kasten.zeig(was)
+		else:
+			_schreiben(was)
 
 func _hinstellen() -> void:
 	var r := teil.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, teil.size)
 	var g := blatt.size
 	var feld := halt.get_viewport_rect().grow(-RAND)
-	var ueber := _oben(teil)
-	if ueber != null: # Kopfzeile und höchstens der Rand der Kartenbilder liegen darunter, zu klicken gibt es dort nichts
-		var m := (ueber.get_global_transform_with_canvas() * (ueber.size * 0.5)).x
-		blatt.position = Vector2(clampf(m - g.x * 0.5, 28.0, maxf(28.0, OBEN_RECHTS - g.x)), 24.0).round()
-		return
 	var wo: Vector2 = teil.get_meta("erklaert_wo", Vector2.UP)
 	var beste := Vector2.ZERO
 	var passt := -INF
@@ -155,45 +160,17 @@ func _schreiben(was: Dictionary) -> void:
 	Ui.clear(blatt)
 	var weit: float = was.get("breit", BREIT)
 	blatt.add_theme_stylebox_override("panel", Ui.box(Ui.PAPER.lerp(was.get("farbe", Ui.PAPER), 0.16), Ui.INK, 12, 12))
-	var quer := _oben(teil) != null
-	var v: BoxContainer = Ui.line(blatt, 18) if quer else Ui.rows(blatt, 4) # oben am Rand: links das Bild mit Namen, rechts der Text
-	var kopf: BoxContainer = Ui.rows(v, 0) if quer else Ui.line(v, 10)
-	if quer:
-		kopf.alignment = BoxContainer.ALIGNMENT_CENTER
-		kopf.custom_minimum_size.x = 150.0
-		weit = OBEN_BREIT - 168.0
+	var v := Ui.rows(blatt, 4)
+	var kopf := Ui.line(v, 10)
 	if was.get("bild", "") != "":
-		var ic := Icon.make(was.bild, 46)
-		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		kopf.add_child(ic)
+		kopf.add_child(Icon.make(was.bild, 46))
 	var t := Ui.rows(kopf, -4)
 	t.alignment = BoxContainer.ALIGNMENT_CENTER
-	var name_ := Ui.title(t, was.kopf, 27, Ui.INK)
-	Requisite.passend(name_, 27, 150.0 if quer else weit - 60.0)
+	Requisite.passend(Ui.title(t, was.kopf, 27, Ui.INK), 27, weit - 60.0)
 	if was.get("sorte", "") != "":
-		var so := Ui.label(t, was.sorte, 16, FARBE.leise)
-		if quer:
-			Requisite.passend(so, 16, 150.0)
-			so.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	if quer:
-		name_.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		v = Ui.rows(v, 3)
-		v.alignment = BoxContainer.ALIGNMENT_CENTER
+		Ui.label(t, was.sorte, 16, FARBE.leise)
 	for z: Dictionary in was.get("zeilen", []):
-		var h := Ui.line(v, 7)
-		var breit := weit
-		if z.bild != "":
-			var ic := Icon.make(z.bild, 26)
-			ic.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-			h.add_child(ic)
-			breit -= 33.0
-		var l := Ui.block(h, z.text, 18, FARBE[z.art], 0.0, false)
-		l.add_theme_constant_override("line_spacing", -2)
-		l.custom_minimum_size.x = minf(breit, Ui.TEXT.get_string_size(l.atr(z.text), HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.punkt(18)).x + 3.0) if z.bilder.is_empty() else 0.0
-		if not z.bilder.is_empty():
-			l.autowrap_mode = TextServer.AUTOWRAP_OFF
-			for b: String in z.bilder:
-				h.add_child(Icon.make(b, 28))
+		schreib_zeile(v, z, weit, 18)
 	blatt.modulate.a = 0.0
 	blatt.show()
 	blatt.reset_size()
@@ -204,6 +181,28 @@ func _schreiben(was: Dictionary) -> void:
 	_hinstellen()
 	blatt.modulate.a = 1.0
 	Requisite.plopp(blatt, Vector2(0.9, 1.08), 0.25)
+
+## Eine Zeile eines Zettels. Bilder, die nicht mehr neben den Text passen, rücken darunter.
+static func schreib_zeile(v: Node, z: Dictionary, breit: float, gross: int) -> void:
+	var lang := Ui.TEXT.get_string_size(_t(z.text), HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.punkt(gross)).x + 3.0
+	var h: Container = Ui.line(v, 7)
+	if lang + 35.0 * z.bilder.size() > breit and not z.bilder.is_empty():
+		h.queue_free()
+		h = HFlowContainer.new()
+		h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		h.custom_minimum_size.x = breit
+		h.add_theme_constant_override("h_separation", 3)
+		v.add_child(h)
+	if z.bild != "":
+		var ic := Icon.make(z.bild, 26)
+		ic.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		h.add_child(ic)
+		breit -= 33.0
+	var l := Ui.block(h, z.text, gross, FARBE[z.art], 0.0, false)
+	l.add_theme_constant_override("line_spacing", -2)
+	l.custom_minimum_size.x = breit if h is HFlowContainer else minf(breit, lang) # die Bilder bleiben zusammen in ihrer Zeile
+	for b: String in z.bilder:
+		h.add_child(Icon.make(b, 28))
 
 # ---------------------------------------------------------------- Inhalte
 
@@ -319,9 +318,8 @@ static func karte(s: Sim, id: String, save: Save = null) -> Dictionary:
 		_:
 			out = zettel(Hud.card_words(s, id)[0])
 	out.sorte = SORTE[id[0]][0]
-	if out.zeilen.size() < 3: # der Zettel soll unter die Karte passen und die Nachbarn frei lassen
+	if out.zeilen.size() < 3:
 		out.zeilen.append(zeile(SORTE[id[0]][1], "", "leise"))
-	out.breit = 440.0
 	return out
 
 ## Nichts nehmen

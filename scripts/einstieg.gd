@@ -72,7 +72,10 @@ class Hand extends Control:
 		t += delta
 		var r := Rect2(ziel.global_position, ziel.size * ziel.get_global_transform().get_scale())
 		var p := r.position + r.size * (Vector2(0.0 if rand.x < 0.0 else 1.0, stelle) if rand.x != 0.0 else Vector2(stelle, 0.0 if rand.y < 0.0 else 1.0))
+		if rand == Vector2.UP and ziel is Requisite.Karte: # im Bild der Karte, darüber hängt das Levelschild
+			p.y += 82.0
 		global_position = p + rand * (6.0 + 9.0 * absf(sin(t * 3.6)))
+		global_position.x = maxf(global_position.x, 84.0 + 9.0 * absf(sin(t * 3.6)) * rand.x) if rand == Vector2.LEFT else global_position.x # ganz im Bild, auch am linken Rand
 	func _strich(a: Vector2, b: Vector2, w: float, c: Color) -> void:
 		draw_line(a, b, c, w, true)
 		draw_circle(a, w * 0.5, c, true, -1.0, true)
@@ -173,6 +176,7 @@ func start(s: Save) -> void:
 func weg() -> void:
 	jetzt = ""
 	tafel.hide()
+	hud.dazu.modulate.a = 1.0
 	hand.zeig(null)
 
 func _neu(id: String) -> bool:
@@ -184,10 +188,11 @@ func _zeig(id: String, auf: Control = null, von := Vector2.LEFT, wo := 0.5) -> v
 	text.text = TEXT[id]
 	tafel.show()
 	tafel.reset_size()
-	tafel.set_anchors_and_offsets_preset(PRESET_CENTER_BOTTOM, PRESET_MODE_MINSIZE, 124) # zwischen den Knöpfen der Kartenwahl und dem Filmstreifen
+	tafel.set_anchors_and_offsets_preset(PRESET_CENTER_BOTTOM, PRESET_MODE_MINSIZE, 148 if id == "leiste" else 122) # zwischen den Knöpfen der Kartenwahl und dem Filmstreifen
 	tafel.pivot_offset = tafel.size * 0.5
 	tafel.scale = Vector2(1.15, 0.7) # platscht kurz auf wie alles hier
 	create_tween().tween_property(tafel, "scale", Vector2.ONE, 0.45).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_ELASTIC)
+	hud.dazu.modulate.a = 1.0 if im_kampf else 0.0 # dort steht jetzt der Tipp
 	hand.zeig(auf, von, wo)
 	merken(save, id)
 
@@ -200,23 +205,21 @@ func karten() -> void:
 	elif _neu("leiste") and l >= 2:
 		_zeig("leiste", hud.xp_bar, Vector2.UP, 0.12)
 	elif _neu("combo") and l >= AB.combo and _karte(_macht_combo) != null:
-		var k := _karte(_macht_combo)
-		var seite := Vector2.LEFT if k.get_index() == 0 else Vector2.RIGHT if k.get_index() == hud.card_row.get_child_count() - 1 else Vector2.ZERO
-		_zeig("combo", null if seite == Vector2.ZERO else k, seite, 0.92) # auf die Geschmäcker am unteren Rand. In der Mitte läge die Hand auf den Knöpfen, da genügt der Aufkleber
+		_zeig("combo") # der Aufkleber „Combo“ zeigt selbst, welche Karte gemeint ist
 	elif _neu("auslassen") and l >= AB.auslassen:
 		_zeig("auslassen", hud.keep_btn)
 	elif _neu("gold") and _karte(func(id: String) -> bool: return id[0] == "l") != null:
-		_zeig("gold", _karte(func(id: String) -> bool: return id[0] == "l"), Vector2.UP)
+		_zeig("gold", _karte(func(id: String) -> bool: return id[0] == "l"), Vector2.UP, 0.13)
 	elif _neu("zeichen") and l >= AB.zeichen and _karte(_hat_zeichen) != null:
 		_zeig("zeichen", hud.unit_row) # dort stehen sie auch, und die Hand verdeckt nichts
 	elif _neu("fragen") and l >= AB.wellen + 1 and _karte(_hat_hut) != null:
 		_zeig("fragen", hud.programm, Vector2.DOWN)
 	elif _neu("meister") and _sorte("m") != null:
-		_zeig("meister", _sorte("m"), Vector2.UP)
+		_zeig("meister", _sorte("m"), Vector2.UP, 0.13)
 	elif _neu("handel") and _sorte("p") != null:
-		_zeig("handel", _sorte("p"), Vector2.UP)
+		_zeig("handel", _sorte("p"), Vector2.UP, 0.13)
 	elif _neu("gewuerz") and _sorte("g") != null:
-		_zeig("gewuerz", _sorte("g"), Vector2.UP)
+		_zeig("gewuerz", _sorte("g"), Vector2.UP, 0.13)
 	elif _neu("neuziehen") and l >= AB.neuziehen:
 		_zeig("neuziehen", hud.redeal_btn, Vector2.RIGHT)
 	elif _neu("merken") and l >= AB.merken:

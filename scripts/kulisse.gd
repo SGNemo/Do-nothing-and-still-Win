@@ -28,16 +28,118 @@ class Plakat extends Button:
 			Tusche.pinsel(get_canvas_item(), PackedVector2Array([r.position, r.position + Vector2(r.size.x * 0.5, 0.8), Vector2(r.end.x, r.position.y)]), 2.4, Ui.INK)
 			Tusche.pinsel(get_canvas_item(), PackedVector2Array([Vector2(r.position.x, r.end.y), r.end - Vector2(r.size.x * 0.5, 0.8), r.end]), 2.8, Ui.INK)
 		if nagel:
-			var p := Vector2(size.x * 0.5, 4)
-			draw_circle(p + Vector2(1.5, 2), 5.5, Color(Ui.INK, 0.4), true, -1.0, true)
-			draw_circle(p, 5.5, Ui.INK, true, -1.0, true)
-			draw_circle(p, 3.6, Color("cfd6e6"), true, -1.0, true)
-			draw_circle(p + Vector2(-1, -1), 1.3, Color.WHITE, true, -1.0, true)
+			Kulisse.nagel(self, Vector2(size.x * 0.5, 4))
+
+## Zwei Seile, an denen eine Tafel hängt
+static func seile(c: Control) -> void:
+	for x: float in [150.0, c.size.x - 150.0]:
+		c.draw_line(Vector2(x, -900), Vector2(x, 6), Ui.INK, 9.0, true)
+		c.draw_line(Vector2(x, -900), Vector2(x, 4), Color("cda565"), 5.0, true)
+		for i in 45:
+			c.draw_line(Vector2(x - 2.4, -4 - i * 20), Vector2(x + 2.4, -10 - i * 20), Color("8a6634"), 1.6, true)
+		c.draw_circle(Vector2(x, 8), 8.0, Ui.INK, true, -1.0, true)
+		c.draw_circle(Vector2(x, 8), 5.0, Ui.GOLD, true, -1.0, true)
+
+## Samt in Falten
+static func samt(c: Control, r: Rect2, hell: Color, dunkel: Color) -> void:
+	c.draw_rect(r, hell)
+	for i in 15:
+		var x := r.position.x + (i + 0.5) * r.size.x / 15.0
+		var p := PackedVector2Array()
+		for k in 9:
+			p.append(Vector2(x + sin(k * 0.8 + i) * 5.0, r.position.y + 4 + (r.size.y - 8) * k / 8.0))
+		Tusche.pinsel(c.get_canvas_item(), p, 9.0, dunkel)
+	c.draw_polyline(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y), r.position]), Color(Ui.INK, 0.85), 2.2, true)
+
+## Fällt aus dem Schnürboden, schlägt kurz durch und pendelt aus
+const SCHLEIER := 0.16 # so lange blendet alles, was nur kommt oder geht: Schleier, Titelkarten, Kopfzeilen
+
+static func fallen(pc: Control) -> void:
+	if Film.ruhig: # "Weniger Bewegung": nur einblenden
+		sanft(pc, true)
+		return
+	pc.offset_transform_enabled = true
+	pc.offset_transform_pivot_ratio = Vector2(0.5, 0.0)
+	pc.offset_transform_position.y = -780.0
+	var tw := pc.create_tween()
+	tw.tween_property(pc, "offset_transform_position:y", 16.0, 0.24).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tw.tween_property(pc, "offset_transform_position:y", -11.0, 0.1).set_ease(Tween.EASE_OUT)
+	tw.tween_property(pc, "offset_transform_position:y", 0.0, 0.1).set_ease(Tween.EASE_IN)
+	var sw := pc.create_tween()
+	sw.tween_interval(0.22)
+	for k: float in [0.012, -0.007, 0.003, 0.0]:
+		sw.tween_property(pc, "offset_transform_rotation", k, 0.13).set_trans(Tween.TRANS_SINE)
+
+## Der Rückweg: Die Tafel holt kurz Schwung und fährt nach oben aus dem Bild. Klicks gehen ab sofort durch sie hindurch.
+static func hoch(pc: Control, danach := Callable()) -> Tween:
+	tot(pc)
+	if Film.ruhig:
+		return sanft(pc, false, danach)
+	pc.offset_transform_enabled = true
+	var tw := pc.create_tween()
+	tw.tween_property(pc, "offset_transform_position:y", 20.0, 0.06).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tw.tween_property(pc, "offset_transform_position:y", -820.0, 0.22).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	if danach.is_valid():
+		tw.tween_callback(danach)
+	return tw
+
+## Weich ein- oder ausblenden, nie hart an und aus
+static func sanft(c: CanvasItem, da: bool, danach := Callable()) -> Tween:
+	if da:
+		c.modulate.a = 0.0
+	var tw := c.create_tween()
+	tw.tween_property(c, "modulate:a", 1.0 if da else 0.0, SCHLEIER)
+	if danach.is_valid():
+		tw.tween_callback(danach)
+	return tw
+
+## Dasselbe für Teile, die jedes Bild neu gefragt werden, ob sie da sein sollen
+static func blendet(c: CanvasItem, da: bool, delta: float) -> void:
+	c.modulate.a = move_toward(c.modulate.a if c.visible else 0.0, 1.0 if da else 0.0, delta / SCHLEIER)
+	c.visible = c.modulate.a > 0.0
+
+## Nur noch Bild: nimmt samt Inhalt weder Maus noch Tastatur an
+static func tot(c: Control, ja := true) -> void:
+	c.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED if ja else Control.MOUSE_BEHAVIOR_INHERITED
+	c.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED if ja else Control.FOCUS_BEHAVIOR_INHERITED
+
+static func nagel(c: Control, p: Vector2) -> void:
+	c.draw_circle(p + Vector2(1.5, 2), 5.5, Color(Ui.INK, 0.4), true, -1.0, true)
+	c.draw_circle(p, 5.5, Ui.INK, true, -1.0, true)
+	c.draw_circle(p, 3.6, Color("cfd6e6"), true, -1.0, true)
+	c.draw_circle(p + Vector2(-1, -1), 1.3, Color.WHITE, true, -1.0, true)
+
+## Bild vor einem Strahlenkranz, wie auf den Plakaten im Kino
+class Strahlenbild extends Control:
+	var farbe := Color("3f8f86")
+	var bretter := 0.0 # so hoch ist unten der Bühnenboden
+	static func neu(bild: String, breit: float, hoch: float, gross: float, c: Color) -> Strahlenbild:
+		var s := Strahlenbild.new()
+		s.farbe = c
+		s.custom_minimum_size = Vector2(breit, hoch)
+		s.size_flags_vertical = SIZE_SHRINK_CENTER
+		s.mouse_filter = MOUSE_FILTER_IGNORE
+		if bild != "":
+			var ic := Icon.make(bild, gross)
+			ic.size = Vector2(gross, gross)
+			ic.position = (s.custom_minimum_size - ic.size) * 0.5
+			s.add_child(ic)
+		return s
+	func _draw() -> void:
+		var r := Rect2(Vector2.ZERO, size)
+		Kulisse.strahlen(self, r, farbe, 12, 0.1)
+		if bretter > 0.0:
+			var y := size.y - bretter
+			draw_rect(Rect2(0, y, size.x, bretter), Color("b57a48"))
+			for i in range(1, 6):
+				draw_line(Vector2(size.x * i / 6.0, y), Vector2(size.x * (i + (i - 3) * 0.12) / 6.0, size.y), Color("8a5630"), 2.0, true)
+			draw_line(Vector2(0, y), Vector2(size.x, y), Ui.INK, 3.0)
+		draw_rect(r, Ui.INK, false, 3.0)
 
 ## Tafel, die an zwei Seilen aus dem Schnürboden fällt. Der Hintergrund richtet sich nach dem Inhalt.
 class Tafel extends PanelContainer:
 	var sorte := ""
-	const GRUND := {"aufgaben": Color("8a5a3a"), "buch": Color("a33a3c"), "relikte": Color("2a2026"), "kessel": Color("946042"), "stufe": Color("8c2f38"), "filme": Color("8c2f38"), "zettel": Color("3a2c3c")}
+	const GRUND := {"aufgaben": Color("8a5a3a"), "buch": Color("a33a3c"), "relikte": Color("2a2026"), "kessel": Color("946042"), "stufe": Color("8c2f38"), "filme": Color("8c2f38"), "zettel": Color("3a2c3c"), "run": Color("33293f"), "pause": Color("33293f"), "einstellungen": Color("6b4a34")}
 	func _ready() -> void:
 		var s := Ui.box(GRUND[sorte], Ui.INK, 14, 22)
 		s.dick = 5.0
@@ -46,13 +148,7 @@ class Tafel extends PanelContainer:
 		add_theme_stylebox_override("panel", s)
 	func _draw() -> void:
 		var it := get_canvas_item()
-		for x: float in [150.0, size.x - 150.0]: # Seile
-			draw_line(Vector2(x, -900), Vector2(x, 6), Ui.INK, 9.0, true)
-			draw_line(Vector2(x, -900), Vector2(x, 4), Color("cda565"), 5.0, true)
-			for i in 45:
-				draw_line(Vector2(x - 2.4, -4 - i * 20), Vector2(x + 2.4, -10 - i * 20), Color("8a6634"), 1.6, true)
-			draw_circle(Vector2(x, 8), 8.0, Ui.INK, true, -1.0, true)
-			draw_circle(Vector2(x, 8), 5.0, Ui.GOLD, true, -1.0, true)
+		Kulisse.seile(self)
 		var r := Rect2(Vector2(13, 13), size - Vector2(26, 26))
 		var zufall := RandomNumberGenerator.new()
 		zufall.seed = 5
@@ -82,14 +178,17 @@ class Tafel extends PanelContainer:
 					for k in 3:
 						var a := Vector2(r.position.x + zufall.randf_range(20, r.size.x * 0.6), y + 24 + k * 32)
 						Tusche.pinsel(it, PackedVector2Array([a, a + Vector2(90, 5), a + Vector2(190, -3), a + Vector2(300, 2)]), 2.4, Color("8a5630"))
-			"filme", "stufe": # Samt in Falten
-				_flaeche(r, Color("a83a42"))
-				for i in 15:
-					var x := r.position.x + (i + 0.5) * r.size.x / 15.0
-					var p := PackedVector2Array()
-					for k in 9:
-						p.append(Vector2(x + sin(k * 0.8 + i) * 5.0, r.position.y + 4 + (r.size.y - 8) * k / 8.0))
-					Tusche.pinsel(it, p, 9.0, Color("862630"))
+			"einstellungen": # Schalttafel im Vorführraum: Papier, an den Ecken verschraubt
+				_flaeche(r, Ui.PAPER)
+				for e: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
+					var m := r.position + Vector2(13, 13) + e * (r.size - Vector2(26, 26))
+					draw_circle(m, 6.5, Ui.INK, true, -1.0, true)
+					draw_circle(m, 4.5, Color("c9bfae"), true, -1.0, true)
+					draw_line(m - Vector2(3, 2), m + Vector2(3, 2), Ui.INK, 1.8, true)
+			"filme", "stufe":
+				Kulisse.samt(self, r, Color("a83a42"), Color("862630"))
+			"run", "pause": # vor dem roten Vorhang dunkler Samt
+				Kulisse.samt(self, r, Color("51415f"), Color("45364f"))
 	func _flaeche(r: Rect2, c: Color) -> void:
 		draw_rect(r, c)
 		var p := PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y), r.position])

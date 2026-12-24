@@ -23,6 +23,7 @@ var pfeil: Label
 var boss: Requisite.Rohr
 var boss_bild: Icon
 var life: Requisite.Topf
+var puste: Requisite.Rohr
 var xp: Requisite.Rohr
 var level: Label
 var banner: Label
@@ -68,13 +69,24 @@ func _ready() -> void:
 	fight.add_child(life)
 	life.set_anchors_and_offsets_preset(PRESET_BOTTOM_LEFT)
 	life.position = Vector2(PAD - 4, size.y - 78 - 9)
+	puste = hud.bar(fight, Hud.PUSTE, Vector2(78, 11)) # über dem Kessel, nur im Bosskampf
+	puste.set_anchors_and_offsets_preset(PRESET_BOTTOM_LEFT)
+	puste.position = Vector2(PAD - 4, size.y - 78 - 9 - 16)
 	xp = hud.bar(fight, Hud.GOLD, Vector2(0, 19), "stern")
 	xp.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
 	xp.offset_left = PAD + 84
 	xp.offset_right = -PAD - 2
 	xp.offset_top = -PAD - 19
 	xp.offset_bottom = -PAD
-	level = _on_bar(xp, 14)
+	var karte_ := Requisite.Tafel.new(Vector4(12, 0, 12, 1)) # Eintrittskarte wie auf der großen Leiste
+	karte_.hohl = true
+	karte_.rad = 4.0
+	karte_.wurf = 1.0
+	karte_.set_anchors_preset(Control.PRESET_CENTER)
+	karte_.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	karte_.grow_vertical = Control.GROW_DIRECTION_BOTH
+	xp.add_child(karte_)
+	level = hud.title(karte_, "", 14, Ui.INK)
 	banner = _titel(fight, "", 28)
 	hud._shadow(banner)
 	banner.add_child(Requisite.Band.new())
@@ -112,15 +124,6 @@ func _fill(c: Control, p: Node) -> void:
 	c.mouse_filter = MOUSE_FILTER_IGNORE
 	p.add_child(c)
 	c.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-
-func _on_bar(b: Requisite.Rohr, size_: int) -> Label:
-	var l := _titel(b, "", size_, Color.WHITE)
-	l.add_theme_color_override("font_outline_color", Hud.INK)
-	l.add_theme_constant_override("outline_size", 5)
-	l.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	return l
 
 func _build_toast() -> void:
 	toast = Requisite.Tafel.new(Vector4(10, 4, 10, 6))
@@ -201,7 +204,7 @@ func draw(delta: float) -> void:
 		if hud.nag.visible:
 			hint.text = hud.nag_label.text
 	fight.visible = (not sim.paused or hud.szene) and not sim.over
-	veil.visible = not fight.visible and not hud.szene
+	Kulisse.blendet(veil, not fight.visible and not hud.szene, delta)
 	if fight.visible:
 		life.lauf(share, delta)
 		_fight(sim, over)
@@ -233,6 +236,9 @@ func _fight(sim: Sim, over: bool) -> void:
 		hud._bild(danach, bild)
 	if wave.text != had or neu:
 		sign_.reset_size()
+	puste.visible = sim.flucht != Flucht.GEHT and not over
+	puste.value = sim.puste
+	puste.farbe = hud.puste_farbe()
 	xp.value = hud.xp_bar.value
 	level.text = hud.xp_label.text
 	if xp.value > 0.9:
@@ -317,7 +323,7 @@ func _cards() -> void:
 	last.size_flags_horizontal = SIZE_EXPAND_FILL
 	last.size_flags_vertical = SIZE_EXPAND_FILL
 	last.size_flags_stretch_ratio = 0.5 # neben zwei Reihen Karten eine halbe
-	var skip := _choice(last, hud.keep_pressed.emit, Color("b9b5ae") if hud.farblos else Color("cdee9a"))
+	var skip := _choice(last, hud.keep_pressed.emit, Color("cdee9a"))
 	var tight := neu and last.get_parent() == g # fünf Karten und Neuziehen: wenig Platz
 	_centered(_words(skip, "Nichts nehmen", tr("+%d %% XP") % roundi(sim.skip_gain() * 100.0) if tight and sim.pot != Sim.K_SUPPE else Hud.keep_words(sim, true)))
 	if neu:

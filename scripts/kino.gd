@@ -622,7 +622,7 @@ func _programm() -> void:
 		_passt(Ui.label(v, z[2], 15, Ui.PAPER_DIM), 176)
 		var wert := Ui.title(v, z[3], 25, Ui.INK)
 		wert.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		_passt(wert, 180, 16)
+		_passt(wert, 172, 15)
 		if z[3] == "": # Merkzettel: Bilder statt langer Namen
 			wert.hide()
 			_zettel_bilder(v, save.data.zettel[int(save.data.zettel_an)])
@@ -701,16 +701,14 @@ func close() -> void:
 	var was := open_panel
 	open_panel = ""
 	if was != "" and board != null and is_instance_valid(board): # die alte Tafel fährt nach oben weg
-		var old := board
+		for alt: Control in [veil, board]: # der Schleier geht mit
+			overlay.remove_child(alt)
+			root.add_child(alt)
+			root.move_child(alt, overlay.get_index())
+			Kulisse.tot(alt)
+		Kulisse.sanft(veil, false, veil.queue_free)
+		Kulisse.hoch(board, board.queue_free)
 		board = null
-		overlay.remove_child(old)
-		root.add_child(old)
-		root.move_child(old, overlay.get_index() + 1)
-		old.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var out := old.create_tween()
-		out.tween_property(old, "offset_transform_position:y", 26.0, 0.07)
-		out.tween_property(old, "offset_transform_position:y", -820.0, 0.2).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-		out.tween_callback(old.queue_free)
 	Ui.clear(overlay)
 	if geaendert and spots.has(was): # hier steht jetzt, was du ausgesucht hast
 		var b: Button = spots[was]
@@ -729,12 +727,14 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 var board: Kulisse.Tafel
+var veil: Button # dunkelt das Kino hinter der Tafel ab
 var falling := false
 var fresh := false # Tafel oder Seite wurde gerade aufgeschlagen
 
 ## Ohne Reiter schlägt die Tafel dort auf, wo es etwas Neues oder noch etwas zu tun gibt.
 func show_panel(which: String, at_tab := -1) -> void:
 	var falls := open_panel != which
+	var neu := open_panel == ""
 	if at_tab < 0:
 		at_tab = _reiter(which)
 	falling = falls
@@ -752,7 +752,7 @@ func show_panel(which: String, at_tab := -1) -> void:
 		_tipp_done()
 		hand.zeig(null)
 	Ui.clear(overlay)
-	var veil := Button.new() # Klick daneben schließt
+	veil = Button.new() # Klick daneben schließt
 	veil.set_anchors_preset(Control.PRESET_FULL_RECT)
 	for st: String in ["normal", "hover", "pressed"]:
 		var s := StyleBoxFlat.new()
@@ -760,6 +760,8 @@ func show_panel(which: String, at_tab := -1) -> void:
 		veil.add_theme_stylebox_override(st, s)
 	veil.pressed.connect(close)
 	overlay.add_child(veil)
+	if neu:
+		Kulisse.sanft(veil, true)
 	var pc := Kulisse.Tafel.new()
 	pc.sorte = which
 	board = pc
@@ -771,16 +773,8 @@ func show_panel(which: String, at_tab := -1) -> void:
 	pc.offset_transform_enabled = true
 	pc.offset_transform_pivot_ratio = Vector2(0.5, 0.0)
 	overlay.add_child(pc)
-	if falls: # fällt aus dem Schnürboden, schlägt kurz durch und pendelt aus
-		pc.offset_transform_position.y = -780.0
-		var tw := pc.create_tween()
-		tw.tween_property(pc, "offset_transform_position:y", 16.0, 0.24).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-		tw.tween_property(pc, "offset_transform_position:y", -11.0, 0.1).set_ease(Tween.EASE_OUT)
-		tw.tween_property(pc, "offset_transform_position:y", 0.0, 0.1).set_ease(Tween.EASE_IN)
-		var sw := pc.create_tween()
-		sw.tween_interval(0.22)
-		for k: float in [0.012, -0.007, 0.003, 0.0]:
-			sw.tween_property(pc, "offset_transform_rotation", k, 0.13).set_trans(Tween.TRANS_SINE)
+	if falls:
+		Kulisse.fallen(pc)
 	var v := Ui.rows(pc, 8)
 	var head := Ui.line(v, 10)
 	var band := PanelContainer.new()
@@ -873,7 +867,7 @@ func _verhuellen(auf: Control, r: Rect2, id: String, i := 0, laut := true) -> vo
 			enthuellt.append(id)
 		if laut:
 			jubel = 1.2
-			klang.emit("kiste", -6.0)
+			klang.emit("kino-papier", -2.0)
 	auf.add_child(h)
 
 ## Der Haken wird aufgestempelt
@@ -884,7 +878,7 @@ func _stempeln(haken: Control, auf: Control, i: int) -> void:
 	Kulisse.plopp(haken, w, 2.6)
 	haken.create_tween().tween_callback(func() -> void:
 		Kulisse.Knall.bei(auf, haken.position + haken.size * 0.5, 24.0, Color("a9dc6a"))
-		klang.emit("kiste", -12.0)).set_delay(w + 0.12)
+		klang.emit("kino-stempel", -6.0)).set_delay(w + 0.12)
 
 ## Offene Aufgaben groß, erledigte nur noch als Bild in der Leiste darunter
 func _task_page(p: Node) -> void:
@@ -1137,10 +1131,10 @@ class Buehne extends Control:
 		draw_polyline(p, Ui.INK, 5.0, true)
 
 ## Die Figur wartet auf der Bühne. Zum Einstand und auf jeden Klick zeigt sie ihren Angriff.
-func _auftritt(b: Control, figur: String) -> void:
-	var s := _sprite(figur, b, Vector2(220, b.custom_minimum_size.y - 24), 1.0, "warten")
+static func _auftritt(b: Control, figur: String) -> void:
+	var s := _sprite(figur, b, Vector2(b.custom_minimum_size.x * 0.5, b.custom_minimum_size.y - 24), 1.0, "warten")
 	var m: Dictionary = sizes[figur]
-	var zoom := minf((b.custom_minimum_size.y - 40.0) / m.hoch, 330.0 / m.breit)
+	var zoom := minf((b.custom_minimum_size.y - 40.0) / m.hoch, (b.custom_minimum_size.x - 110.0) / m.breit)
 	s.scale = Vector2.ONE * zoom
 	var los := func() -> void:
 		s.play("angriff")
@@ -1208,9 +1202,9 @@ func _stufen_page(p: Node) -> void:
 		var v := Ui.rows(h, 0)
 		v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		Ui.block(v, Meta.STUFEN[i].text if open_ else ("Kommt nach einem Sieg in der Vorstellung davor." if i == free + 1 else ""), 17, Ui.INK, 480, false)
+		Ui.block(v, Meta.STUFEN[i].text if open_ else ("Kommt nach einem Sieg in der Vorstellung davor." if i == free + 1 else ""), 14 if Ui.gross else 17, Ui.INK, 520, false).add_theme_constant_override("line_spacing", -4)
 		if open_ and i > 0:
-			Ui.block(v, tr("Gegner halten %d %% mehr aus und schlagen %d %% härter zu.") % [roundi(Sim.STUFE_HP * i * 100.0), roundi(Sim.STUFE_DMG * i * 100.0)], 15, Ui.PAPER_DIM if not on else Ui.INK, 480, false)
+			Ui.block(v, tr("Gegner halten %d %% mehr aus und schlagen %d %% härter zu.") % [roundi(Sim.STUFE_HP * i * 100.0), roundi(Sim.STUFE_DMG * i * 100.0)], 12 if Ui.gross else 15, Ui.PAPER_DIM if not on else Ui.INK, 520, false)
 		var pay := Ui.title(h, "Normal" if i == 0 else _stufe_pay(i), 24, Color("8a4a24") if open_ else Ui.PAPER_DIM)
 		pay.custom_minimum_size.x = 150
 		pay.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -1225,7 +1219,7 @@ func _waehlen(was: Callable) -> void:
 	was.call()
 	gewaehlt = true
 	geaendert = true
-	klang.emit("kiste", -8.0)
+	klang.emit("kino-stempel", -4.0)
 	refresh()
 	gewaehlt = false
 
@@ -1273,20 +1267,30 @@ func _pot_page(p: Node) -> void:
 		var v := _fill(b, 14, 4)
 		if on: # Platz für die Schleife
 			v.offset_bottom = -36
+		var buehne := Buehne.new()
+		var bh := 140.0 if Ui.gross else 176.0
+		buehne.custom_minimum_size = Vector2(238, bh)
+		buehne.farbe = Color(pot.farbe) if open_ else Color("8d8069")
+		v.add_child(buehne)
 		if on: # der gewählte steht leibhaftig da
-			var platz := Control.new()
-			platz.custom_minimum_size = Vector2(236, 150)
-			platz.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			v.add_child(platz)
-			lebend = Kinokessel.new(pot.bild, 1, 1.15)
-			lebend.position = Vector2(118, 138)
-			platz.add_child(lebend)
+			lebend = Kinokessel.new(pot.bild, 1, bh * 0.0068)
+			lebend.position = Vector2(119, bh - 18)
+			buehne.add_child(lebend)
 		else:
-			var pic := Icon.make("@topf-" + pot.id, 150)
+			var pic := Icon.make("@topf-" + pot.id, bh - 30.0)
 			pic.modulate = Color.WHITE if open_ else Color(0.1, 0.08, 0.1, 0.75)
-			v.add_child(pic)
-		Ui.block(v, pot.name if open_ else "???", 30, Ui.INK, 236).add_theme_font_override("font", Ui.LOBSTER)
-		Ui.block(v, pot.text if open_ else tr("Gibt es für die Aufgabe „%s“.") % tr(Meta.unlocked_by("kessel", i).name), 15 if Ui.gross else 18, Ui.INK, 238)
+			pic.position = Vector2(119.0 - (bh - 30.0) * 0.5, 16)
+			pic.size = Vector2.ONE * (bh - 30.0)
+			buehne.add_child(pic)
+		_passt(Ui.title(v, pot.name if open_ else "???", 30, Ui.INK), 236).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		if open_:
+			_kessel_kurz(v, pot)
+		else: # was zu tun ist, damit er kommt
+			var task := Meta.unlocked_by("kessel", i)
+			Ui.block(v, "Kommt mit der Aufgabe", 16, Ui.PAPER_DIM, 236)
+			v.add_child(Icon.make("@z-schloss", 44))
+			_passt(Ui.title(v, task.name, 25, Color("8a4a24")), 236).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			Ui.block(v, Ui.task_text(task), 17, Ui.INK, 232)
 		Ui.push(v)
 		if save.stamps(i) > 0: # ein Stern je gewonnener Vorstellung
 			var row := Ui.line(v, 2)
@@ -1302,9 +1306,42 @@ func _pot_page(p: Node) -> void:
 			_verhuellen(b, Rect2(5, 5, 256, 530), pot.id, neue.find(pot.id))
 			_faehnchen(b, "Neu!", Vector2(4, -10), 22)
 
+## Ein Kessel in drei Zeilen. Der ganze Text steht auf dem Zettel unter der Maus.
+func _kessel_kurz(v: Node, pot: Dictionary) -> void:
+	_passt(Ui.title(v, pot.fuer, 22, Color("b0301c")), 236).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var rand := MarginContainer.new()
+	rand.add_theme_constant_override("margin_left", 5)
+	rand.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(rand)
+	var punkte := Ui.rows(rand, 9)
+	for k: String in ["gut", "schlecht"]:
+		for text: String in pot[k]:
+			var h := Ui.line(punkte, 9)
+			var z := Vorzeichen.new()
+			z.plus = k == "gut"
+			h.add_child(z)
+			Ui.block(h, text, 14 if Ui.gross else 17, Ui.INK, 194, false).add_theme_constant_override("line_spacing", -2)
+	Erklaerung.an(punkte, func() -> Dictionary: return Erklaerung.zettel(pot.name, [Erklaerung.zeile(pot.text)], "@topf-" + pot.id))
+
+## Rundes Plus oder Minus vor einer Zeile
+class Vorzeichen extends Control:
+	var plus := true
+	func _init() -> void:
+		custom_minimum_size = Vector2(26, 26)
+		size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		mouse_filter = MOUSE_FILTER_IGNORE
+	func _draw() -> void:
+		var m := Vector2(13, 13)
+		draw_circle(m, 12.5, Ui.INK, true, -1.0, true)
+		draw_circle(m, 10.0, Color("6fae3f") if plus else Ui.RED, true, -1.0, true)
+		draw_line(m - Vector2(5.5, 0), m + Vector2(5.5, 0), Color("fffaf0"), 3.6, true)
+		if plus:
+			draw_line(m - Vector2(0, 5.5), m + Vector2(0, 5.5), Color("fffaf0"), 3.6, true)
+
 var vorher: Array[int] = [] # Relikte vor dem letzten Klick, daraus ergibt sich, was sich gerade bewegt
 var umbau := false
 var fuss: HBoxContainer
+const AST_FARBE: Array[Color] = [Color("a8497a"), Color("4f74b8"), Color("3f8f86")] # damit es auch ganz am Anfang nicht grau ist
 
 ## Ein Relikt kaufen oder zurückgeben, mit allem, was dazugehört
 func relikt(i: int) -> void:
@@ -1348,13 +1385,18 @@ func _relic_page(head: Node, p: Node) -> void:
 	for k in 3: # drei Leinwände nebeneinander
 		var pc := _card(area, Vector2(346, 434), Color("fffaf0"))
 		pc.position = Vector2(27 + k * 353, 0)
-		Ui.title(Ui.rows(pc), Meta.BRANCHES[k], 26, Ui.PAPER_DIM)
+		var oben := Ui.line(pc)
+		oben.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		_passt(Ui.title(oben, Meta.BRANCHES[k], 26, AST_FARBE[k].darkened(0.15)), 118)
+		Ui.push(oben)
+		Ui.title(oben, "%d/5" % have.filter(func(i: int) -> bool: return i / 5 == k).size(), 24, AST_FARBE[k].darkened(0.15))
 	var where := func(i: int) -> Vector2:
 		return Vector2((i / 5) * 353 + 30, 0) + _node_at(i) * Vector2(340, 402) + Vector2(0, 4)
 	var linien := _tree_lines(area, have, where, 5.0, rein)
 	if not rein.is_empty(): # das Gold läuft mit den Sternen zum neuen Relikt
 		linien.weit = 0.0
 		linien.create_tween().tween_property(linien, "weit", 1.0, FLUG)
+	var winker := []
 	for i in Meta.RELICS.size():
 		var mine := have.has(i)
 		var near := Meta.reachable(i, have)
@@ -1365,57 +1407,60 @@ func _relic_page(head: Node, p: Node) -> void:
 		var faerben := func(c: Color) -> void:
 			for st: String in ["normal", "hover", "pressed"]:
 				b.add_theme_stylebox_override(st, Ui.box(c if st == "normal" else c.lightened(0.4), Ui.INK if st == "normal" else Color("c8413e"), 36, 4))
-		faerben.call(Color("cdee9a") if can and not mine or rein.has(i) else Ui.GOLD if mine else Color("cfc0a0"))
+		faerben.call(Color("cdee9a") if can and not mine or rein.has(i) else Ui.GOLD if mine else AST_FARBE[i / 5].lerp(Color("fff4dc"), 0.45 if near else 0.62))
 		var ic := Icon.make(Ui.RELIC_PIC[i], 50)
 		ic.position = Vector2(11, 11)
 		ic.size = Vector2(50, 50)
-		ic.modulate = Color.WHITE if mine or near else Color(1, 1, 1, 0.45)
 		b.add_child(ic)
 		b.mouse_entered.connect(func() -> void: _explain(i))
 		b.focus_entered.connect(func() -> void: _explain(i))
+		_namensschild(area, where.call(i) + Vector2(0, 33), Meta.RELICS[i].name, Color("ffe08a") if mine else Color("e4f3c4") if can else Color("e6dcc2"), Ui.INK if mine or near else Ui.PAPER_DIM)
 		area.add_child(b)
-		var f := Feder.an(b, 0.04)
+		if not mine:
+			_preisschild(b, Meta.cost(i), can)
+		var f := Feder.an(b, 0.0)
 		b.pressed.connect(func() -> void:
 			if have.has(i) or can:
 				relikt(i)
 			else: # geht nicht: schüttelt den Kopf, unten steht warum
-				f.stoss(0.0, 7.0)
+				Relikttanz.los(b, ic, Ui.RELIC_PIC[i], "nein")
 			_explain(i))
-		if can and not mine: # bezahlbar: macht auf sich aufmerksam
-			f.atmen()
+		if can and not mine: # bezahlbar: winkt ab und zu
+			winker.append([b, ic, Ui.RELIC_PIC[i]])
 		if rein.has(i):
 			var zeit := FLUG
 			Kulisse.Flug.los(overlay, stern, b, clampi(Meta.cost(i) / 25, 4, 9), zeit)
 			f.stoss(1.5)
 			b.create_tween().tween_callback(func() -> void:
 				faerben.call(Ui.GOLD)
-				f.stoss(-6.0, 1.2)
+				Relikttanz.los(b, ic, Ui.RELIC_PIC[i], "kauf")
 				Kulisse.Knall.bei(area, where.call(i), 58.0)
-				klang.emit("level-up", -5.0)
+				klang.emit("kino-kauf", -9.0)
 				jubel = 1.6
 				hop()).set_delay(zeit)
 		elif raus.has(i):
 			Kulisse.Flug.los(overlay, b, stern, 4, FLUG)
-			f.stoss(-3.5)
+			Relikttanz.los(b, ic, Ui.RELIC_PIC[i], "weg")
 		elif near and not mine and umbau and not Meta.reachable(i, vorher): # ab jetzt zu haben
 			b.create_tween().tween_callback(func() -> void:
-				f.stoss(-5.0, 1.0)
+				if can:
+					Relikttanz.los(b, ic, Ui.RELIC_PIC[i], "winken")
 				Kulisse.Knall.bei(area, where.call(i), 40.0, Color("cdee9a") if can else Color("e4d8b8"))).set_delay(FLUG + 0.22)
-		var n := Ui.block(area, Meta.RELICS[i].name, 17, Ui.INK, 160)
-		n.autowrap_mode = TextServer.AUTOWRAP_OFF
-		n.custom_minimum_size.x = 0.0
-		n.add_theme_color_override("font_outline_color", Color("fffaf0")) # hält die Linien auf Abstand
-		n.add_theme_constant_override("outline_size", 9)
-		_passt(n, 148)
-		n.reset_size()
-		n.position = where.call(i) + Vector2(-n.size.x * 0.5, 36)
-		if not mine:
-			var price := Ui.label(area, str(Meta.cost(i)), 15 if Ui.gross else 19 if can else 17, Color("3f7a22") if can else Ui.PAPER_DIM)
-			price.position = where.call(i) + Vector2(43, -17)
+	if not winker.is_empty(): # reihum, nie mehrere zugleich
+		var uhr := Timer.new()
+		uhr.wait_time = 2.2
+		area.add_child(uhr)
+		uhr.start()
+		var dran := [randi() % winker.size()]
+		uhr.timeout.connect(func() -> void:
+			dran[0] = (dran[0] + 1) % winker.size()
+			var w: Array = winker[dran[0]]
+			if (w[1] as Control).visible and not Film.ruhig:
+				Relikttanz.los(w[0], w[1], w[2], "winken"))
 	if not raus.is_empty(): # kommt am Zähler an
 		stern.create_tween().tween_callback(func() -> void:
 			Kulisse.plopp(stern, 0.0, 1.6)
-			klang.emit("kiste", -8.0)).set_delay(FLUG)
+			klang.emit("kino-stempel", -6.0)).set_delay(FLUG)
 	var side := MarginContainer.new()
 	side.add_theme_constant_override("margin_left", 27)
 	side.add_theme_constant_override("margin_right", 27)
@@ -1424,6 +1469,31 @@ func _relic_page(head: Node, p: Node) -> void:
 	foot.get_theme_stylebox("panel").set_content_margin_all(7)
 	fuss = Ui.line(foot, 16)
 	_fuss("@z-ruhm", "Relikte gelten in jedem Run", "Ein Klick kauft, noch ein Klick gibt den vollen Ruhm zurück. Umverteilen kostet nichts.")
+
+## Schild unter einem Relikt. Deckt die Verbindungen ab, damit nichts durch die Schrift läuft.
+func _namensschild(auf: Control, oben: Vector2, text: String, papier: Color, schrift: Color) -> void:
+	var pc := PanelContainer.new()
+	var s := Ui.box(papier, Ui.INK, 6, 0).rand_innen(9, 1)
+	s.dick = 2.2
+	s.wurf = Vector2(1, 2)
+	pc.add_theme_stylebox_override("panel", s)
+	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	auf.add_child(pc)
+	_passt(Ui.label(pc, text, 16, schrift), 142)
+	pc.reset_size()
+	pc.position = oben - Vector2(pc.get_combined_minimum_size().x * 0.5, 0)
+
+## Preis als Anhänger rechts oben am Knopf, federt mit ihm
+func _preisschild(b: Control, kosten: int, geht: bool) -> void:
+	var pc := PanelContainer.new()
+	var s := Ui.box(Color("3f7a22") if geht else Color("8f8272"), Ui.INK, 8, 0).rand_innen(6, 0)
+	s.dick = 2.2
+	s.wurf = Vector2(1, 2)
+	pc.add_theme_stylebox_override("panel", s)
+	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pc.position = Vector2(52, 0)
+	b.add_child(pc)
+	Ui.label(pc, str(kosten), 13 if Ui.gross else 16, Color("fffaf0"))
 
 ## Unter dem Baum: Bild, Name und Wirkung groß, rechts, was ein Klick tut
 func _fuss(bild: String, name_: String, text: String, wert := "", lage := "", farbe := Ui.INK) -> void:

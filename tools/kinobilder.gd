@@ -132,7 +132,7 @@ func _ende(was: String) -> void:
 	var r := Ergebnis.new()
 	r.theme = Ui.theme()
 	layer.add_child(r)
-	var news := {"ruhm": 214, "parts": [120, 60, 34, 0, 0], "tasks": ["masse", "gluehen"], "book": [[0, 4], [2, 3], [3, 0]], "beste": 17, "relikt": [3, 46]}
+	var news := {"ruhm": 214, "parts": [120, 60, 34, 0, 0], "tasks": ["masse", "gluehen"], "book": [[0, 4], [2, 3], [3, 0]], "beste": 17, "relikt": [3, 46], "ziel": ["umruehrer"]}
 	if was == "viel":
 		news.merge({"stufe": 1, "tasks": Meta.TASKS.slice(0, 9).map(func(t: Dictionary) -> String: return t.id), "book": range(9).map(func(i: int) -> Array: return [2, i]), "relikt": [3, 0], "raus": tr("Rollmops")}, true)
 	elif was == "abbruch":

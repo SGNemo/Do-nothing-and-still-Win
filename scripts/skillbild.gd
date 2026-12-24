@@ -145,7 +145,7 @@ func _nennen(ev: Dictionary, wo: Vector3) -> void:
 	genannt[schluessel] = true
 	if ev.gross:
 		genannt[ev.k * 2] = true
-	ruhe = NAME_DAUER
+	ruhe = NAME_DAUER + 0.4 # erst wenn der letzte weg ist, sonst liegen zwei übereinander
 	var l := Label3D.new()
 	l.text = Skill.NAMES[ev.k]
 	l.font = load("res://stil/lobster.ttf")
@@ -161,11 +161,12 @@ func _nennen(ev: Dictionary, wo: Vector3) -> void:
 	l.outline_render_priority = 8
 	add_child(l)
 	var weg := wo + w.trick.by * 3.6 - w.kpos # bleibt im Bild, auch wenn die Truppe am Rand steht
-	l.position = w.kpos + w.trick.bx * clampf(weg.dot(w.trick.bx), -9.0, 9.0) + w.trick.by * clampf(weg.dot(w.trick.by), -4.0, 6.0)
+	var z := w.abstand() # bei jedem Zoom gleich groß und im Bild
+	l.position = w.kpos + w.trick.bx * clampf(weg.dot(w.trick.bx), -9.0 * z, 9.0 * z) + w.trick.by * clampf(weg.dot(w.trick.by), -4.0 * z, 6.0 * z)
+	l.pixel_size *= z
 	l.scale = Vector3.ONE * 0.4
 	var tw := l.create_tween()
 	tw.tween_property(l, "scale", Vector3.ONE * (1.15 if ev.gross else 1.0), 0.25).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
 	tw.parallel().tween_property(l, "position", l.position + w.trick.by * 0.8, NAME_DAUER)
-	tw.tween_property(l, "modulate:a", 0.0, 0.3)
-	tw.parallel().tween_property(l, "outline_modulate:a", 0.0, 0.3)
+	tw.tween_property(l, "scale", Vector3.ONE * 0.01, 0.18).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_BACK) # zieht sich weg, halb durchsichtig wäre er nur Matsch
 	tw.tween_callback(l.queue_free)

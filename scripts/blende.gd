@@ -3,13 +3,17 @@ extends CanvasLayer
 ## Szenenwechsel wie im alten Trickfilm: Die Iris schließt sich, auf Wunsch kommt eine Titelkarte, dann geht sie wieder auf.
 ## Ein Klick oder eine Taste kürzt die Titelkarte ab. Solange `haelt` gilt, soll die Spielzeit stehen.
 
-const ZU := 0.42
-const AUF := 0.5
+signal oeffnet # im Dunkeln ist alles fertig, jetzt geht das Bild auf
+
+const ZU := 0.46 # zu und auf ist dieselbe Bewegung: sanft los, sanft an, ohne Halt dazwischen
+const AUF := 0.46
+const DUNKEL := 0.08
 const KARTE := 1.5
 const KARTE_BILD := 2.1 # mit Bild daneben
 
 var haelt := false
 var laeuft := false
+var zeigt := false # die Titelkarte steht und lässt sich wegklicken
 var flaeche := ColorRect.new()
 var stoff := ShaderMaterial.new()
 var karte := PanelContainer.new()
@@ -20,8 +24,11 @@ var bild: Control # steht für diesen einen Wechsel neben dem Text
 var tween: Tween
 var t := 0.0
 
+var auf := Vector2.INF # hier geht das Bild das nächste Mal auf
+
 func _ready() -> void:
 	layer = 90
+	process_mode = Node.PROCESS_MODE_ALWAYS # schließt sich auch über der Pause
 	stoff.shader = load("res://scripts/blende.gdshader")
 	flaeche.material = stoff
 	flaeche.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -44,6 +51,7 @@ func _ready() -> void:
 	karte.offset_transform_enabled = true
 	karte.offset_transform_pivot_ratio = Vector2(0.5, 0.5)
 	add_child(karte)
+	karte.hide()
 	reihe = Ui.line(karte, 24)
 	reihe.alignment = BoxContainer.ALIGNMENT_CENTER
 	var v := Ui.rows(reihe, 10)
@@ -54,7 +62,7 @@ func _ready() -> void:
 	hide()
 	set_process(false)
 
-## Schließt um `mitte` (Bildpunkte), ruft im Dunkeln `danach` auf und öffnet um die Bildmitte.
+## Schließt um `mitte` (Bildpunkte), ruft im Dunkeln `danach` auf und öffnet um die Bildmitte (oder um `auf`, wenn `danach` das setzt).
 func wechsel(mitte: Vector2, danach: Callable, text := "", drunter := "", mit: Control = null) -> void:
 	if laeuft:
 		return
@@ -67,12 +75,11 @@ func wechsel(mitte: Vector2, danach: Callable, text := "", drunter := "", mit: C
 	for l: Label in [titel, unter]:
 		l.custom_minimum_size.x = 640.0 if bild == null else 440.0
 	haelt = true
+	auf = Vector2.INF
 	stoff.set_shader_parameter("mitte", mitte)
 	var weit := _weit(mitte)
-	# Kurz vor Schluss hält der Kreis an, wie ein letztes Zwinkern
-	tween.tween_method(_radius, weit, 78.0, ZU).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tween.tween_interval(0.12)
-	tween.tween_method(_radius, 78.0, 0.0, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	_radius(weit)
+	tween.tween_method(_radius, weit, 0.0, ZU).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tween.tween_callback(func() -> void:
 		_radius(-10.0)
 		danach.call())
@@ -80,18 +87,29 @@ func wechsel(mitte: Vector2, danach: Callable, text := "", drunter := "", mit: C
 		tween.tween_callback(_zeig_karte.bind(text, drunter))
 		tween.tween_interval(KARTE if bild == null else KARTE_BILD)
 	else:
-		tween.tween_interval(0.1)
+		tween.tween_interval(DUNKEL)
 	tween.tween_callback(oeffnen)
 
 ## Nur das Öffnen, für Stellen, an denen es schon dunkel sein soll
 func oeffnen() -> void:
+	var weg := karte.visible
 	_an()
-	haelt = false
+	_radius(-10.0)
+	if weg: # die Karte blendet aus, erst dann kommt das Bild
+		zeigt = false
+		tween.tween_property(karte, "modulate:a", 0.0, Kulisse.SCHLEIER)
+	tween.tween_callback(_auf)
+
+func _auf() -> void:
+	oeffnet.emit()
+	_an()
 	karte.hide()
+	haelt = false
 	flaeche.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var m := get_viewport().get_visible_rect().size * 0.5
+	var m: Vector2 = auf if auf != Vector2.INF else get_viewport().get_visible_rect().size * 0.5
+	auf = Vector2.INF
 	stoff.set_shader_parameter("mitte", m)
-	tween.tween_method(_radius, 0.0, _weit(m), AUF).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tween.tween_method(_radius, 0.0, _weit(m), AUF).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tween.tween_callback(func() -> void:
 		laeuft = false
 		hide()
@@ -101,7 +119,6 @@ func _an() -> void:
 	laeuft = true
 	show()
 	set_process(true)
-	karte.hide()
 	flaeche.mouse_filter = Control.MOUSE_FILTER_STOP
 	stoff.set_shader_parameter("groesse", get_viewport().get_visible_rect().size)
 	if tween != null:
@@ -120,10 +137,11 @@ func _zeig_karte(text: String, drunter: String) -> void:
 	unter.visible = drunter != ""
 	karte.offset_transform_scale = Vector2.ONE * minf(1.0, get_viewport().get_visible_rect().size.x / 860.0) # kleines Fenster
 	karte.show()
-	karte.modulate.a = 1.0
+	zeigt = true
+	Kulisse.sanft(karte, true)
 
 func _weiter() -> void:
-	if haelt and karte.visible:
+	if haelt and zeigt:
 		oeffnen()
 
 func _unhandled_key_input(e: InputEvent) -> void:
@@ -133,7 +151,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	t += delta
-	var bild := floorf(t * 12.0)
+	var bild := 0.0 if Film.ruhig else floorf(t * 12.0)
 	stoff.set_shader_parameter("bild", bild)
 	stoff.set_shader_parameter("groesse", get_viewport().get_visible_rect().size)
 	if karte.visible: # der Bildstand alter Projektoren wackelt
