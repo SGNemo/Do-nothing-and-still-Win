@@ -1083,7 +1083,7 @@ Rollt alles auf, bis die Kugel platzt	Rolls everyone up until the ball bursts
 Beim Trommelschlag hüpft die ganze Horde	One drum beat and the whole horde hops
 Packt einen Haufen und klatscht ihn auf den Boden	Grabs a bunch and slaps it on the ground
 Aus dem Riesenei stürmen Küken durch alles durch	Chicks charge out of the giant egg, right through everything
-Noch wilder! +%d %% Wucht, +%d %% Reichweite	Even wilder! +%d %% force, +%d %% reach
+Noch wilder! Wucht %d ► %d	Even wilder! Force %d ► %d
 Noch wilder!	Even wilder!
 Wucht	Force
 Die Mauer	The wall
@@ -1251,3 +1251,18 @@ Nur noch der Anführer!	Only the leader left!
 Reiter kreisen um den Zug und kommen immer näher. Lichte den Ring, bevor er zu eng wird.	Riders circle the train and keep closing in. Thin out the ring before it gets too tight.
 Die ganze Bande hat ein gemeinsames Leben. Triff irgendeinen, dann lässt der Anführer den Waggon schneller los.	The whole gang shares one life. Hit any of them and the leader lets go of the wagon sooner.
 Jedes Viertel Schaden sprengt den Kreis der Loks auf. Hier fehlte Schaden: Stufen oder Kraft.	Every quarter of damage blasts the ring of engines apart. You lacked damage here: ranks or power.
+Hält Wucht %d aus. Nur Ausgerastete brechen sie.	Withstands force %d. Only berserk troops break it.
+Hält Wucht %d aus. %s: %d	Withstands force %d. %s: %d
+Hält Wucht %d aus	Withstands force %d
+Nur Ausgerastete brechen sie	Only berserk troops break it
+wird sehr schwer	will be very hard
+wird knapp	will be close
+reicht	is enough
+Wucht %d	Force %d
+Wucht %d, die Mauer in Welle %d hält %d aus	Force %d, the wall in wave %d withstands %d
+Die Mauer steht noch! Jetzt kommt sie dicker.	The wall still stands! Now it comes back thicker.
+Mauer gebrochen!	Wall broken!
+Mauer ausgehalten!	Wall survived!
+da kommt nur ein starker Aufbau durch	only a strong build gets through
+Dreht auf!	Goes wild!
+%s: ausgerastet!	%s: berserk!

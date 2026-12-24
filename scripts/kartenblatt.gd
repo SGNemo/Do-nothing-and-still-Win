@@ -93,7 +93,7 @@ static func sorte(s: Sim, id: String) -> Array:
 			return ["Neue Truppe", Color("9fdc7a")] if s.count[i] == 0 else ["Mehr davon", Color("f6ebd2")]
 		"l":
 			if s is Dammbruch and s.raging(i):
-				return ["Noch wilder!", Color("ff9c86")]
+				return ["Dreht auf!" if Kraftprobe.dreht_auf(s, i, s.card_gain(id)) else "Noch wilder!", Color("ff9c86")]
 			return ["Rastet aus!", Color("ff9c86")] if s.level[i] + s.card_gain(id) >= Sim.MAX_LEVEL else ["Aufstieg", Ui.GOLD]
 		"s":
 			return ["Wert", Icon.farbe(id).lightened(0.35)]
@@ -228,11 +228,14 @@ static func bauen(hud: Hud, id: String) -> Requisite.Karte:
 		"t":
 			_truppe(hud, id, mitte, unten, breit, zeichen)
 		"l" when s is Dammbruch and s.raging(i):
-			var w: Array[int] = s.wilder(i)
-			for z: Array in [["Wucht", w[0]], ["Reichweite", w[1]]]:
-				var z1 := Ui.label(mitte, "+%d %% %s" % [z[1], ts.translate(z[0])], 25, GUT)
-				z1.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-				Requisite.passend(z1, 25, breit)
+			var auf := Kraftprobe.mit_karte(s, id, i)
+			var wl := Ui.label(mitte, "Wucht", 19, Ui.INK)
+			wl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			if not auf.is_empty():
+				_wechsel(mitte, str(auf[0]), str(auf[1]), "", 38 if breit > 180.0 else 32)
+			var z1 := Ui.label(mitte, "+%d %% %s" % [s.wilder(i)[1], ts.translate("Reichweite")], 19, GUT)
+			z1.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			Requisite.passend(z1, 19, breit)
 			_wer(hud, unten, [i])
 			Ui.label(unten, "x%d" % s.bodies(i, s.count[i]), 21, LEISE)
 		"l":
@@ -258,9 +261,21 @@ static func bauen(hud: Hud, id: String) -> Requisite.Karte:
 			_wechsel(mitte, "+%d %%" % (Hud.WERT_JE[i] * s.stat[i]), "+%d %%" % (Hud.WERT_JE[i] * (s.stat[i] + s.card_gain(id))), "", 32 if breit > 180.0 else 27)
 			if zeichen:
 				var auf := rueckt_auf(s, i, s.card_gain(id))
+				var wilder := []
+				if s is Dammbruch and auf.size() < 3:
+					for k: int in Kraftprobe.ausgerastet(s):
+						var w := Kraftprobe.mit_karte(s, id, k)
+						if not w.is_empty() and wilder.size() < (2 if auf.is_empty() else 1):
+							wilder.append([k, w[1] - w[0]])
+				for a: Array in wilder: # wer schon ausgerastet ist, bekommt Wucht
+					var ic := Icon.make("t%d" % a[0], 34)
+					Erklaerung.an(ic, Erklaerung.truppe.bind(s, a[0], hud.einstieg.save), Vector2.DOWN)
+					unten.add_child(ic)
+					Ui.title(unten, "+%d" % a[1], 23, GUT)
 				if auf.is_empty():
-					unten.add_child(Requisite.Schnoerkel.new())
-				else:
+					if wilder.is_empty():
+						unten.add_child(Requisite.Schnoerkel.new())
+				elif wilder.is_empty():
 					Ui.label(unten, "Aufstieg:", 18, LEISE)
 				var platz := (breit - 88.0) / maxi(1, auf.size()) - 5.0 # bei vielen Arten kleiner
 				unten.add_theme_constant_override("separation", 5)

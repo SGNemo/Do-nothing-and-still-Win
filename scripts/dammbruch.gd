@@ -241,11 +241,6 @@ func wave_title(w: int) -> String:
 func wave_rat(w: int) -> String:
 	return super(w) if art(w) != ZWISCHENBOSS or nackt else Zwischenboss.TRICK[Zwischenboss.welcher(self, w)]
 
-func headline(ev: Dictionary) -> Array:
-	if ev.e == "aufdrehen":
-		return [tr("%s: jetzt erst recht!" if ev.rang == 1 else "%s: nicht mehr zu bremsen!") % tr(art_name(ev.kind)), "neue-truppe"]
-	return super(ev)
-
 func win_text() -> String:
 	return "Alle weggefegt!" if nackt or bosses >= 3 else super()
 
@@ -597,6 +592,8 @@ func step() -> void:
 				elif da <= gross * (0.0 if nackt and wave == sturm_zahl() - 1 else 1.0):
 					if was == MAUER and not kipp and mauer < HALTEN - 1: # gehalten, obwohl nichts gekippt ist: Er kommt gleich noch einmal
 						mauer += 1
+						if record_events:
+							events.append({"e": "mauer_steht"})
 						schub_nr = 0
 						_nachschub()
 						_karte()
@@ -618,6 +615,8 @@ func _geschafft() -> void:
 	_notiz("geschafft", int(hp / max_hp * 100.0))
 	if art(wave) == MAUER:
 		hp = minf(max_hp, hp + max_hp * AUFATMEN)
+		if record_events:
+			events.append({"e": "mauer_faellt"})
 	mauer = 0
 	if nackt and wave >= sturm_zahl() - 1:
 		over = true
@@ -1186,6 +1185,8 @@ func _kippen(k: int) -> void:
 	ringer = k
 	Regie.nachruecken(self, k)
 	_notiz("KIPPT " + T_NAMES[k], int(hp / max_hp * 100.0))
+	if record_events:
+		events.append({"e": "kippt", "kind": k, "rang": 0})
 	for e in enemies: # alle halten den Atem an, bis die Karten weg sind
 		e.stun = maxf(e.stun, 1.4)
 	probe_los(k)

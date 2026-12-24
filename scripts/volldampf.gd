@@ -31,7 +31,7 @@ static var HOCH_MAL := 1.15 # Schaden gewöhnlicher Angriffe von oben
 static var HOCH_MASS := 1.3 # so viel weiter reicht ihr Ausraster, und mit dem Fahrtwind auch das Feuer
 ## Fahrtwind: was am fahrenden Zug besser oder schlechter geht als auf dem Friedhof. Oben zielt es sich gut, Feuer wird angefacht,
 ## und wer zu Fuß mithalten muss, schlägt nicht mehr so hart zu.
-static var WIND: Array[float] = [0.8, 1.3, 1.0, 1.2, 0.8, 0.35, 1.9, 1.2, 0.7, 2.2, 1.7, 0.6]
+static var WIND: Array[float] = [0.9, 1.6, 1.0, 1.5, 1.2, 0.5, 1.9, 1.2, 0.8, 2.2, 1.7, 0.6]
 static var KNALL_FASS := 1.6
 ## Pulverfässer: Wer von oben zielt, trifft den Zünder, und Feuer erst recht. Mit der Faust ist ihnen schlecht beizukommen.
 static var ZUENDER: Array[float] = [0.7, 0.8, 2.5, 0.6, 1.5, 0.8, 3.0, 4.0, 0.7, 3.0, 3.0, 2.5]
@@ -86,7 +86,7 @@ static var UEBERFALL: Array = [
 	[120, 60, 30, 20, 12.7, 2, 4.71],
 	[50, 24, 0, 8, 12.7, 1, 4.71]]
 ## Duellant, Abkuppler, Gegenzug
-static var BOSS_ZUG: Array[float] = [32000.0, 150000.0, 300000.0]
+static var BOSS_ZUG: Array[float] = [14000.0, 130000.0, 300000.0]
 static var ZIEHT := 6.0 # so lange hast du beim Duell Zeit
 static var NERVEN := 0.07 # so viel seines Lebens musst du ihm dabei nehmen
 static var LIEGT := 6.0 # so lange liegt der Verlierer

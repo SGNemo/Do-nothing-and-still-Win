@@ -229,6 +229,9 @@ static func truppe(s: Sim, k: int, save: Save = null) -> Dictionary:
 	z.append(zeile("Schmeckt:", "", "", (Geschmack.VON[k] as Array).map(func(g: int) -> String: return "a%d" % g)))
 	if hat and stufe < Sim.MAX_LEVEL:
 		z.append(fehlt(s, k))
+	elif hat and s is Dammbruch:
+		var m := Kraftprobe.mauer(s)
+		z.append(zeile(_t("Wucht %d") % Kraftprobe.zahl(s.wucht(k)) if m < 0 else _t("Wucht %d, die Mauer in Welle %d hält %d aus") % [Kraftprobe.zahl(s.wucht(k)), m + 1, Kraftprobe.zahl(Kraftprobe.haelt(s, m))]))
 	if save != null:
 		for i in Duo.ANZAHL:
 			if Duo.PAARE[i].has(k) and save.in_book(4, i):
@@ -342,7 +345,9 @@ static func welle(s: Sim, w: int) -> Dictionary:
 	var k := s.wave_kinds[w]
 	var q := s.fragen[w]
 	var z := []
-	if q >= 0:
+	if s is Dammbruch and not s.nackt and s.art(w) == Dammbruch.MAUER:
+		z = Kraftprobe.zeilen(s, w)
+	elif q >= 0:
 		z = frage(s, q).zeilen
 	else:
 		var tip := s.wave_rat(w) if s.wave_rat(w) != "" else Hud.W_TEXT[k]
