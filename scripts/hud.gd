@@ -1022,7 +1022,7 @@ func draw(delta: float) -> void:
 			xp_bar.queue_redraw()
 	ess_label.text = tr("+%d %% XP") % roundi(sim.xp_bonus * 100.0)
 	ess_label.visible = sim.xp_bonus > 0.0
-	xp_bar.visible = not shop.visible or einstieg.jetzt == "leiste" # bei der Kartenwahl steht das Level schon oben, der Platz geht an größere Schrift
+	xp_bar.visible = not result.visible and not shop.visible or einstieg.jetzt == "leiste" # bei der Kartenwahl steht das Level schon oben, der Platz geht an größere Schrift
 	var life := sim.hp / sim.max_hp
 	hp_bar.lauf(life, delta)
 	_tafel(life)

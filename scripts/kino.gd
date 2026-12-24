@@ -1473,7 +1473,7 @@ func _film_page(p: Node) -> void:
 		var open_ := save.world_open(i)
 		var on := save.world() == i
 		var b := Button.new()
-		b.custom_minimum_size = Vector2(358, 486)
+		b.custom_minimum_size = Vector2(358, 512 if Ui.gross else 486)
 		b.disabled = not open_
 		_choice(b, i, on, open_)
 		b.pressed.connect(func() -> void:

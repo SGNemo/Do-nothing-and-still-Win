@@ -82,6 +82,8 @@ func open(sim: Sim, news: Dictionary) -> void:
 		Kulisse.plopp(self, 0.0, 0.5)
 
 func _umblaettern() -> void:
+	if blick.visible: # gleich hoch, damit die Knöpfe nicht springen
+		zahlen.custom_minimum_size.y = maxf(HOCH, blick.size.y)
 	blick.visible = not blick.visible
 	zahlen.visible = not zahlen.visible
 
