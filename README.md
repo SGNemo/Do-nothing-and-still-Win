@@ -234,6 +234,14 @@ Welche Welt läuft, steht im Spielstand unter `welt` und in der Ausrüstung des 
 
 Nach einem frischen Klon einmal `godot --headless --path . --import` ausführen.
 
+## Übergänge
+Überall dieselbe Sprache, nichts springt hart an oder aus:
+- Szenenwechsel: eine einzige Irisblende (`scripts/blende.gd`), 0,46 s zu und 0,46 s auf in derselben Bewegung, immer um den Kessel. Ein anderes Ziel zum Öffnen setzt `blende.auf`, im Dunkeln oder in `oeffnet`. Titelkarten blenden im Schwarzen. Keine zweite Blende im Filter oder in der Welt bauen.
+- Tafeln kommen von oben (`Kulisse.fallen`) und gehen nach oben (`Kulisse.hoch`). Beim Abgang sind sie nur noch Bild (`Kulisse.tot`), darunter lässt sich sofort weiterspielen.
+- Schleier, Lampenrahmen und Kopfzeilen blenden in 0,16 s (`Kulisse.sanft`, je Bild gefragt `Kulisse.blendet`).
+- "Weniger Bewegung" ersetzt Fallen und Hochfahren durch Blenden.
+- Ansehen: `tools/uebergaenge.sh <Ordner> [teil=kino,start,karten,pause,boss,akt,ende] [klein=1] [ruhig=1] [lang=en]` filmt jeden Wechsel und legt Bögen mit Einzelbildern daneben.
+
 ## Filmszenen im Run
 - `scripts/titel.gd`: Zwischentitel (Tafel an zwei Seilen, der Kampf läuft weiter) und Bossvorstellung (`boss`). Solange `haelt` gilt, macht die Sim keine Schritte, Musik und Prüfwert bleiben davon unberührt. Beim ersten Mal in einer Sitzung ausführlich, danach kurz, Bosse aus dem Rezeptbuch immer kurz.
 - Texte: `SPRUCH` und `BILD` je Welt und Wellenart, `ROLLE` je Boss (Reihenfolge wie `Ui.BOSS_PIC`), `AKT` je Welt. Neuer Boss: Posen in `tools/werkstatt/bossplakate.py` eintragen, das schreibt `stil/titel/`.
@@ -258,7 +266,7 @@ Alles nur im Bild, die Orte in `sim.gd` bleiben gleich.
 - Last ohne das Ausmalen messen: `GALLIUM_NOOP=1 FPS=144 tools/messen.sh 1170 3`. `zufall=1` macht die Darstellung wiederholbar.
 
 ## Kinofilter
-`stil/film.gd` und `stil/shader/film.gdshader`: Lichtschimmer, Farbsäume am Rand, Farbgebung, Korn, Kratzer, wanderndes Filmbild, Irisblende und das Entfärben des Spielfelds in einem Durchgang. Er liegt unter den Anzeigen, die bleiben scharf.
+`stil/film.gd` und `stil/shader/film.gdshader`: Lichtschimmer, Farbsäume am Rand, Farbgebung, Korn, Kratzer, wanderndes Filmbild und das Entfärben des Spielfelds in einem Durchgang. Er liegt unter den Anzeigen, die bleiben scharf.
 - Vier Stellungen (`Film.staerke`, im Spielstand `filmlook`, Startoption `film=0` bis `film=3`). Alle Werte stehen als Tabellen oben in `film.gd`, je Stellung einer.
 - `voll` (volle Horde) und `klein` (kleines Fenster) nehmen Korn, Kratzer, Wackeln und Zittern zurück. Im Kino laufen Schimmer, Säume und Farbgebung nicht, dort stehen Texte unter dem Filter.
 - Es schimmert nur, was heller ist als seine Umgebung. Sonst glüht der ganze Wüstenboden im Western, also nach Änderungen immer auch `welt=western` ansehen. Tusche und Gegner bleiben schwarz.
@@ -291,6 +299,14 @@ Alles nur im Bild, die Orte in `sim.gd` bleiben gleich.
 - Alles liegt auf einer Bildtafel und braucht zusammen drei Zeichenaufrufe. Gezeichnet mit `tools/werkstatt/geschmack.py [Vorschauordner]` (braucht dasselbe wie `effekte.py`), danach `--import`. Neues Zeichen: Funktion schreiben, hinten an `ZEILEN` hängen, gleicher Platz im `enum` von `wuerze.gd`.
 - Zusammenspiele: `scripts/gespann.gd` erbt von `wuerze.gd` und gibt jedem der zwölf Paare einen eigenen gemeinsamen Moment, ausgelöst von `duo_trifft` und den Würfen, dazu ein paar Zeichen, die bleiben, solange das Paar wirkt. Jedes Paar höchstens etwa einmal je Sekunde, höchstens neun Momente zugleich. Bildtafel `gespann.png` aus `tools/werkstatt/gespann.py`, weitere drei Zeichenaufrufe. Neues Paar: Bild an `ZEILEN` hängen, gleicher Platz im `enum`, Fall in `_trifft`.
 - Einen Aufbau ansehen: `tools/aufbau.sh /tmp/scharf 860 90,150,210 truppen=2:3,7:3,9:3,10:3 wave=9 nah=0.6 hat=g0,m4` macht in gut zehn Sekunden Bilder aus dem laufenden Kampf.
+
+## Rangfolge und Wucht
+`scripts/wucht.gd` sorgt dafür, dass der eigene Aufbau auffällt und Alltägliches zurücktritt. Reine Darstellung, `sim.gd` weiß nichts davon.
+- Jeder Treffer gehört zu einem `grund`: Geschmack, Skill, Truppe mit Knall oder `KEINER` (Diener des Kessels, gewöhnlicher Hieb). Nur wer einen Grund hat, lässt Gegner aufblitzen, stößt sie zurück und färbt sie beim Umfallen in seiner Farbe (`_platzt` in `world.gd`). Neue Schadensquelle: in `_grund` prüfen, ob sie richtig zugeordnet wird.
+- Fallen mehrere dicht hintereinander, zählt ein Schild mit ("Knallig ×9"), höchstens `SCHILDER` zugleich. Die Schilder liegen über dem Kinofilter und bleiben auch im Grauen bunt.
+- Ab der Latte entlädt sich die Kette: Scheinwerfer (`Film.scheinwerfer`, darin ist auch im Grauen alles bunt), Druckwelle, Einschlagbild. Die Latte steigt mit jeder Entladung und sinkt langsam, dazwischen liegen mindestens `RUHE` Sekunden. Neue große Momente bitte ebenso bremsen, nie mehr Effekte auf alles.
+- Treffer auf den Kessel sammelt `topf()` und zeigt sie aus der Richtung des Schlags: Er taumelt (`Kessel.hieb`), leuchtet auf, die Suppe schwappt über. Auch hier gibt es eine Latte, im Gedränge ist nur jeder große Schlag groß. Bosse gehen vor.
+- Im kleinen Fenster und im Zeitraffer gibt es keine Schilder und Entladungen, mit "Bild wackelt: Weniger" keinen Scheinwerfer.
 
 ## Skills der Truppen
 Jede der zwölf Truppen hat einen Skill, der von selbst auslöst, siehe `scripts/skill.gd` (Namen, Texte, Zahlen, Wirkung). `sim.gd` ruft ihn nur aus der Funktion der Truppe auf. Ab Stufe 3 (`GROSS`) kann er spürbar mehr, auf Stufe 4 rastet die Truppe zusätzlich aus wie bisher. Mischungen haben keinen.

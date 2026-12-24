@@ -200,7 +200,7 @@ func draw(delta: float) -> void:
 		if hud.nag.visible:
 			hint.text = hud.nag_label.text
 	fight.visible = (not sim.paused or hud.szene) and not sim.over
-	veil.visible = not fight.visible and not hud.szene
+	Kulisse.blendet(veil, not fight.visible and not hud.szene, delta)
 	if fight.visible:
 		life.lauf(share, delta)
 		_fight(sim, over)

@@ -1,5 +1,5 @@
-// Der ganze Kinofilter in einem Durchgang: Farbsäume, Lichtschimmer, Farbgebung, Projektor (Rand, Lampe, Korn, Flackern,
-// Irisblende) und zum Schluss das Entfärben. Sieben Zugriffe auf den Bildschirm, einmal kopiert. Die Werte setzt film.gd zwölfmal
+// Der ganze Kinofilter in einem Durchgang: Farbsäume, Lichtschimmer, Farbgebung, Projektor (Rand, Lampe, Korn, Flackern)
+// und zum Schluss das Entfärben. Sieben Zugriffe auf den Bildschirm, einmal kopiert. Die Werte setzt film.gd zwölfmal
 // je Sekunde, den Farbfleck World.farbfleck in jedem Bild. Liegt unter den Anzeigen, die bleiben scharf.
 shader_type canvas_item;
 render_mode unshaded;
@@ -15,8 +15,8 @@ uniform float schimmer = 0.0; // Halation: warmer Schein um helle Lichter
 uniform float saeume = 0.0; // Farben sitzen am Rand nicht ganz übereinander wie im frühen Farbfilm, Bildpunkte bei 1080 Zeilen
 uniform float knall = 0.0; // Farbgebung: Umgebung matter, Akzente kräftiger
 uniform float an = 1.0; // 0: nur entfärben
-uniform float iris = 9.0; // Radius der Blende in Bildhöhen
-uniform vec2 iris_mitte = vec2(0.5);
+uniform vec4 spot = vec4(0.5, 0.5, 1.0, 0.0); // Scheinwerfer: Ort im Bild, Radius in Bildhöhen, Stärke
+uniform vec3 spot_topf = vec3(0.5, 0.5, 0.13); // der Kessel behält sein eigenes Licht
 #include "res://scripts/grau.gdshaderinc"
 
 float leucht(vec3 c, float ab, float bis) { // was auf Film überstrahlt: Helles, Farbiges mehr als Weißes
@@ -74,8 +74,16 @@ void fragment() {
 		dunkel += 0.10 * smoothstep(0.7, 1.7, UV.x * 0.6 + UV.y) * kraft;
 		float a = clamp(dunkel, 0.0, 1.0);
 		c = c * (1.0 - a) + licht + vec3(0.055, 0.035, 0.03) * a;
-		float zu = max(schwarz, smoothstep(iris - 0.006, iris + 0.006, length((UV - iris_mitte) * bild / h)));
-		c = mix(c, vec3(0.035, 0.024, 0.03), zu);
+		c = mix(c, vec3(0.035, 0.024, 0.03), schwarz);
 	}
-	COLOR = vec4(radius < 500.0 ? entfaerben(c, UV) : c, 1.0);
+	vec3 bunt = c;
+	if (radius < 500.0) c = entfaerben(c, UV);
+	if (spot.w > 0.0) {
+		vec2 v = bild / bild.y;
+		float im = smoothstep(spot.z * 1.7, spot.z, length((UV - spot.xy) * v * vec2(1.0, 1.35)));
+		float topf = smoothstep(spot_topf.z * 1.8, spot_topf.z, length((UV - spot_topf.xy) * v));
+		c = mix(c, bunt, im * spot.w * step(0.5, radius)); // im Licht ist auch im Grauen alles bunt
+		c = mix(c, mix(c, vec3(dot(c, vec3(0.3, 0.55, 0.15))), 0.4) * 0.58, (1.0 - max(im, topf)) * spot.w);
+	}
+	COLOR = vec4(c, 1.0);
 }
