@@ -353,6 +353,8 @@ const WORLDS: Array[Dictionary] = [
 ## Jede Welt hat eigene Regeln. Welche läuft, steht in der Ausrüstung des Runs ("welt").
 static func new_sim(s: int, with_events := false, load_out := {}) -> Sim:
 	if load_out.has("versuch"):
+		if load_out.get("welt", "") == "western":
+			return Zug.new(s, with_events, load_out)
 		return Dammbruch.new(s, with_events, load_out)
 	match load_out.get("welt", ""):
 		"western":
