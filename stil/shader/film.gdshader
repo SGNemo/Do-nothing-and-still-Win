@@ -15,6 +15,8 @@ uniform float schimmer = 0.0; // Halation: warmer Schein um helle Lichter
 uniform float saeume = 0.0; // Farben sitzen am Rand nicht ganz übereinander wie im frühen Farbfilm, Bildpunkte bei 1080 Zeilen
 uniform float knall = 0.0; // Farbgebung: Umgebung matter, Akzente kräftiger
 uniform float an = 1.0; // 0: nur entfärben
+uniform vec4 spot = vec4(0.5, 0.5, 1.0, 0.0); // Scheinwerfer: Ort im Bild, Radius in Bildhöhen, Stärke
+uniform vec3 spot_topf = vec3(0.5, 0.5, 0.13); // der Kessel behält sein eigenes Licht
 #include "res://scripts/grau.gdshaderinc"
 
 float leucht(vec3 c, float ab, float bis) { // was auf Film überstrahlt: Helles, Farbiges mehr als Weißes
@@ -74,5 +76,14 @@ void fragment() {
 		c = c * (1.0 - a) + licht + vec3(0.055, 0.035, 0.03) * a;
 		c = mix(c, vec3(0.035, 0.024, 0.03), schwarz);
 	}
-	COLOR = vec4(radius < 500.0 ? entfaerben(c, UV) : c, 1.0);
+	vec3 bunt = c;
+	if (radius < 500.0) c = entfaerben(c, UV);
+	if (spot.w > 0.0) {
+		vec2 v = bild / bild.y;
+		float im = smoothstep(spot.z * 1.7, spot.z, length((UV - spot.xy) * v * vec2(1.0, 1.35)));
+		float topf = smoothstep(spot_topf.z * 1.8, spot_topf.z, length((UV - spot_topf.xy) * v));
+		c = mix(c, bunt, im * spot.w * step(0.5, radius)); // im Licht ist auch im Grauen alles bunt
+		c = mix(c, mix(c, vec3(dot(c, vec3(0.3, 0.55, 0.15))), 0.4) * 0.58, (1.0 - max(im, topf)) * spot.w);
+	}
+	COLOR = vec4(c, 1.0);
 }

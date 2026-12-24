@@ -47,6 +47,11 @@ func _init() -> void:
 	glas.material = mat
 	add_child(glas)
 
+## Das Licht fällt auf eine Stelle, ringsum wird es dunkler. Der Kessel behält sein eigenes. ort, topf: Anteil am Bild, r und topf_r: Radius in Bildhöhen, stark: 0 bis 1.
+func scheinwerfer(ort: Vector2, topf: Vector2, r: float, topf_r: float, stark: float) -> void:
+	mat.set_shader_parameter("spot", Vector4(ort.x, ort.y, r, stark))
+	mat.set_shader_parameter("spot_topf", Vector3(topf.x, topf.y, topf_r))
+
 ## Zwei kurze Punkte oben rechts (zwischen Tafel und Knöpfen, sonst liegen sie unter den Fundstücken), wie sie dem Vorführer den Rollenwechsel ankündigen. Hier heißt das: Gleich kommt ein Boss.
 func rollenwechsel() -> void:
 	marken = 28
