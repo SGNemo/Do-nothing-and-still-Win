@@ -13,6 +13,7 @@ uniform vec3 ton = vec3(1.0); // Licht der Tageszeit, siehe scripts/stimmung.gd
 uniform float lampen = 0.0; // so stark leuchtet, was gelb gemalt ist
 uniform float hell_blitz = 0.0;
 uniform float vorn = 0.0; // 1: unscharfe dunkle Umrisse ganz vorn am Bildrand
+uniform float zoom = 1.0; // Abstand der Kamera, nur fuer die Umrisse vorn
 uniform float nacht = 0.0; // 1: hell nur im Licht
 uniform vec4 stoesse[6]; // Erschuetterungen: x, z, Reichweite, Alter in Sekunden, siehe Umgebung.stoss
 uniform vec4 licht[12];
@@ -72,7 +73,7 @@ void vertex() {
 	}
 	UV = INSTANCE_CUSTOM.xy + UV * INSTANCE_CUSTOM.zw;
 	if (vorn > 0.5) {
-		da = smoothstep(8.0, 13.0, abs(MODEL_MATRIX[3].x - mitte.x));
+		da = smoothstep(8.0, 13.0, abs(MODEL_MATRIX[3].x - mitte.x) / zoom);
 	}
 }
 

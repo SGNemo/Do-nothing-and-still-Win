@@ -38,9 +38,9 @@ func start(kessel: Vector3) -> void:
 ## Sucht einen Platz: im Bild, aber nicht beim Kessel, oder knapp außerhalb.
 func _setze(t: Tier, m: Vector3, im_bild: bool) -> void:
 	var w := r.randf() * TAU
-	var q := Vector3(cos(w) * (r.randf_range(12.0, 25.0) if im_bild else 41.0), 0, sin(w) * (r.randf_range(8.0, 14.0) if im_bild else 25.0))
+	var q := Vector3(cos(w) * (r.randf_range(12.0, 25.0) if im_bild else 41.0 * u.weit), 0, sin(w) * (r.randf_range(8.0, 14.0) if im_bild else 25.0 * u.weit))
 	if u.art != "friedhof": # Straße und Gleis laufen nach rechts, neue Tiere warten dort
-		q = Vector3(q.x if im_bild else r.randf_range(39.0, 60.0), 0, r.randf_range(-16.0, 13.0))
+		q = Vector3(q.x if im_bild else r.randf_range(39.0, 60.0) * u.weit, 0, r.randf_range(-16.0, 13.0))
 	t.p = Vector3(m.x + q.x, 0, m.z + q.z)
 	var wahl: Array = WER[u.art][u._gegend(t.p.x)]
 	t.art = wahl[r.randi() % wahl.size()]
@@ -88,7 +88,7 @@ func lauf(delta: float, n: int, m: Vector3) -> int:
 				_setze(t, m, false)
 			continue
 		var weg := Vector2((t.p.x - m.x) / 1.6, t.p.z - m.z).length()
-		if weg > (42.0 if not t.flieht else 26.0) or t.p.y > 17.0:
+		if weg > (42.0 if not t.flieht else 26.0) * u.weit or t.p.y > 17.0:
 			if t.flieht:
 				t.warte = r.randf_range(3.0, 9.0)
 			else:
@@ -123,7 +123,7 @@ func lauf(delta: float, n: int, m: Vector3) -> int:
 			bild = 1 if fposmod(t.t, 4.7) > 3.6 and int(t.t * 5.0) % 2 == 0 else 0
 		elif t.art == "frosch":
 			hoch = 0.05 * absf(sin(t.t * 3.0))
-		if absf(t.p.x - m.x) < 38.0:
+		if absf(t.p.x - m.x) < 38.0 * u.weit:
 			u._setze_ding(u.wind, n, "%s-%d" % [t.art, bild], t.p + Vector3(0, hoch, 0), GROSS[t.art], t.links, dreh)
 			n += 1
 	return n

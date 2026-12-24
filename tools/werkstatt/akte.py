@@ -1,6 +1,6 @@
 # Was erst in den spaeteren Akten eines Runs auftaucht: Moor und Spukschloss, Geisterstadt und Silbermine, Kinoviertel und Hafen.
 # Wird von kulissen.py eingebunden und landet in denselben Sammelbildern.
-from aquarell import *
+from cel import *
 F=lambda f,*v:(lambda b:f(b,*v))
 def dreh(p,n,x0=0,y0=0): return [(x0+(x-x0)*cos(n)-(y-y0)*sin(n),y0+(x-x0)*sin(n)+(y-y0)*cos(n)) for x,y in p]
 def auge(b,x,y,r): b.fl(el(x,y,r,r*1.25),'2a2438','1c1828',linie=0,deck=.85,wack=.4)
@@ -25,7 +25,7 @@ def kapelle(b):
     b.fl(k(el(56,76,12,12)),'cfcab8','74708a',linie=.8); b.st(k([(56,76),(56,85)]),2); b.st(k([(56,76),(62,73)]),2)
     for x,y,a in((-84,10,18),(-40,6,14),(30,86,10),(80,8,14),(-90,80,12),(24,140,9)): b.laub(x,y,a,6,'6f8a62','3c5650',6,4,linie=.35)
     b.st(cat(k([(36,96),(33,70),(38,48),(34,22)]),6,False),1.6,deck=.6)
-    for x in range(-104,112,13): b.fl(el(x,-9+3*((x//13)%2),13,4.5),'5f8088','3a5866',linie=.35,deck=.8,wack=1.4)   # steht im Wasser
+    b.fl(cat([(x,-7+(3.5 if k%2 else -1)) for k,x in enumerate(range(-112,120,14))]+[(100,-19),(0,-22),(-98,-19)],6),'5f8088','4c6a78',linie=.5,rund=0); [b.st([(x,-14),(x+q,-14)],1.4,'9cb8bc',.9) for x,q in((-86,22),(-30,14),(34,26),(80,12))]   # steht im Wasser
 def steg(b):
     b.fleck(0,2,74,12,'26404a',.6); [b.ast([(x,-8),(x+1,20+z)],6,5,'7a6a62','3c3448',linie=.6) for x,z in((-58,10),(-4,4),(52,12))]
     for i,x in enumerate(range(-62,62,11)):
@@ -39,7 +39,7 @@ def boot(b):
     b.fleck(4,0,60,12,'26404a',.6); k=lambda p:dreh(p,.13)
     b.fl(k(cat([(-50,24),(-40,6),(-20,-2),(22,-3),(42,8),(52,26),(0,18)],7)),'8c6a5a','44344a',warm='a88468'); b.fl(k(cat([(-48,24),(-20,31),(20,31),(50,26),(20,18),(-20,17)],6)),'4a3a4a','2a2238',linie=.8)
     [b.st(k([(x,20),(x+3,30)]),4,'9a7a64',.95,.05) for x in(-20,14)]; b.st(k([(-44,14),(44,14)]),1.4,deck=.5); b.ast(k([(-2,24),(34,46),(50,56)]),3,3,'9a7a64','4a3a4a',linie=.5)
-    [b.fl(el(x,-7,14,4),'5f8088','3a5866',linie=.3,deck=.8,wack=1.4) for x in(-30,-6,18)]
+    b.fl(cat([(-50,-4),(-36,0),(-22,-3),(-8,1),(6,-3),(20,1),(36,-3),(46,-6),(20,-12),(-26,-12)],6),'5f8088','4c6a78',linie=.5,rund=0)
 def stumpf(b):
     b.fleck(0,0,40,10,BODEN,.5); f,s='7d7078','3e3650'
     b.fl(cat([(-32,-3),(-18,8),(-16,30),(-19,41),(18,42),(16,28),(20,9),(34,-3),(12,0),(-6,-4)],7),f,s,warm='9a8272'); b.fl(el(0,42,19,7),'b49a86','6a5664',linie=.8); b.fl(el(1,42,11,4),'c4ac94','7a6470',linie=.5)
@@ -127,7 +127,7 @@ def dino(b): # Skelett eines Dinosauriers, halb im Sand
     b.fl(cat([(100,116),(128,112),(152,110),(148,100),(124,98),(104,104)],6),f,s); [b.fl([(x,121),(x+4,111),(x+8,121)],'f0e8d4','9a8890',linie=.6,wack=.3) for x in range(114,152,9)]
     b.fl(el(112,142,9,10),'33283a','201a28',linie=0,wack=.6); b.fl(el(113,143,3,3),'ffd24e','f4ae3a',linie=0,wack=.1); b.fl(el(148,138,3,4),'33283a','201a28',linie=0,wack=.3)
     for x in(-120,-30,10,100): b.gras(x,18,7,9,HALM)
-    for x in(-140,-84,-20,30,96): b.fl(el(x,-2,24,6),'c49a70','946e60',linie=.25,deck=.85,wack=1.6)
+    for x in(-140,-84,-20,30,96): b.fl(cat([(x-26,-5),(x-12,3),(x+4,4),(x+16,1),(x+26,-5),(x,-8)],6),'c49a70','a47c62',linie=.4)
 def stollen(b):
     b.fleck(6,0,140,22,WB,.5); f,s='9c6a5c','4c3448'
     for p,c in(([(-128,-4),(-122,34),(-92,70),(-50,82),(-30,40),(-34,-4)],'94625a'),([(34,-4),(36,50),(70,84),(108,58),(130,24),(132,-4)],'8c5e5a'),([(-84,56),(-62,112),(-14,142),(40,134),(78,98),(76,60),(0,50)],'a87464')): b.fl(cat(p,8),c,s,warm='bc8c74',wack=1.2)
@@ -199,7 +199,7 @@ def anker(b): b.fleck(2,0,32,7,KB,.5); f,s='6c7088','34344e'; k=lambda p:dreh(p,
 def faesser(b):
     b.fleck(3,0,46,9,KB,.5)
     for x,y in((-17,-3),(17,-3),(0,30)): b.fl(cat([(x-13,y),(x-16,y+17),(x-13,y+34),(x+13,y+34),(x+16,y+17),(x+13,y)],6),'5f7f88','304358',warm='7a8c88'); [b.st([(x-15,y+q),(x+15,y+q)],2.4,'34324a',.8,.1) for q in(9,25)]; b.fl(el(x,y+34,13,4),'7c98a0','40586c',linie=.7)
-NEU={'friedhof':{'kapelle':(kapelle,260,292,118,18),'schloss':(schloss,350,332,172,18),'steg':(steg,152,52,76,14),'schilf-1':(F(schilf,0),64,84,32,10),'schilf-2':(F(schilf,1),64,78,32,10),'boot':(boot,130,84,64,16),'stumpf':(stumpf,86,64,42,12),'seerose':(seerose,120,40,60,20),
+NEU={'friedhof':{'kapelle':(kapelle,260,300,122,26),'schloss':(schloss,354,358,174,28),'steg':(steg,152,52,76,14),'schilf-1':(F(schilf,0),64,84,32,10),'schilf-2':(F(schilf,1),64,78,32,10),'boot':(boot,130,84,64,16),'stumpf':(stumpf,86,64,42,12),'seerose':(seerose,120,40,60,20),
  'kuerbis-1':(F(kuerbis,0),110,76,54,14),'kuerbis-2':(F(kuerbis,1),76,52,38,12),'scheuche':(scheuche,100,138,48,12),'fledermaus':(fledermaus,56,32,28,14),'schein':(schein,216,128,108,64)},
 'western':{'saloon':(saloon,282,228,138,16),'kirche':(kirche,170,282,82,14),'sheriff':(sheriff,216,150,106,14),'fass':(fass,56,60,26,12),'koppel':(koppel,144,58,72,12),
  'dino':(dino,344,186,172,16),'stollen':(stollen,290,166,142,16),'foerderturm':(foerderturm,152,264,60,14),'lore':(lore,80,70,38,12),'feuer':(feuer,70,70,35,12),'kristall':(kristall,72,58,36,10),'schein':(schein,216,128,108,64)},
