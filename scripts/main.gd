@@ -152,7 +152,8 @@ func _ready() -> void:
 			while sim.time < float(opt.get("ab", "0")) and not sim.over:
 				if sim.paused:
 					if sim is Dammbruch:
-						(sim as Dammbruch).nimm()
+						if not (sim as Dammbruch).nimm(): # keine Karte passt zu ihm
+							Bots.choose(sim, "immer auslassen", "erste Karte", auto_rng) if sim.decision else sim.keep()
 					else:
 						Bots.choose(sim, opt.get("keep", "jedes 4."), opt.auto, auto_rng)
 				sim.step()
@@ -711,7 +712,8 @@ func _advance(delta: float) -> void:
 			var had := sim.level.duplicate()
 			var bonus := sim.xp_bonus
 			if sim is Dammbruch:
-				(sim as Dammbruch).nimm()
+				if not (sim as Dammbruch).nimm(): # keine Karte passt zu ihm
+					Bots.choose(sim, "immer auslassen", "erste Karte", auto_rng) if sim.decision else sim.keep()
 			else:
 				Bots.choose(sim, opt.get("keep", "jedes 4."), opt.auto, auto_rng)
 			var up := ""
