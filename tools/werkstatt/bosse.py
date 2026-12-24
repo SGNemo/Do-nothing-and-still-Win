@@ -46,6 +46,9 @@ def koch_pose(an,u,d,i):
         b=s(i*2.6); q=folge([(0,'gleich',{'L':'schmerz','bend':-.5,'sy':.86,'sx':1.12}),(.25,'weich',{'L':'schreck','bend':0,'sy':1.12,'sx':.93,'hand':(-46,40)}),(.45,'rein',{'L':'boese','sy':.7,'sx':1.24,'bend':.5,'hand':(-44,8),'lh':(50,18),'lq':.5,'hy':-5,'hs':.75}),(.55,'zack',{'L':'brüll','sy':1.16,'sx':.93,'bend':-.3,'hand':(-58,66),'lh':(60,70),'lq':1.25,'hy':22}),(.9,'gleich',{'L':'brüll','sy':1.12,'sx':.95,'bend':-.3,'hand':(-58,66),'lh':(60,70),'lq':1.25,'hy':16}),(1,'weich',{'L':'boese'})],u,P)
         if .5<u<.92: q['x']=1.6*b; q['kopf']=.05*b; q['lq']+=.1*b; q['extra']=('dampf',(u-.5)/.42); q['hy']+=3*b
         return q
+    if an=='sturm': # rennt los, den Loeffel wie eine Lanze voraus, Dampf aus den Ohren
+        a,b=lauf2(u,27,17); return {**P,'fl':a,'fr':b,'y':6*abs(s(w))-4,'x':6,'lean':-.2+.03*s(2*w),'bend':.5+.07*s(2*w),'sy':.95+.05*cos(2*w),'sx':1.06-.05*cos(2*w),'bauch':3*s(2*w-.9),'kopf':-.1,'hr':.5+.12*s(2*w),'hy':5*abs(s(w-.5)),
+            'hand':(-54,50+6*s(2*w)),'lh':(56,44+3*s(2*w)),'lq':.02+.05*s(2*w),'L':'brüll','extra':('dampf',.35+.5*(i%4)/4)}
     if an=='ko': # taumelt, Loeffel im Boden, Sterne; Schleife
         return {**P,'x':9*s(w),'lean':.13*s(w),'bend':.45*s(w-.6),'kopf':.28*s(w-1.1),'hr':.35*s(w-1.6)-.2,'hy':3,'fl':(-17+4*s(w),3*max(0,s(w)),.2),'fr':(18+4*s(w),3*max(0,-s(w)),-.2),'hand':(-44,8+4*s(w)),'hm':'offen','lh':(47,18+3*cos(w)),'lq':-1.0+.12*s(w),'L':'ko','sy':.94+.03*cos(2*w),'sx':1.05,'bauch':5*s(w-.9),'extra':('sterne',u)}
 def koch(c,an,u,d,i):
@@ -193,6 +196,7 @@ def fein_pose(an,u,d,i):
         if i==0: q['w']=1
         if i in(1,2): q['extra']=('haps',i)
         return q
+    if an=='schluerft': z=s(i*2.4); return {**P,'fl':(-24,0,0),'fr':(24,0,0),'x':8+1.5*z,'bend':.34+.03*z,'lean':-.05,'sy':1.04+.04*s(w),'sx':1.12-.03*s(w),'auf':1.45+.14*s(2*w),'L':'ziel','hl':(-68,52+4*s(w)),'ql':2.4,'hr':(74,70+4*s(w+1)),'qr':1.0,'hutr':-.3+.1*s(2*w),'huty':8+3*s(2*w)}
     if an=='getroffen': q=[1,.7,.3][i]; return {**P,'bend':-.5*q,'lean':.15*q,'sy':1-.22*q,'sx':1+.18*q,'auf':.5*q,'L':'schmerz','hutr':.5*q,'huty':10*q,'hl':(-70,48),'hr':(74,62),'qr':1.6}
     if an=='auftritt':
         q=folge([(0,'gleich',{'sy':.55,'sx':1.3,'auf':0,'zu':1,'huty':-4}),(.16,'raus',{'sy':1.14,'huty':18,'auf':.6}),(.32,'weich',{'hr':(42,56),'qr':2.2,'hl':(-34,56),'ql':.95,'L':'ziel'}),(.42,'zack',{'hr':(26,60),'qr':2.2,'hl':(-18,60),'ql':.95,'L':'grins'}),(.52,'weich',{'hr':(42,56),'qr':2.2,'hl':(-34,56),'ql':.95,'L':'grins'}),(.6,'zack',{'hr':(26,60),'qr':2.2,'hl':(-18,60),'ql':.95,'L':'grins'}),(.78,'raus',{'hl':(-66,78),'hr':(66,84),'ql':1.8,'qr':1.35,'auf':1.2,'L':'brüll','sy':1.1}),(1,'gleich',{'hl':(-66,78),'hr':(66,84),'ql':1.8,'qr':1.35,'auf':1.1+.12*s(i*2.2),'L':'brüll','sy':1.08})],u,P); return q
@@ -494,7 +498,7 @@ def schattenmann(c,an,u,d,i):
 
 
 BOSSE={
- 'boss-umruehrer':dict(f=koch,w=400,h=310,ox=180,oy=255,ink=2,an=an_(**STD)+[KO]),
+ 'boss-umruehrer':dict(f=koch,w=400,h=310,ox=180,oy=255,ink=2,an=an_(**STD)+[sl('sturm',8,24),KO]),
  'boss-deckel':dict(f=deckel,w=290,h=280,ox=145,oy=240,ink=2,an=an_(0,0,**STD)+[sl('flug',4,12),KO]),
  'boss-deckel-sitz':dict(f=sitz,w=310,h=260,ox=155,oy=175,ink=2,an=an_(laufen=0,spott=22,wut=22)),
  'boss-deckel-benommen':dict(f=ruecken,w=260,h=210,ox=130,oy=170,ink=2,an=an_(0,0,0,16)),
@@ -502,7 +506,7 @@ BOSSE={
  'boss-western-abkuppler':dict(f=abkuppler,w=380,h=310,ox=190,oy=260,ink=2,an=an_(**STD)+[sl('zieht',16,16),sl('benommen',16,16,1),KO]),
  'boss-western-gegenzug':dict(f=gegenzug,w=430,h=310,ox=220,oy=260,ink=2,an=an_(**STD)+[sl('flug',4,16),KO]),
  'boss-krimi-schattenmann':dict(f=schattenmann,w=410,h=320,ox=190,oy=270,ink=2,an=an_(**STD)+[sl('greift',16,20),sl('geblendet',16,18),KO]),
- 'boss-feinschmecker':dict(f=fein,w=380,h=310,ox=170,oy=270,ink=2,an=an_(angriff=20,**STD)+[sl('satt',24,16),KO]),
+ 'boss-feinschmecker':dict(f=fein,w=380,h=310,ox=170,oy=270,ink=2,an=an_(angriff=20,**STD)+[sl('satt',24,16),sl('schluerft',8,18),KO]),
 }
 
 def bogen(name,out,wahl=None,d=None,je=8):

@@ -63,6 +63,8 @@ var banner: Label
 var banner_tween: Tween
 var danger: Requisite.Zacken
 var veil: ColorRect
+var shop_geht: Tween # blendet gerade aus
+var ask_geht: Tween
 var glow: Requisite.Lampen
 var shop: VBoxContainer
 var shop_title: Label
@@ -784,13 +786,18 @@ func _build_decision() -> void:
 		b.add_theme_font_size_override("font_size", 21)
 		b.custom_minimum_size = Vector2(334, 84)
 		b.pressed.connect(func() -> void:
-			ask.hide()
+			ask_weg()
 			(go_on_pressed if go else stop_pressed).emit())
 		h.add_child(b)
 		if go:
 			ask_go = b
 		else:
 			ask_stop = b
+
+## Entschieden: Die Tafel fährt weg und nimmt schon nichts mehr an
+func ask_weg() -> void:
+	if ask.visible and ask.mouse_behavior_recursive != Control.MOUSE_BEHAVIOR_DISABLED:
+		ask_geht = Kulisse.hoch(ask, ask.hide)
 
 ## Nach einem Boss: aufhören oder weiter?
 func show_decision() -> void:
@@ -804,6 +811,10 @@ func show_decision() -> void:
 		ask_text.text = "Der Run ist gewonnen. Endlos wird es immer schwerer, dein Ruhm ist dabei sicher."
 		ask_go.text = "Endlos weiter"
 	ask_stop.text = tr("Aufhören\n%d Ruhm") % sim.glory(true)
+	if ask_geht != null:
+		ask_geht.kill()
+	ask.offset_transform_position = Vector2.ZERO
+	Kulisse.tot(ask, false)
 	ask.show()
 	ask.reset_size()
 	ask.modulate.a = 0.0
@@ -811,7 +822,7 @@ func show_decision() -> void:
 	ask.reset_size()
 	ask.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_KEEP_SIZE)
 	ask.modulate.a = 1.0
-	Requisite.plopp(ask, Vector2(0.7, 1.2))
+	Kulisse.fallen(ask)
 	einstieg.boss_frage()
 
 func _build_corner() -> void:
@@ -860,6 +871,13 @@ func open_shop(ruhig := false) -> void:
 	var alte: Array = []
 	if shop.visible and not ruhig:
 		alte = card_row.get_children()
+	if shop_geht != null:
+		shop_geht.kill()
+		shop_geht = null
+	shop.modulate.a = 1.0
+	Kulisse.tot(shop, false)
+	if not shop.visible and not ruhig:
+		Kulisse.sanft(shop, true)
 	shop.show()
 	nag.hide()
 	klopfer.weg()
@@ -923,7 +941,10 @@ func neue_sprache() -> void:
 func close_shop(extra := "") -> void:
 	if shop.visible and root.visible:
 		trick.abwerfen(card_row.get_children())
-	shop.hide()
+		Kulisse.tot(shop)
+		shop_geht = Kulisse.sanft(shop, false, shop.hide)
+	else:
+		shop.hide()
 	nag.hide()
 	klopfer.weg()
 	if extra != "":
@@ -1119,8 +1140,8 @@ func draw(delta: float) -> void:
 	corner.visible = (not schluss.visible or schluss.fertig()) and not result.visible # sonst lägen die Knöpfe auf der Schlusstafel
 	find_sign.modulate.a = 0.0 if schluss.visible else 1.0
 	banner.visible = not sim.paused and not sim.over and not titel.haelt
-	veil.visible = (sim.paused or sim.over) and not szene
-	glow.visible = sim.paused and not szene and not sim.over and not farblos
+	Kulisse.blendet(veil, (sim.paused or sim.over) and not szene, delta)
+	Kulisse.blendet(glow, sim.paused and not szene and not sim.over and not farblos, delta)
 
 func _bild(i: Icon, k: String) -> void:
 	if i.kind != k:
@@ -1136,6 +1157,17 @@ func _kesselzettel() -> Dictionary:
 	if sim.stufe > 0:
 		z.append(Erklaerung.zeile(tr("Vorstellung: %s") % tr(Meta.STUFEN[sim.stufe].name), "", "leise"))
 	return Erklaerung.zettel(tr("Kessel %s") % tr(Sim.STAGE_NAMES[s]), z, "@topf-" + Meta.POTS[sim.pot].id, "voller geht es nicht" if s == 3 else tr("ab Level %d: %s") % [Sim.STAGE_LEVEL[s + 1], tr(Sim.STAGE_NAMES[s + 1])])
+
+func _zeilen(text: String, breit: float) -> String:
+	var fertig := ""
+	var zeile := ""
+	for wort in text.split(" "):
+		var laenger := wort if zeile == "" else zeile + " " + wort
+		if zeile != "" and Ui.TEXT.get_string_size(laenger, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.punkt(16)).x > breit:
+			fertig += zeile + "\n"
+			laenger = wort
+		zeile = laenger
+	return fertig + zeile
 
 ## Tafel neben dem Kessel: wie voll er ist und die eine Meldung, die gerade zählt. Sie wird nie höher als drei Zeilen.
 func _tafel(life: float) -> void:
@@ -1158,6 +1190,9 @@ func _tafel(life: float) -> void:
 	hp_label.text = sagt
 	hp_label.visible = sagt != ""
 	var wide := Ui.TEXT.get_multiline_string_size(sagt, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.punkt(16)).x > 224.0
-	hp_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wide else TextServer.AUTOWRAP_OFF
-	hp_label.custom_minimum_size.x = (230.0 if Ui.gross else 205.0) if wide else 0.0
-	left_sign.size = Vector2(0, 999) # rückt sich beim nächsten Bild zurecht
+	var breit := 230.0 if Ui.gross else 205.0
+	# selbst umbrechen: Ein Label mit eigenem Umbruch kennt seine Höhe erst ein Bild später, bis dahin füllt die Tafel das halbe Bild
+	hp_label.text = _zeilen(sagt, breit) if wide else sagt
+	hp_label.custom_minimum_size.x = breit if wide else 0.0
+	left_sign.reset_size()
+	left_sign.position.y = 16.0 + maxf(0.0, (90.0 - left_sign.size.y) * 0.5)

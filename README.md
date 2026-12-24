@@ -13,7 +13,7 @@ Prototyp eines Idle-Roguelites. Der Kessel beschwört alle Einheiten, du entsche
 - `scripts/world.gd`, `scripts/hud.gd`, `scripts/main.gd`: Darstellung, Anzeige, Spielschleife. Ändern nie das Ergebnis eines Runs.
 
 ## Kampf 
-Der Kessel wandert von Ort zu Ort und spuckt Diener aus. Weg und Orte: `_walk`, `_next_place`, `_arrive_at`. Begegnungen: `_encounter`. Der Weg darf nie auf Gegner reagieren.
+Der Kessel wandert von Ort zu Ort und spuckt Diener aus. Weg und Orte: `_walk`, `_next_place`, `_arrive_at`. Begegnungen: `_encounter`. Der Weg reagiert nie auf gewöhnliche Gegner, nur auf Bosse, siehe Flucht.
 - Seit Version 8 kommt alles aus dem Kessel: Karten sind neue Arten, mehr davon (`BODIES`), Stufen oder Werte. Gefallene spuckt er der Reihe nach wieder aus (`_kettle`, `SUMMON_EVERY`).
 - Nichts nehmen (`keep`) gibt bis zum Ende des Runs mehr XP (`SKIP_XP`, `SKIP_UP`).
 - Geheime Mischungen: `MIX`, `_fuse`. Zwei ausgerastete Truppen werden zu einer neuen Figur.
@@ -21,6 +21,20 @@ Der Kessel wandert von Ort zu Ort und spuckt Diener aus. Weg und Orte: `_walk`, 
 - Gegner schieben und ziehen: `_shove`, benommen machen: `stun`. Bosse und Nester rührt beides nicht. Wer eine Trommel hört (`boost`), schlägt schneller zu (`_rhythm`).
 - Neue Arten laufen im Western von allein mit. Wer sich lange einen Platz merkt (`hold`), gehört dort in die Liste in `_troop`, sonst fährt ihm der Zug davon.
 - Bosse: Umrührer, `_lid`, `_gourmet`. Danach `go_on()` oder `stop()`, ab dem dritten endlos.
+
+### Flucht vor Bossen
+Alles in `scripts/flucht.gd`, Zahlen oben. `sim.flucht` sagt, was der Kessel tut, `sim.puste` (0 bis 1), wie viel Luft er noch hat:
+- `RENNT`: Der Boss kommt näher als `NAH`. Er läuft im Bogen um die Stelle, an der die Jagd begann, die Truppen kommen mit.
+- `KEUCHT`: Puste leer. Er steht, kann nicht ausweichen, und alles tut ihm `SCHWACH`-mal so weh.
+- `SCHNAUFT`: Abstand gewonnen. Er steht und sammelt Puste.
+- Der Kessel hüpft Angriffen aus dem Weg, solange er Puste für `HOPP` hat.
+
+Jeder große Angriff kündigt sich an und trifft eine Stelle, keinen Verfolgten. Wer danebenhaut, ist benommen und nimmt `OFFEN`-mal so viel Schaden. Was ein Boss gerade tut, steht in `Unit.akt`.
+- Umrührer: Sturmlauf. Deckel: Sprünge, nach dem dritten Fehlsprung liegt er. Feinschmecker: saugt alles an, auch den Kessel.
+- Western: Der Zug fährt vor Gegenzug und Abkuppler weg (`gleis`), der Duellant zielt auf eine Stelle (`visier`). Krimi: Der Kessel rennt zu brennenden Laternen.
+- Kein Kampf ohne Ende: Nach `GEDULD` Spielsekunden steigen Schaden auf beiden Seiten und Anstrengung stetig, und der Feinschmecker frisst und heilt sich dann nicht mehr.
+- Messen: `BERICHT="python3 tools/jagd.py" tools/schnell.sh 24 jagd=1 styles=schlau` zeigt je Boss Dauer, Zustände, Treffer und Schaden. `set=Flucht/AN:0` schaltet auf die alten Bosse zurück.
+- Bilder: `scripts/jagdbild.gd` (Warnzeichen am Boden, Staub, Sterne), Bewegungen in `kesselwesen.gd` (`flieht`, `keucht`, `schnauft`), je Kessel anders. Ansehen ohne Spiel: `tools/werkstatt/kesselprobe.gd` mit der Folge `jagd`.
 
 ## Fragen der Wellen
 `scripts/fragen.gd`: Schwarm, Gepanzerte, Fernkämpfer, Schnelle. `sim.fragen[welle]` nennt die Frage je Welle (-1 = keine), `sim.leitfrage()` die des Abschnitts. Die Leitfrage prägt Welle 4, den Höhepunkt und den Boss samt Gefolge und steht ab Beginn des Abschnitts im Programmstreifen (`scripts/programm.gd`).
@@ -100,11 +114,14 @@ Der Kessel wandert von Ort zu Ort und spuckt Diener aus. Weg und Orte: `_walk`, 
 - Prüfen: `godot --headless --path . --script tools/fenster.gd` rechnet erdachte Monitore durch. Bilder wie unten mit `EXTRA=klein=1 tools/shots.sh …`.
 
 ## Kulissen
-- `scripts/umgebung.gd` baut die gemalte Umgebung: Boden, Landschaft, was im Wind weht, dunkle Umrisse am unteren Bildrand. Welche Welt welche nimmt, sagt `_kulisse()` in `world.gd`, `western_welt.gd`, `krimi_welt.gd`. Alles hängt nur vom Ort ab, die Regeln wissen davon nichts.
-- Neues Ding: in `tools/werkstatt/kulissen.py` malen und in `WELT` eintragen (Breite, Höhe, Fußpunkt), `python3 tools/werkstatt/kulissen.py . friedhof` schreibt Sammelbild und `scripts/kulissen_teile.gd`. Dann in `umgebung.gd` aufstellen. Böden: `boden.py`, Malmaschine: `aquarell.py` (numpy, scipy, pillow).
+- `scripts/umgebung.gd` baut die gezeichnete Umgebung: Boden, Landschaft, was im Wind weht, dunkle Umrisse am unteren Bildrand. Welche Welt welche nimmt, sagt `_kulisse()` in `world.gd`, `western_welt.gd`, `krimi_welt.gd`. Alles hängt nur vom Ort ab, die Regeln wissen davon nichts.
+- Neues Ding: in `tools/werkstatt/kulissen.py` malen und in `WELT` eintragen (Breite, Höhe, Fußpunkt), `python3 tools/werkstatt/kulissen.py . friedhof` schreibt Sammelbild und `scripts/kulissen_teile.gd`. Dann in `umgebung.gd` aufstellen. Böden: `boden.py`, Zeichenmaschine: `cel.py` (numpy, scipy, pillow).
+- Stil seit Runde 12: Trickfilm der 1930er statt Aquarell. Flache Farben, ein harter Schatten rechts unten, dunkelblaue Tuschelinie (`TUSCHE` in `cel.py`), dünner als bei den Figuren. Regel: Die Karte bleibt ruhiger und matter als alles, was darauf kämpft, und reines Schwarz gehört den Gegnern. Die Bilder sind doppelt so fein wie ihre Maße in `kulissen_teile.gd` (`AUS`), damit sie auch herangezoomt scharf sind.
+- Klare Kanten am Boden: Flecken und Wege stehen als Abstand zum Rand in `flecken.png` und `karte-friedhof.png`, `kante()` und `tusche()` machen daraus Fläche und Linie. Nie eine weiche Wolke mit Schwellwert abschneiden, das gibt Treppen.
+- Zoom: `World` setzt `Umgebung.zoom` (1 = normal). Ab dem Herauszoomen wird bis `WEIT` gestreut, die Umrisse vorn wandern mit der Kamera mit.
 - Tiere (`scripts/getier.gd`, gemalt in `leben.py`) sitzen herum und fliehen vor Kessel, Figuren und Knall. Welche es wo gibt, steht in `Getier.WER`, höchstens `VIELE` zugleich.
 - Die Umgebung reagiert: `Umgebung.stoss(ort, weite)` lässt Dinge hüpfen, Lichter zucken und Tiere fliehen. Gerufen wird es von `World._fx` (große Explosionen und Wellen) und `Trick.beben`. Halme biegen sich vor dem Kessel weg (`kulisse.gdshader`).
-- Farben der Böden mischen die Shader `stil/shader/boden*.gdshader`, Gemeinsames steht in `aquarell.gdshaderinc`. Friedhofswege stehen in `karte-friedhof.png`, Shader und Aufstellung lesen dieselbe Karte.
+- Farben der Böden mischen die Shader `stil/shader/boden*.gdshader`, Gemeinsames steht in `trickboden.gdshaderinc`. Friedhofswege stehen in `karte-friedhof.png`, Shader und Aufstellung lesen dieselbe Karte.
 - Schwarz-weiß und bunt: Ein Run beginnt ganz ohne Farbe. `scripts/grau.gdshaderinc` nimmt sie weg, einmal im Kinofilter über dem Spielfeld, einmal schwächer über den Anzeigen (`Hud.grau`, bis Level 10 kehrt ihre Farbe zurück). Boden und Dinge sind immer bunt gemalt. Wie weit der Kessel eingefärbt hat, steht in `World._ground_goal` (Level 1: 3 m, Level 10: 11 m, Level 20: 25 m, etwa ab Level 31 alles).
 - Bilder in `stil/kulissen` bleiben ohne VRAM-Kompression, sonst dauert jedes Bild in der Cloud (Software-Grafik) zehnmal so lange.
 
@@ -218,6 +235,14 @@ Welche Welt läuft, steht im Spielstand unter `welt` und in der Ausrüstung des 
 
 Nach einem frischen Klon einmal `godot --headless --path . --import` ausführen.
 
+## Übergänge
+Überall dieselbe Sprache, nichts springt hart an oder aus:
+- Szenenwechsel: eine einzige Irisblende (`scripts/blende.gd`), 0,46 s zu und 0,46 s auf in derselben Bewegung, immer um den Kessel. Ein anderes Ziel zum Öffnen setzt `blende.auf`, im Dunkeln oder in `oeffnet`. Titelkarten blenden im Schwarzen. Keine zweite Blende im Filter oder in der Welt bauen.
+- Tafeln kommen von oben (`Kulisse.fallen`) und gehen nach oben (`Kulisse.hoch`). Beim Abgang sind sie nur noch Bild (`Kulisse.tot`), darunter lässt sich sofort weiterspielen.
+- Schleier, Lampenrahmen und Kopfzeilen blenden in 0,16 s (`Kulisse.sanft`, je Bild gefragt `Kulisse.blendet`).
+- "Weniger Bewegung" ersetzt Fallen und Hochfahren durch Blenden.
+- Ansehen: `tools/uebergaenge.sh <Ordner> [teil=kino,start,karten,pause,boss,akt,ende] [klein=1] [ruhig=1] [lang=en]` filmt jeden Wechsel und legt Bögen mit Einzelbildern daneben.
+
 ## Filmszenen im Run
 - `scripts/titel.gd`: Zwischentitel (Tafel an zwei Seilen, der Kampf läuft weiter) und Bossvorstellung (`boss`). Solange `haelt` gilt, macht die Sim keine Schritte, Musik und Prüfwert bleiben davon unberührt. Beim ersten Mal in einer Sitzung ausführlich, danach kurz, Bosse aus dem Rezeptbuch immer kurz.
 - Texte: `SPRUCH` und `BILD` je Welt und Wellenart, `ROLLE` je Boss (Reihenfolge wie `Ui.BOSS_PIC`), `AKT` je Welt. Neuer Boss: Posen in `tools/werkstatt/bossplakate.py` eintragen, das schreibt `stil/titel/`.
@@ -242,7 +267,7 @@ Alles nur im Bild, die Orte in `sim.gd` bleiben gleich.
 - Last ohne das Ausmalen messen: `GALLIUM_NOOP=1 FPS=144 tools/messen.sh 1170 3`. `zufall=1` macht die Darstellung wiederholbar.
 
 ## Kinofilter
-`stil/film.gd` und `stil/shader/film.gdshader`: Lichtschimmer, Farbsäume am Rand, Farbgebung, Korn, Kratzer, wanderndes Filmbild, Irisblende und das Entfärben des Spielfelds in einem Durchgang. Er liegt unter den Anzeigen, die bleiben scharf.
+`stil/film.gd` und `stil/shader/film.gdshader`: Lichtschimmer, Farbsäume am Rand, Farbgebung, Korn, Kratzer, wanderndes Filmbild und das Entfärben des Spielfelds in einem Durchgang. Er liegt unter den Anzeigen, die bleiben scharf.
 - Vier Stellungen (`Film.staerke`, im Spielstand `filmlook`, Startoption `film=0` bis `film=3`). Alle Werte stehen als Tabellen oben in `film.gd`, je Stellung einer.
 - `voll` (volle Horde) und `klein` (kleines Fenster) nehmen Korn, Kratzer, Wackeln und Zittern zurück. Im Kino laufen Schimmer, Säume und Farbgebung nicht, dort stehen Texte unter dem Filter.
 - Es schimmert nur, was heller ist als seine Umgebung. Sonst glüht der ganze Wüstenboden im Western, also nach Änderungen immer auch `welt=western` ansehen. Tusche und Gegner bleiben schwarz.
@@ -275,6 +300,14 @@ Alles nur im Bild, die Orte in `sim.gd` bleiben gleich.
 - Alles liegt auf einer Bildtafel und braucht zusammen drei Zeichenaufrufe. Gezeichnet mit `tools/werkstatt/geschmack.py [Vorschauordner]` (braucht dasselbe wie `effekte.py`), danach `--import`. Neues Zeichen: Funktion schreiben, hinten an `ZEILEN` hängen, gleicher Platz im `enum` von `wuerze.gd`.
 - Zusammenspiele: `scripts/gespann.gd` erbt von `wuerze.gd` und gibt jedem der zwölf Paare einen eigenen gemeinsamen Moment, ausgelöst von `duo_trifft` und den Würfen, dazu ein paar Zeichen, die bleiben, solange das Paar wirkt. Jedes Paar höchstens etwa einmal je Sekunde, höchstens neun Momente zugleich. Bildtafel `gespann.png` aus `tools/werkstatt/gespann.py`, weitere drei Zeichenaufrufe. Neues Paar: Bild an `ZEILEN` hängen, gleicher Platz im `enum`, Fall in `_trifft`.
 - Einen Aufbau ansehen: `tools/aufbau.sh /tmp/scharf 860 90,150,210 truppen=2:3,7:3,9:3,10:3 wave=9 nah=0.6 hat=g0,m4` macht in gut zehn Sekunden Bilder aus dem laufenden Kampf.
+
+## Rangfolge und Wucht
+`scripts/wucht.gd` sorgt dafür, dass der eigene Aufbau auffällt und Alltägliches zurücktritt. Reine Darstellung, `sim.gd` weiß nichts davon.
+- Jeder Treffer gehört zu einem `grund`: Geschmack, Skill, Truppe mit Knall oder `KEINER` (Diener des Kessels, gewöhnlicher Hieb). Nur wer einen Grund hat, lässt Gegner aufblitzen, stößt sie zurück und färbt sie beim Umfallen in seiner Farbe (`_platzt` in `world.gd`). Neue Schadensquelle: in `_grund` prüfen, ob sie richtig zugeordnet wird.
+- Fallen mehrere dicht hintereinander, zählt ein Schild mit ("Knallig ×9"), höchstens `SCHILDER` zugleich. Die Schilder liegen über dem Kinofilter und bleiben auch im Grauen bunt.
+- Ab der Latte entlädt sich die Kette: Scheinwerfer (`Film.scheinwerfer`, darin ist auch im Grauen alles bunt), Druckwelle, Einschlagbild. Die Latte steigt mit jeder Entladung und sinkt langsam, dazwischen liegen mindestens `RUHE` Sekunden. Neue große Momente bitte ebenso bremsen, nie mehr Effekte auf alles.
+- Treffer auf den Kessel sammelt `topf()` und zeigt sie aus der Richtung des Schlags: Er taumelt (`Kessel.hieb`), leuchtet auf, die Suppe schwappt über. Auch hier gibt es eine Latte, im Gedränge ist nur jeder große Schlag groß. Bosse gehen vor.
+- Im kleinen Fenster und im Zeitraffer gibt es keine Schilder und Entladungen, mit "Bild wackelt: Weniger" keinen Scheinwerfer.
 
 ## Skills der Truppen
 Jede der zwölf Truppen hat einen Skill, der von selbst auslöst, siehe `scripts/skill.gd` (Namen, Texte, Zahlen, Wirkung). `sim.gd` ruft ihn nur aus der Funktion der Truppe auf. Ab Stufe 3 (`GROSS`) kann er spürbar mehr, auf Stufe 4 rastet die Truppe zusätzlich aus wie bisher. Mischungen haben keinen.

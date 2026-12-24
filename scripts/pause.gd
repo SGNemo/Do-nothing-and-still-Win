@@ -19,6 +19,8 @@ var saal: Saal
 var film := Film.new() # derselbe Kinofilter wie überall
 var halter := Control.new() # der Inhalt, wird je Seite neu gebaut
 var tafel: Control
+var geht: Tween # der Abgang läuft noch
+var schleier := ColorRect.new()
 var erster: Control # hier beginnt die Tastatur
 
 func _ready() -> void:
@@ -27,7 +29,6 @@ func _ready() -> void:
 	root.theme = Ui.theme()
 	add_child(root)
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var schleier := ColorRect.new()
 	schleier.color = Color(0.08, 0.06, 0.08, 0.66)
 	root.add_child(schleier)
 	schleier.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -60,13 +61,30 @@ func einstellungen() -> void:
 	im_kampf = false
 	_zeig("einstellungen")
 
-func zu() -> void:
+## gleich: ohne Abgang, etwa im Dunkeln der Blende
+func zu(gleich := false) -> void:
 	if seite == "einstellungen":
 		zugemacht.emit()
+	if seite == "":
+		return
 	seite = ""
-	Ui.clear(halter)
-	_saal(false)
 	erster = null
+	Kulisse.tot(root) # der Kampf darunter ist sofort wieder bedienbar, hier geht nur noch das Bild
+	if gleich or tafel == null:
+		_weg()
+		return
+	Kulisse.hoch(tafel)
+	if saal != null:
+		saal.raus()
+	geht = root.create_tween()
+	geht.tween_property(schleier, "modulate:a", 0.0, Kulisse.SCHLEIER).set_delay(0.06)
+	geht.tween_interval(0.1)
+	geht.tween_callback(_weg)
+
+func _weg() -> void:
+	Ui.clear(halter)
+	tafel = null
+	_saal(false)
 	hide()
 
 ## Einen Schritt zurück, auch für Esc
@@ -101,6 +119,20 @@ func _saal(an: bool, faehrt := true) -> void:
 
 func _zeig(was: String, springt := true) -> void:
 	var frisch := seite == ""
+	if geht != null:
+		geht.kill()
+		geht = null
+		_weg()
+	if frisch:
+		Kulisse.tot(root, false)
+		schleier.modulate.a = 1.0
+		if springt:
+			Kulisse.sanft(schleier, true)
+	var alt := tafel
+	if alt != null and springt: # die alte Seite bleibt im Bild, bis die neue sie ablöst
+		halter.remove_child(alt)
+		root.add_child(alt)
+		root.move_child(alt, halter.get_index())
 	seite = was
 	show()
 	if im_kampf:
@@ -116,10 +148,16 @@ func _zeig(was: String, springt := true) -> void:
 		_:
 			_pause()
 	if springt:
-		if frisch or was == "run" or was == "einstellungen":
-			Kulisse.fallen(tafel)
-		else:
-			Kulisse.plopp(tafel, 0.0, 0.85)
+		if was != "pause" or frisch:
+			Kulisse.fallen(tafel) # vor die alte
+			if alt != null:
+				Kulisse.tot(alt)
+				var tw := alt.create_tween() # erst wenn die neue sie fast verdeckt
+				tw.tween_property(alt, "modulate:a", 0.0, 0.1).set_delay(0.14)
+				tw.tween_callback(alt.queue_free)
+		else: # zurück: die Seite davor fährt hoch, dahinter hing die Pause die ganze Zeit
+			root.move_child(alt, halter.get_index() + 1)
+			Kulisse.hoch(alt, alt.queue_free)
 
 func _mitte(c: Control) -> void:
 	tafel = c

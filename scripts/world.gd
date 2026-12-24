@@ -86,8 +86,10 @@ var schar := Schar.new(self) # zeichnet alle Figuren im Getümmel zusammen
 var skills := Skillbild.new(self) # Auftritte der Truppen-Skills
 var wuerze := Wuerze.new(self) # Geschmäcker, Gewürze und Meisterkarten im Kampf
 var kunstbild := Kunstbild.new(self) # Skills der Kessel
+var jagdbild := Jagdbild.new(self) # Flucht vor den Bossen und ihre Warnzeichen
 var reaktion := Reaktion.new(self) # wie Gegner auf Treffer reagieren
 var gespann := Gespann.new(self) # gemeinsame Momente der Zusammenspiele
+var wucht := Wucht.new(self) # Rangfolge: Ketten des Aufbaus, Entladungen, Treffer auf den Kessel
 var schau := 0.0 # so lange läuft noch ein Bosstod oder Schlussbild, erst danach kommt eine Tafel
 var drops: Array[Drop] = []
 var unit_root := Node3D.new()
@@ -173,12 +175,16 @@ func _ready() -> void:
 	wuerze.bereit()
 	add_child(kunstbild)
 	kunstbild.bereit()
+	add_child(jagdbild)
+	jagdbild.bereit()
 	add_child(reaktion)
 	reaktion.bereit()
 	add_child(skills)
 	skills.bereit()
 	add_child(gespann)
 	gespann.bereit()
+	add_child(wucht)
+	wucht.bereit()
 	kulisse = Umgebung.new(_kulisse(), cam.basis)
 	add_child(kulisse)
 	var flat := PlaneMesh.new()
@@ -407,9 +413,11 @@ func start(s: Sim) -> void:
 	trick.start()
 	wuerze.start()
 	kunstbild.start()
+	jagdbild.start()
 	reaktion.start()
 	skills.start()
 	gespann.start()
+	wucht.start()
 	bosse.start()
 	rang.start(s)
 	schar.start()
@@ -432,7 +440,6 @@ func start(s: Sim) -> void:
 	farb_schwapp = 0.0
 	farbe_t = -1.0
 	film.kraft = 1.0
-	film.auf.call_deferred(film.size * Vector2(0.5, 0.45))
 	warm = 3
 	_warm_up()
 
@@ -549,10 +556,13 @@ func draw(delta: float, alpha: float, moving: bool) -> void:
 	uhr = Messung.teil("Hüte", uhr)
 	wuerze.laufen(delta, moving)
 	kunstbild.laufen(delta if moving else 0.0)
+	jagdbild.laufen(delta, alpha, moving)
 	skills.laufen(delta, moving)
 	uhr = Messung.teil("Geschmack", uhr)
 	gespann.laufen(delta, moving)
 	uhr = Messung.teil("Gespanne", uhr)
+	wucht.laufen(delta, moving)
+	uhr = Messung.teil("Wucht", uhr)
 	schau = maxf(0.0, schau - delta)
 	_draw_ground_marks()
 	_draw_drops(delta)
@@ -599,7 +609,6 @@ func bring_colour(sofort := false) -> void:
 		farbe_t = 99.0 if sofort else 0.0
 		if not sofort:
 			trick.fahrt(kpos + Vector3(0, 3.0, 0), 0.12, DROP_T + 0.9)
-		film.offen()
 
 func _draw_colour(delta: float) -> void:
 	if farbe_t < 0.0 or farbe_t > 90.0:
@@ -826,7 +835,9 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 	# Blickrichtung: beim Laufen dahin, wo es hingeht, sonst zum Ziel. Kleine Schwankungen drehen niemanden um.
 	var look := step.x / maxf(delta, 0.001) * 0.67 if walking else 0.0
 	if s.act > 0.0 or not walking:
-		if u.target != null and not u.target.gone:
+		if u.akt == Flucht.ZIELT or u.akt == Flucht.SCHLUERFT:
+			look = kpos.x - p.x
+		elif u.target != null and not u.target.gone:
 			look = u.target.pos.x - u.pos.x
 		elif enemy:
 			look = kpos.x - p.x
@@ -998,7 +1009,7 @@ func _faxen(s: Show, delta: float) -> bool:
 
 ## Ein Treffer wird sichtbar, siehe trick.gd
 func _getroffen(s: Show) -> void:
-	s.flash = 0.07
+	s.flash = 0.07 if wucht.gebaut(s.id) and s.ouch <= 1.2 else s.flash # Alltägliches blitzt nicht, sonst flackert die ganze Horde
 	trick.treffer(s, s.z.src, s.ouch <= 0.0)
 	if s.act <= 0.0 and s.ouch <= 0.0:
 		s.ouch = 1.6
@@ -1021,17 +1032,20 @@ func _spaeter(ev: Dictionary) -> bool:
 		trick.spaeter(d, play.bind(ev))
 	return d > 0.0
 
-## Wer stirbt, lässt die Farbe zurück
+## Wer stirbt, lässt die Farbe zurück: die von dem, der ihn gefällt hat. Was die Diener des Kessels schaffen, bleibt leise.
 func _platzt(ev: Dictionary, s: Show) -> void:
 	var big: bool = ev.kind >= Sim.KOLOSS
-	if s != null and s.z.tod != "geklaut" and randf() < 0.4:
-		trick.platsch(s.feet, 1.9 if not big else 3.6, DROPS[randi() % 5])
-	if s != null and s.z.tod != "geklaut" and (big or randf() < 0.5):
+	var grund: int = ev.get("grund", Wucht.KEINER)
+	var laut := big or grund >= 0
+	var c := wucht.farbe(grund)
+	if s != null and laut and s.z.tod != "geklaut" and randf() < 0.5:
+		trick.platsch(s.feet, 1.9 if not big else 3.6, c)
+	if s != null and s.z.tod != "geklaut" and (big or randf() < (0.5 if laut else 0.25)):
 		trick.klecks(s.feet, 2.6 if not big else 5.0, INK)
-	for i in (5 if not big else 10): # die Farbe kommt zurück
-		_splat(v3(ev.pos, 0.8), DROPS[i % 5], 1.0 if not big else 2.2, 0.4 if not big else 0.6)
+	for i in (10 if big else 5 if laut else 1): # die Farbe kommt zurück
+		_splat(v3(ev.pos, 0.8), c if not Sim.is_boss(ev.kind) else DROPS[i % 5], 1.0 if not big else 2.2, 0.4 if not big else 0.6)
 	if not Sim.is_boss(ev.kind):
-		_drop(v3(ev.pos, 0.8), Vector3.INF, DROPS[randi() % 5], 0.45 + 0.05 * ev.gain, 1.5, 3.0)
+		_drop(v3(ev.pos, 0.8), Vector3.INF, c, (0.45 if laut else 0.34) + 0.05 * ev.gain, 1.5, 3.0)
 	if big:
 		_fx("explosion-gegner", v3(ev.pos, 1.0), 1.4 if not Sim.is_boss(ev.kind) else 4.0)
 		trick.stoss(Vector2(signf(ev.pos.x - kpos.x), 0.5), 0.3 if not Sim.is_boss(ev.kind) else 0.8)
@@ -1100,13 +1114,15 @@ func _draw_kettle(delta: float, moving: bool) -> void:
 	kettle.saft = brew
 	kettle.last = sim.lid_on()
 	kettle.wesen.regel(sim.druck, sim.sud, _gaeste(), sim.taken)
-	kettle.update(delta, kpos, sim.heading, s, shown_scale, cam.global_basis)
+	jagdbild.regel()
+	var blick := jagdbild.blick()
+	kettle.update(delta, kpos, blick, s, shown_scale, cam.global_basis)
 	schein.scale = Vector3.ONE * shown_scale
 	schein.position = kpos
 	schein.offset.y = 3.5 * 128.0 / 5.6
 	schein.modulate = Color(HOF.lerp(brew, 0.25), HOF.a)
 	schein.visible = not kettle.aus
-	var face := cos(sim.heading)
+	var face := cos(blick)
 	if absf(face) > 0.25 and summoner.flip_h != (face < 0.0):
 		summoner.schau(face < 0.0)
 	var life := sim.hp / sim.max_hp
@@ -1187,8 +1203,10 @@ func _draw_drops(delta: float) -> void:
 
 func play(ev: Dictionary) -> void:
 	if ev.get("warten", 0.0) <= 0.0 or ev.e == "die": # was wartet, kommt gleich noch einmal
+		wucht.ereignis(ev)
 		wuerze.ereignis(ev)
 		kunstbild.ereignis(ev)
+		jagdbild.ereignis(ev)
 		skills.ereignis(ev)
 		gespann.ereignis(ev)
 	match ev.e:
@@ -1239,7 +1257,7 @@ func play(ev: Dictionary) -> void:
 			var rauch := 0 # knallt es überall, bleiben die Wolken kleiner, sonst sieht man die Horde nicht mehr
 			for f in fx_root.get_children():
 				rauch += 1 if f.has_meta("rauch") else 0
-			big *= clampf(1.12 - 0.08 * rauch, 0.6, 1.0) * (0.62 if wuerze.knallt else 1.0)
+			big *= clampf(1.12 - 0.08 * rauch, 0.6, 1.0) * (0.62 if wuerze.knallt else 0.75 if ev.src == Sim.SRC_KESSEL else 1.0)
 			trick.knall = ev.pos
 			var gold: bool = ev.src in [Sim.SRC_FEUER, Sim.SRC_FUND, Sim.SRC_MIX]
 			_fx("explosion-gold" if gold else "explosion-gruen", v3(ev.pos, 0.6), big)
@@ -1352,10 +1370,10 @@ func play(ev: Dictionary) -> void:
 			if _spaeter(ev):
 				return
 			trick.kessel_getroffen(ev.dmg)
+			wucht.topf(ev)
 			if ev.dmg > 20.0:
 				helfer.ducken(0.9)
 				shake = maxf(shake, 0.25 if not Sim.is_boss(ev.kind) else 0.9)
-				_fx("treffer-gegner", kpos + Vector3(randf_range(-1, 1), randf_range(1.5, 3.0), 0), 1.0 if not Sim.is_boss(ev.kind) else 2.2)
 		"roll": # Rollmops nimmt Anlauf
 			for i in 4:
 				_splat(v3(ev.pos, 0.3), Color("cdbfa8"), 1.4, 0.45)

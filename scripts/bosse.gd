@@ -64,8 +64,14 @@ func _lage(s: World.Show, u: Sim.Unit, geht: bool) -> Array:
 	var ruhe := "laufen" if geht else "warten"
 	var bald := 1.0 - u.cd / VOR if u.cd < VOR and u.emerge <= 0.0 else -1.0
 	var topf := u.pos.distance_to(sim.kp)
+	if u.akt == Flucht.BENOMMEN and s.f.sprite_frames.has_animation("ko"):
+		return ["ko", -1.0]
 	match s.name.get_file():
 		"boss-umruehrer":
+			if u.akt == Flucht.ZIELT:
+				return ["warten", 1.0 - u.akt_t / Flucht.STURM_ZIEL]
+			if u.akt == Flucht.STUERMT:
+				return ["sturm", -1.0]
 			var nah := topf <= Sim.KETTLE_R + Sim.E_REACH[Sim.BOSS] + 0.6 or u.target != null and u.target.pos.distance_squared_to(u.pos) < 6.0
 			return [ruhe, bald if nah else -1.0]
 		"boss-deckel":
@@ -77,6 +83,10 @@ func _lage(s: World.Show, u: Sim.Unit, geht: bool) -> Array:
 		"boss-feinschmecker":
 			if u.home > 0.0:
 				return ["satt", -1.0]
+			if u.akt == Flucht.ZIELT:
+				return ["warten", 1.0 - u.akt_t]
+			if u.akt == Flucht.SCHLUERFT:
+				return ["schluerft", -1.0]
 			if u.hold < VOR: # hat ein Opfer im Blick
 				for t in sim.troops:
 					if t.dead <= 0.0 and t.air <= 0.0 and t.pos.distance_squared_to(u.pos) < 12.0:
@@ -88,6 +98,8 @@ func _lage(s: World.Show, u: Sim.Unit, geht: bool) -> Array:
 			var duell: float = (sim as Western).duel
 			if duell > 0.0:
 				return ["duell", 1.0 - duell / VOR if duell < VOR else -1.0]
+			if u.akt == Flucht.ZIELT:
+				return ["warten", clampf(1.0 - u.akt_t / Flucht.SCHUSS_ZIEL, 0.0, 1.0)]
 			return [ruhe, bald if u.hold > 0.3 else -1.0]
 		"boss-western-abkuppler":
 			if u.look == 2 or u.air > 0.0:
@@ -120,7 +132,7 @@ func spiel(s: World.Show, u: Sim.Unit, delta: float, moving: bool, geht: bool) -
 	if l[0] != r.lage:
 		if r.lage == "flug" and s.name.ends_with("gegenzug") and r.akt == "" and rest > STUFEN[1]:
 			tat(s, "spott")
-		if l[0] in ["satt", "liegt", "benommen", "geblendet", "flug", "duell"]: # das geht vor
+		if l[0] in ["satt", "liegt", "benommen", "geblendet", "flug", "duell", "sturm", "schluerft", "ko"]: # das geht vor
 			r.akt = ""
 		r.lage = l[0]
 		r.lt = 0.0

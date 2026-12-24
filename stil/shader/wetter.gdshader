@@ -5,6 +5,7 @@ uniform int art = 0; // 0 Regen, 1 Sand, 2 Funken
 uniform vec3 mitte;
 uniform float zeit = 0.0;
 uniform float wind = 1.0;
+uniform float zoom = 1.0; // herausgezoomt fliegt dasselbe Wetter ueber ein groesseres Feld
 varying float da;
 const vec2 FELD = vec2(58.0, 42.0);
 
@@ -42,9 +43,9 @@ void vertex() {
 		da = smoothstep(0.1, 0.8, sin(zeit * (0.9 + z.z) + z.w * 20.0));
 	}
 	vec2 q = mod(p - mitte.xz, FELD);
-	o += vec3(q.x - FELD.x * 0.5 + mitte.x, 0.0, q.y - FELD.y * 0.58 + mitte.z);
+	o += vec3((q.x - FELD.x * 0.5) * zoom + mitte.x, 0.0, (q.y - FELD.y * 0.58) * zoom + mitte.z);
 	vec3 quer = normalize(cross(lang, INV_VIEW_MATRIX[2].xyz));
-	VERTEX = o + quer * VERTEX.x * mass.x + lang * VERTEX.y * mass.y;
+	VERTEX = o + quer * VERTEX.x * mass.x * zoom + lang * VERTEX.y * mass.y * zoom;
 	MODELVIEW_MATRIX = VIEW_MATRIX;
 }
 
