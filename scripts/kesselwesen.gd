@@ -649,9 +649,10 @@ class Fondue extends Kesselwesen:
 				p.hy = -9.0 * tief
 		return p
 
-	func flieht(_wide: Array, s: float) -> void: # mit ausgestreckten Armen und flatternden Händen, der Bart weht
-		for i in 2:
-			k.hold[i] = Vector2(s * (50.0 - 6.0 * i), 26.0 + 11.0 * i + 6.0 * sin(k.t * 25.0 + i * 2.0))
+	func flieht(wide: Array, s: float) -> void: # eine Hand greift nach vorn, die andere flattert hinterher, der Bart weht
+		var i := 0 if wide[0] * s > 0.0 else 1
+		k.hold[i] = Vector2(s * 52.0, 30.0 + 7.0 * sin(k.t * 25.0))
+		k.hold[1 - i] = Vector2(-s * 46.0, 40.0 + 10.0 * sin(k.t * 21.0)) # quer vor dem Gesicht sähe man ihn nicht schreien
 		bart.x = 0.6 * sin(k.t * 31.0)
 
 	func keucht(q: float, s: float, nah: int, wide: Array) -> Pose: # Handrücken an die Stirn, einer Ohnmacht nahe
