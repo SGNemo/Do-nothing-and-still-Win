@@ -11,12 +11,12 @@ static func bau(p: VBoxContainer, sim: Sim, news: Dictionary, breit: float, klan
 	var lauf := Save.lauf_von(sim, news.ruhm)
 	var oben := Ui.line(p, 8)
 	oben.custom_minimum_size.y = 32
-	var kopf := Ui.shadow(Ui.title(oben, Ergebnis.headline(sim), 25, Ui.GOLD if sim.won else Color("ff8a70")), 7)
-	Requisite.passend(kopf, 25, 328.0) # rechts daneben liegen die Knöpfe, sobald die Maus da ist
+	var kopf := Ui.shadow(_text(oben, Ergebnis.headline(sim), 25, Ui.GOLD if sim.won else Color("ff8a70"), true), 7)
+	Requisite.passend(kopf, 25, 328.0, true) # rechts daneben liegen die Knöpfe, sobald die Maus da ist
 	Ui.push(oben)
 	var beste := int(news.get("beste", 0))
 	var rekord: bool = beste > 0 and lauf.welle > beste
-	var welle := Ui.title(oben, "", 19, Ui.GOLD if rekord else Ui.PALE)
+	var welle := _text(oben, "", 19, Ui.GOLD if rekord else Ui.PALE, true)
 	var weg := Rueckblick.Weg.new(lauf, breit, beste if beste > lauf.welle else 0)
 	p.add_child(weg)
 	var an := weg.fahre(ab, 0.2, func(n: int) -> void: welle.text = _tr("Welle %d") % n) - 0.15
@@ -28,6 +28,13 @@ static func bau(p: VBoxContainer, sim: Sim, news: Dictionary, breit: float, klan
 	ab.wirf(_lohn(h, news, (breit - 8.0) * 0.5, ab, an + 0.45), an + 0.24, 0.06)
 	ab.los(news, true)
 	return welle
+
+## Schrift, die bei „Schrift: Größer“ bleibt, wie sie ist, das kleine Fenster hat schon seine eigene
+static func _text(p: Node, text: String, gross: int, c: Color, titel := false) -> Label:
+	var l := Ui.title(p, text, gross, c) if titel else Ui.label(p, text, gross, c)
+	l.remove_meta("schrift")
+	l.add_theme_font_size_override("font_size", gross)
+	return l
 
 static func _tr(s: String) -> String:
 	return TranslationServer.translate(s)
@@ -49,10 +56,13 @@ static func _grund(p: Node, sim: Sim, lauf: Dictionary, breit: float) -> Control
 	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var platz := breit - 90.0
 	if g[1] != "":
-		Requisite.passend(Ui.label(v, g[1], 13, Ui.PAPER_DIM), 13, platz)
-	Requisite.passend(Ui.title(v, g[2], 21, g[4]), 21, platz)
+		Requisite.passend(_text(v, g[1], 13, Ui.PAPER_DIM), 13, platz, true)
+	Requisite.passend(_text(v, g[2], 21, g[4], true), 21, platz, true)
 	if g[3] != "":
-		Ui.block(v, g[3], 13, Ui.INK, platz, false).add_theme_constant_override("line_spacing", -3)
+		var l := _text(v, g[3], 13, Ui.INK)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = platz
+		l.add_theme_constant_override("line_spacing", -3)
 	return pc
 
 static func _lohn(p: Node, news: Dictionary, breit: float, ab: Ablauf, at: float) -> Control:
@@ -63,8 +73,8 @@ static func _lohn(p: Node, news: Dictionary, breit: float, ab: Ablauf, at: float
 	sum.alignment = BoxContainer.ALIGNMENT_CENTER
 	var star := Icon.make("@z-ruhm", 32)
 	sum.add_child(star)
-	var zahl := Ui.shadow(Ui.title(sum, "+0", 27, Ui.GOLD), 6)
-	Ui.title(sum, "Ruhm", 17, Rueckblick.BRAUN).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var zahl := Ui.shadow(_text(sum, "+0", 27, Ui.GOLD, true), 6)
+	_text(sum, "Ruhm", 17, Rueckblick.BRAUN, true).size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	ab.zaehle(zahl, at, 0.6, float(news.ruhm), func(x: int) -> String: return "+%d" % x)
 	ab.knall(star, at + 0.6, 20.0)
 	var platz := breit - 16.0
@@ -84,13 +94,13 @@ static func _lohn(p: Node, news: Dictionary, breit: float, ab: Ablauf, at: float
 			reihe.add_child(ic)
 			ab.plopp(ic, at + 0.65 + i * 0.07)
 		if viele:
-			var mehr := Ui.title(reihe, "+%d" % (bilder.size() - 5), 17, Rueckblick.BRAUN)
+			var mehr := _text(reihe, "+%d" % (bilder.size() - 5), 17, Rueckblick.BRAUN, true)
 			mehr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			ab.plopp(mehr, at + 1.0)
 	elif not news.get("relikt", []).is_empty():
 		var fehlt: int = news.relikt[1]
-		var l := Ui.label(v, "Reicht für ein neues Relikt!" if fehlt == 0 else _tr("Noch %d bis zum nächsten Relikt") % fehlt, 13, Rueckblick.GRUEN if fehlt == 0 else Ui.INK)
+		var l := _text(v, "Reicht für ein neues Relikt!" if fehlt == 0 else _tr("Noch %d bis zum nächsten Relikt") % fehlt, 13, Rueckblick.GRUEN if fehlt == 0 else Ui.INK)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		Requisite.passend(l, 13, platz)
+		Requisite.passend(l, 13, platz, true)
 		v.add_child(Ergebnis.spar_balken(news, platz, ab, at))
 	return pc

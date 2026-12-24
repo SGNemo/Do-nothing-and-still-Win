@@ -85,6 +85,16 @@ func _los() -> void:
 						sim.recent_hurt.fill(0.0)
 						sim.recent_hurt[sim.boss_kinds()[0]] = 100.0
 					sim.bosses = (1 if sim is Krimi else 3) if sieg else 0
+					sim.wave = 20 if sieg else 6 if boss else 12 # als wäre wirklich gespielt worden
+					if boss:
+						sim.wave_kinds[sim.wave] = Sim.W_BOSS1
+					elif not sieg:
+						sim.bosses = mini(1, sim.boss_kinds().size())
+						sim.recent_hurt[1] = 60.0
+					sim.time = 594.0
+					sim.kills = 1164
+					for d: Array in [[1, 900.0], [2, 520.0], [4, 380.0], [0, 90.0]]:
+						sim.dealt[d[0]] = d[1]
 					sim.over = true
 					sim.won = sieg
 					if not sieg:
@@ -97,6 +107,6 @@ func _los() -> void:
 					await foto(n)
 					while not main.end_shown:
 						await process_frame
-					await warte(1.5)
+					await warte(3.2)
 					await foto(n + "-tafel")
 	quit()
