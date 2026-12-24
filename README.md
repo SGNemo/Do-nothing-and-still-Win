@@ -300,3 +300,10 @@ Jede der zwölf Truppen hat einen Skill, der von selbst auslöst, siehe `scripts
 - Gemessen wird in `skill_dmg` und `skill_mal`, beides druckt `tools/bau.sh`. `set=SKILL/AN:0` schaltet alle Skills ab, `set=SKILL/KOPF_MAL:2` ändert einen Wert.
 - Gezeichnet werden sie in `scripts/skillbild.gd` aus dem Ereignis `skill` (`k` Art, `gross`). Bilder: `tools/werkstatt/skills.py [Vorschauordner]`, danach `--import`. Beim ersten Mal im Run steht der Name über der Truppe.
 - Ansehen: `tools/aufbau.sh /tmp/x 600 60,90,120 truppen=2:3,4:3 wave=9 nah=0.6`.
+
+## Versuch Dammbruch
+Eigener kurzer Kampf zum Ausprobieren neuer Regeln, getrennt vom normalen Spiel (`scripts/dammbruch.gd` erbt von `Sim`, `scripts/dammbruch_welt.gd` von `World`). Erst Not, dann kippt es: Horden rennen in Stürmen an, Sturm 6 ist die Mauer.
+- Start mit `dammbruch=1` (passender Aufbau) oder `dammbruch=2` (zusammengewürfelt), im Export über das Merkmal `dammbruch` (Vorlage "Versuch Dammbruch"). Eigener Spielstand unter `user://versuch`, der echte wird nur für die Einstellungen gelesen.
+- Eskalation hat keinen Deckel: Jede Karte nach dem Kipppunkt zählt in `ausbau` und macht Kugeln, Band und Figuren größer. Ohne Kipppunkt wird die Mauer mit jedem Anlauf dicker (`mauer`).
+- `scripts/flaechen.gd` zeigt am Boden, wo ein Angriff trifft. Beim Ausholen füllt sich die Fläche, beim Treffer blitzt sie. Höchstens 9 zugleich, gleiche Formen überdecken sich nicht, Rot bleibt den Bossen.
+- Messen: `godot --headless --path . -s tools/dammbruch.gd -- runs=4 [gemischt=1] [style=schritt|fast|blind|nichts]`.

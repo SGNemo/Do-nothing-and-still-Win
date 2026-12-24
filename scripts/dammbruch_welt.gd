@@ -4,29 +4,40 @@ extends World
 ## Keine Schilder, keine zusätzlichen Blitze. Farbe: In der Not wird es grau, bricht der Damm, wird die ganze Welt bunt.
 
 const MAX_PLATT := 70 # so viele liegen höchstens herum, die ältesten machen dann Platz
-const LINSE_RUHE := Vector2(7.0, 12.0) # Sekunden zwischen zweien, die gegen die Kamera klatschen
+const LINSE_RUHE := Vector2(12.0, 20.0) # Sekunden zwischen zweien, die gegen die Kamera klatschen
 
 var bruch: Dammbruch
+var flaechen := Flaechen.new()
+var bahnen := {} # id -> [Ort, Richtung, Länge] der nächsten Rollbahn
 var enden := {} # id -> wie er endet
 var rollt := {} # id des Rollers -> wie weit er sich gedreht hat
 var linse := 3.0
 var angst_ruhe := 0.0
 var enge := 0.0 # geglättet
 var weit := 1.0
+var bande := 1.0 # Größe der Truppen, geglättet
+
+func _ready() -> void:
+	super()
+	add_child(flaechen)
 
 func start(s: Sim) -> void:
+	flaechen.leer()
+	bahnen.clear()
 	bruch = s
 	enden.clear()
 	rollt.clear()
 	linse = 3.0
 	enge = 0.0
 	weit = 1.0
+	bande = 1.0
 	super(s)
 
 func draw(delta: float, alpha: float, moving: bool) -> void:
 	enge = lerpf(enge, 0.0 if bruch.kipp else bruch.enge, 1.0 - exp(-2.0 * delta))
 	weit = lerpf(weit, 1.0 if bruch.kipp else lerpf(1.0, 0.84, enge), 1.0 - exp(-1.6 * delta))
 	nah = weit
+	bande = lerpf(bande, minf(1.9, 1.0 + 0.055 * bruch.taken + 0.05 * bruch.ausbau), 1.0 - exp(-3.0 * delta))
 	linse -= delta
 	angst_ruhe -= delta
 	if enge > 0.55 and angst_ruhe <= 0.0 and moving:
@@ -46,6 +57,10 @@ func _akt_verlauf() -> float:
 
 func _draw_ground_marks() -> void:
 	super()
+	for u in bruch.troops:
+		if u.dead <= 0.0 and shows.has(u.id):
+			_angriff(u)
+	flaechen.zeichne(get_process_delta_time())
 	if bruch.ring > 0.0:
 		_ring_at(kpos, bruch.ring, GOLD)
 	if not bruch.kipp:
@@ -65,6 +80,56 @@ func _platzt(ev: Dictionary, s: Show) -> void:
 		return
 	_drop(v3(ev.pos, 0.8), Vector3.INF, brew, 0.4, 1.5, 3.0)
 
+# ---------------------------------------------------------------- Wo trifft es?
+
+## Meldet die Fläche, die diese Truppe gleich trifft. Radien wie in sim.gd, damit nichts Falsches am Boden steht.
+func _angriff(u: Sim.Unit) -> void:
+	var c := kind_color(u.kind) if u.kind != Sim.SKELETT else Color("ffe9a0")
+	var p := u.pos
+	var eile := bruch._haste()
+	match u.kind:
+		Sim.SKELETT:
+			if u.target != null and not u.target.gone and u.target.pos.distance_squared_to(p) < 6.0:
+				flaechen.zeig(u.id, Flaechen.FAECHER, p, Sim.E_SIZE[u.target.kind] + 1.3, 1.0 - u.cd * eile / 0.8, c, 1.0, (u.target.pos - p).normalized())
+		Sim.GOLEM:
+			if _jemand(p, 2.6):
+				flaechen.zeig(u.id, Flaechen.KREIS, p, 2.6, 1.0 - u.cd * eile / 1.4, c, 3.0)
+		Sim.SCHLEIM:
+			if u.air > 0.0 and u.hold > 0.0:
+				flaechen.zeig(u.id, Flaechen.KREIS, u.goal, 2.4, 1.0 - u.air / u.air_t, c, 2.5)
+		Sim.KRAEHEN, Sim.GEIST:
+			var r := 2.0 if u.kind == Sim.KRAEHEN else 1.8
+			if _jemand(p, r):
+				flaechen.zeig(u.id, Flaechen.KREIS, p, r, 1.0 - u.cd * eile / 0.4, c, 0.5)
+		Sim.MOPS:
+			_rollbahn(u, Color("3fd6c4"))
+
+## Vor dem Losrollen füllt sich die Bahn, danach liegt sie voll vor ihm. Als Kugel zeigt er, wie weit es gleich spritzt.
+func _rollbahn(u: Sim.Unit, c: Color) -> void:
+	var breit := 1.45 if not bruch.kipp else bruch.kugel_r(0)
+	if u.hold <= 0.0:
+		if u.cd > 1.0:
+			bahnen.erase(u.id)
+			return
+		if not bahnen.has(u.id) or (bildnr + u.id) % 6 == 0:
+			var z := bruch._densest(bruch.kp, 16.0)
+			if z == null:
+				bahnen.erase(u.id)
+				return
+			bahnen[u.id] = z.pos
+		var d: Vector2 = bahnen[u.id] - u.pos
+		flaechen.zeig(u.id, Flaechen.BAHN, u.pos, breit, 1.0 - u.cd, c, 5.0, d.normalized(), d.length() + 3.0)
+	elif not bruch.kipp:
+		flaechen.zeig(u.id, Flaechen.BAHN, u.pos, breit, 1.0, c, 5.0, u.vel.normalized(), maxf(1.5, u.hold * u.vel.length()))
+	elif u.hold < 1.6 and bruch.geklebt(u).size() > 3:
+		flaechen.zeig(-u.id, Flaechen.KREIS, u.pos, bruch.kugel_r(0) + 4.5, 1.0 - u.hold / 1.6, c, 6.0)
+
+func _jemand(p: Vector2, r: float) -> bool:
+	for e in bruch.enemies:
+		if e.air <= 0.0 and not e.gone and e.pos.distance_squared_to(p) < r * r:
+			return true
+	return false
+
 # ---------------------------------------------------------------- Figuren
 
 func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) -> void:
@@ -78,15 +143,19 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 			s.f.speed_scale = 1.6
 			s.f.matt = 1.0
 			var k := 1.0 + 0.4 * sin(clampf(1.0 - (u.air - alpha * Sim.TICK) / u.air_t, 0.0, 1.0) * PI) # oben ist er näher an der Kamera
-			s.f.x *= k
-			s.f.y *= k
+			var zug := 1.0 + 0.22 * cos(clampf(1.0 - u.air / u.air_t, 0.0, 1.0) * TAU) # beim Abheben und Landen lang, oben rund
+			s.f.x *= k / zug
+			s.f.y *= k * zug
 	elif u.kind == Sim.MOPS and bruch.kipp and u.dead <= 0.0:
 		_kugel(s, u, delta, alpha)
+	elif u.kind < Sim.KINDS and u.dead <= 0.0: # mit jeder Karte wächst die ganze Bande
+		s.f.x *= bande
+		s.f.y *= bande
 
 ## Der Roller im Rausch: riesig, und solange er rollt, dreht er sich wirklich.
 func _kugel(s: Show, u: Sim.Unit, delta: float, alpha: float) -> void:
 	var n := bruch.geklebt(u).size() if u.hold > 0.0 else 0
-	var g := REST * (2.7 + 0.06 * n)
+	var g := REST * (2.6 + 0.05 * n) * (1.0 + 0.16 * bruch.ausbau)
 	s.size = lerpf(s.size, g, 1.0 - exp(-8.0 * delta))
 	s.gleitet = false
 	if u.hold <= 0.0 or u.air > 0.0:
@@ -145,6 +214,24 @@ func play(ev: Dictionary) -> void:
 			if trick.frei >= 1.0:
 				trick.frei -= 1.0
 				trick.marke(Trick.STERN, v3(ev.pos, 1.0), 2.0 + 0.2 * minf(4.0, ev.glied), Trick.CREME if ev.glied % 2 else GOLD, 0.24)
+			for id: int in [ev.a, ev.b]: # beide werden beim Aufprall flach
+				if shows.has(id):
+					shows[id].z.q = 0.45
+					shows[id].z.wach = true
+		"zurueck":
+			if shows.has(ev.opfer):
+				shows[ev.opfer].z.q = 0.4
+			if shows.has(ev.id): # der Schläger federt nach
+				shows[ev.id].z.qv = 6.0
+				shows[ev.id].z.wach = true
+		"staerker": # wer etwas abbekommen hat, macht einen Satz und plustert sich auf
+			kettle.jolt(1.6)
+			for u in bruch.troops:
+				if shows.has(u.id) and (ev.sort == "s" or u.kind == ev.i):
+					var z: Trick.Zug = shows[u.id].z
+					z.hv = randf_range(9.0, 13.0)
+					z.q = 1.5
+					z.wach = true
 		"birst":
 			var p := v3(ev.pos)
 			trick.staub(p, 2.6, 6)
@@ -156,11 +243,14 @@ func play(ev: Dictionary) -> void:
 		"dammbruch":
 			_wegdruecken(1.0)
 			trick.halt(kpos, 0.2, 30.0)
-			trick.einschlag(kpos + trick.by * 3.6, 17.0)
 			trick.fahrt(kpos + Vector3(0, 3.0, 0), 0.14, 1.6)
 			shake = 1.0
 			kettle.freu(4.0)
 			helfer.jubeln(3.0)
+
+## Keine großen Knalle: Der Kampf gehört den Figuren.
+func _fx(n: String, pos: Vector3, size: float) -> void:
+	super(n, pos, minf(size, 1.2 if n.begins_with("explosion") or n.begins_with("treffer") else 2.2))
 
 func _wegdruecken(kraft: float) -> void:
 	kettle.jolt(3.0 * kraft)

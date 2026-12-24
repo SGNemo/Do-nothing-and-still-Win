@@ -142,7 +142,7 @@ static func merken(s: Save, id: String) -> void:
 ## Ist das im laufenden Run schon zu sehen? Gilt auch für das kleine Fenster.
 func zeigt(was: String) -> bool:
 	if hud.sim is Dammbruch: # im Versuch zählt nur der Kampf
-		return false
+		return was == "auslassen" and not hud.sim.offer.any(hud.sim.can_take)
 	if not erster_run(save) or hud.sim == null or hud.sim.player_level >= AB[was]:
 		return true
 	return was == "auslassen" and not hud.sim.offer.any(hud.sim.can_take) # niemand darf festsitzen

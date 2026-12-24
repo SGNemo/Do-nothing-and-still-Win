@@ -37,6 +37,7 @@ var tasten := Tastatur.new()
 var rad := 0.0 # angefangener Schritt am Mausrad
 var zoom_ruhe := Timer.new()
 var ungesichert := false # an den Einstellungen wurde gedreht
+var gemischt := false # im Versuch: der zusammengewürfelte Aufbau zum Vergleich
 var versuch := false # nur der Kampf aus dammbruch.gd, ohne Kino, mit eigenem Spielstand
 var mess := Messung.new() # F3 und F4, siehe messung.gd
 
@@ -47,6 +48,7 @@ func _ready() -> void:
 			opt[kv[0]] = kv[1]
 	Texte.setup()
 	versuch = OS.has_feature("dammbruch") or opt.has("dammbruch")
+	gemischt = opt.get("dammbruch", "") == "2"
 	save = Save.new(opt.get("save", "user://auto" if opt.has("auto") else "user://versuch" if versuch else "user://"))
 	if versuch:
 		_versuch_stand()
@@ -99,6 +101,9 @@ func _ready() -> void:
 	add_child(zoom_ruhe)
 	hud.result.merken_pressed.connect(func() -> void: save.merken(Save.zettel_von(sim)))
 	hud.result.klang.connect(ton.spiel)
+	hud.result.vergleich_pressed.connect(func(g: bool) -> void:
+		gemischt = g
+		_vorhang(5))
 	hud.klopfer.klopft.connect(func() -> void: ton.spiel("kessel-wartet"))
 	hud.result.kino_pressed.connect(_szene.bind(to_kino))
 	hud.result.again_pressed.connect(func(same: bool) -> void: _vorhang(sim.seed_value if same else randi() % 1000000))
@@ -152,7 +157,7 @@ func _ready() -> void:
 			while sim.time < float(opt.get("ab", "0")) and not sim.over:
 				if sim.paused:
 					if sim is Dammbruch:
-						sim.take(sim.schritt())
+						(sim as Dammbruch).nimm()
 					else:
 						Bots.choose(sim, opt.get("keep", "jedes 4."), opt.auto, auto_rng)
 				sim.step()
@@ -481,7 +486,7 @@ func _announce() -> void:
 func new_run(s: int) -> void:
 	var load_out: Dictionary = opt.load if opt.has("load") else {} if opt.has("auto") and not opt.has("save") else save.load_out()
 	if versuch:
-		load_out = {"versuch": 1, "troops": [Sim.SKELETT, Sim.GOLEM, Sim.MOPS], "finds": [], "relics": [], "pot": 0, "stufe": 0, "karten": 0, "welt": "suppe"}
+		load_out = {"versuch": 2 if gemischt else 1, "troops": [Sim.SKELETT, Sim.GOLEM, Sim.MOPS] if not gemischt else [Sim.SKELETT, Sim.SCHLEIM, Sim.IRRLICHT, Sim.KRAEHEN, Sim.GEIST], "finds": [], "relics": [], "pot": 0, "stufe": 0, "karten": 0, "welt": "suppe"}
 	if opt.has("welt"):
 		load_out = load_out.duplicate()
 		load_out.welt = opt.welt
@@ -692,7 +697,7 @@ func _advance(delta: float) -> void:
 			var had := sim.level.duplicate()
 			var bonus := sim.xp_bonus
 			if sim is Dammbruch:
-				sim.take(sim.schritt())
+				(sim as Dammbruch).nimm()
 			else:
 				Bots.choose(sim, opt.get("keep", "jedes 4."), opt.auto, auto_rng)
 			var up := ""

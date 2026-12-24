@@ -6,6 +6,9 @@ extends Sim
 ## 1. Gegner kommen als Sturm: Sie stellen sich rundherum auf und rennen dann gemeinsam los. Wer dicht am Kessel steht, hält ihn fest.
 ## 2. Truppen treffen mit Wucht: Umgekegelte fliegen wirklich davon und reißen um, wen sie treffen. Je Stufe eine Reihe mehr.
 ## 3. Kipppunkt: Rastet der Rollmops aus, bricht der Damm. Danach rollt er alle auf, die er erwischt, und wer fliegt, reißt immer weiter mit.
+## 4. Eskalation: Fliegt einer bei deinen Leuten vorbei, schlagen sie ihn zurück in die Horde. Jede Karte nach dem Kipppunkt
+##    macht die Kugel größer, ohne Deckel. Wer nah an einer großen Kugel steht, rennt davon.
+## 5. Mauer: Mit "versuch": 2 liegen nur Karten aus, die nicht zusammenpassen. Damit ist beim sechsten Sturm Schluss.
 ## In der Not kocht der Kessel schneller: Dann liegt mitten im Sturm eine Karte aus.
 
 ## Je Sturm: Gegner, Leben, Seiten, Kolosse
@@ -20,11 +23,11 @@ static var STURM: Array = [
 	[90, 4.0, 5, 4],
 	[100, 4.0, 3, 10],
 	[110, 4.0, 6, 5],
-	[100, 4.5, 2, 14],
-	[120, 4.5, 4, 6],
-	[120, 4.5, 6, 8],
-	[130, 5.0, 3, 16],
-	[170, 5.0, 6, 12]]
+	[120, 4.5, 2, 16],
+	[140, 4.5, 4, 8],
+	[160, 4.5, 6, 8],
+	[170, 5.0, 3, 24],
+	[230, 5.0, 6, 16]]
 const NOT := 5 # Nummer des Sturms, der ohne Kipppunkt nicht zu halten ist
 static var WEITWEG := 17.0 # so weit vom Kessel stellen sie sich auf
 static var RENNT := 1.7 # so viel schneller laufen sie im Sturm
@@ -35,7 +38,11 @@ static var NOT_ZEIT := 3.0 # so lange Not, bis eine Karte kommt
 static var WURF: Array[float] = [0.0, 0.0, 4.0, 5.5, 8.5] # so weit fliegt ein Umgekegelter je Stufe
 static var KUGEL_ZEIT := 4.4
 static var KUGEL_TEMPO := 7.0
-const KUGEL_VOLL := 22 # so viele kleben höchstens an der Kugel
+const KUGEL_VOLL := 12 # so viele kleben höchstens an der Kugel, je Karte danach mehr
+const KUGEL_MEHR := 7
+const SCHLAG_WEIT := 2.0 # so nah muss einer vorbeifliegen, damit ihn deine Leute zurückschlagen
+const SCHLAG_PAUSE := 1.3 # Spielsekunden, je Figur
+const FURCHT := 5.5 # so weit um eine große Kugel rennen alle davon
 const FLUG_MAX := 60
 
 enum { SAMMELN, STURMLAUF, LUFT }
@@ -52,6 +59,11 @@ var angst := 0.0 # so lange steckt er schon in der Not
 var notkarten := 0
 var roller: Unit # wer gerade kegelt
 var geworfen := 0
+var gemischt := false # der Vergleich: ein zusammengewürfelter Aufbau
+var mauer := 0 # so oft ist er schon an der Mauer hängen geblieben, sie wird jedes Mal dicker
+var ausbau := 0 # Karten nach dem Kipppunkt
+var schlag_ab := {} # id -> ab wann er wieder zurückschlagen darf
+var zurueck := 0 # nur zum Messen
 var kette_best := 0
 var kugeln: Array[int] = [] # nur zum Messen: so viele klebten beim Platzen
 var protokoll: Array = [] # nur zum Messen: [Zeit, Ereignis, Zahl]
@@ -62,6 +74,7 @@ func _init(s: int, with_events := false, load_out := {}) -> void:
 	COMBOS = 0.0
 	DUOS = 0.0
 	ANLAUF = 9.0
+	gemischt = int(load_out.get("versuch", 1)) == 2
 	super(s, with_events, load_out)
 	place = Vector2(100000, 0)
 	place_kind = ORT_BOSS
@@ -84,7 +97,7 @@ func wave_len() -> float: # nur für die Leiste oben
 func wave_name(_k: int) -> String:
 	if kipp:
 		return "Der Damm ist gebrochen"
-	return "Sie werden immer mehr" if wave < NOT else "Viel zu viele"
+	return "Sie werden immer mehr" if wave < NOT else "Die Mauer"
 
 func win_text() -> String:
 	return "Alle weggefegt!"
@@ -101,7 +114,7 @@ func _drive() -> float:
 # ---------------------------------------------------------------- Karten: ein Aufbau, der nächste Schritt liegt immer aus
 
 func deck() -> Array[String]:
-	return ["t0", "t3", "t8", "l0", "l3", "l8", "s0", "s1", "s2"]
+	return ["t0", "t3", "t8", "l0", "l3", "l8", "s0", "s1", "s2"] if not gemischt else ["t0", "t1", "t2", "t4", "t5", "s0", "s1", "s2"]
 
 func missing(i: int) -> Array[int]:
 	if i != MOPS:
@@ -114,11 +127,16 @@ func missing(i: int) -> Array[int]:
 	return m
 
 func schritt() -> String:
+	if gemischt: # von allem etwas
+		for id in deck():
+			if available(id) and (id[0] == "s" or count[num(id)] == 0):
+				return id
+		return "s0"
 	if count[MOPS] == 0:
 		return "t8"
 	if raging(MOPS):
-		for id: String in ["t8", "s1", "s0", "t0", "s2", "t3"]:
-			if available(id) and (id != "s1" or stat[TEMPO] < stat[KRAFT] or not available("s0")):
+		for id: String in ["t8", "t3", "t0", "s1", "s0", "s2"]:
+			if available(id) and (id[0] != "t" or count[num(id)] < 2):
 				return id
 		return "t3"
 	if ready(MOPS):
@@ -126,7 +144,16 @@ func schritt() -> String:
 	return "s0" if missing(MOPS)[KRAFT] > 0 else "s1"
 
 func available(id: String) -> bool:
-	return super(id) and not (id == "t8" and count[MOPS] >= 2) # vier Kugeln reichen, mehr sieht man nicht mehr einzeln
+	return super(id) and id[0] != "f" and not (id == "t8" and count[MOPS] >= 2) # vier Kugeln reichen, mehr sieht man nicht mehr einzeln
+
+## Für Automaten: der nächste Schritt, sonst was geht. false: nichts passt.
+func nimm() -> bool:
+	if offer.has(schritt()) and take(schritt()):
+		return true
+	for id in offer:
+		if take(id):
+			return true
+	return false
 
 func _deal() -> void:
 	super()
@@ -136,6 +163,10 @@ func _deal() -> void:
 
 func _learn(sort: String, i: int) -> void:
 	super(sort, i)
+	if kipp:
+		ausbau += 1
+	if record_events:
+		events.append({"e": "staerker", "sort": sort, "i": i})
 	if sort == "l" and i == MOPS and raging(MOPS) and not kipp:
 		_kippen()
 
@@ -179,6 +210,7 @@ func step() -> void:
 			elif da <= (0.0 if wave == STURM.size() - 1 else gross * (0.4 if kipp else 0.12)) or uhr > 70.0 and wave < NOT:
 				_geschafft()
 			if not kipp and wave >= NOT and da <= gross * 0.1: # gehalten, obwohl nichts gekippt ist: Er kommt gleich noch einmal
+				mauer += 1
 				lage = LUFT
 				uhr = 0.0
 				_karte()
@@ -207,7 +239,11 @@ func _notiz(was: String, n := 0) -> void:
 	protokoll.append([snappedf(time, 0.1), was, n, wave, kills])
 
 func _aufstellen() -> void:
-	var s: Array = STURM[wave]
+	var s: Array = STURM[wave].duplicate()
+	if not kipp and wave >= NOT:
+		s[0] = int(s[0] * (1.0 + 0.5 * mauer))
+		s[1] *= 1.0 + 0.4 * mauer
+		s[3] += 3 * mauer
 	gross = 0
 	for e in enemies:
 		gross += 0 if e.gone else 1
@@ -336,13 +372,33 @@ func _enemy(e: Unit) -> void:
 	if e.air > 0.0:
 		_fliegt(e)
 		return
+	if kipp and _rennt_weg(e):
+		return
 	super(e)
+
+## Nichts wie weg von der großen Kugel
+func _rennt_weg(e: Unit) -> bool:
+	if e.kind != SCHLAEGER or e.emerge > 0.0 or e.anlauf > 0.0 or e.stun > 0.0 or e.shove_t > 0.0:
+		return false
+	for u in troops:
+		if u.kind != MOPS or u.hold <= 0.0 or u.dead > 0.0:
+			continue
+		var weg := e.pos - u.pos
+		var r := FURCHT + kugel_r(0)
+		if weg.length_squared() < r * r and u.vel.dot(weg) > 0.0:
+			e.pos += (weg.normalized() + Vector2.from_angle(e.id * 2.4 + time * 6.0) * 0.5) * 3.6 * TICK
+			_around(e, KETTLE_R + 0.6)
+			e.target = null
+			return true
+	return false
 
 func _fliegt(e: Unit) -> void:
 	_glide(e)
 	_around(e, KETTLE_R + 0.6)
 	var k := 1.0 - e.air / e.air_t
 	var tief := e.hoehe * sin(clampf(k, 0.0, 1.0) * PI) < 1.9
+	if k > 0.5 and tief and level[MOPS] >= 2 and _zurueckschlagen(e):
+		return
 	var satt := (4 if e.kind == KOLOSS else 2) if kipp else 1
 	if tief and e.umgerissen < satt and k > 0.08:
 		var r := 1.1 + (0.5 if e.kind == KOLOSS else 0.0)
@@ -359,6 +415,28 @@ func _fliegt(e: Unit) -> void:
 		e.stun = 1.1
 		_schaden(e, e.max_hp * 0.12)
 
+## Fliegt einer tief an deinen Leuten vorbei, geht er zurück in die Horde, und die Kette fängt von vorn an.
+func _zurueckschlagen(e: Unit) -> bool:
+	for u in troops:
+		if u.kind != SKELETT and u.kind != GOLEM or u.dead > 0.0 or u.air > 0.0 or schlag_ab.get(u.id, 0.0) > time:
+			continue
+		if u.pos.distance_squared_to(e.pos) > SCHLAG_WEIT * SCHLAG_WEIT:
+			continue
+		var t := _densest(u.pos, 14.0)
+		if t == null:
+			return false
+		schlag_ab[u.id] = time + SCHLAG_PAUSE / _haste()
+		zurueck += 1
+		_swinging(u)
+		var glied := e.glied + 1
+		e.air = 0.0
+		var hin := t.pos - u.pos
+		werfen(e, hin, clampf(hin.length() + 1.5, 3.0, 13.0 if kipp else 6.0), e.tot or kipp, glied)
+		if record_events:
+			events.append({"e": "zurueck", "id": u.id, "opfer": e.id, "pos": e.pos})
+		return true
+	return false
+
 ## Zwei krachen ineinander: Der eine fällt, der andere fliegt weiter.
 func _kracht(e: Unit, o: Unit) -> void:
 	e.umgerissen += 1
@@ -366,7 +444,7 @@ func _kracht(e: Unit, o: Unit) -> void:
 	var dir := flug.normalized().lerp((o.pos - e.pos).normalized(), 0.45)
 	var weit := flug.length() * (0.86 if kipp else 0.7)
 	if record_events:
-		events.append({"e": "kracht", "pos": (e.pos + o.pos) * 0.5, "glied": e.glied + 1})
+		events.append({"e": "kracht", "pos": (e.pos + o.pos) * 0.5, "glied": e.glied + 1, "a": e.id, "b": o.id})
 	if kipp:
 		if weit > 2.4:
 			werfen(o, dir.rotated(rng.randf_range(-0.35, 0.35)), weit, true, e.glied + 1)
@@ -492,7 +570,7 @@ func geklebt(u: Unit) -> Array[Unit]:
 	return enemies.filter(func(e: Unit) -> bool: return e.an == u and not e.gone)
 
 func kugel_r(n: int) -> float:
-	return 1.7 + 0.085 * n
+	return (1.7 + 0.07 * n) * (1.0 + 0.16 * ausbau)
 
 ## Nach dem Kipppunkt: Er rollt durch die ganze Horde, wer kleben bleibt, macht die Kugel größer, die anderen fliegen. Am Ende platzt sie auseinander.
 func _kugel(u: Unit) -> void:
@@ -529,7 +607,7 @@ func _kugel(u: Unit) -> void:
 		if e.pos.distance_squared_to(u.pos) > reich * reich:
 			continue
 		gezaehlt[e.id] = true
-		if e.kind != KOLOSS and dran.size() < KUGEL_VOLL and gezaehlt.size() % 4 != 0:
+		if e.kind != KOLOSS and dran.size() < KUGEL_VOLL + KUGEL_MEHR * ausbau and gezaehlt.size() % 4 != 0:
 			e.an = u
 			e.tot = true
 			e.anlauf = 0.0
@@ -540,7 +618,7 @@ func _kugel(u: Unit) -> void:
 				events.append({"e": "klebt", "id": e.id, "pos": e.pos})
 		else:
 			var quer := 0.8 if u.vel.cross(e.pos - u.pos) > 0.0 else -0.8
-			werfen(e, u.vel.rotated(quer * rng.randf_range(0.5, 1.2)), rng.randf_range(0.8, 1.2) * WURF[4], true, 0)
+			werfen(e, u.vel.rotated(quer * rng.randf_range(0.5, 1.2)), rng.randf_range(0.8, 1.2) * WURF[4] * (1.0 + 0.06 * ausbau), true, 0)
 	roll_best = maxi(roll_best, gezaehlt.size())
 	for e in dran:
 		e.pos = u.pos
@@ -572,3 +650,11 @@ func _dichteste(u: Unit) -> Unit:
 			bs = s
 			best = enemies[i]
 	return best
+
+## Warum es an der Mauer nicht weiterging
+func defeat_reason() -> Dictionary:
+	var r := super()
+	r.frage = -1
+	r.helfer = []
+	r.tip = "Lauter Einzelkämpfer. Keiner macht den anderen stärker, so kommt niemand durch die Mauer." if gemischt else "Deine Truppen waren noch nicht aufeinander eingespielt. Eine Art ganz groß machen bricht die Mauer."
+	return r

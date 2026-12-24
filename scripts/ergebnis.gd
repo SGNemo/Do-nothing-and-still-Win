@@ -4,6 +4,7 @@ extends PanelContainer
 ## Alle übrigen Zahlen liegen hinter dem Knopf „Alle Zahlen“. Balken, Strecke und Build teilt sich die Tafel mit rueckblick.gd.
 
 signal kino_pressed
+signal vergleich_pressed(gemischt: bool) # nur im Versuch
 signal merken_pressed
 signal again_pressed(same: bool)
 signal klang(n: String, db: float)
@@ -72,8 +73,15 @@ func open(sim: Sim, news: Dictionary) -> void:
 		Ui.button(foot, "Dieselben Wellen nochmal", 20, func() -> void: again_pressed.emit(true)).custom_minimum_size.x = 290
 	if not versuch:
 		Ui.button(foot, "Gleich nochmal", 22, func() -> void: again_pressed.emit(false)).custom_minimum_size.x = 250
-	var k := Ui.button(foot, "Ins Kino" if not versuch else "Gleich nochmal", 28, func() -> void: kino_pressed.emit())
-	k.custom_minimum_size.x = 300
+	var g := versuch and (sim as Dammbruch).gemischt
+	if versuch: # beide Aufbauten nacheinander, der jeweils andere ist der große Knopf
+		Ui.button(foot, "Denselben nochmal", 22, func() -> void: vergleich_pressed.emit(g)).custom_minimum_size.x = 260
+	var k := Ui.button(foot, "Ins Kino" if not versuch else "Mit passendem Aufbau" if g else "Mit zusammengewürfeltem Aufbau", 28, func() -> void:
+		if versuch:
+			vergleich_pressed.emit(not g)
+		else:
+			kino_pressed.emit())
+	k.custom_minimum_size.x = 300 if not versuch else 460
 	var ticket := Ui.box(Ui.GOLD, Ui.INK, 12, 7, "ticket")
 	ticket.dick = 4.0
 	Ui.look(k, ticket, Color("ffe27a"))

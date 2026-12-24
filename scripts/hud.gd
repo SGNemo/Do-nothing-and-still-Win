@@ -514,7 +514,7 @@ func _unit(i: int, wahl: bool, signs: bool, combos: bool) -> void:
 	up.alignment = BoxContainer.ALIGNMENT_BEGIN
 	title(up, "x%d" % sim.bodies(i, sim.count[i]), 26 if not wahl else [26, 25, 21][eng], INK)
 	_papierrand(up.get_child(-1))
-	if _brewing(i): # kleiner Hinweis: Da lässt sich etwas mischen
+	if _brewing(i) and not sim is Dammbruch: # kleiner Hinweis: Da lässt sich etwas mischen
 		title(up, "?", 24, RED)
 	var stars := Requisite.Sterne.new(sim.level[i], Sim.MAX_LEVEL, 17.0 if not wahl else [17.0, 16.0, 13.0][eng])
 	if not wahl or not signs:
