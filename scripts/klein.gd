@@ -258,7 +258,7 @@ func _head(text: String, side: String) -> HBoxContainer:
 
 func _cards() -> void:
 	var sim := hud.sim
-	_head(tr("Level %d") % sim.player_level, hud._wave_hint(true))
+	_head(tr("Level %d") % sim.player_level, hud._wave_hint())
 	var g := GridContainer.new()
 	g.columns = 2
 	g.mouse_filter = MOUSE_FILTER_IGNORE
