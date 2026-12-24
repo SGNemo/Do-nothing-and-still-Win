@@ -89,10 +89,7 @@ func _run() -> void:
 		if was == "kauf": # ein Relikt kaufen, am besten als Bildfolge
 			kino.show_panel("relikte")
 			await create_timer(1.0).timeout
-			s.toggle_relic(7)
-			kino.bought = 7
-			kino.refresh()
-			kino.bought = -1
+			kino.relikt(7)
 		elif was == "laeufe":
 			kino.show_panel("zettel", 1)
 		elif not was in ["kino", "laeuft"]:

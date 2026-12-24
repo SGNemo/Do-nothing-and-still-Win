@@ -161,6 +161,91 @@ class Knall extends Control:
 				Tusche.pinsel(it, PackedVector2Array([r * a, r * (a + b) * 0.5, r * b]), 7.0 * (1.0 - x * 0.6), Ui.INK)
 				Tusche.pinsel(it, PackedVector2Array([r * (a + 2), r * (a + b) * 0.5, r * (b - 2)]), 3.0 * (1.0 - x * 0.6), farbe)
 
+## Sterne fliegen im Bogen von einem Teil zum anderen, einer nach dem anderen. Hält nichts auf, räumt sich selbst auf.
+class Flug extends Control:
+	const STERN := preload("res://stil/kino/z-ruhm.png")
+	var von: Control
+	var nach: Control
+	var zahl := 6
+	var dauer := 0.34
+	var t := 0.0
+	static func los(p: Node, a: Control, b: Control, n: int, sek: float) -> void:
+		var f := Flug.new()
+		f.von = a
+		f.nach = b
+		f.zahl = n
+		f.dauer = sek
+		f.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		p.add_child(f)
+	func _process(delta: float) -> void:
+		t += minf(delta, 0.033)
+		queue_redraw()
+		if t > dauer * 1.5 or not is_instance_valid(von) or not is_instance_valid(nach):
+			queue_free()
+	func _draw() -> void:
+		if not is_instance_valid(von) or not is_instance_valid(nach):
+			return
+		var um := get_global_transform().affine_inverse()
+		var a: Vector2 = um * von.get_global_rect().get_center()
+		var b: Vector2 = um * nach.get_global_rect().get_center()
+		var quer := (b - a).orthogonal().normalized() * minf(110.0, a.distance_to(b) * 0.3)
+		for i in zahl:
+			var x := floorf((t - dauer * 0.5 * i / zahl) * 24.0) / 24.0 / dauer
+			if x < 0.0 or x > 1.0:
+				continue
+			var weg := x * x * (3.0 - 2.0 * x)
+			var m := (a + b) * 0.5 + quer * (1.0 if i % 2 == 0 else -0.5)
+			var r := 34.0 * (1.0 - 0.35 * absf(x - 0.5) * 2.0)
+			draw_set_transform(a.lerp(m, weg).lerp(m.lerp(b, weg), weg), x * 5.0 + i)
+			draw_texture_rect(STERN, Rect2(-r * 0.5, -r * 0.5, r, r), false)
+
+## Packpapier mit Fragezeichen über etwas Neuem. Wackelt kurz und reißt in der Mitte auf.
+class Huelle extends Control:
+	const PAPIER := Color("c9975a")
+	var warte := 0.5
+	var offen: Callable
+	var t := 0.0
+	var auf := false
+	func _init() -> void:
+		mouse_filter = MOUSE_FILTER_IGNORE
+	func _process(delta: float) -> void:
+		var alt := t
+		t += minf(delta, 0.033)
+		if not auf and t >= warte + 0.3:
+			auf = true
+			Knall.bei(get_parent(), position + size * 0.5, clampf(minf(size.x, size.y) * 0.42, 34.0, 110.0))
+			offen.call()
+		if t > warte and int(t * 24.0) != int(alt * 24.0):
+			queue_redraw()
+		if t > warte + 0.62:
+			queue_free()
+	func _draw() -> void:
+		var x := clampf((floorf(t * 24.0) / 24.0 - warte - 0.3) / 0.3, 0.0, 1.0)
+		var riss := PackedVector2Array() # von oben nach unten
+		for i in 9:
+			riss.append(Vector2(size.x * 0.5 + (13.0 if i % 2 == 0 else -13.0), size.y * i / 8.0))
+		var wackel := sin(t * 60.0) * 0.022 * minf(1.0, 160.0 / size.x) if t > warte and not auf else 0.0
+		for seite: float in [-1.0, 1.0]:
+			var p := riss.duplicate()
+			p.append(Vector2(size.x if seite > 0.0 else 0.0, size.y))
+			p.append(Vector2(size.x if seite > 0.0 else 0.0, 0.0))
+			draw_set_transform_matrix(Transform2D(0.0, size * 0.5 + Vector2(seite * x * size.x * 0.4, x * x * 60.0)) * Transform2D(wackel + seite * x * 0.35, Vector2.ZERO) * Transform2D(0.0, -size * 0.5))
+			draw_colored_polygon(p, Color(PAPIER if seite < 0.0 else PAPIER.lightened(0.07), 1.0 - x * x))
+			for i in 4: # Knitter
+				var y := size.y * (0.14 + i * 0.22)
+				var a := size.x * (0.06 if seite < 0.0 else 0.62)
+				draw_line(Vector2(a, y), Vector2(a + size.x * 0.3, y + 9.0 * (1.0 if i % 2 == 0 else -1.0)), Color(PAPIER.darkened(0.18), 1.0 - x), 2.0, true)
+			if auf:
+				p.append(p[0])
+				draw_polyline(p, Color(Ui.INK, 1.0 - x * x), 3.0, true)
+		if not auf:
+			draw_rect(Rect2(Vector2.ZERO, size), Ui.INK, false, 3.0)
+			var g := int(clampf(minf(size.x, size.y) * 0.62, 30.0, 170.0))
+			var w := Ui.LOBSTER.get_string_size("?", HORIZONTAL_ALIGNMENT_LEFT, -1, g).x
+			var wo := Vector2(size.x * 0.5 - w * 0.5, size.y * 0.5 + g * 0.34)
+			draw_string_outline(Ui.LOBSTER, wo, "?", HORIZONTAL_ALIGNMENT_LEFT, -1, g, 12, Ui.INK)
+			draw_string(Ui.LOBSTER, wo, "?", HORIZONTAL_ALIGNMENT_LEFT, -1, g, Color("fff3d6"))
+
 ## Lässt ein Bedienelement aufspringen, nach einer kurzen Wartezeit
 static func plopp(k: Control, warte := 0.0, von := 0.3) -> void:
 	k.offset_transform_enabled = true
