@@ -32,14 +32,6 @@ const REGEL: Array = [
 	["Herzhafte fangen Würfe ab", "Herzhafte halten viel mehr aus", "Herzhafte halbieren den Schaden am Kessel"],
 	["Spritzige treffen oft doppelt", "Jeder Besiegte macht alle schneller", "Spritzige treffen gleich zwei"]]
 
-## Alle drei Regeln eines Geschmacks untereinander, für den Hinweis unter der Maus
-static func erklaert(g: int, arten: int) -> String:
-	var ts := TranslationServer
-	var out: Array[String] = [ts.translate(NAMES[g])]
-	for s in MAX_STUFE:
-		out.append("%s %d: %s" % ["►" if arten >= s + 2 else "   ", s + 2, ts.translate(REGEL[g][s])])
-	return "\n".join(out)
-
 ## Stufe 0 bis 3 bei so vielen Arten
 static func stufe(arten: int) -> int:
 	return clampi(arten - 1, 0, MAX_STUFE)

@@ -986,3 +986,6 @@ Schaden aller Truppen	Damage of all troops
 Tempo aller Truppen	Speed of all troops
 Leben aller Truppen	Health of all troops
 Tempo beim Nachschub	Reinforcement speed
+Fundstück	Find
+Leben: %d von %d	Health: %d of %d
+Vorstellung: %s	Show: %s
