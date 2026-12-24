@@ -28,11 +28,75 @@ class Plakat extends Button:
 			Tusche.pinsel(get_canvas_item(), PackedVector2Array([r.position, r.position + Vector2(r.size.x * 0.5, 0.8), Vector2(r.end.x, r.position.y)]), 2.4, Ui.INK)
 			Tusche.pinsel(get_canvas_item(), PackedVector2Array([Vector2(r.position.x, r.end.y), r.end - Vector2(r.size.x * 0.5, 0.8), r.end]), 2.8, Ui.INK)
 		if nagel:
-			var p := Vector2(size.x * 0.5, 4)
-			draw_circle(p + Vector2(1.5, 2), 5.5, Color(Ui.INK, 0.4), true, -1.0, true)
-			draw_circle(p, 5.5, Ui.INK, true, -1.0, true)
-			draw_circle(p, 3.6, Color("cfd6e6"), true, -1.0, true)
-			draw_circle(p + Vector2(-1, -1), 1.3, Color.WHITE, true, -1.0, true)
+			Kulisse.nagel(self, Vector2(size.x * 0.5, 4))
+
+## Zwei Seile, an denen eine Tafel hängt
+static func seile(c: Control) -> void:
+	for x: float in [150.0, c.size.x - 150.0]:
+		c.draw_line(Vector2(x, -900), Vector2(x, 6), Ui.INK, 9.0, true)
+		c.draw_line(Vector2(x, -900), Vector2(x, 4), Color("cda565"), 5.0, true)
+		for i in 45:
+			c.draw_line(Vector2(x - 2.4, -4 - i * 20), Vector2(x + 2.4, -10 - i * 20), Color("8a6634"), 1.6, true)
+		c.draw_circle(Vector2(x, 8), 8.0, Ui.INK, true, -1.0, true)
+		c.draw_circle(Vector2(x, 8), 5.0, Ui.GOLD, true, -1.0, true)
+
+## Samt in Falten
+static func samt(c: Control, r: Rect2, hell: Color, dunkel: Color) -> void:
+	c.draw_rect(r, hell)
+	for i in 15:
+		var x := r.position.x + (i + 0.5) * r.size.x / 15.0
+		var p := PackedVector2Array()
+		for k in 9:
+			p.append(Vector2(x + sin(k * 0.8 + i) * 5.0, r.position.y + 4 + (r.size.y - 8) * k / 8.0))
+		Tusche.pinsel(c.get_canvas_item(), p, 9.0, dunkel)
+	c.draw_polyline(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y), r.position]), Color(Ui.INK, 0.85), 2.2, true)
+
+## Fällt aus dem Schnürboden, schlägt kurz durch und pendelt aus
+static func fallen(pc: Control) -> void:
+	pc.offset_transform_enabled = true
+	pc.offset_transform_pivot_ratio = Vector2(0.5, 0.0)
+	pc.offset_transform_position.y = -780.0
+	var tw := pc.create_tween()
+	tw.tween_property(pc, "offset_transform_position:y", 16.0, 0.24).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tw.tween_property(pc, "offset_transform_position:y", -11.0, 0.1).set_ease(Tween.EASE_OUT)
+	tw.tween_property(pc, "offset_transform_position:y", 0.0, 0.1).set_ease(Tween.EASE_IN)
+	var sw := pc.create_tween()
+	sw.tween_interval(0.22)
+	for k: float in [0.012, -0.007, 0.003, 0.0]:
+		sw.tween_property(pc, "offset_transform_rotation", k, 0.13).set_trans(Tween.TRANS_SINE)
+
+static func nagel(c: Control, p: Vector2) -> void:
+	c.draw_circle(p + Vector2(1.5, 2), 5.5, Color(Ui.INK, 0.4), true, -1.0, true)
+	c.draw_circle(p, 5.5, Ui.INK, true, -1.0, true)
+	c.draw_circle(p, 3.6, Color("cfd6e6"), true, -1.0, true)
+	c.draw_circle(p + Vector2(-1, -1), 1.3, Color.WHITE, true, -1.0, true)
+
+## Bild vor einem Strahlenkranz, wie auf den Plakaten im Kino
+class Strahlenbild extends Control:
+	var farbe := Color("3f8f86")
+	var bretter := 0.0 # so hoch ist unten der Bühnenboden
+	static func neu(bild: String, breit: float, hoch: float, gross: float, c: Color) -> Strahlenbild:
+		var s := Strahlenbild.new()
+		s.farbe = c
+		s.custom_minimum_size = Vector2(breit, hoch)
+		s.size_flags_vertical = SIZE_SHRINK_CENTER
+		s.mouse_filter = MOUSE_FILTER_IGNORE
+		if bild != "":
+			var ic := Icon.make(bild, gross)
+			ic.size = Vector2(gross, gross)
+			ic.position = (s.custom_minimum_size - ic.size) * 0.5
+			s.add_child(ic)
+		return s
+	func _draw() -> void:
+		var r := Rect2(Vector2.ZERO, size)
+		Kulisse.strahlen(self, r, farbe, 12, 0.1)
+		if bretter > 0.0:
+			var y := size.y - bretter
+			draw_rect(Rect2(0, y, size.x, bretter), Color("b57a48"))
+			for i in range(1, 6):
+				draw_line(Vector2(size.x * i / 6.0, y), Vector2(size.x * (i + (i - 3) * 0.12) / 6.0, size.y), Color("8a5630"), 2.0, true)
+			draw_line(Vector2(0, y), Vector2(size.x, y), Ui.INK, 3.0)
+		draw_rect(r, Ui.INK, false, 3.0)
 
 ## Tafel, die an zwei Seilen aus dem Schnürboden fällt. Der Hintergrund richtet sich nach dem Inhalt.
 class Tafel extends PanelContainer:
@@ -46,13 +110,7 @@ class Tafel extends PanelContainer:
 		add_theme_stylebox_override("panel", s)
 	func _draw() -> void:
 		var it := get_canvas_item()
-		for x: float in [150.0, size.x - 150.0]: # Seile
-			draw_line(Vector2(x, -900), Vector2(x, 6), Ui.INK, 9.0, true)
-			draw_line(Vector2(x, -900), Vector2(x, 4), Color("cda565"), 5.0, true)
-			for i in 45:
-				draw_line(Vector2(x - 2.4, -4 - i * 20), Vector2(x + 2.4, -10 - i * 20), Color("8a6634"), 1.6, true)
-			draw_circle(Vector2(x, 8), 8.0, Ui.INK, true, -1.0, true)
-			draw_circle(Vector2(x, 8), 5.0, Ui.GOLD, true, -1.0, true)
+		Kulisse.seile(self)
 		var r := Rect2(Vector2(13, 13), size - Vector2(26, 26))
 		var zufall := RandomNumberGenerator.new()
 		zufall.seed = 5
@@ -89,28 +147,10 @@ class Tafel extends PanelContainer:
 					draw_circle(m, 6.5, Ui.INK, true, -1.0, true)
 					draw_circle(m, 4.5, Color("c9bfae"), true, -1.0, true)
 					draw_line(m - Vector2(3, 2), m + Vector2(3, 2), Ui.INK, 1.8, true)
-			"filme", "stufe", "run", "pause": # Samt in Falten
-				var nacht := sorte in ["run", "pause"] # vor dem roten Vorhang dunkler Samt
-				_flaeche(r, Color("51415f") if nacht else Color("a83a42"))
-				for i in 15:
-					var x := r.position.x + (i + 0.5) * r.size.x / 15.0
-					var p := PackedVector2Array()
-					for k in 9:
-						p.append(Vector2(x + sin(k * 0.8 + i) * 5.0, r.position.y + 4 + (r.size.y - 8) * k / 8.0))
-					Tusche.pinsel(it, p, 9.0, Color("45364f") if nacht else Color("862630"))
-	## Fällt aus dem Schnürboden, schlägt kurz durch und pendelt aus
-	func fallen() -> void:
-		offset_transform_enabled = true
-		offset_transform_pivot_ratio = Vector2(0.5, 0.0)
-		offset_transform_position.y = -780.0
-		var tw := create_tween()
-		tw.tween_property(self, "offset_transform_position:y", 16.0, 0.24).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-		tw.tween_property(self, "offset_transform_position:y", -11.0, 0.1).set_ease(Tween.EASE_OUT)
-		tw.tween_property(self, "offset_transform_position:y", 0.0, 0.1).set_ease(Tween.EASE_IN)
-		var sw := create_tween()
-		sw.tween_interval(0.22)
-		for k: float in [0.012, -0.007, 0.003, 0.0]:
-			sw.tween_property(self, "offset_transform_rotation", k, 0.13).set_trans(Tween.TRANS_SINE)
+			"filme", "stufe":
+				Kulisse.samt(self, r, Color("a83a42"), Color("862630"))
+			"run", "pause": # vor dem roten Vorhang dunkler Samt
+				Kulisse.samt(self, r, Color("51415f"), Color("45364f"))
 	func _flaeche(r: Rect2, c: Color) -> void:
 		draw_rect(r, c)
 		var p := PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y), r.position])

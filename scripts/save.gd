@@ -468,6 +468,7 @@ func finish(sim: Sim, run_id := "") -> Dictionary:
 	data.letzter_lauf = run_id
 	data.laeufe = [lauf_von(sim, news.ruhm)] + data.laeufe.slice(0, LAEUFE - 1)
 	news.relikt = naechstes_relikt()
+	news.ziel = suggested().slice(0, 1)
 	store()
 	drop_run()
 	return news
