@@ -1138,7 +1138,7 @@ func draw(delta: float) -> void:
 			toast_tween.play()
 	boss_box.visible = sim.boss != null
 	if sim.boss != null:
-		var face := Ui.BOSS_PIC[clampi((3 if sim.welt() == "western" else 6 if sim.welt() == "krimi" else 0) + sim.boss_kinds().find(sim.boss.kind), 0, Ui.BOSS_PIC.size() - 1)]
+		var face := Ui.BOSS_PIC[Programm.boss_bild(sim, sim.boss_kinds().find(sim.boss.kind))]
 		_bild(boss_face, face)
 		boss_bar.value = sim.boss.hp / sim.boss.max_hp
 		boss_bar.nachlauf(delta)

@@ -6,6 +6,7 @@ from multiprocessing import Pool
 # Bewegung und Bild: erst lauert er, dann legt er los
 POSEN = {'boss-umruehrer': (('auftritt', 20), ('spott', 12)), 'boss-deckel': (('auftritt', 20), ('auftritt', 8)), 'boss-feinschmecker': (('auftritt', 8), ('auftritt', 20)),
     'boss-western-duellant': (('auftritt', 8), ('auftritt', 20)), 'boss-western-abkuppler': (('spott', 12), ('auftritt', 20)), 'boss-western-gegenzug': (('spott', 12), ('auftritt', 8)),
+    'boss-krimi-obermotte': (('spott', 12), ('auftritt', 8)), 'boss-krimi-kommissar': (('auftritt', 6), ('auftritt', 14)),
     'boss-krimi-schattenmann': (('spott', 12), ('auftritt', 20))}
 HOCH = 560 # so hoch ist das größere der beiden Bilder höchstens
 

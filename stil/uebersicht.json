@@ -1239,6 +1239,34 @@
   ],
   "speicher_kb": 180
  },
+ "figuren/boss-krimi-obermotte": {
+  "bild": [
+   640,
+   528
+  ],
+  "fuss": [
+   320.0,
+   440.0
+  ],
+  "speicher_kb": 115904,
+  "faktor": 1.4,
+  "breit": 264,
+  "hoch": 240
+ },
+ "figuren/boss-krimi-kommissar": {
+  "bild": [
+   640,
+   496
+  ],
+  "fuss": [
+   288.0,
+   419.20000000000005
+  ],
+  "speicher_kb": 81152,
+  "faktor": 1.4,
+  "breit": 192,
+  "hoch": 264
+  },
  "figuren/zwischen-pudding": {
   "bild": [
    480,

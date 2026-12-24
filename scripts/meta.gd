@@ -9,7 +9,7 @@ const START_FINDS: Array[int] = [Sim.ZAEHLER, Sim.FLICKEN, Sim.LOEFFEL, Sim.GLUT
 const T_IDS: Array[String] = ["skelett", "schleim", "irrlicht", "golem", "kraehen", "geist", "pilz", "feuer", "mops", "hase", "krake", "huhn"]
 const M_IDS: Array[String] = ["knochen", "vulkan", "gewitter", "ritter", "sporen", "drache", "abriss", "polter", "strudel", "phoenix", "disco", "schiff"]
 const F_IDS: Array[String] = ["zaehler", "ueberkochen", "flicken", "finger", "loeffel", "nachbeben", "glut", "dampf", "sparschwein", "rache", "unruhe", "seelen", "stoppuhr", "banane", "rabatt", "popcorn"]
-const B_IDS: Array[String] = ["umruehrer", "deckel", "feinschmecker", "duellant", "abkuppler", "gegenzug", "schattenmann"]
+const B_IDS: Array[String] = ["umruehrer", "deckel", "feinschmecker", "duellant", "abkuppler", "gegenzug", "schattenmann", "obermotte", "kommissar"]
 const BOSS_KINDS: Array[int] = [Sim.BOSS, Sim.DECKEL, Sim.SCHLEMMER]
 
 # ---------------------------------------------------------------- Aufgaben
@@ -26,13 +26,13 @@ const TASKS: Array[Dictionary] = [
 	{"id": "happyend", "art": 0, "name": "Happy End", "text": "Gewinne drei Runs.", "lohn": ["ruhm", 300]},
 	{"id": "ueberlaenge", "art": 0, "name": "Überlänge", "text": "Spiel nach dem dritten Boss noch %d Wellen weiter.", "ziel": 3, "lohn": ["fund", Sim.NACHBEBEN]},
 	{"id": "stammkunde", "art": 0, "name": "Stammplatz", "text": "Beende zehn Runs.", "lohn": ["fund", Sim.RABATT]},
-	{"id": "vollhaus", "art": 0, "name": "Ausverkauft", "text": "Hab %d Gegner gleichzeitig auf der Bühne.", "ziel": 45, "lohn": ["truppe", Sim.KRAKE]},
+	{"id": "vollhaus", "art": 0, "name": "Ausverkauft", "text": "Hab %d Gegner gleichzeitig auf der Bühne.", "ziel": 120, "lohn": ["truppe", Sim.KRAKE]},
 	{"id": "nachteule", "art": 0, "name": "Nachteule", "text": "Gewinne eine Mitternachtsvorstellung.", "lohn": ["ruhm", 400]},
 	{"id": "abspann", "art": 0, "name": "Bis zum Abspann", "text": "Gewinne die Letzte Vorstellung.", "lohn": ["ruhm", 800]},
 	{"id": "takt", "art": 1, "name": "Taktgefühl", "text": "Bring Tempo auf vier.", "lohn": ["truppe", Sim.HASE]},
 	{"id": "kurzfilm", "art": 1, "name": "Kurzfilm", "text": "Besiege den Umrührer in %d Sekunden (bei Tempo x1).", "ziel": 20, "lohn": ["fund", Sim.STOPPUHR]},
 	{"id": "knochenjob", "art": 1, "name": "Knochenjob", "text": "Besiege den Umrührer nur mit Skeletten.", "lohn": ["fund", Sim.UNRUHE]},
-	{"id": "diaet", "art": 1, "name": "Nulldiät", "text": "Nimm in einem Run zehnmal nichts.", "lohn": ["kessel", Sim.K_SUPPE]},
+	{"id": "diaet", "art": 1, "name": "Nulldiät", "text": "Nimm in einem Run sechsmal nichts.", "lohn": ["kessel", Sim.K_SUPPE]},
 	{"id": "ensemble", "art": 1, "name": "Ensemble", "text": "Besiege einen Boss mit fünf verschiedenen Arten.", "lohn": ["kessel", Sim.K_FONDUE]},
 	{"id": "geheimrezept", "art": 1, "name": "Geheimrezept", "text": "Entdecke eine geheime Mischung.", "lohn": ["fund", Sim.DAMPF]},
 	{"id": "kammerspiel", "art": 1, "name": "Kammerspiel", "text": "Besiege den Deckel mit höchstens zwei Arten.", "lohn": ["fund", Sim.KARTE5]},
@@ -48,15 +48,15 @@ const TASKS: Array[Dictionary] = [
 	{"id": "flop", "art": 2, "name": "Kassenflop", "text": "Verliere, bevor der erste Boss kommt.", "lohn": ["ruhm", 50]},
 	{"id": "hosentasche", "art": 2, "name": "Hände in den Taschen", "text": "Nimm fünfmal hintereinander nichts.", "lohn": ["ruhm", 100]},
 	{"id": "muskel", "art": 2, "name": "Muskelkater", "text": "Bring Kraft auf fünf.", "lohn": ["ruhm", 100]},
-	{"id": "geburtstag", "art": 2, "name": "Kindergeburtstag", "text": "Hab %d Winzlinge gleichzeitig auf der Bühne.", "ziel": 24, "lohn": ["ruhm", 150]},
+	{"id": "geburtstag", "art": 2, "name": "Kindergeburtstag", "text": "Hab %d Winzlinge gleichzeitig auf der Bühne.", "ziel": 18, "lohn": ["ruhm", 150]},
 	{"id": "klassentreffen", "art": 2, "name": "Klassentreffen", "text": "Hab %d Auferstandene gleichzeitig auf der Bühne.", "ziel": 12, "lohn": ["ruhm", 150]},
 	{"id": "pfand", "art": 2, "name": "Pfandsammler", "text": "Öffne in einem Run %d Kisten.", "ziel": 10, "lohn": ["ruhm", 150]},
-	{"id": "menue", "art": 2, "name": "Zehn-Gänge-Menü", "text": "Lass den Feinschmecker in einem Run zehn Truppen fressen.", "lohn": ["ruhm", 150]},
+	{"id": "menue", "art": 2, "name": "Sechs-Gänge-Menü", "text": "Lass den Feinschmecker in einem Run sechs Truppen fressen.", "lohn": ["ruhm", 150]},
 	{"id": "tropfen", "art": 2, "name": "Halb so wild", "text": "Besiege einen Boss, während der Kessel unter 50 % hält.", "lohn": ["ruhm", 200]},
 	{"id": "duellant", "art": 3, "name": "Zwölf Uhr mittags", "text": "Besiege den Duellanten.", "lohn": ["ruhm", 150]},
 	{"id": "abkuppler", "art": 3, "name": "Fest verbunden", "text": "Besiege den Abkuppler.", "lohn": ["ruhm", 250]},
 	{"id": "gegenzug", "art": 3, "name": "Gegenverkehr", "text": "Besiege den Gegenzug.", "lohn": ["ruhm", 400]},
-	{"id": "schatten", "art": 3, "name": "Schneller als sein Schatten", "text": "Gewinne in einem Run %d Duelle.", "ziel": 3, "lohn": ["ruhm", 150]},
+	{"id": "schatten", "art": 3, "name": "Schneller als sein Schatten", "text": "Gewinne in einem Run %d Duelle.", "ziel": 2, "lohn": ["ruhm", 150]},
 	{"id": "kurzzug", "art": 3, "name": "Kurzer Zug", "text": "Besiege den Abkuppler mit höchstens zwei Waggons.", "lohn": ["ruhm", 200]},
 	{"id": "goldgrube", "art": 3, "name": "Goldgrube", "text": "Schnapp dir in einem Run %d Goldreiter.", "ziel": 5, "lohn": ["ruhm", 200]},
 	{"id": "feuerwerk", "art": 3, "name": "Feuerwerk", "text": "Jag in einem Run %d Pulverfässer hoch, bevor sie ankommen.", "ziel": 50, "lohn": ["ruhm", 150]},
@@ -93,7 +93,7 @@ static func progress(id: String, sim: Sim, zahlen: Dictionary) -> Array[int]:
 		"duellant", "abkuppler", "gegenzug":
 			return [mini(1, sim.bosses / (B_IDS.find(id) - 2)), 1]
 		"schatten":
-			return [mini(3, west.duels[0]), 3]
+			return [mini(2, west.duels[0]), 2]
 		"kurzzug":
 			return [1 if west.boss_wagons.size() > 1 and west.boss_wagons[1] <= 2 else 0, 1]
 		"goldgrube":
@@ -109,7 +109,7 @@ static func progress(id: String, sim: Sim, zahlen: Dictionary) -> Array[int]:
 		"stammkunde":
 			return [mini(10, runs + (1 if sim.over else 0)), 10]
 		"vollhaus":
-			return [mini(45, sim.crowd_max), 45]
+			return [mini(120, sim.crowd_max), 120]
 		"takt":
 			return [mini(4, sim.stat[Sim.TEMPO]), 4]
 		"kurzfilm":
@@ -142,7 +142,7 @@ static func progress(id: String, sim: Sim, zahlen: Dictionary) -> Array[int]:
 		"knochenjob":
 			return [1 if sim.boss_log.size() > 0 and _kinds(sim.boss_log[0]) == [Sim.SKELETT] else 0, 1]
 		"diaet":
-			return [mini(10, sim.kept), 10]
+			return [mini(6, sim.kept), 6]
 		"ensemble":
 			var best := 0
 			for b in sim.boss_log:
@@ -168,13 +168,13 @@ static func progress(id: String, sim: Sim, zahlen: Dictionary) -> Array[int]:
 		"muskel":
 			return [mini(Sim.MAX_STAT, sim.stat[Sim.KRAFT]), Sim.MAX_STAT]
 		"geburtstag":
-			return [mini(24, sim.mini_max), 24]
+			return [mini(18, sim.mini_max), 18]
 		"klassentreffen":
 			return [mini(12, sim.raised_max), 12]
 		"pfand":
 			return [mini(10, sim.chests), 10]
 		"menue":
-			return [mini(10, sim.eaten), 10]
+			return [mini(6, sim.eaten), 6]
 		"tropfen":
 			for b in sim.boss_log:
 				if b.life < 0.5:
@@ -348,7 +348,7 @@ const B_HINT: Array[String] = [
 const WORLDS: Array[Dictionary] = [
 	{"id": "suppe", "genre": "Grusel", "name": "Nacht der lebenden Zutaten", "text": "Der Kessel zieht durch den Wald. Alles, was krabbelt, will an die Suppe."},
 	{"id": "western", "genre": "Western", "name": "Zwölf Uhr Mittagessen", "text": "Der Kessel zieht einen Zug durch die Wüste. Jeder Waggon hat Plätze für deine Truppen, und jeder will verteidigt sein."},
-	{"id": "krimi", "genre": "Krimi", "name": "Tote löffeln keine Suppe", "text": "Probevorstellung, kurz und mit einem Boss: Es ist Nacht. Deine Truppen treffen nur, was im Licht steht. Laternen helfen, Motten fressen sie."}]
+	{"id": "krimi", "genre": "Krimi", "name": "Tote löffeln keine Suppe", "text": "Es ist Nacht. Deine Truppen treffen nur, was im Licht steht. Laternen helfen, Motten fressen sie."}]
 
 ## Jede Welt hat eigene Regeln. Welche läuft, steht in der Ausrüstung des Runs ("welt").
 static func new_sim(s: int, with_events := false, load_out := {}) -> Sim:
@@ -356,7 +356,7 @@ static func new_sim(s: int, with_events := false, load_out := {}) -> Sim:
 		"western":
 			return Volldampf.new(s, with_events, load_out)
 		"krimi":
-			return Krimi.new(s, with_events, load_out)
+			return Finster.new(s, with_events, load_out)
 	return Dammbruch.new(s, with_events, load_out)
 
 static func world_index(id: String) -> int:
@@ -366,7 +366,7 @@ static func world_index(id: String) -> int:
 	return 0
 
 const BOOK: Array[String] = ["Truppen", "Mischungen", "Fundstücke", "Bosse", "Zusammenspiel"]
-const BOOK_SIZE: Array[int] = [12, 12, 16, 7, Duo.ANZAHL]
+const BOOK_SIZE: Array[int] = [12, 12, 16, 9, Duo.ANZAHL]
 const BOOK_KEYS: Array[String] = ["truppen", "mischungen", "fundstuecke", "bosse", "zusammenspiele"]
 const BOOK_IDS: Array = [T_IDS, M_IDS, F_IDS, B_IDS, Duo.IDS]
 
@@ -394,5 +394,5 @@ static func met(sim: Sim) -> Array:
 		if sim.duo_dmg[i] > 0.0:
 			out.append([4, i])
 	for b in mini(3, sim.bosses):
-		out.append([3, b + (3 if sim.welt() == "western" else 6 if sim.welt() == "krimi" else 0)])
+		out.append([3, [7, 8, 6][b] if sim is Finster else b + (3 if sim.welt() == "western" else 6 if sim is Krimi else 0)])
 	return out

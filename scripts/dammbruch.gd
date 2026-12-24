@@ -110,6 +110,8 @@ var protokoll: Array = [] # nur zum Messen: [Zeit, Ereignis, Zahl]
 var vorrat := 0.0 # angesparte Karten aus zusätzlicher XP
 var stoss_ab := 0.0 # ab wann ein Knall des Kessels wieder wirft
 var in_kiste := false
+var tief := 0 # so viele Knalle stecken gerade ineinander
+var spaeter: Array = []
 
 func _init(s: int, with_events := false, load_out := {}) -> void:
 	nackt = load_out.has("versuch")
@@ -254,6 +256,9 @@ func missing(i: int) -> Array[int]:
 	if level[i] == 3:
 		m[b[1]] = maxi(0, 1 - stat[b[1]])
 	return m
+
+func _basis(id: String) -> float:
+	return super(id) * (Zutaten.FONDUE_NEU if pot == K_FONDUE and id[0] == "t" and count[num(id)] == 0 and not nackt else 1.0)
 
 ## Nach dem Kipppunkt gibt es für sie kein Ende: Stufen und Werte gehen immer weiter.
 func available(id: String) -> bool:
@@ -413,7 +418,13 @@ func _dps_grow() -> float: # Winzlinge und Fundstücke halten mit den Stürmen h
 	return super() * (1.0 if nackt else 1.0 + 0.1 * wave)
 
 func _blast(p: Vector2, r: float, dmg: float, src: int, echo := false) -> void:
+	if tief >= 6 and not nackt: # knallt es wegen eines Knalls wegen eines Knalls, geht es im nächsten Augenblick weiter
+		if spaeter.size() < 60:
+			spaeter.append([p, r, dmg, src, echo])
+		return
+	tief += 1
 	super(p, r, dmg, src, echo)
+	tief -= 1
 	if src == SRC_KESSEL or src == SRC_FUND:
 		Zutaten.stoss(self, p, r)
 
@@ -437,6 +448,11 @@ func step() -> void:
 	fackeln = 0
 	for e in enemies:
 		fackeln += 1 if e.fackel > 0.0 else 0
+	if not spaeter.is_empty():
+		var jetzt := spaeter
+		spaeter = []
+		for b: Array in jetzt:
+			_blast(b[0], b[1], b[2], b[3], b[4])
 	super()
 	if over or paused:
 		return
@@ -734,6 +750,10 @@ func riese(e: Unit) -> bool:
 ## Steht er da und kann getroffen werden?
 func frei(e: Unit) -> bool:
 	return not e.gone and e.air <= 0.0 and e.an == null and (e.emerge <= 0.0 or e.anlauf > 0.0)
+
+## Hier knallt oder blitzt es gerade. Im Krimi macht das Licht, siehe finster.gd.
+func aufleuchten(_p: Vector2, _r: float, _t: float) -> void:
+	pass
 
 func neue_id() -> int:
 	next_id += 1

@@ -21,15 +21,17 @@ static var DRUCK_TEMPO := 0.06 # je Druck sind alle schneller
 static var DAMPF_WUCHT := 1.5 # Knaller gegen Verbrühte
 static var SUPPE_WUCHT := 0.1 # so viel von Omas Nachschlag wird Wucht, zu zweit also ein Drittel mehr
 static var FONDUE_WUCHT := 0.14 # je Art über dreien
+static var FONDUE_NEU := 1.6 # so viel öfter liegt dort eine neue Truppe aus
 static var FADEN_VOLL := Vector2(0.25, 0.09) # so hart trifft es die anderen am Käsefaden, dazu je Art
 # Vorstellungen, Relikte, Endlosrunde
 static var STUFE_HAERTE := 0.55 # so viel vom Mehrleben der Gegner wird Härte
-static var ENDLOS_HAERTE := 1.1 # je Sturm nach dem letzten
+static var ENDLOS_HAERTE := 1.16 # je Sturm nach dem letzten
 static var ENDLOS_LEBEN := 1.12
 static var ENDLOS_BOSS := 1.5 # je Akt
 # XP: Was über die eine Karte je Sturm hinausgeht, sammelt sich an
 static var ZAEHLER_XP := 0.2
 static var KISTE_XP := 0.25 # in Karten, mal Seltenheit
+static var XP_DECKEL := 2.5 # mehr als so viele Karten bringt die XP je Sturm nie
 static var STOSS := 4.0 # so weit wirft ein Knall von Kessel und Fundstücken
 static var STOSS_RUHE := 0.6
 
@@ -76,7 +78,8 @@ static func zeile(s: Dammbruch, w: int) -> Array:
 static func anschreiben(s: Dammbruch) -> int:
 	if s.nackt:
 		return 0
-	s.vorrat += s.xp_bonus + (ZAEHLER_XP if s.has(Sim.ZAEHLER) else 0.0)
+	var plus := s.xp_bonus + (ZAEHLER_XP if s.has(Sim.ZAEHLER) else 0.0)
+	s.vorrat += plus / (1.0 + maxf(0.0, plus) / XP_DECKEL) # mit Deckel, sonst bringt jedes Nichts noch mehr Karten für noch mehr Nichts
 	var n := int(s.vorrat)
 	s.vorrat -= n
 	return maxi(-1, n)

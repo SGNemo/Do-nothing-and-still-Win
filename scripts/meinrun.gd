@@ -166,7 +166,7 @@ func _wellen() -> void:
 		if boss:
 			h.add_child(Icon.make(Ui.BOSS_PIC[Programm.boss_bild(sim, sim.wave_kinds[w] - Sim.W_BOSS1)], 40))
 		elif q < 0:
-			h.add_child(Icon.make(Programm._ohne(sim.wave_kinds[w]), 30))
+			h.add_child(Icon.make(Programm._ohne(sim, w), 36 if Programm._ohne(sim, w)[0] == "@" else 30))
 		if q >= 0:
 			h.add_child(Icon.make("q%d" % q, 40))
 		if boss:

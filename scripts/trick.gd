@@ -24,8 +24,8 @@ static var ZUCKEN := {
 	Sim.SRC_HASE: "huepf", Sim.SRC_HUHN: "huepf", Sim.SRC_KRAKE: "zappel",
 }
 ## Auftritt und Ende der Bosse je Bilddatei. Ohne Eintrag: "fall" und "kreisel".
-const BOSS_KOMMT := {"boss-umruehrer": "fall", "boss-deckel": "rollt", "boss-feinschmecker": "huepft", "boss-western-gegenzug": "", "boss-western-abkuppler": "", "boss-krimi-schattenmann": "", "boss-western-duellant": "fall"}
-const BOSS_GEHT := {"boss-umruehrer": "kreisel", "boss-deckel": "scheppert", "boss-deckel-sitz": "scheppert", "boss-deckel-benommen": "scheppert", "boss-feinschmecker": "luftballon", "boss-western-abkuppler": "scheppert", "boss-krimi-schattenmann": "kreisel", "boss-western-duellant": "luftballon"}
+const BOSS_KOMMT := {"boss-umruehrer": "fall", "boss-deckel": "rollt", "boss-feinschmecker": "huepft", "boss-western-gegenzug": "", "boss-western-abkuppler": "", "boss-krimi-schattenmann": "", "boss-krimi-obermotte": "", "boss-krimi-kommissar": "", "boss-western-duellant": "fall"}
+const BOSS_GEHT := {"boss-umruehrer": "kreisel", "boss-deckel": "scheppert", "boss-deckel-sitz": "scheppert", "boss-deckel-benommen": "scheppert", "boss-feinschmecker": "luftballon", "boss-western-abkuppler": "scheppert", "boss-krimi-schattenmann": "kreisel", "boss-krimi-obermotte": "luftballon", "boss-krimi-kommissar": "kreisel", "boss-western-duellant": "luftballon"}
 
 const MAX_GAGS := 9 # so viele auffällige Tode zugleich, der Rest verpufft einfach
 const MAX_GAGS_ALLTAG := 4 # ab so vielen verpufft, wen nicht der Aufbau des Spielers gefällt hat

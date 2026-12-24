@@ -1,6 +1,7 @@
 extends SceneTree
-## Misst den neuen Kampf: godot --headless --path . -s tools/dammbruch.gd -- runs=8 [from=1] [art=4] [style=nimm|fast|blind|nichts] [zb=0: ohne Zwischenbosse] [verlauf=1]
+## Misst den neuen Kampf: godot --headless --path . -s tools/dammbruch.gd -- runs=8 [from=1] [art=4] [style=nimm|fast|blind|nichts|geschmack|knall|wenige|viele] [zb=0: ohne Zwischenbosse] [verlauf=1]
 ## Mit Ausrüstung: ausr=start|frei|voll [topf=0..3] [stufe=0..5] [skip=4: jedes vierte Mal nichts nehmen] [endlos=1] [welt=western]. Ohne ausr: nur Truppen und Werte. set=Zutaten/NAME:Wert ändert einen Stellwert.
+## Die letzten vier Stile bauen je einen Aufbau, den ein Kessel belohnen soll. Vergleichen mit endlos=1: Wer weiter kommt, ist stärker (Zeile WEIT).
 ## art: diese Truppe zuerst, art=alle: Seed n nimmt Truppe n
 
 func _init() -> void:
@@ -13,6 +14,7 @@ func _init() -> void:
 			load({"Zutaten": "res://scripts/zutaten.gd", "Rausch": "res://scripts/rausch.gd", "Karten": "res://scripts/karten.gd"}[wo]).set(teil.get_slice("/", 1).get_slice(":", 0), float(teil.get_slice(":", 1)))
 	var siege := 0
 	var kipps := []
+	var weit := []
 	Zwischenboss.AN = float(o.get("zb", "1"))
 	for s in range(int(o.from), int(o.from) + int(o.runs)):
 		var sim: Dammbruch = Meta.new_sim(s, false, {"versuch": 1, "troops": range(12), "finds": [], "relics": [], "karten": 0} if not o.has("ausr") else {
@@ -49,6 +51,9 @@ func _init() -> void:
 					sim.keep()
 				elif o.style == "blind" or o.style == "fast" and r.randf() < 0.25:
 					sim.take(sim.offer[r.randi_range(0, sim.offer.size() - 1)])
+				elif o.style in ["geschmack", "knall", "wenige", "viele"]:
+					if not baue(sim, o.style):
+						sim.keep()
 				elif not sim.nimm():
 					sim.keep()
 			var uhr := Time.get_ticks_usec()
@@ -67,8 +72,43 @@ func _init() -> void:
 			for z in sim.protokoll:
 				print("  ", z)
 			print("   Sorten %s, Funde %s, Kisten %d, Duos %s, Mischungen %s, XP %d %%, Auferstandene %d, Gedränge %d, Knall %d" % [sim.count.slice(0, 12), sim.finds, sim.chests, sim.duo_dmg.map(func(x: float) -> int: return int(x / 1000)), sim.mixes, int(sim.xp_bonus * 100), sim.raised_max, sim.crowd_max, sim.blast_best])
-		siege += 1 if sim.won else 0
+		siege += 1 if sim.won or sim.bosses >= 3 else 0
+		weit.append(sim.wave + 1)
 		kipps.append(sim.brueche[0][0] if not sim.brueche.is_empty() else 99)
 	kipps.sort()
 	print("SUMME %s: %d von %d gewonnen, erster Kipppunkt im Mittel in Sturm %s" % [OS.get_cmdline_user_args(), siege, int(o.runs), kipps[kipps.size() / 2]])
+	print("WEIT %s: %s im Mittel Sturm %.1f" % [OS.get_cmdline_user_args(), weit, weit.reduce(func(a: int, b: int) -> int: return a + b) / float(weit.size())])
 	quit()
+
+func baue(s: Dammbruch, stil: String) -> bool:
+	if s.lieb < 0:
+		s.lieb = 0
+	var ziel := s.lieb
+	if s.raging(s.lieb): # wer als Nächstes ausrasten soll
+		for k in Sim.KINDS:
+			if s.count[k] > 0 and not s.raging(k) and (ziel == s.lieb or s.level[k] > s.level[ziel]) and (stil != "geschmack" or teilt(k, s.lieb)):
+				ziel = k
+	var best := ""
+	var bw := 0.0
+	for id in s.offer:
+		var w := s.hilft(id, ziel) + 0.8 * s.hilft(id, s.lieb) + (0.1 if id[0] == "s" else 0.0)
+		var i := Sim.num(id)
+		if id[0] == "t" and s.count[i] == 0 and i != s.lieb:
+			match stil:
+				"geschmack":
+					w = 3.0 if s.kipp and teilt(i, s.lieb) else 0.0
+				"knall":
+					w = 4.0 if Karten.knallt(i) else 0.0
+				"wenige":
+					w = 3.0 if s.kipp and s.kinds() < 2 else 0.0
+				"viele":
+					w = 3.5 if s.kipp else 1.2
+		if id[0] == "f" and stil == "wenige":
+			w = 0.0
+		if w > bw:
+			bw = w
+			best = id
+	return best != "" and s.take(best)
+
+func teilt(a: int, b: int) -> bool:
+	return Geschmack.VON[a].any(func(g: int) -> bool: return Geschmack.VON[b].has(g))

@@ -368,6 +368,7 @@ class Unit:
 	var r_n := 0
 	var r_teil := 0 # Mischung: welche Zutat als Nächstes ausrastet
 	var zb := 0 # Zwischenboss, 0 = keiner, siehe zwischenboss.gd
+	var blind := 0.0 # nur im Krimi: bis dahin leuchtet er vom Knall oder Blitz noch nach, siehe finster.gd
 	var zs := 0 # und was er sich merkt: Größe oder Schalen, Uhr, Blickrichtung, der wievielte er ist
 	var zt := 0.0
 	var zw := 0.0

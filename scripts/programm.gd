@@ -34,7 +34,9 @@ func zeig(sim: Sim) -> void:
 		Erklaerung.an(f, Erklaerung.welle.bind(sim, w), Vector2.DOWN)
 
 static func boss_bild(sim: Sim, nr: int) -> int:
-	return clampi((3 if sim.welt() == "western" else 6 if sim.welt() == "krimi" else 0) + nr, 0, Ui.BOSS_PIC.size() - 1)
+	if sim is Finster:
+		return [7, 8, 6][nr % 3]
+	return clampi((3 if sim.welt() == "western" else 6 if sim is Krimi else 0) + nr, 0, Ui.BOSS_PIC.size() - 1)
 
 ## Wellen ohne Frage: Beute, Hilfe, Ruhe oder gemischt
 static func _ohne(sim: Sim, w: int) -> String:

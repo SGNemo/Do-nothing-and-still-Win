@@ -6,6 +6,11 @@ func _init() -> void:
 	var o := {"runs": "4", "from": "1", "welten": "western,friedhof", "arten": "0,1,2,3,4,5,6,7,8,9,10,11", "stil": "fokus", "verlauf": "0"}
 	for a in OS.get_cmdline_user_args():
 		o[a.get_slice("=", 0)] = a.get_slice("=", 1)
+	if o.has("licht"): # so oft nimmt der Automat im Krimi "Mehr Licht"
+		Finster.bot_licht = int(o.licht)
+	if o.has("werte"): # werte=HAERTER:1.6,HALBDUNKEL:0.5 zum Ausprobieren, nur Krimi
+		for x: String in o.werte.split(","):
+			load("res://scripts/finster.gd").set(x.get_slice(":", 0), float(x.get_slice(":", 1)))
 	for w: String in o.welten.split(","):
 		for art: String in o.arten.split(","):
 			for s in range(int(o.from), int(o.from) + int(o.runs)):
@@ -13,7 +18,7 @@ func _init() -> void:
 	quit()
 
 func _lauf(w: String, k: int, s: int, o: Dictionary) -> void:
-	var sim: Dammbruch = Meta.new_sim(s, false, {"versuch": 1, "troops": range(Sim.KINDS), "finds": [], "relics": [], "karten": 0, "welt": w if w == "western" else "suppe"})
+	var sim: Dammbruch = Meta.new_sim(s, false, {"versuch": 1, "troops": range(Sim.KINDS), "finds": [], "relics": [], "karten": 0, "welt": w if w != "friedhof" else "suppe"})
 	sim.lieb = k
 	if not sim.offer.has("t%d" % k): # die erste Karte liegt zum Messen sicher aus
 		sim.offer[0] = "t%d" % k
@@ -44,4 +49,4 @@ func _lauf(w: String, k: int, s: int, o: Dictionary) -> void:
 	for i in range(1, sim.boss_times.size(), 2):
 		bosszeit.append(int((sim.boss_times[i] - sim.boss_times[i - 1]) / 1.76))
 	print("R;%s;%d;%d;%d;%d;%.0f;%.0f;%.2f;%.2f;%d;%.2f;%s;%s;%s" % [w, k, s, int(sim.won), sim.wave, sim.brueche[0][0] if not sim.brueche.is_empty() else 0, sim.time / 1.76, tief[0], tief[1], sim.kills, ms / 1000.0 / maxf(1.0, sim.time * 10.0),
-		"wracks=%d fass=%d ab=%d wagen=%d duelle=%s krach=%d" % [sim.wrecks, sim.booms, sim.abgehaengt, sim.wagons.size(), sim.duels, sim.crashes] if sim is Volldampf else "", str(sim.brueche.map(func(b: Array) -> String: return "%d:%s" % [b[0], Sim.T_NAMES[b[2]]])), bosszeit])
+		"wracks=%d fass=%d ab=%d wagen=%d duelle=%s krach=%d" % [sim.wrecks, sim.booms, sim.abgehaengt, sim.wagons.size(), sim.duels, sim.crashes] if sim is Volldampf else "licht=%d dunkel=%.2f wieder=%d lampen=%d haft=%d" % [sim.helle, sim.dunkel_zeit / maxf(1.0, sim.gegner_zeit), sim.wieder, sim.ausgefressen, sim.verhaftet] if sim is Finster else "", str(sim.brueche.map(func(b: Array) -> String: return "%d:%s" % [b[0], Sim.T_NAMES[b[2]]])), bosszeit])

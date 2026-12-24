@@ -332,6 +332,17 @@ Ganzer Run auf dem Friedhof mit neuen Regeln, getrennt vom normalen Spiel. `scri
 - Messen: `godot --headless --path . -s tools/dammbruch.gd -- runs=12 art=alle [style=nimm|fast|blind|nichts] [verlauf=1]`. `art=alle` legt sich bei Seed n auf Truppe n fest.
 - Ansehen: `dammbruch=1 rausch=4,9 wave=10` startet mit fertigen Ausrastern, `art=4` legt den Automaten auf eine Truppe fest.
 
+### Krimi mit dem neuen Kampf
+`scripts/finster.gd` erbt von `Dammbruch`, `scripts/finster_welt.gd` zeichnet. Start: `dammbruch=1 welt=krimi`.
+- Die eigene Regel: Im Dunkeln kommt keiner zu Fall. Deine Leute treffen nur, was im Licht steht, und wer im Dunkeln landet, steht wieder auf (`_aus`, höchstens `STEHAUF` Mal). Wer brennt oder frisch geblendet ist, bleibt auch dort liegen.
+- Licht (`_glow_lights`): Kessel, Laternen, leuchtende Truppen (`LEUCHTET`), Fackelläufer und jeder Knall (`aufleuchten`, gerufen aus `rausch.gd`). Die Kreise am Boden sind genau die Regel, Zierlicht nie rund malen.
+- `wucht(k)`: Wer sein Licht nicht selbst mitbringt (`HELL_VON_SELBST`), schlägt im Halbdunkel schwächer, die Karte "Mehr Licht" (`h0`) gleicht das aus.
+- Die Mauer ist ein Stromausfall (`_strom`), der Kipppunkt macht die Straße für `TAGHELL` Sekunden hell.
+- Stürme in `NACHT`, Härte ab dem zweiten Akt mal `HAERTER`, Bossleben in `BOSS_NACHT`. Bosse: Obermotte (frisst Licht, bis sie abstürzt), Kommissar (sucht die häufigste Truppe), Schattenmann (nur im Licht zu treffen).
+- In `_our_turn` steht in `enemies` nur, was hell ist, die volle Liste heißt `alle`. Wer dort Gegner erzeugt, muss über `_spawn` gehen, sonst verschwinden sie.
+- Messen: `tools/zug.sh 3 welten=krimi,western [arten=2,7] [licht=0..6] [werte=HAERTER:1.2]`. Bei `werte` geht jede `static var` aus `finster.gd`.
+- Bosse zeichnen: `python3 tools/werkstatt/bosse.py packen stil boss-krimi-obermotte boss-krimi-kommissar`.
+
 ### Western mit dem neuen Kampf
 `scripts/volldampf.gd` erbt von `Dammbruch`, `scripts/volldampf_welt.gd` von `DammbruchWelt`. Start: `dammbruch=1 welt=western`. Das alte `scripts/western.gd` läuft im normalen Spiel weiter.
 - Oben und nebenher: Arten in `OBEN` stehen auf dem Wagen und brauchen einen Platz (`SEATS`), Schläger kommen nicht an sie heran. Alle anderen laufen neben dem Zug, `FLIEGT` fliegt. Auf der ersten Karte steht, wo eine Art kämpft (`Sim.wo`).

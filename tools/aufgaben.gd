@@ -49,6 +49,10 @@ func play(id: String, s: int, load_out: Dictionary) -> Array[int]:
 			else:
 				wish(id, sim)
 		sim.step()
+		if sim.tick % 40 == 0: # geschafft, der Rest des Runs ist egal
+			var p := Meta.progress(id, sim, {"stempel": {"alt": 1, "druck": 1, "suppe": 1}})
+			if p[0] >= p[1]:
+				break
 	return Meta.progress(id, sim, {"stempel": {"alt": 1, "druck": 1, "suppe": 1}}) # der letzte Kessel fehlt noch
 
 ## Eine einfache Spielweise, die auf die Aufgabe hinarbeitet.
@@ -58,7 +62,7 @@ func wish(id: String, sim: Sim) -> void:
 		"flop":
 			return sim.keep()
 		"diaet":
-			if n >= 3 and n % 2 == 1:
+			if n >= 3 and n % 3 == 1:
 				return sim.keep()
 		"hosentasche":
 			if n >= 8 and n <= 13:

@@ -586,7 +586,7 @@ func _programm() -> void:
 		zeilen.append(["filme", "@plakat-" + film_.id, "Film", tr(film_.genre), film_.name, film_.text])
 	if Einstieg.im_kino(save, "kessel"):
 		zeilen.append(["kessel", "@topf-" + pot.id, "Kessel", tr(pot.name), pot.name, pot.text])
-	if int(save.data.stufe_frei) > 0 and film_.id != "krimi": # die Probe gibt es nur in einer Schwierigkeit
+	if int(save.data.stufe_frei) > 0:
 		zeilen.append(["stufe", "@z-ruhm", tr("Vorstellung") + (" · " + _stufe_pay(stufe) if stufe > 0 else ""), tr(Meta.STUFEN[stufe].name), Meta.STUFEN[stufe].name, Meta.STUFEN[stufe].text])
 	if not running and not save.data.zettel.is_empty():
 		var an := int(save.data.zettel_an)
