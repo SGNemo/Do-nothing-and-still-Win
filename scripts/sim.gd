@@ -357,6 +357,13 @@ class Unit:
 	var umgerissen := 0
 	var an: Unit # klebt an dieser Kugel
 	var platz := 0 # und an welcher Stelle
+	var von := 8 # Art der Truppe, die ihn geworfen hat
+	var bombe := 0 # platzt beim Landen, der wievielte in der Reihe
+	var bes := 0.0 # so lange kämpft er für dich
+	var fackel := 0.0 # so lange rennt er brennend durch die Reihen
+	var r_cd := 1.0 # nur Truppen: bis zum nächsten Ausraster, siehe rausch.gd
+	var r_t := 0.0 # und so lange dauert der laufende noch
+	var r_n := 0
 	# nur Bosse, siehe flucht.gd: was er gerade vorhat, wie lange noch, und wann der nächste große Angriff kommt
 	var akt := 0
 	var akt_t := 0.0
