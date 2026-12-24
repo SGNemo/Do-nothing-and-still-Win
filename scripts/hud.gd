@@ -65,9 +65,7 @@ var veil: ColorRect
 var glow: Requisite.Lampen
 var shop: VBoxContainer
 var shop_title: Label
-var shop_wave: Label # was als Nächstes kommt
-var shop_tipp: Label # und was dagegen hilft
-var shop_topf: Label # was der Kessel gerade treibt
+var kasten: Schaukasten # erklärt, worüber die Maus steht, sonst was als Nächstes kommt
 var trick := Kartentrick.new()
 var card_row: HBoxContainer
 var keep_btn: Requisite.Karte
@@ -386,13 +384,16 @@ func show_toast(pic: String, head: String, text: String, c: Color, rare: int) ->
 ## Zettel oben rechts: Fundstücke und besondere Karten als Bilder, Name und Wirkung unter der Maus.
 func refresh_finds() -> void:
 	var karten := _besitz()
-	var stand := "%s %s" % [sim.finds, karten]
+	var wahl := shop.visible # dann links oben neben dem Level, rechts hängt der Schaukasten
+	var stand := "%s %s %s" % [sim.finds, karten, wahl]
 	if stand == find_state:
 		return
 	find_state = stand
 	Ui.clear(find_box)
 	find_sign.visible = not sim.finds.is_empty() or not karten.is_empty()
-	find_box.columns = clampi(ceili((sim.finds.size() + karten.size()) / 6.0), 1 if sim.finds.size() + karten.size() < 2 else 2, 6) # schmal, sonst liegt es auf der Vorschau über den Karten
+	var n := sim.finds.size() + karten.size()
+	find_box.columns = maxi(1, n if n < 8 else ceili(n / 2.0)) if wahl else clampi(ceili(n / 6.0), 1 if n < 2 else 2, 6)
+	Erklaerung.kasten(find_sign, kasten if wahl else null)
 	for f in sim.finds:
 		_fund("u%d" % f, Erklaerung.zettel(Sim.FINDS[f][0], [Erklaerung.zeile(Sim.FINDS[f][1])], "u%d" % f, "Fundstück"))
 	for id in karten:
@@ -402,8 +403,14 @@ func refresh_finds() -> void:
 			z.append(Erklaerung.zeile(w[2], "", "schlecht"))
 		_fund(id, Erklaerung.zettel(w[0], z, id, Erklaerung.SORTE[id[0]][0]))
 	(func() -> void: # erst danach steht fest, wie breit er wird
-		find_sign.offset_left = -26 - find_sign.get_combined_minimum_size().x
-		find_sign.offset_bottom = find_sign.offset_top + find_sign.get_combined_minimum_size().y).call_deferred()
+		var g := find_sign.get_combined_minimum_size()
+		find_sign.set_anchors_preset(Control.PRESET_TOP_LEFT if wahl else Control.PRESET_TOP_RIGHT)
+		find_sign.scale = Vector2.ONE * (minf(1.0, 240.0 / g.x) if wahl else 1.0)
+		find_sign.pivot_offset = Vector2.ZERO
+		find_sign.offset_left = 27.0 if wahl else -26.0 - g.x
+		find_sign.offset_right = find_sign.offset_left + g.x
+		find_sign.offset_top = 24.0 if wahl else 80.0
+		find_sign.offset_bottom = find_sign.offset_top + g.y).call_deferred()
 
 func _fund(pic: String, was: Dictionary) -> void:
 	var ic := Icon.make(pic, 32)
@@ -434,9 +441,9 @@ func refresh_units() -> void:
 		Ui.clear(c)
 	var combos := einstieg.zeigt("combo")
 	dazu.visible = wahl
-	Erklaerung.oben(unit_row, wahl)
-	Erklaerung.oben(stat_row, wahl)
-	Erklaerung.oben(combo_row, wahl)
+	Erklaerung.kasten(unit_row, kasten if wahl else null)
+	Erklaerung.kasten(stat_row, kasten if wahl else null)
+	Erklaerung.kasten(combo_row, kasten if wahl else null)
 	combo_seite.visible = combos and not wahl
 	combo_row.visible = combos
 	var wirkt := range(Geschmack.ANZAHL).filter(func(g: int) -> bool: return sim.aroma[g] >= 2).size()
@@ -541,8 +548,8 @@ func _build_shop() -> void:
 	shop = VBoxContainer.new()
 	_center(shop)
 	shop.grow_vertical = Control.GROW_DIRECTION_BEGIN # was größer wird, wächst nach oben
-	shop.offset_top = 193 # darunter bleiben Geschmäcker und Werte zu sehen (dazu)
-	shop.offset_bottom = 193
+	shop.offset_top = 182 # darunter bleiben Geschmäcker und Werte zu sehen (dazu)
+	shop.offset_bottom = 182
 	shop.add_theme_constant_override("separation", 12)
 	var kopf := _icons(shop, 26)
 	shop_title = title(kopf, "", 44, PALE)
@@ -555,17 +562,12 @@ func _build_shop() -> void:
 	programm.visibility_changed.connect(func() -> void: luft.visible = programm.visible)
 	kopf.add_child(programm)
 	programm.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var kommt := Ui.rows(kopf, -4)
-	kommt.alignment = BoxContainer.ALIGNMENT_CENTER
-	shop_wave = title(kommt, "", 23, PALE)
-	_shadow(shop_wave)
-	shop_tipp = label(kommt, "", 18)
-	_shadow(shop_tipp)
-	shop_tipp.add_theme_constant_override("line_spacing", -4)
-	shop_topf = label(kommt, "", 18, GOLD)
-	_shadow(shop_topf)
-	card_row = _icons(shop, 16)
-	Erklaerung.oben(card_row)
+	var tisch := _icons(shop, 16)
+	var links := Ui.rows(tisch, 12)
+	kasten = Schaukasten.new(246.0)
+	tisch.add_child(kasten)
+	Erklaerung.kasten(shop, kasten)
+	card_row = _icons(links, 14)
 	keep_btn = Requisite.Karte.new()
 	keep_btn.kerben = true
 	keep_btn.stolz = 1.02
@@ -576,8 +578,7 @@ func _build_shop() -> void:
 			trick.sterne(keep_btn.get_global_rect(), Vector2(root.size.x * 0.5, root.size.y - 35.0))
 		keep_pressed.emit())
 	keep_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var low := Ui.line(shop, 14)
-	Erklaerung.oben(low)
+	var low := Ui.line(links, 14)
 	low.add_child(keep_btn)
 	var h := _icons(keep_btn, 14)
 	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -864,19 +865,11 @@ func open_shop(ruhig := false) -> void:
 	label(redeal_rest, redeal_words(sim), 17, Color("4a3a34"))
 	keep_btn.visible = einstieg.zeigt("auslassen")
 	programm.visible = einstieg.zeigt("wellen")
-	shop_wave.visible = programm.visible
-	shop_tipp.visible = programm.visible
 	if programm.visible:
 		programm.zeig(sim)
-	var kommt := _wave_parts()
-	shop_wave.text = kommt[0]
-	shop_tipp.text = kommt[1]
-	shop_tipp.visible = shop_tipp.visible and kommt[1] != ""
-	var lang := Ui.TEXT.get_string_size(kommt[1], HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.punkt(18)).x
-	shop_tipp.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if lang > 400.0 else TextServer.AUTOWRAP_OFF
-	shop_tipp.custom_minimum_size.x = lang * 0.6 if lang > 400.0 else 0.0
-	shop_topf.text = pot_words(sim)
-	shop_topf.visible = shop_topf.text != ""
+	kasten.custom_minimum_size.x = 246.0 if sim.offer.size() < 5 else 212.0
+	kasten.ersatz = "@topf-" + Meta.POTS[sim.pot].id
+	kasten.programm(_vorschau())
 	small_btn.visible = einstieg.zeigt("klein")
 	speed_btn.visible = not Einstieg.erster_run(einstieg.save)
 	keep_btn.farbe = Color("b9b5ae") if farblos else Color("cdee9a") # am Anfang ist alles grau
@@ -897,6 +890,9 @@ func open_shop(ruhig := false) -> void:
 			Requisite.plopp(redeal_btn, Vector2(1.08, 0.8), 0.4)
 		trick.austeilen(card_row.get_children(), topf, 0.0 if alte.is_empty() else 0.12)
 	einstieg.karten()
+	var tief := 152.0 if einstieg.jetzt == "leiste" else 182.0 # da steht unten auch die Leiste, der Tipp braucht seinen Platz
+	shop.offset_top = tief
+	shop.offset_bottom = tief
 
 ## Nach einem Sprachwechsel alles neu aufbauen, was seinen Text nicht von selbst übersetzt
 func neue_sprache() -> void:
@@ -927,6 +923,32 @@ func _wave_parts() -> Array[String]:
 	var q := sim.fragen[sim.wave + 1]
 	var tip := sim.wave_tip(k) if sim.wave_tip(k) != "" else W_TEXT[k]
 	return [tr("Als Nächstes: %s") % tr(sim.wave_name(k)), tr(Fragen.TEXT[q]).get_slice(". ", 1) if q >= 0 else tr(tip)] # der Rat reicht, der ganze Satz steht unter der Maus
+
+## Was im Schaukasten hängt, solange die Maus nirgends steht
+func _vorschau() -> Dictionary:
+	if not einstieg.zeigt("wellen"):
+		return Erklaerung.zettel("Programm", [Erklaerung.zeile("Zeig auf eine Karte. Dann steht hier, was sie kann.")], "@topf-" + Meta.POTS[sim.pot].id)
+	var w := sim.wave + 1
+	var d: Dictionary
+	if sim.boss != null:
+		d = Erklaerung.zettel(sim.enemy_name(sim.boss.kind), [], Ui.BOSS_PIC[Programm.boss_bild(sim, sim.bosses % 3)], "Ist gerade da!", RED)
+	else:
+		d = Erklaerung.welle(sim, w)
+		d.sorte = "Als Nächstes"
+		if d.bild == "":
+			d.bild = Programm._ohne(sim.wave_kinds[w])
+		if w == sim.boss_wave():
+			d.bild = Ui.BOSS_PIC[Programm.boss_bild(sim, sim.wave_kinds[w] - Sim.W_BOSS1)]
+			d.farbe = RED
+		for z: Dictionary in d.zeilen: # manche Sätze sind nur Stichworte
+			z.text = tr(z.text).left(1).to_upper() + tr(z.text).substr(1)
+		d.danach = []
+		for n in range(w + 1, mini(w + 3, sim.boss_wave()) + 1): # wie auf einem Kinoprogramm: was danach läuft
+			var boss := n == sim.boss_wave()
+			d.danach.append(Erklaerung.zeile(sim.wave_name(sim.wave_kinds[n]), Ui.BOSS_PIC[Programm.boss_bild(sim, sim.wave_kinds[n] - Sim.W_BOSS1)] if boss else "q%d" % sim.fragen[n] if sim.fragen[n] >= 0 else Programm._ohne(sim.wave_kinds[n]), "schlecht" if boss else "leise"))
+	if pot_words(sim) != "":
+		d.zeilen.append(Erklaerung.zeile(pot_words(sim), "@topf-" + Meta.POTS[sim.pot].id, "leise"))
+	return d
 
 ## Dasselbe in einer Zeile für das kleine Fenster, dort nur der Rat, was hilft
 func _wave_hint() -> String:

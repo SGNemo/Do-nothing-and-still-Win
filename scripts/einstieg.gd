@@ -173,6 +173,7 @@ func start(s: Save) -> void:
 func weg() -> void:
 	jetzt = ""
 	tafel.hide()
+	hud.dazu.modulate.a = 1.0
 	hand.zeig(null)
 
 func _neu(id: String) -> bool:
@@ -184,10 +185,11 @@ func _zeig(id: String, auf: Control = null, von := Vector2.LEFT, wo := 0.5) -> v
 	text.text = TEXT[id]
 	tafel.show()
 	tafel.reset_size()
-	tafel.set_anchors_and_offsets_preset(PRESET_CENTER_BOTTOM, PRESET_MODE_MINSIZE, 124) # zwischen den Knöpfen der Kartenwahl und dem Filmstreifen
+	tafel.set_anchors_and_offsets_preset(PRESET_CENTER_BOTTOM, PRESET_MODE_MINSIZE, 148 if id == "leiste" else 122) # zwischen den Knöpfen der Kartenwahl und dem Filmstreifen
 	tafel.pivot_offset = tafel.size * 0.5
 	tafel.scale = Vector2(1.15, 0.7) # platscht kurz auf wie alles hier
 	create_tween().tween_property(tafel, "scale", Vector2.ONE, 0.45).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_ELASTIC)
+	hud.dazu.modulate.a = 1.0 if im_kampf else 0.0 # dort steht jetzt der Tipp
 	hand.zeig(auf, von, wo)
 	merken(save, id)
 
