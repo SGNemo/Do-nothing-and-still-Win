@@ -16,7 +16,7 @@ uniform float vorn = 0.0; // 1: unscharfe dunkle Umrisse ganz vorn am Bildrand
 uniform float zoom = 1.0; // Abstand der Kamera, nur fuer die Umrisse vorn
 uniform float nacht = 0.0; // 1: hell nur im Licht
 uniform vec4 stoesse[6]; // Erschuetterungen: x, z, Reichweite, Alter in Sekunden, siehe Umgebung.stoss
-uniform vec4 licht[12];
+uniform vec4 licht[24];
 uniform float dunkel = 0.34;
 varying float hell;
 varying float weit;
@@ -33,7 +33,7 @@ void vertex() {
 	fenster = COLOR.b;
 	hell = 0.0;
 	if (nacht > 0.5) {
-		for (int i = 0; i < 12; i++) {
+		for (int i = 0; i < 24; i++) {
 			if (licht[i].z > 0.0) {
 				hell = max(hell, smoothstep(licht[i].z + 1.0 + 4.0 * min(fenster, 1.0), licht[i].z - 0.5, length(o.xz - licht[i].xy)));
 			}

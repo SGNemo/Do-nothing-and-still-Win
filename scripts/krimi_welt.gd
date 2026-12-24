@@ -5,7 +5,7 @@ extends World
 
 const FOE: Array[String] = ["gegner-krimi-langfinger", "gegner-krimi-ganove", "gegner-krimi-motte", "boss-krimi-schattenmann"]
 const FOE_RISEN: Array[String] = ["auferstanden-krimi-langfinger", "auferstanden-krimi-ganove", "auferstanden-krimi-motte"]
-const LICHTER := 12
+const LICHTER := 24
 const WARM := {Sim.FEUER: 1.0, Sim.VULKAN: 1.0, Sim.DRACHE: 1.0, Sim.PHOENIX: 1.0}
 
 class Lampe:

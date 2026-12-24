@@ -345,7 +345,7 @@ static func welle(s: Sim, w: int) -> Dictionary:
 	if q >= 0:
 		z = frage(s, q).zeilen
 	else:
-		var tip := s.wave_tip(k) if s.wave_tip(k) != "" else Hud.W_TEXT[k]
+		var tip := s.wave_rat(w) if s.wave_rat(w) != "" else Hud.W_TEXT[k]
 		if tip != "":
 			z.append(zeile(tip))
-	return zettel(s.wave_name(k), z, "q%d" % q if q >= 0 else "", _t("Welle %d") % (w + 1) + (", " + _t("schon vorbei") if w < s.wave else ", " + _t("läuft gerade") if w == s.wave else ""))
+	return zettel(s.wave_title(w), z, "q%d" % q if q >= 0 else "", _t("Welle %d") % (w + 1) + (", " + _t("schon vorbei") if w < s.wave else ", " + _t("läuft gerade") if w == s.wave else ""))

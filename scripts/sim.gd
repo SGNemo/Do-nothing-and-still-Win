@@ -369,6 +369,7 @@ class Unit:
 	var r_n := 0
 	var r_teil := 0 # Mischung: welche Zutat als Nächstes ausrastet
 	var zb := 0 # Zwischenboss, 0 = keiner, siehe zwischenboss.gd
+	var blind := 0.0 # nur im Krimi: bis dahin leuchtet er vom Knall oder Blitz noch nach, siehe finster.gd
 	var zs := 0 # und was er sich merkt: Größe oder Schalen, Uhr, Blickrichtung, der wievielte er ist
 	var zt := 0.0
 	var zw := 0.0
@@ -880,6 +881,13 @@ func deck() -> Array[String]:
 
 func wave_name(k: int) -> String:
 	return W_NAMES[k]
+
+## Wie heißt Welle w, und was rät man dagegen? Der neue Kampf weiß mehr als nur die Sorte.
+func wave_title(w: int) -> String:
+	return wave_name(wave_kinds[w])
+
+func wave_rat(w: int) -> String:
+	return wave_tip(wave_kinds[w])
 
 func wave_tip(_k: int) -> String:
 	return "" # Welt 1: siehe W_TEXT in hud.gd

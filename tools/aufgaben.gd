@@ -32,7 +32,8 @@ func play(id: String, s: int, load_out: Dictionary) -> Array[int]:
 	load_out.stufe = {"nachteule": Sim.V_ZUGABE, "abspann": Sim.V_FINALE}.get(id, 0)
 	if id in ["topfgucker", "buffet"]:
 		load_out.pot = Sim.K_FONDUE
-	var sim: Sim = Western.new(s, false, load_out) if Meta.task(id).art == 3 else Sim.new(s, false, load_out)
+	load_out.welt = "western" if Meta.task(id).art == 3 else "suppe"
+	var sim: Sim = Meta.new_sim(s, false, load_out)
 	Western.bot_wagons = 2 if id == "kurzzug" else 4
 	r.seed = s * 7919 + 13
 	var limit := 5000.0 if id == "ueberlaenge" else 3600.0
@@ -48,6 +49,10 @@ func play(id: String, s: int, load_out: Dictionary) -> Array[int]:
 			else:
 				wish(id, sim)
 		sim.step()
+		if sim.tick % 40 == 0: # geschafft, der Rest des Runs ist egal
+			var p := Meta.progress(id, sim, {"stempel": {"alt": 1, "druck": 1, "suppe": 1}})
+			if p[0] >= p[1]:
+				break
 	return Meta.progress(id, sim, {"stempel": {"alt": 1, "druck": 1, "suppe": 1}}) # der letzte Kessel fehlt noch
 
 ## Eine einfache Spielweise, die auf die Aufgabe hinarbeitet.
@@ -57,7 +62,7 @@ func wish(id: String, sim: Sim) -> void:
 		"flop":
 			return sim.keep()
 		"diaet":
-			if n >= 3 and n % 2 == 1:
+			if n >= 3 and n % 3 == 1:
 				return sim.keep()
 		"hosentasche":
 			if n >= 8 and n <= 13:

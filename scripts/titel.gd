@@ -25,12 +25,13 @@ const BILD: Array = [
 const ROLLE: Array = [
 	["Rührt gern. Fragt nie.", Color("cf6a4c")], ["Hält dicht. Vor allem dich.", Color("5f86a6")], ["Kommt hungrig. Geht nie.", Color("93588f")],
 	["Zieht um zwölf. Isst um eins.", Color("dc9440")], ["Nimmt gern das letzte Stück. Vom Zug.", Color("6a9a6c")], ["Hat Vorfahrt. Findet er.", Color("b5533f")],
-	["Niemand hat ihn je gesehen. Ungünstig.", Color("4d5688")]]
+	["Niemand hat ihn je gesehen. Ungünstig.", Color("4d5688")],
+	["Isst nur Helles. Nie satt.", Color("a8874a")], ["Verhaftet erst. Fragt später.", Color("5b7a74")]]
 ## Titel des zweiten und dritten Akts und der Zugaben, je Welt
 const AKT: Array = [
 	["Gewitter im Moor", "Mitternacht vor dem Schloss", "Es wird ja doch noch hell."],
 	["Sandsturm in der Geisterstadt", "Nacht an der Silbermine", "Neuer Morgen, neuer Ärger."],
-	["Das Publikum will mehr.", "Das Publikum will mehr.", "Das Publikum will mehr."]] # nur ein Boss, kommt nicht vor
+	["Regen im Kinoviertel", "Nebel am Hafen", "Der Fall wird neu aufgerollt."]]
 
 static var oft := {} # was seit dem Start des Spiels schon zu sehen war
 
@@ -176,7 +177,7 @@ func boss(sim: Sim, bekannt: bool, tempo := 1.0) -> void:
 	streifen.farbe = ROLLE[nr][1]
 	star.lade(nr)
 	kopf.text = ["Es tritt auf:", "Und jetzt:", "Zum großen Finale:"][sim.bosses] if sim.bosses < 3 else "Auf vielfachen Wunsch:"
-	if sim.welt() == "krimi":
+	if sim.welt() == "krimi" and sim.bosses == 2:
 		kopf.text = "Der Hauptverdächtige:"
 	boss_name.text = sim.wave_name(sim.wave_kinds[sim.wave])
 	Requisite.passend(boss_name, 84, 590.0)

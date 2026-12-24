@@ -60,6 +60,8 @@ const SCHLAG_WEIT := 2.0 # so nah muss einer vorbeifliegen, damit ihn deine Leut
 const SCHLAG_PAUSE := 1.3 # Spielsekunden, je Figur
 const FURCHT := 5.5 # so weit um eine große Kugel rennen alle davon
 const FLUG_MAX := 60
+const GEDULD := 2.0 # so oft darf er die Mauer ohne Ausraster überstehen, bis sie wütend wird
+const ZORN := 1.5 # und so viel stärker ist sie danach bei jedem weiteren Anlauf
 const WILDER := 1.5 # so viel zählt ein Aufstieg nach dem Kipppunkt
 
 enum { SAMMELN, STURMLAUF, LUFT }
@@ -87,7 +89,7 @@ var eier: Array = []
 var kueken: Array = []
 var fackeln := 0
 var varianten: Array[int] = [] # je Art: 0 Original, 1 oder 2, siehe variante.gd
-var spaeter: Array = [] # was die Varianten angestoßen haben und gleich einschlägt
+var einschlaege: Array = [] # was die Varianten angestoßen haben und gleich einschlägt
 var wuerfe: Array = []
 var pfuetzen: Array = []
 var seelen := 0
@@ -124,6 +126,8 @@ var vorrat := 0.0 # angesparte Karten aus zusätzlicher XP
 var stoss_ab := 0.0 # ab wann ein Knall des Kessels wieder wirft
 var in_kiste := false
 var mischt := false # gerade schlägt eine Mischung zu, die kennt nur die Originale
+var tief := 0 # so viele Knalle stecken gerade ineinander
+var spaeter: Array = []
 
 func _init(s: int, with_events := false, load_out := {}) -> void:
 	nackt = load_out.has("versuch")
@@ -223,6 +227,12 @@ func wave_name(k: int) -> String:
 func wave_tip(k: int) -> String:
 	return "da kommt nur ein starker Aufbau durch" if k == W_ALLES else "hat einen Trick und bringt eine Kiste mit" if k == W_GEMISCHT else ""
 
+func wave_title(w: int) -> String:
+	return super(w) if art(w) != ZWISCHENBOSS or nackt else Zwischenboss.NAMEN[Zwischenboss.welcher(self, w)]
+
+func wave_rat(w: int) -> String:
+	return super(w) if art(w) != ZWISCHENBOSS or nackt else Zwischenboss.TRICK[Zwischenboss.welcher(self, w)]
+
 func win_text() -> String:
 	return "Alle weggefegt!" if nackt or bosses >= 3 else super()
 
@@ -262,6 +272,9 @@ func missing(i: int) -> Array[int]:
 	if level[i] == 3:
 		m[b[1]] = maxi(0, 1 - stat[b[1]])
 	return m
+
+func _basis(id: String) -> float:
+	return super(id) * (Zutaten.FONDUE_NEU if pot == K_FONDUE and id[0] == "t" and count[num(id)] == 0 and not nackt else 1.0)
 
 ## Nach dem Kipppunkt gibt es für sie kein Ende: Stufen und Werte gehen immer weiter.
 func available(id: String) -> bool:
@@ -472,7 +485,13 @@ func _dps_grow() -> float: # Winzlinge und Fundstücke halten mit den Stürmen h
 	return super() * (1.0 if nackt else 1.0 + 0.1 * wave)
 
 func _blast(p: Vector2, r: float, dmg: float, src: int, echo := false) -> void:
+	if tief >= 6 and not nackt: # knallt es wegen eines Knalls wegen eines Knalls, geht es im nächsten Augenblick weiter
+		if spaeter.size() < 60:
+			spaeter.append([p, r, dmg, src, echo])
+		return
+	tief += 1
 	super(p, r, dmg, src, echo)
+	tief -= 1
 	if src == SRC_KESSEL or src == SRC_FUND:
 		Zutaten.stoss(self, p, r)
 
@@ -496,6 +515,11 @@ func step() -> void:
 	fackeln = 0
 	for e in enemies:
 		fackeln += 1 if e.fackel > 0.0 else 0
+	if not spaeter.is_empty():
+		var jetzt := spaeter
+		spaeter = []
+		for b: Array in jetzt:
+			_blast(b[0], b[1], b[2], b[3], b[4])
 	super()
 	if over or paused:
 		return
@@ -600,9 +624,9 @@ func _notiz(was: String, n := 0) -> void:
 func _aufstellen() -> void:
 	var s := Zutaten.zeile(self, wave)
 	if art(wave) == MAUER and not kipp:
-		s[0] = int(s[0] * (1.0 + 0.5 * mauer))
-		s[1] *= 1.0 + 0.4 * mauer
-		s[3] += 3 * mauer
+		s[0] = int(s[0] * (1.0 + 0.5 * (mauer if nackt else mini(mauer, 4))))
+		s[1] *= (1.0 + 0.4 * mauer) * zorn()
+		s[3] += 3 * (mauer if nackt else mini(mauer, 4))
 	haerte = s[6]
 	if art(wave) == ZWISCHENBOSS: # er bringt nur ein kleines Gefolge mit
 		s[0] = int(s[0] * Zwischenboss.GEFOLGE)
@@ -744,6 +768,13 @@ func _walk() -> void:
 	super()
 	kp = kp_prev.lerp(kp, 1.0 - enge)
 
+## Kein Patt: Wer die Mauer immer wieder nur aushält, geht irgendwann unter.
+func zorn() -> float:
+	return 1.0 if nackt or kipp or art(wave) != MAUER else pow(ZORN, maxf(0.0, mauer - GEDULD))
+
+func _enemy_dmg(e: Unit) -> float:
+	return super(e) * zorn()
+
 func _hurt_kettle(k: int, dmg: float) -> void:
 	dmg *= HAUT / minf(1.0, SCHON + (1.0 - SCHON) * time / GRACE) # keine Schonfrist
 	var l := hp / max_hp
@@ -757,7 +788,7 @@ func _hurt_kettle(k: int, dmg: float) -> void:
 	elif art(wave) != MAUER and (wave < 3 or zwischen.is_empty()): # die ersten Stürme tun weh, beenden aber keinen Versuch
 		dmg *= 0.6 * clampf((l - 0.25) / 0.4, 0.0, 1.0)
 	else: # solange noch eine Karte aus der Not kommen kann, geht es knapp aus
-		dmg *= 1.9 * (clampf((l - 0.1) / 0.25, 0.0, 1.0) if notkarten < 4 else 1.0)
+		dmg *= 1.9 * (clampf((l - 0.1) / 0.25, 0.0, 1.0) if notkarten < 4 and zorn() <= 1.0 else 1.0)
 	super(k, dmg)
 
 # ---------------------------------------------------------------- Wucht: wer getroffen wird, fliegt
@@ -795,6 +826,10 @@ func riese(e: Unit) -> bool:
 ## Steht er da und kann getroffen werden?
 func frei(e: Unit) -> bool:
 	return not e.gone and e.air <= 0.0 and e.an == null and (e.emerge <= 0.0 or e.anlauf > 0.0)
+
+## Hier knallt oder blitzt es gerade. Im Krimi macht das Licht, siehe finster.gd.
+func aufleuchten(_p: Vector2, _r: float, _t: float) -> void:
+	pass
 
 func neue_id() -> int:
 	next_id += 1

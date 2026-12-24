@@ -4,6 +4,7 @@
 uniform sampler2D papier : repeat_enable, filter_linear;
 uniform float satt = 0.0; // so viel Farbe bleibt außerhalb des Flecks
 uniform float truppen = 0.0; // 1: hebt kräftige Farben noch heller hervor, nur im Spielfeld
+uniform float rot_bleibt = 0.0; // 1: Leuchtendes Rot behält auch im Schwarz-Weiß seine Farbe, für die Augen im Krimi
 uniform float radius = 0.0; // Fleck in Metern
 uniform vec2 kessel;
 uniform float hoch = 4.0; // so viele Meter hinter dem Kessel gehören noch zu ihm, weil er hoch ist
@@ -22,7 +23,7 @@ vec3 entfaerben(vec3 c, vec2 uv) {
 	float hoechst = max(c.r, max(c.g, c.b));
 	float f = (hoechst - min(c.r, min(c.g, c.b))) * smoothstep(0.3, 0.6, hoechst);
 	l = mix(l, 1.0, truppen * 0.45 * smoothstep(0.3, 0.6, f));
-	vec3 g = mix(vec3(l), c, satt);
+	vec3 g = mix(vec3(l), c, max(satt, rot_bleibt * smoothstep(0.42, 0.58, c.r - max(c.g, c.b)) * smoothstep(0.7, 0.85, c.r)));
 	float bunt = 0.0;
 	if (radius > 0.05) {
 		vec2 n = (uv * 2.0 - 1.0) * vec2(seite, -1.0) * weite;

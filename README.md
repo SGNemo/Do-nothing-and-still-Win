@@ -340,6 +340,17 @@ Ganzer Run auf dem Friedhof mit neuen Regeln, getrennt vom normalen Spiel. `scri
 - Messen: `tools/varianten.sh 1` (`FASSUNG=2 ART=4 RUNS=4`), Regie mit `tools/dammbruch.gd -- relikte=15,16,17,18,19`. Ansehen: `tools/variantenbilder.sh /tmp/bilder was=0:1,3:2`, Startoption `varianten=0,2,1,…`, Kino mit `tools/kinobilder.sh /tmp/bilder was=rollen,rollenkauf,regie,regiekauf stand=voll ruhm=3000`.
 - Stand 24.12.2026: gezielt gespielt gewinnen Originale 24 von 24, die ersten Rollen 22 von 24, die zweiten 8 von 12. Danach wurden Stromzaun (jetzt 7 von 8), Karussell (4 von 4), Pulverfass (2 von 2) und Paukenhase (1 von 2) stärker gemacht und nur einzeln nachgemessen. Wahllos mit Rollen 2 von 10, wahllos mit der ganzen Regie 8 von 24, fast alle Niederlagen an der ersten Mauer.
 
+### Krimi mit dem neuen Kampf
+`scripts/finster.gd` erbt von `Dammbruch`, `scripts/finster_welt.gd` zeichnet. Start: `dammbruch=1 welt=krimi`.
+- Die eigene Regel: Im Dunkeln kommt keiner zu Fall. Deine Leute treffen nur, was im Licht steht, und wer im Dunkeln landet, steht wieder auf (`_aus`, höchstens `STEHAUF` Mal). Wer brennt oder frisch geblendet ist, bleibt auch dort liegen.
+- Licht (`_glow_lights`): Kessel, Laternen, leuchtende Truppen (`LEUCHTET`), Fackelläufer und jeder Knall (`aufleuchten`, gerufen aus `rausch.gd`). Die Kreise am Boden sind genau die Regel, Zierlicht nie rund malen.
+- `wucht(k)`: Wer sein Licht nicht selbst mitbringt (`HELL_VON_SELBST`), schlägt im Halbdunkel schwächer, die Karte "Mehr Licht" (`h0`) gleicht das aus.
+- Die Mauer ist ein Stromausfall (`_strom`), der Kipppunkt macht die Straße für `TAGHELL` Sekunden hell.
+- Stürme in `NACHT`, Härte ab dem zweiten Akt mal `HAERTER`, Bossleben in `BOSS_NACHT`. Bosse: Obermotte (frisst Licht, bis sie abstürzt), Kommissar (sucht die häufigste Truppe), Schattenmann (nur im Licht zu treffen).
+- In `_our_turn` steht in `enemies` nur, was hell ist, die volle Liste heißt `alle`. Wer dort Gegner erzeugt, muss über `_spawn` gehen, sonst verschwinden sie.
+- Messen: `tools/zug.sh 3 welten=krimi,western [arten=2,7] [licht=0..6] [werte=HAERTER:1.2]`. Bei `werte` geht jede `static var` aus `finster.gd`.
+- Bosse zeichnen: `python3 tools/werkstatt/bosse.py packen stil boss-krimi-obermotte boss-krimi-kommissar`.
+
 ### Western mit dem neuen Kampf
 `scripts/volldampf.gd` erbt von `Dammbruch`, `scripts/volldampf_welt.gd` von `DammbruchWelt`. Start: `dammbruch=1 welt=western`. Das alte `scripts/western.gd` läuft im normalen Spiel weiter.
 - Oben und nebenher: Arten in `OBEN` stehen auf dem Wagen und brauchen einen Platz (`SEATS`), Schläger kommen nicht an sie heran. Alle anderen laufen neben dem Zug, `FLIEGT` fliegt. Auf der ersten Karte steht, wo eine Art kämpft (`Sim.wo`).

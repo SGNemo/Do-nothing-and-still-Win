@@ -978,8 +978,8 @@ func _wave_parts() -> Array[String]:
 		return [tr("%s ist da!") % tr(sim.enemy_name(sim.boss.kind)), ""]
 	var k := sim.wave_kinds[sim.wave + 1]
 	var q := sim.fragen[sim.wave + 1]
-	var tip := sim.wave_tip(k) if sim.wave_tip(k) != "" else W_TEXT[k]
-	return [tr("Als Nächstes: %s") % tr(sim.wave_name(k)), tr(Fragen.TEXT[q]).get_slice(". ", 1) if q >= 0 else tr(tip)] # der Rat reicht, der ganze Satz steht unter der Maus
+	var tip := sim.wave_rat(sim.wave + 1) if sim.wave_rat(sim.wave + 1) != "" else W_TEXT[k]
+	return [tr("Als Nächstes: %s") % tr(sim.wave_title(sim.wave + 1)), tr(Fragen.TEXT[q]).get_slice(". ", 1) if q >= 0 else tr(tip)] # der Rat reicht, der ganze Satz steht unter der Maus
 
 ## Was im Schaukasten hängt, solange die Maus nirgends steht
 func _vorschau() -> Dictionary:
@@ -993,7 +993,7 @@ func _vorschau() -> Dictionary:
 		d = Erklaerung.welle(sim, w)
 		d.sorte = "Als Nächstes"
 		if d.bild == "":
-			d.bild = Programm._ohne(sim.wave_kinds[w])
+			d.bild = Programm._ohne(sim, w)
 		if w == sim.boss_wave():
 			d.bild = Ui.BOSS_PIC[Programm.boss_bild(sim, sim.wave_kinds[w] - Sim.W_BOSS1)]
 			d.farbe = RED
@@ -1002,7 +1002,7 @@ func _vorschau() -> Dictionary:
 		d.danach = []
 		for n in range(w + 1, mini(w + 3, sim.boss_wave()) + 1): # wie auf einem Kinoprogramm: was danach läuft
 			var boss := n == sim.boss_wave()
-			d.danach.append(Erklaerung.zeile(sim.wave_name(sim.wave_kinds[n]), Ui.BOSS_PIC[Programm.boss_bild(sim, sim.wave_kinds[n] - Sim.W_BOSS1)] if boss else "q%d" % sim.fragen[n] if sim.fragen[n] >= 0 else Programm._ohne(sim.wave_kinds[n]), "schlecht" if boss else "leise"))
+			d.danach.append(Erklaerung.zeile(sim.wave_title(n), Ui.BOSS_PIC[Programm.boss_bild(sim, sim.wave_kinds[n] - Sim.W_BOSS1)] if boss else "q%d" % sim.fragen[n] if sim.fragen[n] >= 0 else Programm._ohne(sim, n), "schlecht" if boss else "leise"))
 	if pot_words(sim) != "":
 		d.zeilen.append(Erklaerung.zeile(pot_words(sim), "@topf-" + Meta.POTS[sim.pot].id, "leise"))
 	return d
@@ -1011,7 +1011,7 @@ func _vorschau() -> Dictionary:
 func _wave_hint() -> String:
 	var teile := _wave_parts()
 	if sim.boss == null and sim.fragen[sim.wave + 1] >= 0:
-		return "%s: %s" % [tr(sim.wave_name(sim.wave_kinds[sim.wave + 1])), teile[1]]
+		return "%s: %s" % [tr(sim.wave_title(sim.wave + 1)), teile[1]]
 	return teile[0] + (" (%s)" % teile[1] if teile[1] != "" else "")
 
 func show_banner(text: String) -> void:
@@ -1111,7 +1111,7 @@ func draw(delta: float) -> void:
 	hp_bar.lauf(life, delta)
 	_tafel(life)
 	var k := sim.wave_kinds[sim.wave]
-	var head: String = (tr("Welle %d: %s") % [sim.wave + 1, tr(sim.wave_name(k))]) if sim.wave < sim.last_wave() else tr("Endlos, Welle %d: %s") % [sim.wave + 1, tr(sim.wave_name(k))]
+	var head: String = (tr("Welle %d: %s") % [sim.wave + 1, tr(sim.wave_title(sim.wave))]) if sim.wave < sim.last_wave() else tr("Endlos, Welle %d: %s") % [sim.wave + 1, tr(sim.wave_title(sim.wave))]
 	var room := maxf(240.0, (corner.position.x - 14.0 - root.size.x * 0.5) * 2.0)
 	if wave_label.text != head or room != wave_room: # lange Namen kleiner, sonst stoßen sie an die Knöpfe
 		wave_label.text = head
@@ -1129,7 +1129,7 @@ func draw(delta: float) -> void:
 	next_icon.visible = q >= 0
 	if q >= 0:
 		_bild(next_icon, "q%d" % q)
-	next_wave.text = "" if sim.is_boss_wave() else tr("Gleich kommt: %s" if Regung.boss_naht(sim) else "danach: %s") % tr(sim.wave_name(sim.wave_kinds[sim.wave + 1]))
+	next_wave.text = "" if sim.is_boss_wave() else tr("Gleich kommt: %s" if Regung.boss_naht(sim) else "danach: %s") % tr(sim.wave_title(sim.wave + 1))
 	xp_bar.value = clampf((sim.earned - sim.last_at) / maxf(1.0, sim.next_at - sim.last_at), 0.0, 1.0) if not sim.paused else 1.0
 	xp_label.text = tr("Level %d") % sim.player_level
 	refresh_units()
@@ -1145,7 +1145,7 @@ func draw(delta: float) -> void:
 			toast_tween.play()
 	boss_box.visible = sim.boss != null
 	if sim.boss != null:
-		var face := Ui.BOSS_PIC[clampi((3 if sim.welt() == "western" else 6 if sim.welt() == "krimi" else 0) + sim.boss_kinds().find(sim.boss.kind), 0, Ui.BOSS_PIC.size() - 1)]
+		var face := Ui.BOSS_PIC[Programm.boss_bild(sim, sim.boss_kinds().find(sim.boss.kind))]
 		_bild(boss_face, face)
 		boss_bar.value = sim.boss.hp / sim.boss.max_hp
 		boss_bar.nachlauf(delta)

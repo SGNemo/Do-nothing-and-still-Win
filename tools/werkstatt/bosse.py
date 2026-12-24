@@ -497,7 +497,152 @@ def schattenmann(c,an,u,d,i):
     if e and e[0]=='sterne': schwindel(c,p['x']+24*s(w),176,50,11,e[1],5,9)
 
 
+# ================================================================ Die Obermotte
+MB=dict(x=0,y=0,lean=0,bend=0,sx=1,sy=1,fl=0,hl=(-40,30),hr=(46,30),hm='offen',L='boese',ky=0,kr=0,sr=0,glut=.25,dick=1,bein=0,extra=None,w=None,liegt=0)
+mix=lambda a,b,t:tuple(int(round(x+(y-x)*t)) for x,y in zip(a,b))
+LICHTGELB=H('ffe07a'); LICHTHELL=H('fff6c8')
+def motte_pose(an,u,d,i):
+    w=2*pi*u; P={**MB,'L':['grins','boese','müde'][d]}; f=s(2*w)
+    if an=='laufen': return {**P,'fl':f,'y':9*s(2*w-1.2),'lean':-.10+.05*s(w),'sy':1+.06*s(2*w-1.4),'sx':1-.05*s(2*w-1.4),'hl':(-44+4*s(w),24+6*s(2*w-.8)),'hr':(48+4*s(w),24-6*s(2*w-.8)),'sr':.12*s(w-1),'bein':s(2*w-1.8)}
+    if an=='warten': return {**P,'fl':f,'y':6*s(2*w-1.2),'sy':1+.05*s(2*w-1.4),'hl':(-14,20+4*s(2*w)),'hr':(18,20-4*s(2*w)),'hm':'faust','sr':.08*s(w),'bein':.6*s(2*w-1.8)} # reibt sich die Pfoten
+    if an=='sturz': return {**P,'fl':.9+.1*s(4*w),'lean':-.75,'y':14+3*s(4*w),'sy':1.14,'sx':.92,'hl':(-58,58+4*s(4*w)),'hr':(66,14-4*s(4*w)),'L':'brüll','sr':.35,'bein':1}
+    if an=='ausholen': z=s(i*2.4); return folge([(0,'weich',{}),(.3,'weich',{'sy':.84,'sx':1.1,'L':'ziel','fl':-.8}),(.75,'raus',{'y':34,'sy':1.18,'sx':.94,'fl':1.1,'hl':(-58,84),'hr':(62,86),'L':'brüll','sr':-.25,'lean':.18}),(1,'gleich',{'y':36,'x':1.6*z,'sy':1.2,'sx':.93,'fl':1.15,'hl':(-58,88),'hr':(62,90),'L':'brüll','sr':-.28,'lean':.2})],u,P)
+    if an=='angriff': # beisst ein Stueck Licht ab und schluckt, der Bauch leuchtet auf
+        S_={'lean':-.5,'x':18,'y':-6,'sy':.86,'sx':1.12,'fl':-.9,'L':'brüll','hl':(52,30),'hr':(76,38),'sr':.4}
+        return folge([(0,'gleich',S_),(.12,'zack',{**S_,'sy':.76,'sx':1.2}),(.4,'raus',{'L':'lecker','hl':(-8,52),'hr':(14,54),'glut':1,'dick':1.12,'sy':1.08}),(.7,'weich',{'L':'lecker','glut':1,'dick':1.2,'hl':(-22,6),'hr':(26,6),'fl':.5}),(1,'weich',{'glut':.6,'fl':-.3})],u,P)
+    if an=='getroffen': q=[1,.7,.3][i]; return {**P,'fl':-1.1*q,'lean':.3*q,'sy':1-.18*q,'sx':1+.13*q,'hl':(-62,60),'hr':(66,64),'L':'schmerz','sr':.6*q,'ky':8*q}
+    if an=='ko': # vollgefressen auf dem Hintern, der Bauch glueht, sie kommt nicht hoch
+        return {**P,'liegt':1,'y':-22,'fl':-1.0+.12*s(w),'dick':1.62+.05*s(w),'glut':1,'sy':.94+.04*s(w),'sx':1.03-.02*s(w),'lean':.05*s(w),'hl':(-58,2+3*s(w)),'hr':(62,2-3*s(w)),'L':'ko','sr':.3+.12*s(w-1),'bein':s(w),'extra':('sterne',u)}
+    if an=='auftritt': return folge([(0,'gleich',{'y':-20,'sy':.6,'sx':.7,'fl':-1.2,'L':'boese','hl':(-20,40),'hr':(24,40)}),(.25,'raus',{'y':30,'sy':1.2,'sx':.95,'fl':1.2,'L':'brüll','hl':(-62,86),'hr':(66,88),'sr':-.3}),(.45,'weich',{'y':18,'fl':-.8,'L':'brüll','hl':(-62,80),'hr':(66,82)}),(.62,'weich',{'y':20,'fl':1,'L':'grins','hl':(-60,70),'hr':(64,72)}),(.8,'weich',{'y':12,'fl':-.8,'L':'grins','hl':(-14,24),'hr':(20,24)}),(1,'weich',{'y':14,'fl':.9,'L':'lecker','hl':(-14,30),'hr':(20,30)})],u,P)
+    if an=='spott': b=abs(s(u*pi*4)); return {**P,'fl':s(u*8*pi),'y':8+5*b,'lean':.1,'sy':1+.08*b,'hl':(-22,2+4*b),'hr':(26,2+4*b),'dick':1.1+.06*b,'glut':.4+.5*b,'L':'lach','sr':.12*s(u*pi*8),'ky':3*b}
+    q=folge([(0,'gleich',{'L':'schmerz','sy':.8,'fl':-1}),(.25,'weich',{'L':'schreck','sy':1.12,'fl':1.1,'sr':-.4,'ky':8}),(.45,'rein',{'L':'boese','sy':.72,'sx':1.18,'fl':-.8}),(.55,'zack',{'L':'brüll','sy':1.2,'fl':1.1,'hl':(-64,80),'hr':(68,82),'y':16}),(.9,'weich',{'L':'brüll','fl':-.6,'hl':(-60,70),'hr':(64,72),'y':12}),(1,'weich',{'L':'boese'})],u,P)
+    if .5<u<.92: q['fl']=s(i*1.9); q['x']=1.6*s(i*2.6); q['extra']=('dampf',(u-.5)/.42)
+    return q
+def obermotte(c,an,u,d,i):
+    p=motte_pose(an,u,d,i); Lx=laune(p['L']); Id=i*.13; f=p['fl']; e=p['extra']; g=p['glut']; k=p['dick']
+    FL,FD,FK=H('8f8794'),H('5f5868'),H('3a3444'); G=mix(M1,LICHTGELB,min(1,g*1.1)); G2=mix(M2,H('f0a83a'),min(1,g))
+    c.y0=20; c.HH=110; c.bend=p['bend']; c.push(p['x'],52+p['y'],p['lean'],p['sx'],p['sy'])
+    # Fluegel: unten zwei kleine, oben zwei grosse mit Augen, die mitgucken
+    for q in(-1,1):
+        z=1-.34*max(0,-f); c.push(q*12,26,q*(.10+.42*f)*-1,q*z,1)
+        r=[0,5,11][d]
+        c.shape(cat([(0,0),(22,-8),(48,-26),(66,-46),(72,-34),(66,-14),(46,2),(18,10)],7),FL,None,FD,(-2,3)); c.ell(50,-20,8.6,9.6,FK,.6,c.ink*.6); c.ell(50,-20,4,4.6,G,.6,0)
+        c.shape(cat([(0,0),(20,34),(58,62),(98,72),(108,60),(104,42-r),(96-r,38),(100,24),(82,6),(46,-6),(14,-6)],7),FL,None,FD,(-3,4))
+        c.shape(cat([(22,24),(56,50),(92,60),(96,52),(60,40),(26,16)],6),FK,0)
+        c.ell(74,31,14.4,15.6,L1,0,c.ink*.8); c.ell(75,31,9.4,10.8,FK,0,0); c.ell(76,32,4.4,5.4,RED if d<2 else M2,0,0); c.ell(72.6,36,1.8,2.1,WHITE,0,0)
+        [c.line(q3((18+j*9,2-j),(34+j*12,10+j*4),(52+j*13,12+j*8)),.9,FD) for j in range(3)]
+        if d>=1: c.shape(cat([(99,50),(90,47),(93,41),(86,38),(100,33)],3),INK,0)
+        if d>=2: flicken(c,46,24,7,6,.3,L2); c.ell(30,28,3.6,4.2,INK,0,0)
+        c.pop()
+    # Beinchen
+    for q in(-1,1):
+        fx=q*(15+8*p['liegt']*k)+2*p['bein']*q; fy=-44-3*p['bein']*q if not p['liegt'] else -28
+        c.glied((q*9,-20),(q*16,-32),(fx,fy),3.4,3.0); c.shoe(fx,fy-3,(-.25 if not p['liegt'] else 1.1*q),8.6,M2,K1)
+    # Bauch: dick, geringelt, leuchtet von dem, was sie gefressen hat
+    c.push(0,-4,0,k,.6+.4*k); 
+    if g>.5: c.ell(0,-10,37,33,LICHTHELL,0,0)
+    c.shape(cat([(-22,10),(-29,-10),(-22,-30),(0,-39),(22,-30),(29,-10),(22,10),(0,18)],7),G,None,G2,(-3,4))
+    for y in(3,-9,-21): c.line(q3((-26+abs(y+9)*.25,y),(0,y-7),(26-abs(y+9)*.25,y)),1.7,mix(FK,H('a8651c'),g))
+    c.ell(-11,-6,4.6,8,LICHTHELL if g>.4 else L2,.35,0); c.pop()
+    if d>=1: pflaster(c,13*k,-12,5.6,.4)
+    # Pelzkragen
+    zk=[(cos(a)*(27+4*(j%2)),20+sin(a)*(15+3.4*(j%2))) for j,a in enumerate(np.linspace(0,2*pi,30,endpoint=False))]
+    c.shape(cat(zk,3),L1,None,L2,(-2,3)); [c.line(q3((x_,14),(x_-1,9),(x_-3,6)),.9,L2) for x_ in(-14,-4,8,18)]
+    # Kopf mit Lampenschirm als Hut
+    c.push(0,40+p['ky']*.4,p['kr'],1.12,1.12)
+    for q in(-1,1): # Fuehler wie Federn
+        A=q3((q*8,16),(q*20,44),(q*46,46+5*f),12); c.line(A,2.2+c.ink*.4,INK)
+        for j in range(3,12): x_,y_=A[j]; c.line([(x_-q*3,y_+7-j*.25),(x_,y_),(x_-q*1,y_-7+j*.25)],1.2,FK)
+    c.shape(cat([(-22,2),(-19,18),(0,25),(19,18),(23,2),(15,-11),(-13,-11)]),FL,None,FD,(-3,3)); c.shape(cat([(-15,-9),(-17,0),(0,4),(18,0),(16,-9),(0,-13)],6),L1,0)
+    mund(c,2,-1.4,15,Lx,Id,((3,),(1,4))[d-1] if d else (),dick=1.2,beben=p['L'] in('brüll','schmerz'))
+    for q in(-1,1): auge(c,2+q*9.4,11.6,8.6 if q<0 else 9.6,q,Lx,Id,FL,INK,1.15,d==2 and q>0,1.4)
+    if d>=2: beule(c,-17,19,5,.7,u)
+    c.push(0,21+p['ky'],p['sr'],1,1); an_l=g>.5 # der Schirm
+    c.shape([(-24,0),(-13,24),(13,24),(24,0)],mix(L1,LICHTGELB,.5 if an_l else .15),None,mix(L2,H('e0a040'),.4),(-3,2)); c.shape(cat([(-25,-2),(-24,3),(0,.4),(24,3),(25,-2),(0,-5)],5),M2,c.ink*.7); c.shape([(-13,22),(-12,26),(12,26),(13,22)],M2,c.ink*.7)
+    for x_ in(-20,-12,-4,4,12,20): c.line([(x_,-3),(x_,-8)],1.5,INK); c.ell(x_,-9,1.9,2.1,M1,0,c.ink*.4)
+    c.line([(-9,3),(-5,22)],.8,L2); c.line([(9,3),(5,22)],.8,L2)
+    if d>=1: flicken(c,8,12,5,4,.2,M1)
+    if d>=2: c.shape(cat([(-23,2),(-17,9),(-14,4),(-9,12),(-7,2)],3),INK,0)
+    c.pop(); c.pop()
+    A=[c.welt(-22,22),c.welt(22,22)]; Hd=[c.welt(p['hl'][0],p['hl'][1]),c.welt(p['hr'][0],p['hr'][1])]; c.los()
+    for j,q in((0,-1),(1,1)): c.arm(A[j],Hd[j],48,-q if Hd[j][1]<A[j][1]+16 else q,3.9); c.glove(Hd[j][0],Hd[j][1],9,atan2(Hd[j][1]-A[j][1],Hd[j][0]-A[j][0]),p['hm'])
+    c.fest(); c.pop(); c.bend=0
+    if e and e[0]=='sterne': schwindel(c,p['x'],146,46,10,e[1],5,8)
+    if e and e[0]=='dampf': [dampf(c,p['x']+q*44,124,8,e[1]*2,q*1.0,.35,4) for q in(-1,1)]
+
+# ================================================================ Der Kommissar
+CB=dict(x=0,y=0,lean=0,bend=0,sx=1,sy=1,fl=(-14,0,0),fr=(15,0,0),lh=(56,58),lq=-.12,hand=(-44,34),hm='faust',L='boese',kopf=0,huty=0,hutr=0,bart=0,mantel=0,an=1,extra=None,buch=0,w=None)
+def kommissar_pose(an,u,d,i):
+    w=2*pi*u; P={**CB,'L':['ziel','boese','müde'][d]}
+    if an=='laufen': # wichtiger Gang, Mantel schwingt, Lampe wippt
+        a,b=lauf2(u,20,12); return {**P,'fl':a,'fr':b,'y':5*abs(s(w))-1,'x':2*s(w),'lean':-.05+.05*s(w),'sy':1+.05*cos(2*w),'sx':1-.04*cos(2*w),'kopf':-.06*s(w-.6),'hutr':.09*s(w-1.2),'mantel':7*s(w-.8),'bart':.16*s(2*w),'hand':(-44-6*s(w),30+4*cos(w)),'lh':(56+3*s(w),58+4*cos(2*w)),'lq':-.12+.07*s(w)}
+    if an=='warten': b=s(w); return {**P,'sy':1+.04*b,'sx':1-.03*b,'bart':.2*s(2*w),'kopf':.05*b,'lh':(56,58+2*b),'lq':-.1+.1*s(w),'hand':(-20,86+2*b),'hm':'faust','mantel':2*b} # zwirbelt den Bart
+    if an=='ausholen': z=1.3*s(i*2.4); return folge([(0,'weich',{}),(.25,'weich',{'sy':.9,'sx':1.07,'L':'ziel'}),(.7,'raus',{'bend':-.6,'lean':.12,'x':-10,'lh':(4,128),'lq':1.5,'hand':(-50,60),'L':'brüll','huty':6,'fr':(22,9,.5),'mantel':-8}),(1,'gleich',{'bend':-.62,'lean':.12,'x':-10+z,'lh':(2,130),'lq':1.55,'hand':(-50,62),'L':'brüll','huty':7,'fr':(22,9,.5),'mantel':-9})],u,P)
+    if an=='angriff':
+        S_={'bend':.62,'lean':-.2,'x':16,'sy':.9,'sx':1.12,'lh':(72,26),'lq':-.7,'hand':(-34,60),'L':'brüll','huty':22,'hutr':-.4,'mantel':12,'fl':(-24,2,-.4)}
+        q=folge([(0,'gleich',S_),(.12,'zack',{**S_,'sy':.78,'sx':1.2,'huty':30}),(.38,'raus',{**S_,'huty':14}),(.65,'weich',{'L':'grins','huty':-2}),(1,'weich',{'L':'grins'})],u,P)
+        if i==0: q['w']=(2.2,-.5)
+        if i in(1,2,3): q['extra']=('platsch',i)
+        return q
+    if an=='getroffen': q=[1,.7,.3][i]; return {**P,'bend':-.6*q,'lean':.12*q,'sy':1-.15*q,'sx':1+.11*q,'hand':(-54,70),'hm':'offen','lh':(62,78),'lq':.5*q,'L':'schmerz','huty':14*q,'hutr':.4*q,'bart':.6*q}
+    if an=='ko': # schreibt mit rauchendem Stift das Protokoll, schwitzt, Lampe steht am Boden
+        return {**P,'buch':1,'an':0,'bend':.34+.04*s(w),'lean':-.02,'sy':.95+.03*s(2*w),'kopf':-.14+.05*s(w),'hand':(0,34+1.5*s(w)),'lh':(24+5*s(8*w),46+3*s(4*w+1)),'L':'ziel','bart':.18*s(4*w),'hutr':-.08,'extra':('schweiss',u)}
+    if an=='auftritt': return folge([(0,'gleich',{'sy':.7,'sx':1.16,'L':'ziel','huty':-6,'an':0,'lh':(46,40)}),(.2,'raus',{'sy':1.1,'L':'ziel','an':0,'lh':(54,64)}),(.35,'gleich',{'L':'ziel','an':0,'lh':(56,66),'lq':-.05}),(.4,'zack',{'L':'brüll','an':1,'sy':1.12,'sx':.94,'lh':(66,72),'lq':-.05,'huty':14,'bart':.5}),(.75,'weich',{'L':'brüll','lh':(66,72),'lq':-.2,'hand':(-52,70),'hm':'offen'}),(1,'weich',{'L':'grins','hand':(-20,86)})],u,P)
+    if an=='spott': b=abs(s(u*pi*4)); return {**P,'bend':-.3-.12*b,'sy':.96+.09*b,'sx':1.04-.06*b,'hand':(-26,30+3*b),'lh':(54,60+4*b),'L':'lach','bart':.4*b,'huty':5*b,'hutr':.1*s(u*pi*8)}
+    q=folge([(0,'gleich',{'L':'schmerz','sy':.84,'sx':1.12}),(.25,'weich',{'L':'schreck','sy':1.12,'huty':16,'bart':.7}),(.45,'rein',{'L':'boese','sy':.72,'sx':1.2,'huty':-4}),(.55,'zack',{'L':'brüll','sy':1.14,'sx':.94,'huty':16,'hand':(-54,84),'lh':(66,90),'lq':.4,'bart':.6}),(.9,'weich',{'L':'brüll','huty':9,'hand':(-52,74),'lh':(64,80),'lq':.3}),(1,'weich',{'L':'boese'})],u,P)
+    if .5<u<.92: q['x']=1.7*s(i*2.6); q['extra']=('dampf',(u-.5)/.42); q['fr']=(18,8*abs(s(i*1.1)),.2)
+    return q
+def handlampe(c,hx,hy,q,an,d):
+    c.push(hx,hy,q); c.shape([(-15,-4),(-15,4),(6,5),(6,-5)],K2,None,K0); c.shape(cat([(2,-9),(2,9),(16,17),(26,20),(28,0),(26,-20),(16,-17)],5),M1,None,M2,(-1,4)); c.ell(27,0,6.6,20,LICHTGELB if an else L2,0,None,H('f0b83c') if an else M1,(-1,2))
+    if an: c.ell(27.4,2,3,11,LICHTHELL,0,0); [c.line([(38,j*9),(50+3*(j%2),j*15)],2.0,LICHTGELB) for j in(-1,0,1)]
+    c.line([(8,-10),(8,10)],1.1,M2)
+    if d>=1: riss(c,[(24,16),(28,7),(25,1),(29,-6)],1)
+    c.pop()
+def kommissar(c,an,u,d,i):
+    p=kommissar_pose(an,u,d,i); hip=24; Lx=laune(p['L']); c.y0=hip; c.HH=100; Id=i*.13; e=p['extra']; TM,TD,TH=H('6e675f'),H('4a443f'),H('8d857b')
+    for n,q in((0,-1),(1,1)):
+        f=p['fl' if n==0 else 'fr']; a=(p['x']*.6+q*11,hip+p['y']+4); b=(f[0]+q*2,f[1]+8); c.glied(a,((a[0]+b[0])/2+6+3*q,(a[1]+b[1])/2+2),b,5.4,4.8); c.shoe(b[0],f[1],f[2],11.5,K1,K0)
+    c.bend=p['bend']; c.push(p['x'],hip+p['y'],p['lean'],p['sx'],p['sy']); m=p['mantel']; h=p['hand']
+    def linke(): c.arm((-26,58),h,42,-1 if h[1]<80 else 1,6.4,TM); c.glove(h[0],h[1],10,atan2(h[1]-58,h[0]+26),p['hm'])
+    vorn=p['buch'] or h[0]>-32
+    if not vorn: linke()
+    # Trenchcoat: breite Schultern, Guertel, Saum schwingt
+    c.shape(cat([(-31+m*.3,30),(-40+m,-6),(-30+m*.8,-10),(-12+m*.6,-6),(4+m*.6,-10),(20+m*.8,-6),(40+m,-9),(34+m*.3,30),(38,52),(26,70),(0,75),(-25,70),(-37,52)],7),TM,None,TD,(-5,6))
+    c.line(q3((3,70),(1,34),(5+m*.6,-8)),1.4,TD); c.shape(cat([(-34,31),(-34,23),(0,19),(35,23),(35,31),(0,27)],5),TD,c.ink*.8); c.shape([(-6,19),(-6,30),(8,30),(8,19)],L2,c.ink*.7); c.shape([(-2.6,22),(-2.6,27),(4.6,27),(4.6,22)],TD,0)
+    for x_,y_ in((-11,52),(-11,40),(16,52),(16,40)): c.ell(x_,y_,2.6,2.8,TD,0,c.ink*.5)
+    c.shape(cat([(-22,71),(-30,58),(-14,50),(2,64)],4),TH,None,TD,(-1,2)); c.shape(cat([(22,71),(31,58),(16,50),(2,64)],4),TH,None,TD,(-1,2)); c.shape([(-5,68),(3,60),(9,68),(5,46),(2,42),(-1,46)],K1,c.ink*.6)
+    c.shape(star(-19,40,8,3.6,5,.3),LICHTGELB,c.ink*.8,H('d89a30'),(-.8,1)) # Marke
+    if d>=1: flicken(c,22,8,7,6,.2,M1); pflaster(c,-22,12,5,.5)
+    if d>=2: c.shape(cat([(-38+m,-5),(-31+m*.9,8),(-27+m*.8,-3),(-21+m*.7,6),(-17+m*.7,-6)],3),K0,0); flicken(c,-6,8,6,5,-.2,L2)
+    # Kopf: Bulldoggenkinn, Schnauzer, kleine Augen unterm Hut
+    c.push(2,86+p['huty']*.12,p['kopf'],1.26,1.26); c.shape(cat([(-23,-8),(-21,10),(0,18),(21,11),(26,-6),(20,-19),(2,-23),(-17,-19)]),L1,None,L2,(-3,3.4)); c.ell(-22,0,5,7,L1,.1,None,L2); c.line(q3((-12,-17),(2,-21),(16,-16)),1,L2)
+    mund(c,6,-12.6,12,Lx,Id,((3,),(1,4))[d-1] if d else (),dick=1.1,beben=p['L'] in('brüll','schmerz'))
+    for q in(-1,1): auge(c,5+q*8.2,6.8,7 if q<0 else 7.8,q,Lx,Id,L1,INK,1.15,d==2 and q>0)
+    b=p['bart']
+    for q in(-1,1): c.push(6,-5.4,q*b,q*.82,.72); c.shape(cat([(0,3.4),(9,4.6),(19,1),(26,6),(29,11),(28,1),(20,-6),(9,-6.4),(0,-2.6)],6),M2,None,K2,(-.8,1)); c.line(q3((5,1),(13,1),(21,-2)),.9,M1); c.pop()
+    c.ell(7,1.6,6.2,5,M1,0,None,M2,(-1,1.4)); c.ell(9,3.4,1.7,1.2,WHITE,0,0)
+    if d>=1: beule(c,-18,11,5,.8,u)
+    c.push(1,12.6+p['huty'],-.05+p['hutr'],1,1); ein=[0,3,7][d]
+    c.shape(cat([(-19,0),(-20,17),(-12,27-ein),(0,22-ein*1.4),(12,28-ein*.5),(20,17),(19,0)],6),TM,None,TD,(-3,3)); c.shape(cat([(-20,1),(-20,8),(0,6),(20,8),(20,1),(0,0)],5),K1,c.ink*.6); c.shape(cat([(-34,1),(-22,5),(0,2.4),(22,5),(36,-2),(22,-5.4),(0,-4.4),(-23,-4)],7),TM,None,TD,(0,1.8)); c.line(q3((-8,24-ein),(-2,17),(-1,11)),1.1,TD)
+    if d>=2: c.ell(10,16,2.4,2.8,WHITE,0,c.ink*.5)
+    c.pop(); c.pop()
+    A=c.welt(29,58); h2=c.welt(*p['lh']); hx,hy=h2; q=p['lq']
+    if p['buch']: # Notizbuch in der einen, Stift in der anderen Hand
+        bx,by=c.welt(12,30); linke(); c.los(); c.push(bx,by,.12); c.shape([(-17,-3),(-15,19),(17,21),(19,-1)],WHITE,None,L2,(-1,2)); c.shape([(-18,-5),(-17,-1),(20,1),(20,-3)],K1,c.ink*.5); [c.line([(-11,14-j*4.6),(-11+(24 if j<int(3*u)+1 else 8),15-j*4.6)],1,K2) for j in range(3)]; c.pop()
+        c.arm(A,h2,42,-1,6.4,TM); c.push(hx,hy,2.3); c.shape([(-14,-2),(-14,2),(8,2),(13,0),(8,-2)],LICHTGELB,c.ink*.7); c.pop(); c.glove(hx,hy,9,2.4,'faust'); c.fest(); handlampe_boden=(c.welt(66,-22+0)); c.los(); handlampe(c,handlampe_boden[0]+8,14,.25,0,d); c.fest()
+    else:
+        c.los()
+        if p['w']: wisch(c,A[0]-4,A[1],44,sqrt((hx-A[0])**2+(hy-A[1])**2)+40,p['w'][0],p['w'][1],LICHTHELL,LICHTGELB,6)
+        handlampe(c,hx,hy,q,p['an'],d); c.arm(A,h2,42,-1 if hx>A[0]-20 else 1,6.4,TM); c.glove(hx,hy,10.4,q,'faust'); c.fest()
+        if vorn: linke()
+    c.pop(); c.bend=0
+    if e and e[0]=='platsch': striche(c,hx+22,3,14+7*e[1],42+8*e[1],7,.2,pi-.2,1.7)
+    if e and e[0]=='schweiss': [tropfen(c,p['x']-38+k_*42,150-((u*2+k_*.35)%1)*26,3.4) for k_ in(0,1,2)]
+    if e and e[0]=='dampf': [dampf(c,p['x']+4+q_*36,134,8,e[1]*2,q_*1.0,.35,4) for q_ in(-1,1)]
+
 BOSSE={
+ 'boss-krimi-obermotte':dict(f=obermotte,w=400,h=330,ox=200,oy=275,ink=2,an=an_(**STD)+[sl('sturz',8,24),KO]),
+ 'boss-krimi-kommissar':dict(f=kommissar,w=400,h=310,ox=180,oy=262,ink=2,an=an_(**STD)+[KO]),
  'boss-umruehrer':dict(f=koch,w=400,h=310,ox=180,oy=255,ink=2,an=an_(**STD)+[sl('sturm',8,24),KO]),
  'boss-deckel':dict(f=deckel,w=290,h=280,ox=145,oy=240,ink=2,an=an_(0,0,**STD)+[sl('flug',4,12),KO]),
  'boss-deckel-sitz':dict(f=sitz,w=310,h=260,ox=155,oy=175,ink=2,an=an_(laufen=0,spott=22,wut=22)),
@@ -547,7 +692,7 @@ def packe(name,ziel):
     L+=['[resource]','animations = ['+', '.join(an)+']','']; open(f'{ziel}/figuren/{name}.tres','w').write('\n'.join(L))
     print(name,len(A),'Bilder',o.size,os.path.getsize(f'{ziel}/figuren/{name}.png')//1024,'KB'); return W,Hh,b['ox']*PX,b['oy']*PX,o.size[0]*o.size[1]*4//1024
 # So breit und hoch ist die Figur selbst (Bildpunkte), der Rahmen ist wegen der Wischbilder viel groesser
-KERN={'boss-umruehrer':(300,320,1.2),'boss-deckel':(300,240,1),'boss-deckel-sitz':(300,150,1),'boss-deckel-benommen':(300,170,1),'boss-feinschmecker':(300,330,1.02),'boss-western-duellant':(210,390,1.1),'boss-western-abkuppler':(320,300,1.1),'boss-western-gegenzug':(420,300,1.12),'boss-krimi-schattenmann':(330,310,1.12)}
+KERN={'boss-krimi-obermotte':(330,300,1.12),'boss-krimi-kommissar':(240,330,1.12),'boss-umruehrer':(300,320,1.2),'boss-deckel':(300,240,1),'boss-deckel-sitz':(300,150,1),'boss-deckel-benommen':(300,170,1),'boss-feinschmecker':(300,330,1.02),'boss-western-duellant':(210,390,1.1),'boss-western-abkuppler':(320,300,1.1),'boss-western-gegenzug':(420,300,1.12),'boss-krimi-schattenmann':(330,310,1.12)}
 def haupt(): # auch von zwischenbosse.py benutzt
     if sys.argv[1]=='packen': # python3 bosse.py packen <Ordner stil> [Namen]
         ziel=sys.argv[2]; U=json.load(open(ziel+'/uebersicht.json'))

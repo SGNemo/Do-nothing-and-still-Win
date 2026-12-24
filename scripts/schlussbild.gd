@@ -77,7 +77,7 @@ func open(w: World) -> void:
 	schnipsel = Schnipsel.new(sieg, w.brew)
 	feld.add_child(schnipsel)
 	var kopf := Ui.shadow(Ui.title(feld, "", 74, Color("fff3d0") if sieg else Color("e9e5df")), 14)
-	var texte: Array = [sim.win_text()] if sieg and sim.nackt else [SIEG[welt]] if sieg and sim.bosses >= mini(3, sim.boss_kinds().size() if sim.welt() != "krimi" else 1) else [FRUEH] if sieg else AUS[welt]
+	var texte: Array = [sim.win_text()] if sieg and sim.nackt else [SIEG[welt]] if sieg and sim.bosses >= 3 else [FRUEH] if sieg else AUS[welt]
 	kopf.text = texte[randi() % texte.size()]
 	Requisite.passend(kopf, 74, 900.0)
 	kopf.add_child(Requisite.Band.new(SAMT if sieg else Color("4a434c")))

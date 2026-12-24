@@ -104,7 +104,7 @@ static func takt(s: Dammbruch, u: Sim.Unit) -> bool:
 				for i in 2 + int(a * 0.45):
 					var t: Sim.Unit = s.enemies[s.rng.randi_range(0, s.enemies.size() - 1)]
 					if s.frei(t) and t.pos.distance_squared_to(s.kp) < 340.0:
-						s.spaeter.append({"t": 0.12 * i, "art": "blitz", "pos": t.pos, "r": 1.8 * g, "k": k, "weit": 3.0, "voll": 1.0})
+						s.einschlaege.append({"t": 0.12 * i, "art": "blitz", "pos": t.pos, "r": 1.8 * g, "k": k, "weit": 3.0, "voll": 1.0})
 		5: # Stromzaun: Die Lichter stehen gleichmäßig um den Kessel, die Erste schaltet den Strom
 			var alle := lichter(s)
 			var nr := alle.find(u)
@@ -131,7 +131,7 @@ static func takt(s: Dammbruch, u: Sim.Unit) -> bool:
 						hin = (wen.pos - s.kp).normalized() * 6.0
 					var platz := wen.pos + hin
 					s.werfen(wen, hin, hin.length(), s.wucht(k) >= s.haerte, 0, k)
-					s.spaeter.append({"t": wen.air_t, "art": "beben", "pos": platz, "r": 3.4 * g, "k": k, "weit": 5.0, "voll": 1.0})
+					s.einschlaege.append({"t": wen.air_t, "art": "beben", "pos": platz, "r": 3.4 * g, "k": k, "weit": 5.0, "voll": 1.0})
 					s._swinging(u)
 				elif s._nearest(u.pos, 5.0) != null: # nur Große da: dann eben mit der Faust
 					u.r_cd = 2.1
@@ -251,7 +251,7 @@ static func takt(s: Dammbruch, u: Sim.Unit) -> bool:
 				var t := s._densest(s.kp, 13.0)
 				if t != null and s.pfuetzen.size() < 6:
 					u.r_cd = 2.6
-					s.spaeter.append({"t": 0.6, "art": "tinte", "pos": t.pos, "r": 2.3 * g, "k": k, "weit": 0.0, "voll": 0.0})
+					s.einschlaege.append({"t": 0.6, "art": "tinte", "pos": t.pos, "r": 2.3 * g, "k": k, "weit": 0.0, "voll": 0.0})
 					s._swinging(u)
 					melden(s, {"e": "wurfding", "ding": "tinte", "von": u.pos, "hin": t.pos, "t": 0.6})
 		21:
@@ -272,7 +272,7 @@ static func takt(s: Dammbruch, u: Sim.Unit) -> bool:
 					var t: Sim.Unit = s.enemies[s.rng.randi_range(0, s.enemies.size() - 1)]
 					if s.frei(t) and t.pos.distance_squared_to(s.kp) < 300.0:
 						var wann := 0.7 + 0.1 * i
-						s.spaeter.append({"t": wann, "art": "ei", "pos": t.pos, "r": 1.6 * g, "k": k, "weit": 4.0, "voll": 1.0})
+						s.einschlaege.append({"t": wann, "art": "ei", "pos": t.pos, "r": 1.6 * g, "k": k, "weit": 4.0, "voll": 1.0})
 						melden(s, {"e": "wurfding", "ding": "ei", "von": u.pos, "hin": t.pos, "t": wann})
 				s._swinging(u)
 	return false
@@ -460,33 +460,33 @@ static func burst(s: Dammbruch, u: Sim.Unit) -> void:
 		for e in Rausch.nahe(s, u.pos, r):
 			var hin := u.pos - e.pos
 			s.werfen(e, hin, maxf(0.6, hin.length() * 0.9), false, 0, Sim.SCHLEIM)
-		s.spaeter.append({"t": 0.85, "art": "klebeknall", "pos": u.pos, "r": 2.9 * g, "k": Sim.SCHLEIM, "weit": 6.0, "voll": 1.6})
+		s.einschlaege.append({"t": 0.85, "art": "klebeknall", "pos": u.pos, "r": 2.9 * g, "k": Sim.SCHLEIM, "weit": 6.0, "voll": 1.6})
 		melden(s, {"e": "sog", "pos": u.pos, "r": r})
 	else:
-		s.spaeter.append({"t": 0.05, "art": "flummi", "pos": u.pos, "r": 2.1 * g, "k": Sim.SCHLEIM, "weit": 4.5, "voll": 1.0, "n": 2 + int(s.ausbau[Sim.SCHLEIM] * 0.35)})
+		s.einschlaege.append({"t": 0.05, "art": "flummi", "pos": u.pos, "r": 2.1 * g, "k": Sim.SCHLEIM, "weit": 4.5, "voll": 1.0, "n": 2 + int(s.ausbau[Sim.SCHLEIM] * 0.35)})
 
 ## Pulverfass: Wer brennend fällt, explodiert
 static func gefallen(s: Dammbruch, e: Sim.Unit) -> void:
 	if s.varianten[Sim.FEUER] != 2 or e.burn_t <= 0.0 or not s.raging(Sim.FEUER) or s.count[Sim.FEUER] == 0:
 		return
 	var n := 0
-	for w in s.spaeter:
+	for w in s.einschlaege:
 		n += 1 if w.art == "fass" else 0
 	if n < 3 + int(s.ausbau[Sim.FEUER] * 0.5) and s.rng.randf() < 0.6:
-		s.spaeter.append({"t": 0.25, "art": "fass", "pos": e.pos, "r": 1.7 * s.mass(Sim.FEUER), "k": Sim.FEUER, "weit": 4.5, "voll": 1.0})
+		s.einschlaege.append({"t": 0.25, "art": "fass", "pos": e.pos, "r": 1.7 * s.mass(Sim.FEUER), "k": Sim.FEUER, "weit": 4.5, "voll": 1.0})
 
 # ---------------------------------------------------------------- was unterwegs ist, einmal je Takt
 
 static func welt(s: Dammbruch) -> void:
-	if s.spaeter.is_empty() and s.wuerfe.is_empty() and s.pfuetzen.is_empty():
+	if s.einschlaege.is_empty() and s.wuerfe.is_empty() and s.pfuetzen.is_empty():
 		return
 	s._spots() # inzwischen sind welche gegangen
 	var jetzt: Array = []
-	for w in s.spaeter:
+	for w in s.einschlaege:
 		w.t -= T
 		if w.t <= 0.0:
 			jetzt.append(w)
-	s.spaeter = s.spaeter.filter(func(w: Dictionary) -> bool: return w.t > 0.0)
+	s.einschlaege = s.einschlaege.filter(func(w: Dictionary) -> bool: return w.t > 0.0)
 	for w in jetzt:
 		match w.art:
 			"beben":
@@ -507,7 +507,7 @@ static func welt(s: Dammbruch) -> void:
 						weiter.n = w.n - 1
 						weiter.t = 0.45
 						weiter.pos = t.pos
-						s.spaeter.append(weiter)
+						s.einschlaege.append(weiter)
 						melden(s, {"e": "wurfding", "ding": "schleim", "von": w.pos, "hin": t.pos, "t": 0.45})
 			_:
 				puff(s, w.pos, w.r, w.k, w.weit, w.voll, w.art)

@@ -183,7 +183,7 @@ func _versuch_stand() -> void:
 
 ## Kulisse wechseln, falls der Run in einer anderen Welt spielt als der letzte.
 func _stage() -> void:
-	var want: Script = VolldampfWelt if sim is Volldampf else DammbruchWelt if sim is Dammbruch else WesternWelt if sim is Western else KrimiWelt if sim is Krimi else World
+	var want: Script = FinsterWelt if sim is Finster else VolldampfWelt if sim is Volldampf else DammbruchWelt if sim is Dammbruch else WesternWelt if sim is Western else KrimiWelt if sim is Krimi else World
 	if world.get_script() == want:
 		return
 	remove_child(world)
@@ -533,6 +533,9 @@ func new_run(s: int) -> void:
 			Western.BOSS_LIFE[i] *= float(opt.bossleben)
 		for i in Dammbruch.BOSS_LEBEN.size():
 			Dammbruch.BOSS_LEBEN[i] *= float(opt.bossleben)
+		for i in 3:
+			Volldampf.BOSS_ZUG[i] *= float(opt.bossleben)
+			Finster.BOSS_NACHT[i] *= float(opt.bossleben)
 		Krimi.BOSS_LIFE *= float(opt.bossleben)
 	auto_rng.seed = s * 7919 + 13
 	leave_kino()

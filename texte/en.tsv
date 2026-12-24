@@ -157,7 +157,7 @@ Spiel nach dem dritten Boss noch %d Wellen weiter.	Play on for %d more waves aft
 Knochenjob	Skeleton Crew
 Besiege den Umrührer nur mit Skeletten.	Defeat the Stirrer with nothing but Skeletons.
 Nulldiät	Crash Diet
-Nimm in einem Run zehnmal nichts.	Take nothing ten times in one run.
+Nimm in einem Run sechsmal nichts.	Take nothing six times in one run.
 Ensemble	Ensemble Cast
 Besiege einen Boss mit fünf verschiedenen Arten.	Defeat a boss with five different kinds.
 Geheimrezept	Secret Recipe
@@ -182,8 +182,8 @@ Klassentreffen	Class Reunion
 Hab %d Auferstandene gleichzeitig auf der Bühne.	Have %d risen enemies on stage at once.
 Pfandsammler	Hoarder
 Öffne in einem Run %d Kisten.	Open %d chests in one run.
-Zehn-Gänge-Menü	Ten-Course Meal
-Lass den Feinschmecker in einem Run zehn Truppen fressen.	Let the Gourmet eat ten troops in one run.
+Sechs-Gänge-Menü	Six-Course Meal
+Lass den Feinschmecker in einem Run sechs Truppen fressen.	Let the Gourmet eat six troops in one run.
 Halb so wild	Half Empty
 Besiege einen Boss, während der Kessel unter 50 % hält.	Defeat a boss while the cauldron is below 50%.
 Drehbuch	Script
@@ -528,7 +528,7 @@ Hat ein Alibi. Es war dunkel.	Has an alibi. It was dark.
 Da draußen dreht jemand die Laternen aus.	Someone out there is putting out the lanterns.
 Krimi	Film Noir
 Tote löffeln keine Suppe	Dead Men Slurp No Soup
-Probevorstellung, kurz und mit einem Boss: Es ist Nacht. Deine Truppen treffen nur, was im Licht steht. Laternen helfen, Motten fressen sie.	Test screening, short and with one boss: It is night. Your troops can only hit what stands in the light. Lanterns help, moths eat them.
+Es ist Nacht. Deine Truppen treffen nur, was im Licht steht. Laternen helfen, Motten fressen sie.	It is night. Your troops can only hit what stands in the light. Lanterns help, moths eat them.
 Der Schattenmann	The Shadow Man
 Üble Gegend	Rough Neighbourhood
 Lange Finger	Sticky Fingers
@@ -1091,6 +1091,40 @@ Reichweite	Reach
 Dieselben Stürme nochmal	Same storms again
 Sturm %d von %d	Storm %d of %d
 Von vorn	Start over
+Die Obermotte	The Arch-Moth
+Der Kommissar	The Inspector
+Schritte hinter dir	Footsteps Behind You
+Falsche Fährte	Red Herring
+Die Motten sind zurück	The Moths Are Back
+Hinterhalt	Ambush
+Alle Lampen fressen	Lamps for Dinner
+Nebel am Hafen	Fog at the Harbour
+Schwarzer Schwarm	Black Swarm
+Kein Licht am Kai	No Light on the Quay
+Die letzte Spur	The Last Clue
+Dein Lichtkreis wächst von %s auf %s Meter. Alles darin nimmt %d %% mehr Schaden.	Your circle of light grows from %s to %s metres. Everything inside takes %d %% more damage.
+Zu dick zum Fliegen, drauf!	Too fat to fly, get her!
+Er schreibt das Protokoll, drauf!	He's doing paperwork, get him!
+Sie frisst dein Licht	She's eating your light
+Er sucht: %s	Wanted: %s
+Stromausfall! Nur eigenes Licht hilft	Blackout! Only your own light helps
+Langfinger klauen dein Licht	Pickpockets are stealing your light
+Motten fressen dein Licht	Moths are eating your light
+Stromausfall!	Blackout!
+Es werde Licht!	Let there be light!
+Vollgefressen!	Stuffed!
+Erst das Protokoll!	Paperwork first!
+Festgenommen!	Arrested!
+Stromausfall	Blackout
+Die Obermotte frisst Licht, bis sie nicht mehr fliegen kann. Dann liegt sie da und ist leicht zu treffen.	The Arch-Moth eats light until she can't fly any more. Then she lies there, an easy target.
+Der Kommissar sucht immer die Art, von der am meisten da ist. Wer zwei Sorten hat, verliert nie alle auf einmal.	The Inspector always looks for the kind you have most of. With two kinds, you never lose everyone at once.
+Der Schattenmann ist nur im Licht verwundbar. Je heller es um dich ist, desto länger bekommst du ihn zu fassen.	The Shadow Man is only vulnerable in the light. The brighter it is around you, the longer you can get at him.
+Beim Stromausfall hilft nur eigenes Licht: Feuer, Blitze, Knalle oder die Karte Mehr Licht.	In a blackout only your own light helps: fire, lightning, explosions or the More Light card.
+Die meisten standen im Dunkeln, dort sind sie nicht zu treffen. Bring mehr Licht mit.	Most of them stood in the dark, where you can't hit them. Bring more light.
+Isst nur Helles. Nie satt.	Only eats light meals. Never full.
+Verhaftet erst. Fragt später.	Arrests first. Asks later.
+Regen im Kinoviertel	Rain in the Picture-House Quarter
+Der Fall wird neu aufgerollt.	The case is reopened.
 Der Wackelpudding	The Wobbly Pudding
 Die Heulsuse	The Crybaby
 Die harte Nuss	The Tough Nut
@@ -1197,3 +1231,9 @@ Lauter kleine Eier statt einem großen	Lots of little eggs instead of a big one
 Es regnet Eier, und jedes knallt	It rains eggs, and every one bursts
 Ein Zwischenboss	A mini boss
 hat einen Trick und bringt eine Kiste mit	has a trick and brings a chest
+da kommt nur ein starker Aufbau durch	only a strong build gets through
+frisst dein Licht, bis sie nicht mehr fliegen kann	eats your light until she can't fly any more
+verhaftet, wovon du am meisten hast	arrests whatever you have most of
+ist nur im Licht zu treffen	can only be hit in the light
+Motten fressen Licht	moths eat light
+da hilft nur eigenes Licht	only your own light helps
