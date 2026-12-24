@@ -1,6 +1,6 @@
 extends SceneTree
 ## Misst den neuen Kampf: godot --headless --path . -s tools/dammbruch.gd -- runs=8 [from=1] [art=4] [style=nimm|fast|blind|nichts|geschmack|knall|wenige|viele] [zb=0: ohne Zwischenbosse] [verlauf=1]
-## v=1 oder v=2: alle Truppen in dieser Variante, varianten=0,1,2,... je Truppe. relikte=15,16,17,18,19: die Regie
+## v=1 oder v=2: alle Truppen in dieser Variante (nur=1: nur die Truppe aus art), varianten=0,1,2,... je Truppe. relikte=15,16,17,18,19: die Regie
 ## Mit Ausrüstung: ausr=start|frei|voll [topf=0..3] [stufe=0..5] [skip=4: jedes vierte Mal nichts nehmen] [endlos=1] [welt=western]. Ohne ausr: nur Truppen und Werte. set=Zutaten/NAME:Wert ändert einen Stellwert.
 ## Die letzten vier Stile bauen je einen Aufbau, den ein Kessel belohnen soll. Vergleichen mit endlos=1: Wer weiter kommt, ist stärker (Zeile WEIT).
 ## art: diese Truppe zuerst, art=alle: Seed n nimmt Truppe n
@@ -24,6 +24,9 @@ func _init() -> void:
 			"troops": Meta.START_TROOPS if o.ausr == "start" else range(12), "finds": Meta.START_FINDS if o.ausr == "start" else range(Sim.FINDS.size()),
 			"relics": range(15) if o.ausr == "voll" else [], "karten": 0 if o.ausr == "start" and o.has("erster") else 3, "pot": int(o.topf), "stufe": int(o.stufe), "welt": o.get("welt", "suppe")}
 		ausr.varianten = Array(o.get("varianten", "").split(",")) if not o.has("v") else range(12).map(func(_k: int) -> int: return int(o.v))
+		if o.has("nur"): # nur die Truppe, um die es geht, spielt ihre Rolle, sonst misst man alle auf einmal
+			for k in 12:
+				ausr.varianten[k] = int(o.v) if k == ((s - 1) % 12 if o.art == "alle" else int(o.art)) else 0
 		ausr.relics = Array(ausr.relics) + Array(o.get("relikte", "").split(",", false)).map(func(x: String) -> int: return int(x))
 		var sim: Dammbruch = Meta.new_sim(s, false, ausr)
 		sim.lieb = (s - 1) % 12 if o.art == "alle" else int(o.art)
