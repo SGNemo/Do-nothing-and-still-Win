@@ -65,10 +65,11 @@ static func zeile(s: Dammbruch, w: int) -> Array:
 	if s.nackt:
 		return z
 	var n := maxi(0, w - s.sturm_zahl() + 1)
-	z[1] *= pow(ENDLOS_LEBEN, n)
+	z[s.leben_spalte()] *= pow(ENDLOS_LEBEN, n)
 	z[6] *= pow(ENDLOS_HAERTE, n) * (1.0 + STUFE_HAERTE * (s.tough() - 1.0))
 	var mehr := (Sim.STUFE_RATE if s.stufe >= Sim.V_TRUPPS else 1.0) * (1.25 if s.handel(Karten.LOCKSTOFF) else 1.0)
-	z[0] = roundi(z[0] * mehr)
+	for i in 1 if s.leben_spalte() == 1 else s.leben_spalte():
+		z[i] = roundi(z[i] * mehr)
 	return z
 
 ## Nach einem Sturm: Wie viele Karten gibt es über die eine hinaus? -1: diesmal gar keine.

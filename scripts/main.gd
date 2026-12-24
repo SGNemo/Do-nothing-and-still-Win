@@ -183,7 +183,7 @@ func _versuch_stand() -> void:
 
 ## Kulisse wechseln, falls der Run in einer anderen Welt spielt als der letzte.
 func _stage() -> void:
-	var want: Script = DammbruchWelt if sim is Dammbruch else WesternWelt if sim is Western else KrimiWelt if sim is Krimi else World
+	var want: Script = VolldampfWelt if sim is Volldampf else DammbruchWelt if sim is Dammbruch else WesternWelt if sim is Western else KrimiWelt if sim is Krimi else World
 	if world.get_script() == want:
 		return
 	remove_child(world)
@@ -481,11 +481,15 @@ func _announce() -> void:
 func new_run(s: int) -> void:
 	var load_out: Dictionary = opt.load if opt.has("load") else {} if opt.has("auto") and not opt.has("save") else save.load_out()
 	if versuch:
-		load_out = {"versuch": 1, "troops": range(Sim.KINDS), "finds": [], "relics": [], "pot": 0, "stufe": 0, "karten": 0, "welt": "suppe"}
+		load_out = {"versuch": 1, "troops": range(Sim.KINDS), "finds": [], "relics": [], "pot": 0, "stufe": 0, "karten": 0, "welt": opt.get("welt", "suppe")}
 	if opt.has("welt"):
 		load_out = load_out.duplicate()
 		load_out.welt = opt.welt
 	sim = Meta.new_sim(s, true, load_out)
+	if opt.has("lieb") and sim is Dammbruch: # für Clips und Messungen: diese Truppe zuerst
+		(sim as Dammbruch).lieb = int(opt.lieb)
+		if not sim.offer.has("t" + opt.lieb):
+			sim.offer[0] = "t" + opt.lieb
 	run = {"id": "%d-%d" % [Time.get_unix_time_from_system(), s], "spiel": Save.game_version(), "seed": s, "load": load_out, "wahl": [], "ruhm": 0}
 	save.store_run(run)
 	announced.clear()
@@ -512,6 +516,9 @@ func new_run(s: int) -> void:
 		(sim as Dammbruch).lieb = int(opt.art)
 	if sim is Dammbruch and opt.has("rausch"): # zum Ansehen: diese Truppen sind schon ausgerastet, "4,9"
 		(sim as Dammbruch).zeig_rausch(opt.rausch.split(","), int(opt.get("wave", 9)) - 1)
+	elif sim is Dammbruch and opt.has("zb"): # zum Ansehen: dieser Zwischenboss (1 bis 6), mit wave=3, 5, 10, 12, 17 oder 19
+		(sim as Dammbruch).zeig_zb = int(opt.zb)
+		sim.wave = int(opt.get("wave", 3)) - 1
 	elif opt.has("wave"): # zum Ansehen: später einsteigen
 		sim.wave = int(opt.wave) - 1
 		sim.bosses = sim.wave / Sim.SECTION if not sim is Krimi else 0
@@ -566,6 +573,9 @@ func chosen(id: String, took := id != "") -> void:
 		hud.open_shop()
 
 func _process(delta: float) -> void:
+	if opt.has("ohneleiste"): # für Clips, die keine Truppen verraten sollen
+		for c in hud.leiste:
+			c.hide()
 	if mess.active():
 		mess.frame(delta)
 	if opt.has("woerter") and Engine.get_process_frames() % 15 == 0:
@@ -756,6 +766,10 @@ func _advance(delta: float) -> void:
 				hud.show_banner(tr("%s gefressen!") % tr(Sim.T_NAMES[ev.kind]))
 			elif ev.e == "burp":
 				hud.show_banner("Satt! Alle wieder draußen!")
+			elif ev.e == "zb_kommt":
+				Zwischenschild.zeig(hud, ev.art, speed)
+				ton.spiel("boss-kommt", -4.0)
+				ton.platz(2.5)
 			elif ev.e == "lid":
 				hud.show_banner("Deckel drauf!")
 			elif ev.e == "patched":
