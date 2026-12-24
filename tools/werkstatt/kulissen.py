@@ -2,16 +2,16 @@
 # Schreibt stil/kulissen/<welt>.png (ein Bild mit allen Dingen) und scripts/kulissen_teile.gd (wo was liegt).
 import sys, os, json
 from multiprocessing import Pool
-from aquarell import *
+from cel import *
 # ------------------------------------------------ Friedhof
 STEIN,STEIN_S,MOOS,MOOS_S,HOLZ,HOLZ_S='9aa0a8','565a78','7f9468','4a6058','8a7468','4a3e54'
 BODEN='2c3a4a'
 def gesicht(b,x,y,g,mund=1):
     # muedes Gesicht in Rinde oder Stein, nur angedeutet
-    for s,r in((-1,1.0),(1,.8)):
-        b.fl(el(x+s*g*.85,y,g*.42*r,g*.55*r),'2a2438','1c1828',linie=0,deck=.85,wack=.4); b.st([(x+s*g*1.5,y+g*.95),(x+s*g*.45,y+g*.75)],1.6,deck=.7)
-    b.fl(cat([(x-g*.7,y-g*1.1),(x,y-g*(1.0+.25*mund)),(x+g*.75,y-g*1.0),(x+g*.3,y-g*(1.6+.5*mund)),(x-g*.35,y-g*(1.55+.5*mund))],6),'2a2438','1c1828',linie=0,deck=.8,wack=.4)
-def moos(b,x,y,a,h): b.laub(x,y,a,h,MOOS,MOOS_S,5,3.6,linie=.35)
+    for s,r in((-1,1.0),(1,.85)):
+        ex,ey=x+s*g*.85,y; b.fl([(ex+g*.52*r*cos(q),ey+g*.74*r*sin(q)) for q in np.linspace(1.15,2*pi+.35,26)]+[(ex,ey)],'2a2438','2a2438',linie=0,rund=0); b.st([(x+s*g*1.5,y+g*1.25),(x+s*g*.45,y+g*1.02)],1.7,deck=.9)
+    b.fl(cat([(x-g*.8,y-g*1.15),(x,y-g*(1.15+.25*mund)),(x+g*.85,y-g*1.05),(x+g*.35,y-g*(1.7+.5*mund)),(x-g*.35,y-g*(1.65+.5*mund))],6),'2a2438','2a2438',linie=0,rund=0)
+def moos(b,x,y,a,h): b.laub(x,y,a,h,MOOS,MOOS_S,5,3.6,linie=.6)
 def baum(b,v):
     b.fleck(0,0,54,13,BODEN,.45)
     F,S='7d7078','3e3650'
@@ -22,7 +22,7 @@ def baum(b,v):
     for x in(-6,1,7): b.st(cat([(x,10),(x-2,34),(x+1.5,58),(x-1,82)],6,False),1.3,deck=.45,innen=True)
     gesicht(b,-1,58,8,1.2 if v else .6); moos(b,-15,4,12,5); moos(b,16,3,10,4)
     if v: # haengende Flechten
-        for x,y,l in((-50,148,26),(-40,120,22),(-20,112,20),(44,138,26),(62,144,24),(52,118,20),(26,78,14)): b.st(cat([(x,y),(x+2,y-l*.5),(x-1,y-l)],5,False),4.5,'8fa07c',.7,.45); b.st(cat([(x+4,y),(x+5,y-l*.4),(x+4,y-l*.7)],5,False),3,'6a8070',.7,.4)
+        for x,y,l in((-50,148,26),(-40,120,22),(-20,112,20),(44,138,26),(62,144,24),(52,118,20),(26,78,14)): b.ast([(x,y),(x+2,y-l*.5),(x-1,y-l)],6,2.4,'8fa07c','6a8070',linie=.5)
     b.gras(0,34,16,13,('5c7864','7e9a74'))
 def weide(b):
     # dichter runder Baum mit Laub
@@ -59,7 +59,7 @@ def gruft(b):
     b.fl([(-60,70),(-60,77),(1,104),(62,77),(62,70)],'999dA8'.lower(),'4c4e70',warm='a89c90'); b.fl([(-40,77),(1,95),(42,77)],'7c8094','464868',linie=.6); gesicht(b,1,86,5,.1)
     b.fl([(-3,100),(-3,122),(4,122),(4,100)],'aeb2b4',STEIN_S); b.fl(box(-10,110,11,116),'aeb2b4',STEIN_S)
     b.st(cat([(30,68),(26,54),(31,44),(27,34)],6,False),1.5,deck=.6); moos(b,-50,76,12,5); moos(b,-52,8,12,5); moos(b,50,6,14,5)
-    for x,l in((-52,30),(-46,42),(-57,20)): b.st(cat([(x,76),(x+2,76-l*.5),(x-1,76-l)],5,False),4,'7f9c74',.8,.4)
+    for x,l in((-52,30),(-46,42),(-57,20)): b.ast([(x,76),(x+2,76-l*.5),(x-1,76-l)],5.5,2.2,'7f9c74','4a6a60',linie=.5)
     b.gras(-30,34,10,11,('5c7864','7e9a74')); b.gras(44,22,9,11,('5c7864','7e9a74'))
 def zaun(b,v):
     b.fleck(0,0,66,8,BODEN,.4); q=[-56,-42,-28,-14,0,14,28,42,56]; F,S='5c6078','2c2c46'
@@ -186,7 +186,8 @@ def duerr(b):
     for i in range(20): k=b.r.uniform(-1,1); h=b.r.uniform(12,26); b.st(cat([(k*4,0),(k*14,h*.6),(k*24+b.r.uniform(-4,4),h*(1.05-abs(k)*.4))],5,False),1.7,['7a5a48','a07a5a','8e6a4a'][i%3],.9,.2)
 def halme(b): b.fleck(0,0,18,5,WB,.28); b.gras(0,13,16,15,HALM)
 def roller(b):
-    for i in range(60): a=b.r.uniform(0,6.3); r=b.r.uniform(1,17); d=b.r.uniform(1.2,3.2); b.st(cat([(r*cos(a+d*k/4)+b.r.uniform(-2,2),r*sin(a+d*k/4)+b.r.uniform(-2,2)) for k in range(5)],5,False),1.9,['6e4c40','a07a54','c09a68'][i%3],.9,.2)
+    b.fl(el(0,0,18,17.5),'b08a5c','7a5444',linie=.7)
+    for i in range(11): a=b.r.uniform(0,6.3); r=b.r.uniform(4,15); d=b.r.uniform(1.6,3.4); b.st(cat([(r*cos(a+d*k/4)+b.r.uniform(-1.5,1.5),r*sin(a+d*k/4)+b.r.uniform(-1.5,1.5)) for k in range(5)],5,False),1.7,['6e4c40','d2aa74'][i%3==0],.9,innen=True)
 # ------------------------------------------------ Krimi (Tagfarben, dunkel macht der Shader)
 KB='1e2038'
 def haus(b,v):
@@ -234,7 +235,7 @@ def auto(b):
     b.fl(cat([(-78,16),(-76,34),(-50,42),(0,43),(44,42),(74,38),(80,24),(78,12)],6),F,S,warm='6e8480'); [b.st([(x,20),(x,40)],1.3,deck=.6) for x in(-32,2,40)]; [b.st([(x,24),(x,36)],1.6,deck=.5) for x in(50,56,62,68)]
     for x in(-48,50): b.fl(cat([(x-30,10),(x-22,28),(x,34),(x+22,28),(x+30,10),(x,16)],7),'3e5a66','202c44'); b.fl(el(x,10,15,15),'34304a','1e1a30'); b.fl(el(x,10,7.5,7.5),'c8c0b4','74708a',linie=.6)
     b.fl(el(80,30,6,7),'d8ccb0','8a7a80'); b.fl(box(-22,8,24,13),'c0b8b0','6c6880',linie=.6)
-def dampf(b,v): [b.fl(el(x,y,r,r*.85),'d8d8dc','a8a8bc',linie=0,deck=.34,wack=3,weich=6) for x,y,r in(((0,0,22),(-13,9,15),(14,10,17),(2,19,14)) if v==0 else ((-4,0,20),(12,6,16),(-14,12,12),(4,18,11)))]
+def dampf(b,v): x,y,a,h=((0,6,24,15),(2,6,21,14))[v]; b.laub(x,y,a,h,'d2d2da','a8a8bc',5,13,linie=.7); b.a*=.62 # Trickfilmwoelkchen
 F=lambda f,v:(lambda b:f(b,v))
 WELT={'friedhof':{'baum-1':(lambda b:baum(b,0),170,200,85,18),'baum-2':(lambda b:baum(b,1),176,190,88,18),'weide':(weide,170,172,85,18),'tanne':(tanne,100,162,50,16),
  'grab-1':(lambda b:grabstein(b,0),64,64,30,12),'grab-2':(lambda b:grabstein(b,1),64,74,30,12),'grab-3':(lambda b:grabstein(b,2),64,64,31,12),'grab-4':(lambda b:grabstein(b,3),64,80,30,12),
@@ -254,13 +255,13 @@ for m in(akte,leben):
 def eins(a): w,n=a; f,B,h,ox,oy=WELT[w][n]; b=Bild(B,h,ox,oy,w+n); f(b); return b.aus()
 def packen(w,bilder,ziel):
     # regalweise in ein Bild, mit Abstand fuer die Verkleinerungsstufen
-    n=sorted(bilder,key=lambda k:-bilder[k].height); P=8; B=1024; x=y=P; z=0; T={}
+    n=sorted(bilder,key=lambda k:-bilder[k].height); P=8*AUS; B=1024*AUS; x=y=P; z=0; T={}
     for k in n:
         i=bilder[k]
         if x+i.width+P>B: x=P; y+=z+P; z=0
-        T[k]=(x,y,i.width,i.height,WELT[w][k][3],WELT[w][k][4]); x+=i.width+P; z=max(z,i.height)
-    A=Image.new('RGBA',(B,(y+z+P+63)//64*64)); [A.paste(bilder[k],T[k][:2]) for k in n]; os.makedirs(ziel+'/stil/kulissen',exist_ok=True); A.save(f'{ziel}/stil/kulissen/{w}.png'); print(w,A.size)
-    return {k:T[k] for k in WELT[w]},A.size
+        T[k]=(x//AUS,y//AUS,i.width//AUS,i.height//AUS,WELT[w][k][3],WELT[w][k][4]); x+=i.width+P; z=max(z,i.height)
+    A=Image.new('RGBA',(B,(y+z+P+127)//128*128)); [A.paste(bilder[k],(T[k][0]*AUS,T[k][1]*AUS)) for k in n]; os.makedirs(ziel+'/stil/kulissen',exist_ok=True); A.save(f'{ziel}/stil/kulissen/{w}.png'); print(w,A.size)
+    return {k:T[k] for k in WELT[w]},(A.size[0]//AUS,A.size[1]//AUS)
 if __name__=='__main__':
     ziel=sys.argv[1]; D=os.path.dirname(os.path.abspath(__file__))+'/kulissen.json'; alt=json.load(open(D)) if os.path.exists(D) else {}
     for w in sys.argv[2:] or WELT:
