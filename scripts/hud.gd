@@ -233,14 +233,14 @@ func _build_top() -> void:
 	boss_box = Ui.line(mid, 0)
 	boss_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	boss_box.custom_minimum_size.y = 62
-	boss_bar = bar(boss_box, RED, Vector2(430, 26))
+	boss_bar = bar(boss_box, RED, Vector2(396 if Ui.gross else 430, 26)) # mit großer Schrift ist das Schild daneben breiter
 	boss_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	boss_face = Icon.make("kiste", 62)
 	boss_face.disc = RED
 	boss_face.size = boss_face.custom_minimum_size
 	boss_face.position = Vector2(-38, -18)
 	boss_bar.add_child(boss_face)
-	banner = title(root, "", 46, PALE)
+	banner = title(root, "", 36, PALE) # klein genug, dass der Kampf darunter zu sehen bleibt
 	_shadow(banner)
 	banner.add_child(Requisite.Band.new())
 	banner.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
@@ -284,17 +284,18 @@ func _build_units() -> void:
 	stat_row = _icons(stat_sign, 4)
 	xp_bar = bar(v, GOLD, Vector2(0, 24), "stern")
 	leiste = [film, combo_seite, xp_bar]
-	xp_label = title(xp_bar, "", 21, Color.WHITE)
-	_shadow(xp_label)
-	xp_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	xp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	xp_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	ess_label = title(xp_bar, "", 18, Color("b6f58c")) # was das Auslassen gebracht hat
-	_shadow(ess_label)
-	ess_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	ess_label.anchor_left = 0.5 # gleich neben dem Level
-	ess_label.offset_left = 56
-	ess_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var karte_ := Requisite.Tafel.new(Vector4(20, 0, 20, 2)) # Eintrittskarte mitten auf der Leiste, der Stern läuft dahinter durch
+	karte_.hohl = true
+	karte_.rad = 7.0
+	karte_.wurf = 2.0
+	karte_.set_anchors_preset(Control.PRESET_CENTER)
+	karte_.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	karte_.grow_vertical = Control.GROW_DIRECTION_BOTH
+	xp_bar.add_child(karte_)
+	var kz := _icons(karte_, 10)
+	xp_label = title(kz, "", 21, INK)
+	ess_label = title(kz, "", 17, Color("2f7d32")) # was das Auslassen gebracht hat
+	ess_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
 func _build_finds() -> void:
 	find_sign = Requisite.Tafel.new(Vector4(12, 5, 12, 6)) # Zettel mit allem, was gefunden wurde
@@ -990,9 +991,9 @@ func durchscheinen(world: World, delta: float) -> void:
 		var c := leiste[i]
 		durch[i] = maxf(0.0, durch[i] - delta)
 		if not frei and c.is_visible_in_tree() and world.dahinter(c.get_global_rect()):
-			durch[i] = 0.5
+			durch[i] = 2.0 # lange halten, sonst flackert die Leiste, wenn eine Horde vorbeizieht
 		if i == 0: # nur Streifen und Papier, Figuren und Zahlen bleiben kräftig
-			c.self_modulate.a = move_toward(c.self_modulate.a, 0.35 if durch[i] > 0.0 else 1.0, delta * 2.5)
+			c.self_modulate.a = move_toward(c.self_modulate.a, 0.55 if durch[i] > 0.0 else 1.0, delta * 2.5)
 			for b: Control in unit_row.get_children():
 				b.self_modulate.a = c.self_modulate.a
 		else:
