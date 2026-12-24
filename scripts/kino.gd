@@ -57,6 +57,9 @@ var t := 0.0
 var talk := 0.0
 var hand := Einstieg.Hand.new()
 var tipp := "" # darauf zeigt der Kessel gerade, siehe einstieg.gd
+var marken := {} # Tafel -> Fähnchen für Neues
+var neue: Array[String] = [] # was auf der offenen Tafel neu ist, Kürzel wie in Save.stand()
+var lauf := {} # Ausrüstung des wartenden Runs
 var spots := {} # Tafel -> Stelle im Kino, für den Handschuh
 
 ## Lampen rund um das Schild. So viele brennen, wie Fortschritt da ist.
@@ -224,8 +227,8 @@ func say() -> void:
 		text = "Leer hier. Koch was, dann kommt schon jemand."
 	elif tipp != "":
 		text = Einstieg.TEXT[tipp]
-	elif save.fresh_film() > 0:
-		text = "Wir haben einen neuen Film! Frag am Kartenschalter."
+	elif not running and not save.neu("filme").is_empty():
+		text = "Wir haben einen neuen Film! Rechts kannst du ihn aussuchen."
 	bubble.text = text
 	if is_instance_valid(balloon):
 		Kulisse.plopp(balloon, 0.0, 0.6)
@@ -242,6 +245,7 @@ func refresh() -> void:
 	spots.clear()
 	_corner()
 	_kettle_and_crowd()
+	marken.clear()
 	if Einstieg.im_kino(save, "aufgaben"):
 		_posters()
 	if Einstieg.im_kino(save, "relikte"):
@@ -250,14 +254,11 @@ func refresh() -> void:
 		_first_screen()
 	if Einstieg.im_kino(save, "buch"):
 		_book()
-	if Einstieg.im_kino(save, "kessel"):
-		_shelf()
+	if not save.data.get("laeufe", []).is_empty(): # Rückblick auf die letzten Runs
+		_tag(Rect2(24, 514, 142, 34), "Letzte Runs", "zettel", 1)
+	_programm()
 	_ticket()
-	if Einstieg.im_kino(save, "filme"):
-		_now_showing()
-	if not save.data.zettel.is_empty() and not running:
-		var an := int(save.data.zettel_an)
-		_tag(Rect2(956, 496, 262, 36), "Merkzettel: keiner" if an < 0 else tr("Merkzettel: %s") % zettel_name(save.data.zettel[an], 1), "zettel")
+	_blase()
 	_point()
 	sign_.share = maxf(0.08, save.share())
 	sign_.queue_redraw()
@@ -317,7 +318,7 @@ func _kettle_and_crowd() -> void:
 				s.flip_h = seat > 5
 				s.set_meta("sitz", s.position.y)
 
-func _spot(r: Rect2, panel: String, at_tab := 0, back := Color.TRANSPARENT) -> Button:
+func _spot(r: Rect2, panel: String, at_tab := -1, back := Color.TRANSPARENT) -> Button:
 	var b := Button.new()
 	b.position = r.position
 	b.size = r.size
@@ -345,45 +346,64 @@ func _fill(b: Control, pad := 8, sep := 4) -> VBoxContainer:
 	v.offset_bottom = -pad
 	return v
 
+## Die drei nächsten Aufgaben, darüber der Weg zu allen
 func _posters() -> void:
 	var ids := save.suggested()
-	for i in 3:
-		var r := Rect2(24 + (i % 2) * 142, 98 + (i / 2) * 184, 134, 176)
-		if i >= ids.size():
-			var e := _poster(r, i, Kulisse.ART_FARBE[i], Ui.PAPER)
-			e.bild = Rect2(9, 9, 116, 158)
-			var ev := _fill(e)
-			Ui.push(ev)
-			ev.add_child(Icon.make("@z-haken", 60))
-			Ui.push(ev)
-			continue
-		var task := Meta.task(ids[i])
-		var b := _poster(r, task.art, Kulisse.ART_FARBE[task.art], Ui.PAPER)
-		var pic := Icon.make(Ui.reward_pic(task.lohn), 58)
-		pic.disc = Color("fff0c0")
-		b.bild = Rect2(8, 8, 118, 92)
-		b.add_child(pic)
-		var head := Ui.shadow(Ui.block(b, task.name, 18, Color("fff6dd"), 112), 6)
-		head.add_theme_font_override("font", Ui.LOBSTER)
-		head.add_theme_constant_override("line_spacing", -5)
-		head.position = Vector2(11, 12)
-		head.size = Vector2(112, 0)
-		var two := head.get_line_count() > 1
-		pic.position = Vector2(43, 50) if two else Vector2(40, 40)
-		pic.size = Vector2(48, 48) if two else Vector2(54, 54)
-		var text := Ui.block(b, Ui.task_text(task), 12, Ui.INK, 116)
-		text.add_theme_constant_override("line_spacing", -1)
-		text.position = Vector2(9, 102)
-		text.size = Vector2(116, 68)
-		text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	var all := _poster(Rect2(166, 282, 134, 176), 0, Ui.RED, Ui.PAPER)
-	all.bild = Rect2(8, 8, 118, 160)
+	var all := _tag(Rect2(24, 90, 276, 38), "%s  %d/%d" % [tr("Aufgaben"), save.data.aufgaben.size(), Meta.TASKS.size()], "aufgaben")
 	spots.alle = all
-	var av := _fill(all)
-	Ui.push(av)
-	Ui.shadow(Ui.block(av, "Alle Aufgaben", 27, Color("fff6dd"), 100), 8).add_theme_font_override("font", Ui.LOBSTER)
-	Ui.shadow(Ui.block(av, tr("%d von %d") % [save.data.aufgaben.size(), Meta.TASKS.size()], 17, Color("fff6dd"), 100), 6)
-	Ui.push(av)
+	_marke(all, "aufgaben", tr("%d geschafft!") % save.neu("aufgaben").size(), -22.0)
+	for i in ids.size():
+		var task := Meta.task(ids[i])
+		var b := _poster(Rect2(24, 138 + i * 95, 276, 88), task.art, Kulisse.ART_FARBE[task.art], Ui.PAPER)
+		b.bild = Rect2(8, 9, 70, 70)
+		b.nagel = false
+		var pic := Icon.make(Ui.reward_pic(task.lohn), 54)
+		pic.disc = Color("fff0c0")
+		pic.position = Vector2(16, 17)
+		pic.size = Vector2(54, 54)
+		b.add_child(pic)
+		var v := Ui.rows(b, -1)
+		v.position = Vector2(86, 2)
+		v.size = Vector2(184, 82)
+		v.alignment = BoxContainer.ALIGNMENT_CENTER
+		_passt(Ui.title(v, task.name, 21, Ui.INK), 184)
+		Ui.block(v, Ui.task_text(task), 14, Ui.INK, 184, false).add_theme_constant_override("line_spacing", -3)
+	if ids.is_empty():
+		var e := _poster(Rect2(24, 138, 276, 278), 0, Ui.RED, Ui.PAPER)
+		e.bild = Rect2(9, 9, 258, 260)
+		var ev := _fill(e)
+		ev.alignment = BoxContainer.ALIGNMENT_CENTER
+		ev.add_child(Icon.make("@z-haken", 90))
+		Ui.shadow(Ui.block(ev, "Alles geschafft!", 30, Color("fff6dd"), 200), 8).add_theme_font_override("font", Ui.LOBSTER)
+
+## Schrift so weit verkleinern, dass die Zeile hineinpasst. In jeder Sprache.
+func _passt(l: Label, breit: float, klein := 13) -> Label:
+	var f := l.get_theme_font("font")
+	var n := l.get_theme_font_size("font_size")
+	while n > klein and f.get_string_size(tr(l.text), HORIZONTAL_ALIGNMENT_LEFT, -1, n).x > breit:
+		n -= 1
+	l.add_theme_font_size_override("font_size", n)
+	return l
+
+## Rotes Fähnchen: Hier gibt es etwas, das du noch nicht gesehen hast. Verschwindet, sobald man nachsieht.
+func _marke(b: Control, was: String, text := "Neu!", hoch := -13.0) -> void:
+	if not save.neu(was).is_empty():
+		marken[was] = _faehnchen(b, text, Vector2(8, hoch))
+
+static func _faehnchen(b: Control, text: String, ab := Vector2(8, -13), schrift := 17) -> PanelContainer:
+	var pc := PanelContainer.new()
+	pc.add_theme_stylebox_override("panel", Ui.box(Ui.RED, Ui.INK, 8, 0).rand_innen(10, 0))
+	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(pc)
+	Ui.shadow(Ui.title(pc, text, schrift, Color("fff3d6")), 5)
+	pc.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	pc.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	pc.offset_right = ab.x
+	pc.offset_top = ab.y
+	pc.offset_transform_enabled = true
+	pc.offset_transform_pivot_ratio = Vector2(0.5, 0.5)
+	pc.offset_transform_rotation = 0.05
+	return pc
 
 func _poster(r: Rect2, at_tab: int, back: Color, paper: Color) -> Kulisse.Plakat:
 	var b := Kulisse.Plakat.new()
@@ -413,36 +433,64 @@ static func _tree_lines(into: Control, have: Array[int], where: Callable, wide: 
 			l.list.append([where.call(from), where.call(i), Ui.GOLD if have.has(from) and have.has(i) else Color("a99c84")])
 	into.add_child(l)
 
+## Auf der Leinwand: wie viel Ruhm da ist und was man dafür bekommt. Den ganzen Baum zeigt erst die Tafel.
 func _screen() -> void:
 	var b := _spot(Rect2(412, 146, 456, 278), "relikte")
 	var have := save.relics()
-	var where := func(i: int) -> Vector2:
-		return Vector2(28 + (i / 5) * 136, 50) + _node_at(i) * Vector2(128, 172)
-	_tree_lines(b, have, where, 2.6)
-	for i in Meta.RELICS.size():
-		var ic := Icon.make(Ui.RELIC_PIC[i], 32)
-		ic.disc = Ui.GOLD if have.has(i) else Color("cfc3a6")
-		ic.position = where.call(i) - Vector2(16, 16)
-		ic.size = Vector2(32, 32)
-		ic.modulate = Color.WHITE if have.has(i) else Color(0.75, 0.72, 0.68)
-		b.add_child(ic)
-	var h := Ui.title(b, "Relikte", 34, Ui.INK)
-	h.position = Vector2(0, 4)
-	h.size = Vector2(456, 42)
-	h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var free := save.glory_free()
-	var can := 0
-	for i in Meta.RELICS.size():
-		can += 1 if not have.has(i) and Meta.reachable(i, have) and Meta.cost(i) <= free else 0
-	var row := Ui.line(b, 8)
-	row.position = Vector2(0, 226)
-	row.size = Vector2(456, 40)
+	var offen: Array = range(Meta.RELICS.size()).filter(func(i: int) -> bool: return not have.has(i) and Meta.reachable(i, have))
+	offen.sort_custom(func(x: int, y: int) -> bool: return Meta.cost(x) < Meta.cost(y) or Meta.cost(x) == Meta.cost(y) and x < y)
+	var can: Array = offen.filter(func(i: int) -> bool: return Meta.cost(i) <= free)
+	var v := _fill(b, 8, 2)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	var row := Ui.line(v, 10)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_child(Icon.make("@z-ruhm", 34))
-	Ui.title(row, tr("%d Ruhm") % free, 27, Ui.INK)
-	if can > 0:
-		var hint := Ui.label(row, tr("(etwas zu holen!)"), 16, Color("b0301c"))
-		Feder.an(hint).atmen()
+	row.add_child(Icon.make("@z-ruhm", 50))
+	Ui.title(row, tr("%d Ruhm") % free, 44, Ui.INK)
+	if not can.is_empty():
+		Ui.block(v, "Dafür bekommst du zum Beispiel:" if can.size() > 3 else "Dafür bekommst du:", 19, Color("b0301c"))
+		var h := Ui.line(v, 4)
+		h.alignment = BoxContainer.ALIGNMENT_CENTER
+		for i: int in can.slice(0, 3):
+			var k := Ui.rows(h, 0)
+			k.custom_minimum_size.x = 140
+			var ic := Icon.make(Ui.RELIC_PIC[i], 76)
+			ic.disc = Color("a9dc6a")
+			k.add_child(ic)
+			var n := Ui.title(k, Meta.RELICS[i].name, 20, Ui.INK)
+			n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			_passt(n, 138)
+			Ui.block(k, tr("%d Ruhm") % Meta.cost(i), 16, Color("3f7a22"))
+	elif not offen.is_empty():
+		var i: int = offen[0]
+		Ui.block(v, "Als Nächstes:", 19, Ui.PAPER_DIM)
+		var h := Ui.line(v, 14)
+		h.alignment = BoxContainer.ALIGNMENT_CENTER
+		var ic := Icon.make(Ui.RELIC_PIC[i], 76)
+		ic.disc = Color("cfc3a6")
+		h.add_child(ic)
+		var k := Ui.rows(h, 4)
+		k.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		Ui.title(k, Meta.RELICS[i].name, 26, Ui.INK)
+		_balken(k, 230, float(free) / Meta.cost(i))
+		Ui.label(k, tr("Noch %d Ruhm") % (Meta.cost(i) - free), 17, Color("8a4a24"))
+	else:
+		Ui.block(v, "Alle Relikte leuchten!", 28, Color("3f7a22")).add_theme_font_override("font", Ui.LOBSTER)
+	Ui.block(v, tr("%d von %d Relikten gehören dir") % [have.size(), Meta.RELICS.size()], 16, Ui.PAPER_DIM)
+
+static func _balken(p: Node, breit: float, anteil: float, hoch := 18.0) -> ProgressBar:
+	var bar := ProgressBar.new()
+	bar.custom_minimum_size = Vector2(breit, hoch)
+	bar.max_value = 1.0
+	bar.step = 0.001
+	bar.value = anteil
+	bar.show_percentage = false
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var voll := Ui.box(Ui.GOLD, Ui.INK, 8, 0)
+	voll.wurf = Vector2.ZERO
+	bar.add_theme_stylebox_override("fill", voll)
+	p.add_child(bar)
+	return bar
 
 ## Vor dem ersten Run: Zwischentitel wie im Stummfilm statt Relikten
 func _first_screen() -> void:
@@ -461,15 +509,15 @@ func _point() -> void:
 		"k-relikte":
 			hand.zeig(spots.relikte, Vector2.LEFT, 0.3)
 		"k-aufgaben":
-			hand.zeig(spots.alle, Vector2.DOWN)
+			hand.zeig(spots.alle, Vector2.RIGHT)
 		"k-buch":
-			hand.zeig(spots.buch, Vector2.LEFT)
+			hand.zeig(spots.buch, Vector2.RIGHT)
 		"k-kessel":
 			hand.zeig(spots.kessel, Vector2.LEFT)
 		"k-stufe":
-			hand.zeig(spots.stufe, Vector2.UP)
+			hand.zeig(spots.stufe, Vector2.LEFT)
 		_:
-			hand.zeig(spots.start if Einstieg.erster_run(save) else null, Vector2.DOWN if running else Vector2.RIGHT) # rechts steht dann „Run beenden“
+			hand.zeig(spots.start if Einstieg.erster_run(save) else null, Vector2.LEFT)
 
 func _tipp_done() -> void:
 	if tipp != "":
@@ -477,42 +525,91 @@ func _tipp_done() -> void:
 		tipp = ""
 
 func _book() -> void:
-	var b := _spot(Rect2(984, 278, 168, 106), "buch")
+	var b := _spot(Rect2(24, 428, 276, 80), "buch", -1, Ui.PAPER)
 	var pic := TextureRect.new()
 	pic.texture = load("res://stil/kino/buch.png")
 	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	pic.set_anchors_preset(Control.PRESET_FULL_RECT)
+	pic.position = Vector2(6, 4)
+	pic.size = Vector2(104, 72)
 	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(pic)
-	_tag(Rect2(986, 404, 270, 34), "%s  %d/%d" % [tr("Rezeptbuch"), save.book_count(), Meta.book_total()], "buch")
+	var v := Ui.rows(b, -2)
+	v.position = Vector2(118, 6)
+	v.size = Vector2(150, 68)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	_passt(Ui.title(v, "Rezeptbuch", 25, Ui.INK), 148)
+	Ui.label(v, tr("%d von %d") % [save.book_count(), Meta.book_total()], 16, Ui.PAPER_DIM)
+	_marke(b, "buch", tr("%d neu") % save.neu("buch").size())
 
-func _shelf() -> void:
-	for i in Meta.POTS.size():
-		var open_ := save.pot_open(i)
-		var s := _spot(Rect2(986 + i * 69, 148, 67, 66), "kessel")
-		var ic := Icon.make("@topf-" + Meta.POTS[i].id, 60)
-		ic.set_anchors_preset(Control.PRESET_FULL_RECT)
-		ic.offset_left = 2
-		ic.offset_right = -2
-		ic.offset_top = 10
-		ic.modulate = Color.WHITE if open_ else Color(0.12, 0.1, 0.12, 0.85)
-		s.add_child(ic)
-		if not open_:
-			var q := Icon.make("@z-frage", 30)
-			q.position = Vector2(18, 24)
-			q.size = Vector2(30, 30)
-			s.add_child(q)
-	_tag(Rect2(1040, 232, 160, 30), "Kessel wählen", "kessel")
+## Rechts steht alles, was den nächsten Run ausmacht, darunter der Startknopf. Wartet ein Run, steht hier, womit er läuft.
+func _programm() -> void:
+	var l: Dictionary = save.load_out() if not running else lauf
+	if l.is_empty():
+		return
+	var film_: Dictionary = Meta.WORLDS[Meta.world_index(str(l.get("welt", "")))]
+	var stufe := clampi(int(l.get("stufe", 0)), 0, Meta.STUFEN.size() - 1)
+	var pot: Dictionary = Meta.POTS[clampi(int(l.get("pot", 0)), 0, Meta.POTS.size() - 1)]
+	var zeilen: Array = [] # Tafel, Bild, Überschrift, Wert
+	if Einstieg.im_kino(save, "filme"):
+		zeilen.append(["filme", "@plakat-" + film_.id, "Film", tr(film_.genre)])
+	if Einstieg.im_kino(save, "kessel"):
+		zeilen.append(["kessel", "@topf-" + pot.id, "Kessel", tr(pot.name)])
+	if int(save.data.stufe_frei) > 0 and film_.id != "krimi": # die Probe gibt es nur in einer Schwierigkeit
+		zeilen.append(["stufe", "@z-ruhm", tr("Vorstellung") + (" · " + _stufe_pay(stufe) if stufe > 0 else ""), tr(Meta.STUFEN[stufe].name)])
+	if not running and not save.data.zettel.is_empty():
+		var an := int(save.data.zettel_an)
+		zeilen.append(["zettel", "@z-karten" if an < 0 else str(save.data.zettel[an].karten[0]), "Merkzettel", tr("Keiner") if an < 0 else zettel_name(save.data.zettel[an])])
+	if zeilen.is_empty():
+		return
+	const HOCH := 78
+	var tafel := Panel.new()
+	var h := zeilen.size() * (HOCH + 5) + 44
+	tafel.position = Vector2(950, 478 - h)
+	tafel.size = Vector2(312, h)
+	tafel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tafel.add_theme_stylebox_override("panel", Ui.box(Color("5a2f36"), Ui.INK, 12, 0))
+	props.add_child(tafel)
+	var kopf := Ui.shadow(Ui.title(tafel, "Dieser Run wartet" if running else "Nächster Run", 27, Color("fff3d6")), 7)
+	kopf.position = Vector2(0, 2)
+	kopf.size = Vector2(312, 38)
+	kopf.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	for i in zeilen.size():
+		var z: Array = zeilen[i]
+		var b := _spot(Rect2(959, tafel.position.y + 41 + i * (HOCH + 5), 294, HOCH), z[0], -1, Ui.PAPER)
+		b.disabled = running
+		var pic := Icon.make(z[1], 68)
+		pic.position = Vector2(7, 5)
+		pic.size = Vector2(68, 68)
+		b.add_child(pic)
+		var v := Ui.rows(b, -3)
+		v.position = Vector2(84, 4)
+		v.size = Vector2(180, HOCH - 8)
+		v.alignment = BoxContainer.ALIGNMENT_CENTER
+		_passt(Ui.label(v, z[2], 15, Ui.PAPER_DIM), 176)
+		var wert := Ui.title(v, z[3], 25, Ui.INK)
+		wert.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		_passt(wert, 180, 16)
+		if not running:
+			var pfeil := Pfeil.new()
+			pfeil.position = Vector2(272, HOCH * 0.5)
+			b.add_child(pfeil)
+			_marke(b, z[0])
 
-func _tag(r: Rect2, text: String, panel: String) -> void:
-	var b := _spot(r, panel, 0, Ui.PAPER)
+## Kleiner Haken nach rechts: Hier lässt sich etwas ändern
+class Pfeil extends Node2D:
+	func _draw() -> void:
+		Tusche.pinsel(get_canvas_item(), PackedVector2Array([Vector2(-4, -9), Vector2(5, 0), Vector2(-4, 9)]), 4.0, Color(Ui.INK, 0.6))
+
+func _tag(r: Rect2, text: String, panel: String, at_tab := -1) -> Button:
+	var b := _spot(r, panel, at_tab, Ui.PAPER)
 	Ui.paint(b, Ui.PAPER, Ui.GOLD, 0, Ui.INK, "band")
 	b.text = text
 	b.add_theme_font_override("font", Ui.LOBSTER)
-	b.add_theme_font_size_override("font_size", 19)
+	b.add_theme_font_size_override("font_size", 22 if r.size.y > 36 else 19)
 	for st: String in ["normal", "hover", "pressed"]:
 		b.get_theme_stylebox(st).set_content_margin_all(2)
+	return b
 
 func _ticket() -> void:
 	var b := Ui.button(props, "", 30, func() -> void:
@@ -521,35 +618,30 @@ func _ticket() -> void:
 		jubel = 1.0
 		(resume_pressed if running else start_pressed).emit())
 	spots.start = b
-	b.position = Vector2(676, 538)
-	b.size = Vector2(264, 78)
+	b.position = Vector2(950, 488)
+	b.size = Vector2(312, 84 if running else 98)
 	var ticket := Ui.box(Ui.GOLD, Ui.INK, 12, 8, "ticket")
 	ticket.zier = 1
 	ticket.zier_farbe = Color("8a5a10", 0.8)
-	ticket.dick = 4.0
+	ticket.dick = 4.5
 	Ui.look(b, ticket, Color("ffe27a"))
 	(b.get_child(0, true) as Feder).atmen()
-	var v := _fill(b, 6, -4)
+	var v := _fill(b, 6, -5)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	Ui.block(v, "Weiterspielen" if running else "Vorhang auf!", 34, Ui.INK, 200).add_theme_font_override("font", Ui.LOBSTER)
-	Ui.block(v, "Der Run wartet auf dich" if running else "Neuer Run", 14, Ui.INK, 200)
-	if running:
-		var e := Ui.button(props, "Run beenden und Ruhm mitnehmen", 14, func() -> void: finish_pressed.emit())
-		e.position = Vector2(956, 566)
-		e.size = Vector2(262, 40)
-	elif int(save.data.stufe_frei) > 0 and Meta.WORLDS[save.world()].id != "krimi": # die Probe gibt es nur in einer Schwierigkeit
-		var e := _spot(Rect2(956, 540, 262, 74), "kessel", 0, Ui.PAPER)
-		Ui.paint(e, Ui.PAPER, Color("fff9e8"), 12, Ui.INK, "ticket")
-		spots.stufe = e
-		var w := _fill(e, 6, -2)
-		w.alignment = BoxContainer.ALIGNMENT_CENTER
-		Ui.block(w, Meta.STUFEN[save.data.stufe].name, 22, Ui.INK, 240).add_theme_font_override("font", Ui.LOBSTER)
-		Ui.block(w, _stufe_pay(save.data.stufe), 14, Ui.PAPER_DIM, 240)
+	Ui.block(v, "Weiterspielen" if running else "Vorhang auf!", 42, Ui.INK, 270).add_theme_font_override("font", Ui.LOBSTER)
+	if not running:
+		Ui.block(v, "Neuer Run", 16, Ui.INK, 200)
+	else:
+		var e := Ui.button(props, "Run beenden und Ruhm mitnehmen", 16, func() -> void: finish_pressed.emit())
+		e.position = Vector2(950, 580)
+		e.size = Vector2(312, 38)
+
+func _blase() -> void:
 	var pc := PanelContainer.new()
-	pc.position = Vector2(178, 536)
+	pc.position = Vector2(178, 550)
 	pc.custom_minimum_size = Vector2(290, 62)
 	var air := Ui.box(Color("fffaf0"), Ui.INK, 24, 12, "blase")
-	air.zipfel = Vector2(212, -46)
+	air.zipfel = Vector2(212, -60)
 	pc.add_theme_stylebox_override("panel", air)
 	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pc.grow_vertical = Control.GROW_DIRECTION_BOTH
@@ -589,13 +681,21 @@ var board: Kulisse.Tafel
 var falling := false
 var fresh := false # Tafel oder Seite wurde gerade aufgeschlagen
 
-func show_panel(which: String, at_tab := 0) -> void:
+## Ohne Reiter schlägt die Tafel dort auf, wo es etwas Neues oder noch etwas zu tun gibt.
+func show_panel(which: String, at_tab := -1) -> void:
 	var falls := open_panel != which
+	if at_tab < 0:
+		at_tab = _reiter(which)
 	falling = falls
 	fresh = falls or tab != at_tab
 	open_panel = which
 	tab = at_tab
-	if tipp == "k-" + which or tipp == "k-stufe" and which == "kessel":
+	if falls: # beim Aufschlagen gilt Neues als gesehen, die Fähnchen auf der Tafel bleiben bis zum Schließen
+		neue = save.neu(which)
+		save.angesehen(which)
+		if marken.has(which):
+			marken[which].hide()
+	if tipp == "k-" + which:
 		_tipp_done()
 		hand.zeig(null)
 	Ui.clear(overlay)
@@ -633,19 +733,21 @@ func show_panel(which: String, at_tab := 0) -> void:
 	var band := PanelContainer.new()
 	band.add_theme_stylebox_override("panel", Ui.box(Ui.RED, Ui.INK, 0, 0, "band").rand_innen(34, 1))
 	head.add_child(band)
-	Ui.shadow(Ui.title(band, {"aufgaben": "Aufgaben", "buch": "Rezeptbuch", "relikte": "Relikte", "kessel": "Welcher Kessel läuft los?", "filme": "Was läuft heute?", "zettel": "Merkzettel"}[which], 36, Color("fff3d6")), 7)
+	Ui.shadow(Ui.title(band, {"aufgaben": "Aufgaben", "buch": "Rezeptbuch", "relikte": "Relikte", "kessel": "Welcher Kessel läuft los?", "stufe": "Welche Vorstellung?", "filme": "Was läuft heute?", "zettel": "Merkzettel"}[which], 36, Color("fff3d6")), 7)
 	Ui.push(head)
 	match which:
 		"aufgaben":
-			_tabs(head, Meta.ARTEN)
+			_tabs(head, Meta.ARTEN, range(Meta.ARTEN.size()).map(func(a: int) -> bool: return neue.any(func(id: String) -> bool: return Meta.task(id).art == a)))
 			_task_page(v)
 		"buch":
-			_tabs(head, Meta.BOOK)
+			_tabs(head, Meta.BOOK, range(Meta.BOOK.size()).map(func(a: int) -> bool: return neue.any(func(id: String) -> bool: return id.begins_with("%d-" % a))))
 			_book_page(v)
 		"relikte":
 			_relic_page(head, v)
 		"kessel":
 			_pot_page(v)
+		"stufe":
+			_stufen_page(v)
 		"filme":
 			_film_page(v)
 		"zettel":
@@ -654,12 +756,27 @@ func show_panel(which: String, at_tab := 0) -> void:
 	x.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	Ui.paint(x, Color("e58a80"), Color("ffb3a6"))
 
-func _tabs(p: Node, names: Array[String]) -> void:
+func _reiter(which: String) -> int:
+	var frisch := save.neu(which)
+	match which:
+		"aufgaben":
+			for a in Meta.ARTEN.size():
+				if frisch.any(func(id: String) -> bool: return Meta.task(id).art == a):
+					return a
+			var offen := save.suggested()
+			return int(Meta.task(offen[0]).art) if not offen.is_empty() else 0
+		"buch":
+			return int(frisch[0].get_slice("-", 0)) if not frisch.is_empty() else 0
+	return 0
+
+func _tabs(p: Node, names: Array[String], frisch: Array = []) -> void:
 	for i in names.size():
 		var b := Ui.button(p, names[i], 18, func() -> void: show_panel(open_panel, i))
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		if i == tab:
 			Ui.paint(b, Ui.GOLD)
+		elif i < frisch.size() and frisch[i]:
+			_faehnchen(b, "Neu!", Vector2(6, -19), 14)
 
 func _grid(p: Node, columns: int, gap := 12) -> GridContainer:
 	var g := GridContainer.new()
@@ -685,43 +802,70 @@ func _pop(k: Control, i: int, tilt := 0.0) -> void:
 	if fresh:
 		Kulisse.plopp(k, (0.26 if falling else 0.0) + i * 0.018, 0.7)
 
+## Offene Aufgaben groß, erledigte nur noch als Bild in der Leiste darunter
 func _task_page(p: Node) -> void:
-	var g := _grid(p, 4)
+	var hier := Meta.TASKS.filter(func(t: Dictionary) -> bool: return t.art == tab)
+	var fertig := hier.filter(func(t: Dictionary) -> bool: return save.done(t.id))
+	var offen := hier.filter(func(t: Dictionary) -> bool: return not save.done(t.id))
+	var hot := save.suggested() # Vorschläge zuerst
+	offen = offen.filter(func(t: Dictionary) -> bool: return hot.has(t.id)) + offen.filter(func(t: Dictionary) -> bool: return not hot.has(t.id))
+	var platz := 556.0 - (96.0 if not fertig.is_empty() else 0.0)
+	var zeilen := maxi(1, ceili(offen.size() / 3.0))
+	var hoch := minf(168.0, (platz - 14.0 * (zeilen - 1)) / zeilen)
+	if offen.is_empty():
+		var alles := Ui.block(p, "Alles geschafft!", 44, Color("fff6dd"))
+		alles.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		alles.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		Ui.shadow(alles, 10).add_theme_font_override("font", Ui.LOBSTER)
+	var g := _grid(p, 3, 14)
 	g.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	g.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var hot := save.suggested()
-	var i := 0
-	for task in Meta.TASKS:
-		if task.art != tab:
-			continue
-		var done := save.done(task.id)
-		var pc := _card(g, Vector2(264, 164), Color("dfe8c2") if done else (Color("ffe9a6") if hot.has(task.id) else Ui.PAPER))
-		_pop(pc, i, 0.008)
-		i += 1
-		var v := Ui.rows(pc, 3)
-		Ui.title(v, task.name, 23, Ui.INK).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		var h := Ui.line(v, 8)
-		h.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		var pic := Icon.make(Ui.reward_pic(task.lohn), 54)
+	for i in offen.size():
+		var task: Dictionary = offen[i]
+		var pc := _card(g, Vector2(356, hoch), Color("ffe9a6") if hot.has(task.id) else Ui.PAPER)
+		_pop(pc, i, 0.006)
+		var h := Ui.line(pc, 12)
+		var pic := Icon.make(Ui.reward_pic(task.lohn), 84)
 		pic.disc = Kulisse.ART_FARBE[task.art].lightened(0.2)
 		h.add_child(pic)
-		if done: # abgehakt, quer über das Bild
-			var tick := Icon.make("@z-haken", 46)
-			tick.position = Vector2(17, 20)
-			tick.size = Vector2(46, 46)
-			pic.modulate = Color(1, 1, 1, 0.75)
-			pic.add_child(tick)
-		var side := Ui.rows(h, 2)
-		side.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		Ui.block(side, Ui.task_text(task), 14, Ui.INK, 180, false).add_theme_constant_override("line_spacing", 0)
+		var v := Ui.rows(h, 1)
+		v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_passt(Ui.title(v, task.name, 26, Ui.INK), 236)
+		Ui.block(v, Ui.task_text(task), 17, Ui.INK, 236, false).add_theme_constant_override("line_spacing", -2)
 		var pr := Meta.progress(task.id, null, save.data.zahlen)
-		if not done and pr[1] > 1:
-			Ui.block(side, tr("%d von %d") % pr, 14, Color("b0301c"), 180, false)
-		Ui.block(v, Ui.reward_text(task.lohn), 14, Color("3f7a22") if done else Color("8a4a24"), 236)
+		if pr[1] > 1:
+			var stand := Ui.line(v, 8)
+			_balken(stand, 110, float(pr[0]) / pr[1], 14).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			Ui.label(stand, "%d/%d" % pr, 15, Ui.INK)
+		_passt(Ui.label(v, Ui.reward_text(task.lohn), 16, Color("8a4a24")), 236)
 		var pin := Pin.new() # Reißzwecke, golden bei Vorschlägen
 		pin.farbe = Ui.GOLD if hot.has(task.id) else Kulisse.ART_FARBE[task.art]
 		pc.add_child(pin)
-	Ui.block(p, "Gelber Zettel: ein Vorschlag für den nächsten Run. Es zählen aber immer alle.", 15, Ui.INK)
+	if fertig.is_empty():
+		return
+	Ui.push(p)
+	var leiste := _card(p, Vector2(0, 86), Color("dfe8c2"))
+	var h := Ui.line(leiste, 10)
+	Ui.title(h, "Geschafft", 26, Color("3f7a22"))
+	Ui.push(h)
+	for task: Dictionary in fertig:
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(64, 64)
+		for st: String in ["normal", "hover", "pressed"]:
+			b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+		b.tooltip_text = "%s\n%s\n%s" % [tr(task.name), Ui.task_text(task), Ui.reward_text(task.lohn)]
+		Feder.an(b, 0.03)
+		h.add_child(b)
+		var pic := Icon.make(Ui.reward_pic(task.lohn), 60)
+		pic.disc = Kulisse.ART_FARBE[task.art].lightened(0.2)
+		pic.position = Vector2(2, 2)
+		pic.size = Vector2(60, 60)
+		b.add_child(pic)
+		var tick := Icon.make("@z-haken", 30)
+		tick.position = Vector2(36, 34)
+		tick.size = Vector2(30, 30)
+		b.add_child(tick)
+		if neue.has(task.id):
+			_faehnchen(b, "Neu!", Vector2(6, -12), 14)
 
 ## Reißzwecke oben in der Mitte einer Karte
 class Pin extends Control:
@@ -735,109 +879,133 @@ class Pin extends Control:
 		draw_circle(p, 5.0, farbe, true, -1.0, true)
 		draw_circle(p + Vector2(-1.5, -1.5), 1.6, Color(1, 1, 1, 0.8), true, -1.0, true)
 
-## Zwei aufgeschlagene Seiten, dazwischen der Falz
+## Links alle Bilder, rechts groß, was gerade ausgesucht ist
 func _book_page(p: Node) -> void:
 	var n := Meta.BOOK_SIZE[tab]
-	var per := ceili(n / 4.0) * 2 # Einträge je Seite
-	var high := {4: 120.0, 3: 172.0, 2: 250.0}[per / 2] as float
-	var big := high > 200.0
-	var pages := Ui.line(p, 44)
+	var pages := Ui.line(p, 40)
 	pages.alignment = BoxContainer.ALIGNMENT_CENTER
 	pages.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var g: Array[GridContainer] = [_grid(pages, 2, 8), _grid(pages, 2, 8)]
+	var links := CenterContainer.new()
+	links.custom_minimum_size = Vector2(520, 556)
+	pages.add_child(links)
+	var spalten := 3 if n <= 12 else 4
+	var g := _grid(links, spalten, 8)
+	var breit := (512.0 - 8.0 * (spalten - 1)) / spalten
+	var rechts := Ui.rows(pages, 8)
+	rechts.custom_minimum_size = Vector2(500, 556)
+	rechts.alignment = BoxContainer.ALIGNMENT_CENTER
+	var knoepfe: Array[Button] = []
+	var zeig := func(i: int) -> void:
+		for k in knoepfe.size():
+			knoepfe[k].button_pressed = k == i
+		_book_entry(rechts, i)
+	var bekannt := range(n).filter(func(i: int) -> bool: return save.in_book(tab, i))
+	var frisch := bekannt.filter(func(i: int) -> bool: return neue.has("%d-%d" % [tab, i]))
 	for i in n:
-		var known := save.in_book(tab, i)
-		var pc := _card(g[i / per], Vector2(252, high), Color("fffaf0") if known else Color("ddcfae"))
-		var look := pc.get_theme_stylebox("panel") as Tusche
+		var known := bekannt.has(i)
+		var b := Button.new()
+		b.toggle_mode = true
+		b.custom_minimum_size = Vector2(breit, minf(breit + 4.0, 540.0 / ceili(float(n) / spalten) - 8.0))
+		var look := Ui.box(Color("fffaf0") if known else Color("ddcfae"), Ui.INK, 10, 4)
 		look.wurf = Vector2.ZERO
 		look.dick = 2.4
-		_pop(pc, i)
-		var h: BoxContainer = Ui.rows(pc, 6) if big else Ui.line(pc, 8)
-		h.alignment = BoxContainer.ALIGNMENT_CENTER
-		var secret := not known and tab in [1, 4] # bei Mischungen verriete schon der Umriss zu viel
-		var pic := Icon.make("@z-frage" if secret else Ui.book_pic(tab, i), 96 if big else (72 if high > 130.0 else 52))
-		if known and tab == 0:
-			pic.disc = World.TROOP_COLOR[i]
-		pic.modulate = Color.WHITE if known or secret else Color(0.02, 0.01, 0.02, 0.7)
-		h.add_child(pic)
-		var wide := 226.0 if big else (148.0 if high > 130.0 else 168.0)
-		var v := Ui.rows(h, 2)
-		v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var name_ := Ui.block(v, Ui.book_name(tab, i) if known else "???", 22 if big else 19, Ui.INK, wide, big)
-		name_.add_theme_font_override("font", Ui.LOBSTER)
-		name_.add_theme_constant_override("line_spacing", -4)
-		var text := ""
-		var sub := ""
-		if known:
-			text = [Meta.T_JOKE, Meta.M_JOKE, Meta.F_JOKE, Meta.B_JOKE, Duo.TEXT][tab][i]
-			if tab == 2:
-				sub = Sim.FINDS[i][1]
-		else:
-			match tab:
-				0, 2:
-					var by := Meta.unlocked_by("truppe" if tab == 0 else "fund", i)
-					if not by.is_empty() and not save.done(by.id):
-						text = tr("Gibt es für die Aufgabe „%s“.") % tr(by.name)
-					else:
-						text = "Lern es dem Kessel mit einer Karte." if tab == 0 else "Steckt irgendwo in einer Kiste."
-				1:
-					text = Meta.M_HINT[i]
-				3:
-					text = Meta.B_HINT[i]
-				4:
-					text = "Zwei Truppen, die zusammen mehr können."
-		if sub != "":
-			Ui.block(v, sub, 13, Ui.INK, wide, false).add_theme_constant_override("line_spacing", -1)
-		Ui.block(v, text, 12 if tab == 2 else (15 if big else 13), Ui.PAPER_DIM, wide, big).add_theme_constant_override("line_spacing", -1)
+		Ui.look(b, look, Color("fff3cf"))
+		var an := look.in_farbe(Ui.GOLD)
+		b.add_theme_stylebox_override("pressed", an)
+		b.add_theme_stylebox_override("hover_pressed", an)
+		Feder.an(b, 0.01)
+		_pop(b, i)
+		b.mouse_entered.connect(zeig.bind(i))
+		b.pressed.connect(zeig.bind(i))
+		g.add_child(b)
+		knoepfe.append(b)
+		var v := _fill(b, 4, 0)
+		v.alignment = BoxContainer.ALIGNMENT_CENTER
+		v.add_child(_book_pic(i, b.custom_minimum_size.y - 46.0))
+		var name_ := Ui.title(v, Ui.book_name(tab, i) if known else "???", 19, Ui.INK)
+		name_.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_passt(name_, breit - 10.0, 12)
+		if frisch.has(i):
+			_faehnchen(b, "Neu!", Vector2(4, -8), 15)
+	zeig.call((frisch + bekannt + [0])[0]) # am liebsten etwas Neues
+
+func _book_pic(i: int, gross: float) -> Icon:
+	var known := save.in_book(tab, i)
+	var secret := not known and tab in [1, 4] # bei Mischungen verriete schon der Umriss zu viel
+	var pic := Icon.make("@z-frage" if secret else Ui.book_pic(tab, i), gross)
+	if known and tab == 0:
+		pic.disc = World.TROOP_COLOR[i]
+	pic.modulate = Color.WHITE if known or secret else Color(0.02, 0.01, 0.02, 0.7)
+	return pic
+
+func _book_entry(v: Control, i: int) -> void:
+	Ui.clear(v)
+	var known := save.in_book(tab, i)
+	var text := ""
+	if known:
+		text = [Meta.T_JOKE, Meta.M_JOKE, Meta.F_JOKE, Meta.B_JOKE, Duo.TEXT][tab][i]
+	else:
+		match tab:
+			0, 2:
+				var by := Meta.unlocked_by("truppe" if tab == 0 else "fund", i)
+				if not by.is_empty() and not save.done(by.id):
+					text = tr("Gibt es für die Aufgabe „%s“.") % tr(by.name)
+				else:
+					text = "Lern es dem Kessel mit einer Karte." if tab == 0 else "Steckt irgendwo in einer Kiste."
+			1:
+				text = Meta.M_HINT[i]
+			3:
+				text = Meta.B_HINT[i]
+			4:
+				text = "Zwei Truppen, die zusammen mehr können."
+	v.add_child(_book_pic(i, 230))
+	Ui.block(v, Ui.book_name(tab, i) if known else "???", 44, Ui.INK, 480).add_theme_font_override("font", Ui.LOBSTER)
+	if known and tab == 2: # Fundstücke: erst die Wirkung, dann der Witz
+		Ui.block(v, Sim.FINDS[i][1], 23, Ui.INK, 460)
+	Ui.block(v, text, 20 if known and tab == 2 else 23, Ui.PAPER_DIM if tab != 4 else Ui.INK, 460)
 
 static func _stufe_pay(i: int) -> String:
-	var ts := TranslationServer
-	return ts.translate("+%d %% Ruhm") % roundi(Sim.STUFE_RUHM * i * 100.0) if i > 0 else str(ts.translate("Schwierigkeit wählen"))
+	return str(TranslationServer.translate("+%d %% Ruhm")) % roundi(Sim.STUFE_RUHM * i * 100.0)
 
-## Sechs Vorstellungen, jede behält die Regeln der vorigen.
-func _stufen_row(p: Node) -> void:
+## Sechs Vorstellungen untereinander, jede behält die Regeln der vorigen.
+func _stufen_page(p: Node) -> void:
 	var free := int(save.data.stufe_frei)
-	var h := Ui.line(p, 8)
-	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	Ui.block(p, "Jede Vorstellung behält die Regeln der vorigen und legt eine drauf.", 19, Color("fff3d6"))
 	for i in Meta.STUFEN.size():
-		var b := Button.new()
-		b.custom_minimum_size = Vector2(174, 62)
-		b.disabled = i > free
+		var open_ := i <= free
 		var on := int(save.data.stufe) == i
-		Ui.paint(b, Ui.GOLD if on else (Ui.PAPER if i <= free else Color("cfc0a0")), Color("fff9e8"), 10, Ui.INK, "ticket")
-		Feder.an(b, 0.02)
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(0, 80)
+		b.disabled = not open_
+		Ui.paint(b, Ui.GOLD if on else (Ui.PAPER if open_ else Color("cfc0a0")), Color("fff9e8"), 10, Ui.INK, "ticket")
+		if open_:
+			Feder.an(b, 0.004)
 		_pop(b, i)
-		b.mouse_entered.connect(_explain_stufe.bind(i))
 		b.pressed.connect(func() -> void:
 			save.set_stufe(i)
 			refresh())
-		h.add_child(b)
-		var v := _fill(b, 4, -2)
-		v.alignment = BoxContainer.ALIGNMENT_CENTER
-		Ui.block(v, Meta.STUFEN[i].name if i <= free else "???", 15, Ui.INK, 150).add_theme_font_override("font", Ui.LOBSTER)
-		Ui.block(v, "Normal" if i == 0 else _stufe_pay(i), 13, Ui.PAPER_DIM, 160)
-	var foot := _card(p, Vector2(0, 92), Ui.PAPER)
-	var w := Ui.rows(foot, 2)
-	w.alignment = BoxContainer.ALIGNMENT_CENTER
-	detail = Ui.block(w, "", 17, Ui.INK)
-	detail_2 = Ui.block(w, "", 14, Ui.PAPER_DIM)
-	_explain_stufe(int(save.data.stufe))
-
-func _explain_stufe(i: int) -> void:
-	var free := int(save.data.stufe_frei)
-	if i > free:
-		detail.text = "Kommt nach einem Sieg in der Vorstellung davor."
-		detail_2.text = ""
-		return
-	var s: Dictionary = Meta.STUFEN[i]
-	detail.text = "%s: %s" % [tr(s.name), tr(s.text)]
-	if i == 0:
-		detail_2.text = "Nach dem ersten Sieg gibt es spätere Vorstellungen: härter, mit mehr Ruhm." if free == 0 else ""
-		return
-	var also: Array[String] = [tr("Gegner halten %d %% mehr aus und schlagen %d %% härter zu.") % [roundi(Sim.STUFE_HP * i * 100.0), roundi(Sim.STUFE_DMG * i * 100.0)]]
-	for k in range(1, i):
-		also.append(tr(Meta.STUFEN[k].text))
-	detail_2.text = tr("Dazu: %s") % " ".join(also)
+		p.add_child(b)
+		var h := Ui.line(b, 16)
+		h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		h.offset_left = 26
+		h.offset_right = -26
+		var mark := Icon.make("@z-haken" if on else "@z-schloss", 44)
+		mark.self_modulate.a = 1.0 if on or not open_ else 0.0 # Platz bleibt frei, wo beides nicht passt
+		h.add_child(mark)
+		var name_ := Ui.title(h, Meta.STUFEN[i].name if open_ else "???", 27, Ui.INK)
+		name_.custom_minimum_size.x = 285
+		_passt(name_, 285)
+		var v := Ui.rows(h, 0)
+		v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		Ui.block(v, Meta.STUFEN[i].text if open_ else ("Kommt nach einem Sieg in der Vorstellung davor." if i == free + 1 else ""), 17, Ui.INK, 480, false)
+		if open_ and i > 0:
+			Ui.block(v, tr("Gegner halten %d %% mehr aus und schlagen %d %% härter zu.") % [roundi(Sim.STUFE_HP * i * 100.0), roundi(Sim.STUFE_DMG * i * 100.0)], 15, Ui.PAPER_DIM if not on else Ui.INK, 480, false)
+		var pay := Ui.title(h, "Normal" if i == 0 else _stufe_pay(i), 24, Color("8a4a24") if open_ else Ui.PAPER_DIM)
+		pay.custom_minimum_size.x = 150
+		pay.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		if neue.has(str(i)):
+			_faehnchen(b, "Neu!", Vector2(-14, -10))
 
 ## Auswahlkarte: die gewählte strahlt und hat einen goldenen Rahmen
 func _choice(b: Button, i: int, on: bool, open_: bool) -> void:
@@ -851,12 +1019,12 @@ func _choice(b: Button, i: int, on: bool, open_: bool) -> void:
 	_pop(b, i)
 
 ## Schleife quer über den unteren Rand
-func _next_up(b: Control) -> void:
+func _next_up(b: Control, text := "Läuft als Nächstes") -> void:
 	var pc := PanelContainer.new()
 	pc.add_theme_stylebox_override("panel", Ui.box(Ui.RED, Ui.INK, 0, 0, "band").rand_innen(30, 1))
 	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(pc)
-	Ui.shadow(Ui.title(pc, "Läuft als Nächstes", 22, Color("fff3d6")), 5)
+	Ui.shadow(Ui.title(pc, text, 22, Color("fff3d6")), 5)
 	pc.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	pc.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	pc.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -868,7 +1036,7 @@ func _pot_page(p: Node) -> void:
 		var pot: Dictionary = Meta.POTS[i]
 		var open_ := save.pot_open(i)
 		var b := Button.new()
-		b.custom_minimum_size = Vector2(266, 380)
+		b.custom_minimum_size = Vector2(266, 540)
 		b.disabled = not open_
 		var on := save.pot() == i
 		_choice(b, i, on, open_)
@@ -879,23 +1047,23 @@ func _pot_page(p: Node) -> void:
 		var v := _fill(b, 14, 4)
 		if on: # Platz für die Schleife
 			v.offset_bottom = -36
-		var pic := Icon.make("@topf-" + pot.id, 104)
+		var pic := Icon.make("@topf-" + pot.id, 150)
 		pic.modulate = Color.WHITE if open_ else Color(0.1, 0.08, 0.1, 0.75)
 		v.add_child(pic)
-		Ui.block(v, pot.name if open_ else "???", 27, Ui.INK, 200).add_theme_font_override("font", Ui.LOBSTER)
-		Ui.block(v, pot.text if open_ else tr("Gibt es für die Aufgabe „%s“.") % tr(Meta.unlocked_by("kessel", i).name), 15, Ui.INK, 236)
+		Ui.block(v, pot.name if open_ else "???", 30, Ui.INK, 236).add_theme_font_override("font", Ui.LOBSTER)
+		Ui.block(v, pot.text if open_ else tr("Gibt es für die Aufgabe „%s“.") % tr(Meta.unlocked_by("kessel", i).name), 18, Ui.INK, 238)
 		Ui.push(v)
 		if save.stamps(i) > 0: # ein Stern je gewonnener Vorstellung
 			var row := Ui.line(v, 2)
 			row.alignment = BoxContainer.ALIGNMENT_CENTER
 			for k in Meta.STUFEN.size():
-				var star := Icon.make("@z-ruhm", 24)
+				var star := Icon.make("@z-ruhm", 30)
 				star.modulate = Color.WHITE if k < save.stamps(i) else Color(0.2, 0.17, 0.2, 0.25)
 				row.add_child(star)
 		if on:
 			_next_up(b)
-	Ui.push(p)
-	_stufen_row(p)
+		if neue.has(pot.id):
+			_faehnchen(b, "Neu!", Vector2(4, -10), 22)
 
 var bought := -1 # gerade gekauftes Relikt, für den Knall
 
@@ -952,16 +1120,17 @@ func _relic_page(head: Node, p: Node) -> void:
 			Kulisse.Knall.bei(area, where.call(i), 58.0)
 			jubel = 1.6
 			hop()
-		var n := Ui.block(area, Meta.RELICS[i].name, 15, Ui.INK, 160)
+		var n := Ui.block(area, Meta.RELICS[i].name, 17, Ui.INK, 160)
 		n.autowrap_mode = TextServer.AUTOWRAP_OFF
 		n.custom_minimum_size.x = 0.0
 		n.add_theme_color_override("font_outline_color", Color("fffaf0")) # hält die Linien auf Abstand
 		n.add_theme_constant_override("outline_size", 9)
+		_passt(n, 148)
 		n.reset_size()
 		n.position = where.call(i) + Vector2(-n.size.x * 0.5, 36)
 		if not mine:
-			var price := Ui.label(area, str(Meta.cost(i)), 17, Color("3f7a22") if can else Ui.PAPER_DIM)
-			price.position = where.call(i) + Vector2(42, -14)
+			var price := Ui.label(area, str(Meta.cost(i)), 19 if can else 17, Color("3f7a22") if can else Ui.PAPER_DIM)
+			price.position = where.call(i) + Vector2(43, -17)
 	var side := MarginContainer.new()
 	side.add_theme_constant_override("margin_left", 27)
 	side.add_theme_constant_override("margin_right", 27)
@@ -969,8 +1138,8 @@ func _relic_page(head: Node, p: Node) -> void:
 	var foot := _card(side, Vector2(0, 74), Color("fffaf0"))
 	var v := Ui.rows(foot, 2)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	detail = Ui.block(v, "Relikte gelten in jedem Run. Klick zum Kaufen, noch ein Klick gibt den vollen Ruhm zurück.", 19, Ui.INK)
-	detail_2 = Ui.block(v, "Umverteilen kostet nichts.", 15, Ui.PAPER_DIM)
+	detail = Ui.block(v, "Relikte gelten in jedem Run. Klick zum Kaufen, noch ein Klick gibt den vollen Ruhm zurück.", 21, Ui.INK)
+	detail_2 = Ui.block(v, "Umverteilen kostet nichts.", 18, Ui.PAPER_DIM)
 
 func _explain(i: int) -> void:
 	var r: Dictionary = Meta.RELICS[i]
@@ -988,17 +1157,6 @@ func _explain(i: int) -> void:
 
 # ---------------------------------------------------------------- Filme
 
-## Leiste über dem Startknopf: welcher Film läuft, ein Klick wechselt ihn. Während eines Runs steht er fest.
-func _now_showing() -> void:
-	var i := save.world()
-	if running:
-		return
-	var neu := save.fresh_film()
-	var fresh := neu > 0 and i != neu
-	_tag(Rect2(676, 496, 264, 36), tr("Neu im Programm: %s") % tr(Meta.WORLDS[neu].genre) if fresh else tr("Heute läuft: %s") % tr(Meta.WORLDS[i].genre), "filme")
-	if fresh:
-		Ui.paint(props.get_child(props.get_child_count() - 1), Ui.GOLD, Color("fff0b0"), 0, Ui.INK, "band")
-
 func _film_page(p: Node) -> void:
 	Ui.push(p)
 	var g := _grid(p, 3, 14)
@@ -1007,7 +1165,7 @@ func _film_page(p: Node) -> void:
 		var open_ := save.world_open(i)
 		var on := save.world() == i
 		var b := Button.new()
-		b.custom_minimum_size = Vector2(358, 452)
+		b.custom_minimum_size = Vector2(358, 486)
 		b.disabled = not open_
 		_choice(b, i, on, open_)
 		b.pressed.connect(func() -> void:
@@ -1032,10 +1190,12 @@ func _film_page(p: Node) -> void:
 		rim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, -4)
 		pic.add_child(rim)
 		Ui.block(v, film_.name if open_ else "Demnächst", 27, Ui.INK, 322).add_theme_font_override("font", Ui.LOBSTER)
-		Ui.block(v, film_.text if open_ else tr("Läuft an, sobald du die Aufgabe „%s“ geschafft hast.") % tr(Meta.task("umruehrer").name), 16, Ui.INK, 322)
+		Ui.block(v, film_.text if open_ else tr("Läuft an, sobald du die Aufgabe „%s“ geschafft hast.") % tr(Meta.task("umruehrer").name), 18, Ui.INK, 322)
 		Ui.push(v)
 		if on:
 			_next_up(b)
+		if neue.has(film_.id):
+			_faehnchen(b, "Neu!", Vector2(4, -12), 22)
 	Ui.push(p)
 
 # ---------------------------------------------------------------- Merkzettel
@@ -1054,7 +1214,7 @@ func _zettel_page(p: Node) -> void:
 		var da: bool = i < save.data.zettel.size()
 		var on := int(save.data.zettel_an) == i
 		var b := Button.new()
-		b.custom_minimum_size = Vector2(358, 400)
+		b.custom_minimum_size = Vector2(358, 470)
 		b.disabled = not da
 		_choice(b, i, on, da)
 		g.add_child(b)
@@ -1067,18 +1227,20 @@ func _zettel_page(p: Node) -> void:
 			save.zettel_an(i)
 			refresh())
 		var z: Dictionary = save.data.zettel[i]
-		Ui.block(v, zettel_name(z), 25, Ui.INK, 322).add_theme_font_override("font", Ui.LOBSTER)
-		Ui.block(v, tr("Gewonnen") if z.get("sieg", false) else tr("Bis Welle %d") % int(z.get("welle", 1)), 16, Color("3f7a22") if z.get("sieg", false) else Ui.PAPER_DIM, 322)
+		if on: # Platz für die Schleife
+			v.offset_bottom = -44
+		Ui.block(v, zettel_name(z), 29, Ui.INK, 322).add_theme_font_override("font", Ui.LOBSTER)
+		Ui.block(v, tr("Gewonnen") if z.get("sieg", false) else tr("Bis Welle %d") % int(z.get("welle", 1)), 19, Color("3f7a22") if z.get("sieg", false) else Ui.PAPER_DIM, 322)
 		var arten := _reihe(v)
 		var rest := _reihe(v)
 		for id: String in z.karten:
-			var ic := Icon.make(id, 58 if id[0] == "t" else 48)
+			var ic := Icon.make(id, 76 if id[0] == "t" else 58)
 			(arten if id[0] == "t" else rest).add_child(ic)
 		var werte := _reihe(v)
 		for s in 4:
 			if int(z.werte[s]) > 0:
-				werte.add_child(Icon.make("s%d" % s, 26))
-				Ui.label(werte, str(int(z.werte[s])), 18, Ui.INK)
+				werte.add_child(Icon.make("s%d" % s, 32))
+				Ui.label(werte, str(int(z.werte[s])), 22, Ui.INK)
 		Ui.push(v)
 		var weg := Ui.button(v, "Wegwerfen", 15, func() -> void:
 			save.zettel_weg(i)
@@ -1086,8 +1248,7 @@ func _zettel_page(p: Node) -> void:
 		weg.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		Ui.paint(weg, Color("e58a80"), Color("ffb3a6"))
 		if on:
-			var band := Ui.block(v, "Gilt im nächsten Run", 18, Color("9a5a10"), 322)
-			band.add_theme_font_override("font", Ui.LOBSTER)
+			_next_up(b, "Gilt im nächsten Run")
 	Ui.push(p)
 	Ui.block(p, "Was auf dem Zettel steht, liegt im nächsten Run öfter aus. Nehmen musst du es selbst.", 18, Ui.PAPER)
 

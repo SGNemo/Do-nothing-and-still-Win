@@ -35,7 +35,7 @@ const TEXT := {
 	"k-relikte": "Dein erster Ruhm! Auf der Leinwand gibt es dafür Relikte. Die helfen in jedem Run.",
 	"k-aufgaben": "Die Plakate sind Aufgaben. Dafür gibt es neue Truppen und mehr.",
 	"k-buch": "Das Rezeptbuch merkt sich, wen du getroffen hast.",
-	"k-kessel": "Im Regal steht ein neuer Kessel! Der hat eigene Regeln.",
+	"k-kessel": "Ein neuer Kessel ist da! Rechts kannst du ihn aussuchen. Er hat eigene Regeln.",
 	"k-stufe": "Gewonnen! Jetzt gibt es eine härtere Vorstellung, mit mehr Ruhm."}
 
 var hud: Hud

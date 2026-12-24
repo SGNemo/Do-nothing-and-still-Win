@@ -37,7 +37,7 @@ class Plakat extends Button:
 ## Tafel, die an zwei Seilen aus dem Schnürboden fällt. Der Hintergrund richtet sich nach dem Inhalt.
 class Tafel extends PanelContainer:
 	var sorte := ""
-	const GRUND := {"aufgaben": Color("8a5a3a"), "buch": Color("a33a3c"), "relikte": Color("2a2026"), "kessel": Color("946042"), "filme": Color("8c2f38"), "zettel": Color("3a2c3c")}
+	const GRUND := {"aufgaben": Color("8a5a3a"), "buch": Color("a33a3c"), "relikte": Color("2a2026"), "kessel": Color("946042"), "stufe": Color("8c2f38"), "filme": Color("8c2f38"), "zettel": Color("3a2c3c")}
 	func _ready() -> void:
 		var s := Ui.box(GRUND[sorte], Ui.INK, 14, 22)
 		s.dick = 5.0
@@ -82,7 +82,7 @@ class Tafel extends PanelContainer:
 					for k in 3:
 						var a := Vector2(r.position.x + zufall.randf_range(20, r.size.x * 0.6), y + 24 + k * 32)
 						Tusche.pinsel(it, PackedVector2Array([a, a + Vector2(90, 5), a + Vector2(190, -3), a + Vector2(300, 2)]), 2.4, Color("8a5630"))
-			"filme": # Samt in Falten
+			"filme", "stufe": # Samt in Falten
 				_flaeche(r, Color("a83a42"))
 				for i in 15:
 					var x := r.position.x + (i + 0.5) * r.size.x / 15.0

@@ -293,22 +293,17 @@ Einmal löten, dann geht das wieder.	A bit of solder and I'm fine.
 Morgen wird weitergekocht.	Tomorrow we brew another day.
 Leer hier. Koch was, dann kommt schon jemand.	Empty in here. Cook something and they will come.
 Beenden	Quit
-Alle Aufgaben	All Tasks
 %d von %d	%d of %d
 Relikte	Relics
 %d Ruhm	%d Fame
-(etwas zu holen!)	(something to buy!)
 Rezeptbuch	Recipe Book
-Kessel wählen	Choose a pot
 Weiterspielen	Continue
 Vorhang auf!	Curtain Up!
-Der Run wartet auf dich	Your run is waiting
 Neuer Run	New run
 Run beenden und Ruhm mitnehmen	End the run and keep the Fame
 Aufgaben	Tasks
 Welcher Kessel läuft los?	Which pot goes for a walk?
 Zurück	Back
-Gelber Zettel: ein Vorschlag für den nächsten Run. Es zählen aber immer alle.	Yellow note: a suggestion for your next run. But all of them always count.
 Gibt es für die Aufgabe „%s“.	Comes with the task “%s”.
 Lern es dem Kessel mit einer Karte.	Teach it to the cauldron with a card.
 Steckt irgendwo in einer Kiste.	Hidden in a chest somewhere.
@@ -489,10 +484,7 @@ Nacht der lebenden Zutaten	Night of the Living Ingredients
 Der Kessel zieht durch den Wald. Alles, was krabbelt, will an die Suppe.	The cauldron wanders the woods. Everything that crawls is after the soup.
 Zwölf Uhr Mittagessen	High Lunch
 Der Kessel zieht einen Zug durch die Wüste. Jeder Waggon hat Plätze für deine Truppen, und jeder will verteidigt sein.	The cauldron pulls a train through the desert. Every wagon has seats for your troops, and every one needs defending.
-Wir haben einen neuen Film! Frag am Kartenschalter.	We've got a new film! Ask at the ticket booth.
 Was läuft heute?	What's on today?
-Neu im Programm: %s	New on screen: %s
-Heute läuft: %s	Now showing: %s
 Demnächst	Coming Soon
 Läuft an, sobald du die Aufgabe „%s“ geschafft hast.	Opens once you have completed the task "%s".
 Der Duellant	The Duellist
@@ -555,12 +547,9 @@ Dampf ablassen, +%d %% XP	Let off steam, +%d%% XP
 Nichts nehmen: Dampf ablassen und +%d %% XP bis zum Ende des Runs	Take nothing: let off steam and +%d%% XP until the end of the run
 KNALL!	BANG!
 +%d %% Ruhm	+%d%% Fame
-Schwierigkeit wählen	Choose difficulty
 Normal	Normal
 Kommt nach einem Sieg in der Vorstellung davor.	Comes after a win in the show before it.
-Nach dem ersten Sieg gibt es spätere Vorstellungen: härter, mit mehr Ruhm.	After your first win there are later shows: harder, with more fame.
 Gegner halten %d %% mehr aus und schlagen %d %% härter zu.	Enemies can take %d%% more and hit %d%% harder.
-Dazu: %s	On top of that: %s
 Hat ein Alibi. Es war dunkel.	Has an alibi. It was dark.
 Da draußen dreht jemand die Laternen aus.	Someone out there is putting out the lanterns.
 Krimi	Film Noir
@@ -621,7 +610,6 @@ Autsch! Zerbreche ich, ist der Film vorbei. Ein bisschen flicke ich mich selbst.
 Dein erster Ruhm! Auf der Leinwand gibt es dafür Relikte. Die helfen in jedem Run.	Your first fame! Spend it on relics up on the screen. They help in every run.
 Die Plakate sind Aufgaben. Dafür gibt es neue Truppen und mehr.	The posters are tasks. They earn you new troops and more.
 Das Rezeptbuch merkt sich, wen du getroffen hast.	The recipe book remembers everyone you've met.
-Im Regal steht ein neuer Kessel! Der hat eigene Regeln.	There's a new cauldron on the shelf! It has its own rules.
 Gewonnen! Jetzt gibt es eine härtere Vorstellung, mit mehr Ruhm.	You won! Now there's a tougher showing, with more fame.
 Ein Kessel zieht los.	A cauldron sets out.
 Er kocht sich seine eigene Truppe, und die kämpft ganz von allein.	It brews its own troupe, and they do all the fighting themselves.
@@ -760,8 +748,6 @@ Ab zwei Arten zählt jeder Geschmack eine mehr	From two kinds on, every taste co
 GEMERKT	NOTED
 Entdeckt: %s	Discovered: %s
 Zusammenspiel	Teamwork
-Merkzettel: keiner	Notepad: none
-Merkzettel: %s	Notepad: %s
 Merkzettel	Notepad
 Zwei Truppen, die zusammen mehr können.	Two troops that can do more together.
 Leer. Nach einem Run kannst du dir merken, womit du gespielt hast.	Empty. After a run you can note down what you played with.
@@ -896,3 +882,26 @@ Zwölf Ohrfeigen, auch für den Nebenmann	Twelve slaps, the neighbour gets some 
 Das Riesenei ist voller kleiner Eier	The giant egg is full of little eggs
 ► Stufe	► Rank
 Ab Stufe	From rank
+# Kino: Startbild und Tafeln
+Wir haben einen neuen Film! Rechts kannst du ihn aussuchen.	We've got a new film! You can pick it on the right.
+Ein neuer Kessel ist da! Rechts kannst du ihn aussuchen. Er hat eigene Regeln.	There's a new cauldron! You can pick it on the right. It has its own rules.
+Letzte Runs	Latest runs
+%d geschafft!	%d done!
+Alles geschafft!	All done!
+Neu!	New!
+Dafür bekommst du zum Beispiel:	That buys you, for example:
+Dafür bekommst du:	That buys you:
+Als Nächstes:	Up next:
+Noch %d Ruhm	%d Fame to go
+Alle Relikte leuchten!	Every relic is lit!
+%d von %d Relikten gehören dir	You own %d of %d relics
+%d neu	%d new
+Film	Film
+Kessel	Cauldron
+Vorstellung	Showing
+Keiner	None
+Dieser Run wartet	This run is waiting
+Nächster Run	Next Run
+Welche Vorstellung?	Which showing?
+Geschafft	Done
+Jede Vorstellung behält die Regeln der vorigen und legt eine drauf.	Every showing keeps the rules of the ones before and adds another.

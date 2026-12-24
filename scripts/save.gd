@@ -20,6 +20,7 @@ static func fresh() -> Dictionary:
 		"klein": {"groesse": 0, "schirm": -1, "x": 1.0, "y": 1.0}, # kleines Fenster, siehe fenster.gd
 		"gesehen": [], # Tipps für neue Spieler, siehe einstieg.gd
 		"zettel": [], "zettel_an": -1, # Merkzettel: bis zu drei Builds aus früheren Runs, siehe merken()
+		"angesehen": {"aufgaben": [], "buch": [], "kessel": [], "filme": [], "stufe": []}, # was im Kino nicht mehr als neu gilt, siehe neu()
 		"letzter_lauf": ""}
 
 func _init(where := "user://") -> void:
@@ -69,6 +70,7 @@ func _upgrade(d: Dictionary, _from: int) -> void:
 ## Füllt fehlende Felder auf und wirft weg, was es nicht mehr gibt. Unbekannte Felder bleiben erhalten.
 func _clean(d: Dictionary) -> Dictionary:
 	var base := fresh()
+	var kennt_neu := d.has("angesehen") # ältere Stände: alles gilt als gesehen, sonst wehen überall Fähnchen
 	if not d.has("gesehen") and d.get("zahlen") is Dictionary and int(d.zahlen.get("runs", 0)) >= 3: # kennt das Spiel schon
 		d.gesehen = Einstieg.TEXT.keys()
 	if not d.has("filmlook") and d.get("film") is bool and not d.film: # früher gab es nur an und aus
@@ -98,6 +100,9 @@ func _clean(d: Dictionary) -> Dictionary:
 		d.kessel = "alt"
 	if not world_open(world()):
 		d.welt = Meta.WORLDS[0].id
+	if not kennt_neu:
+		for was: String in base.angesehen:
+			d.angesehen[was] = stand(was)
 	return d
 
 static func _same_kind(a: Variant, b: Variant) -> bool:
@@ -301,6 +306,40 @@ func zettel_an(i: int) -> void:
 
 func rezept() -> Array:
 	return data.zettel[int(data.zettel_an)].karten.duplicate() if int(data.zettel_an) >= 0 else []
+
+# ---------------------------------------------------------------- Neues im Kino
+
+## Alles, was es hinter dieser Tafel gerade gibt, als Kürzel. Was von Anfang an da ist, fehlt.
+func stand(was: String) -> Array[String]:
+	var out: Array[String] = []
+	match was:
+		"aufgaben":
+			out.assign(data.aufgaben)
+		"buch":
+			for k in Meta.BOOK_KEYS.size():
+				for i in Meta.BOOK_SIZE[k]:
+					if in_book(k, i):
+						out.append("%d-%d" % [k, i])
+		"kessel":
+			for i in range(1, Meta.POTS.size()):
+				if pot_open(i):
+					out.append(Meta.POTS[i].id)
+		"filme":
+			for i in range(1, Meta.WORLDS.size()):
+				if world_open(i):
+					out.append(Meta.WORLDS[i].id)
+		"stufe":
+			for i in range(1, int(data.stufe_frei) + 1):
+				out.append(str(i))
+	return out
+
+func neu(was: String) -> Array[String]:
+	return stand(was).filter(func(id: String) -> bool: return not data.angesehen.get(was, []).has(id))
+
+func angesehen(was: String) -> void:
+	if not neu(was).is_empty():
+		data.angesehen[was] = stand(was)
+		store()
 
 func in_book(chapter: int, i: int) -> bool:
 	return data.buch[Meta.BOOK_KEYS[chapter]].has(Meta.BOOK_IDS[chapter][i])
