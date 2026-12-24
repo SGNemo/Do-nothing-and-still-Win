@@ -95,7 +95,7 @@ Der Kessel wandert von Ort zu Ort und spuckt Diener aus. Weg und Orte: `_walk`, 
 - Tiere (`scripts/getier.gd`, gemalt in `leben.py`) sitzen herum und fliehen vor Kessel, Figuren und Knall. Welche es wo gibt, steht in `Getier.WER`, höchstens `VIELE` zugleich.
 - Die Umgebung reagiert: `Umgebung.stoss(ort, weite)` lässt Dinge hüpfen, Lichter zucken und Tiere fliehen. Gerufen wird es von `World._fx` (große Explosionen und Wellen) und `Trick.beben`. Halme biegen sich vor dem Kessel weg (`kulisse.gdshader`).
 - Farben der Böden mischen die Shader `stil/shader/boden*.gdshader`, Gemeinsames steht in `aquarell.gdshaderinc`. Friedhofswege stehen in `karte-friedhof.png`, Shader und Aufstellung lesen dieselbe Karte.
-- Schwarz-weiß und bunt: Ein Run beginnt ganz ohne Farbe. `scripts/grau.gdshader` nimmt sie weg, einmal über dem Spielfeld (`World.grau`), einmal schwächer über den Anzeigen (`Hud.grau`, bis Level 10 kehrt ihre Farbe zurück). Boden und Dinge sind immer bunt gemalt. Wie weit der Kessel eingefärbt hat, steht in `World._ground_goal` (Level 1: 3 m, Level 10: 11 m, Level 20: 25 m, etwa ab Level 31 alles).
+- Schwarz-weiß und bunt: Ein Run beginnt ganz ohne Farbe. `scripts/grau.gdshaderinc` nimmt sie weg, einmal im Kinofilter über dem Spielfeld, einmal schwächer über den Anzeigen (`Hud.grau`, bis Level 10 kehrt ihre Farbe zurück). Boden und Dinge sind immer bunt gemalt. Wie weit der Kessel eingefärbt hat, steht in `World._ground_goal` (Level 1: 3 m, Level 10: 11 m, Level 20: 25 m, etwa ab Level 31 alles).
 - Bilder in `stil/kulissen` bleiben ohne VRAM-Kompression, sonst dauert jedes Bild in der Cloud (Software-Grafik) zehnmal so lange.
 
 ## Welten
@@ -185,7 +185,7 @@ Nach einem frischen Klon einmal `godot --headless --path . --import` ausführen.
 ## Getümmel lesbar halten
 Alles nur im Bild, die Orte in `sim.gd` bleiben gleich.
 - `scripts/platz.gd` rückt Figuren im Gedränge auseinander (`WEIT`), Freund und Feind etwas mehr (`FRONT`), und hält den Platz vor und hinter dem Kessel frei (`TOPF_WEIT`). Hohe Hüte zählen mit. Der Kessel wird über alle gezeichnet, die dicht davor stehen, außer ein Boss ist in der Nähe. Der Versatz steht in `Show.platz`, `Show.feet` enthält ihn schon. Wer nicht rücken darf (Bosse, Nester, Pilz, Strudel, Sitzplätze im Zug), steht in `sitzt_fest`.
-- Gewöhnliche Gegner sind matter als gezeichnet (`matt` in `_feindkleid`, gerechnet in `figuren.gdshader`), die roten Augen leuchten weiter. In Grau hebt `truppen` in `grau.gdshader` kräftige Farben an, also deine Truppen.
+- Gewöhnliche Gegner sind matter als gezeichnet (`matt` in `_feindkleid`, gerechnet in `figuren.gdshader`), die roten Augen leuchten weiter. In Grau hebt `truppen` in `grau.gdshaderinc` kräftige Farben an, also deine Truppen.
 - Kessel und Bosse haben einen hellen Hof (`_schein`, Farbe `HOF`), im Krimi beim Boss nur im Licht.
 - Effekte (`_vorn` in `world.gd`): Der erste große Knall liegt vor den Figuren, weitere am selben Fleck dahinter, vor dem Bauch des Kessels keiner. Zeichen aus `marke()` werden dort durchsichtig. In großen Momenten (`Trick.fahrt`) gilt das nicht.
 
@@ -196,6 +196,14 @@ Alles nur im Bild, die Orte in `sim.gd` bleiben gleich.
 - Bei mehr als 96 Bildern je Sekunde rechnet eine ruhige Figur ihre Haltung nur noch `HALTUNGEN`-mal je Sekunde und gleitet dazwischen mit (`_gleiten` in `world.gd`).
 - Prüfen: `tools/schar_vergleich.gd` nimmt dasselbe Bild gebündelt und mit einzelnen Figuren auf und vergleicht. Kleine Abweichungen kommen von Knallen, die genau aufeinander liegen.
 - Last ohne das Ausmalen messen: `GALLIUM_NOOP=1 FPS=144 tools/messen.sh 1170 3`. `zufall=1` macht die Darstellung wiederholbar.
+
+## Kinofilter
+`stil/film.gd` und `stil/shader/film.gdshader`: Lichtschimmer, Farbsäume am Rand, Farbgebung, Korn, Kratzer, wanderndes Filmbild, Irisblende und das Entfärben des Spielfelds in einem Durchgang. Er liegt unter den Anzeigen, die bleiben scharf.
+- Vier Stellungen (`Film.staerke`, im Spielstand `filmlook`, Startoption `film=0` bis `film=3`). Alle Werte stehen als Tabellen oben in `film.gd`, je Stellung einer.
+- `voll` (volle Horde) und `klein` (kleines Fenster) nehmen Korn, Kratzer, Wackeln und Zittern zurück. Im Kino laufen Schimmer, Säume und Farbgebung nicht, dort stehen Texte unter dem Filter.
+- Es schimmert nur, was heller ist als seine Umgebung. Sonst glüht der ganze Wüstenboden im Western, also nach Änderungen immer auch `welt=western` ansehen. Tusche und Gegner bleiben schwarz.
+- Zitternde Umrisse: `stil/zitter.gdshaderinc` einbinden und den Bildzugriff durch `zitter_uv` schicken. Takt und Stärke sind globale Werte (`film_takt`, `film_zittern`), die `film.gd` setzt. Kulissen zittern nicht, die waren auch früher nur einmal gemalt.
+- `rollenwechsel()` zeigt fünf Sekunden vor einem Boss zweimal den Punkt, mit dem Vorführer früher den Rollenwechsel ankündigten.
 
 ## Inszenierung im Trickfilm-Stil
 `scripts/trick.gd` spielt alles, was albern federt: Ausholen, Schläge, Zucken, Todes-Gags, Mischungen, Auftritt und Ende der Bosse, Schlussbild. Reine Darstellung, `sim.gd` weiß nichts davon.

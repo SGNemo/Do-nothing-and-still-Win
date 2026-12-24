@@ -104,6 +104,7 @@ var gaeste_bei := -1
 var akt_t := 0.0
 var ansicht := Vector2(0, -1)
 var film := Film.new()
+var rolle_endet := false # die Zeichen für den nahenden Boss waren schon zu sehen
 var farbe_t := -1.0 # Sekunden seit der ersten Karte, -1: noch alles grau
 var shadow_mm: MultiMesh
 var ring_mm: MultiMesh
@@ -128,7 +129,6 @@ var shown_scale := STAGE_SCALE[0]
 var color_r := 0.0 # Radius der bunten Fläche
 var farb_level := 0
 var farb_schwapp := 0.0
-var grau := graufilter() # nimmt dem Spielfeld die Farbe
 var brew := STAGE_COLOR[0]
 var pace := 1.0 # Spielsekunden je echter Sekunde
 var walk := 0.0
@@ -160,7 +160,6 @@ func _ready() -> void:
 	add_child(trick)
 	trick.bereit()
 	add_child(schar)
-	grau.material.set_shader_parameter("truppen", 1.0)
 	add_child(wuerze)
 	wuerze.bereit()
 	add_child(kunstbild)
@@ -219,8 +218,10 @@ func _ready() -> void:
 	helfer = Beschwoerer.new(self, summoner)
 	var layer := CanvasLayer.new() # Filmrand und Korn, liegt unter der Anzeige
 	layer.layer = 0
+	film.spielfeld = true # nimmt dem Spielfeld auch die Farbe
+	film.mat.set_shader_parameter("papier", load("res://stil/kulissen/papier.png"))
+	film.mat.set_shader_parameter("truppen", 1.0)
 	layer.add_child(film)
-	layer.add_child(grau)
 	add_child(layer)
 	film_layer = layer
 	for n in SERVANT + ENEMY.slice(0, 3) + ["gegner-waechter"] + RISEN + TROOP.slice(0, Sim.KINDS): # alles, was ständig gebraucht wird
@@ -561,6 +562,11 @@ func draw(delta: float, alpha: float, moving: bool) -> void:
 		_punkte()
 	_draw_colour(delta)
 	film.kraft = move_toward(film.kraft, 1.0 if farbe_t < DROP_T else 0.6, delta * 0.5)
+	film.voll = move_toward(film.voll, smoothstep(20.0, 80.0, sim.enemies.size() + (sim.troops.size() + sim.minions.size()) * 0.4), delta * 0.4)
+	var boss_naht := sim.boss == null and sim.wave_left < 5.0 and sim.wave + 1 < sim.wave_kinds.size() and sim.wave_kinds[sim.wave + 1] in [Sim.W_BOSS1, Sim.W_BOSS2, Sim.W_BOSS3]
+	if boss_naht and not rolle_endet:
+		film.rollenwechsel()
+	rolle_endet = boss_naht
 	film.lauf(delta)
 	Messung.teil("Sonst", uhr)
 	shake = maxf(0.0, shake - delta * 1.6)
@@ -618,7 +624,7 @@ func farblos() -> bool:
 func ganz_bunt() -> bool:
 	return color_r >= GANZ_BUNT
 
-## Sagt dem Graufilter (scripts/grau.gdshader), wo der Farbfleck liegt.
+## Sagt dem Graufilter (scripts/grau.gdshaderinc), wo der Farbfleck liegt.
 func farbfleck(m: ShaderMaterial) -> void:
 	var full := Vector2(get_viewport().get_visible_rect().size)
 	var b := cam.global_basis
@@ -645,6 +651,7 @@ func dahinter(_feld: Rect2) -> bool:
 func near(on: bool) -> void:
 	cam.position = CAM * (0.68 if on else 1.0)
 	trick.klein = on
+	film.klein = on
 	kulisse.klein(on)
 
 ## Radius der bunten Fläche am Boden: erst ein Klecks um den Kessel, mit jedem Level mehr, gegen Ende des Runs die ganze Welt.
@@ -1054,9 +1061,11 @@ func _draw_kettle(delta: float, moving: bool) -> void:
 	farb_level = sim.player_level
 	farb_schwapp = maxf(0.0, farb_schwapp - delta * 0.9)
 	color_r = lerpf(color_r, _ground_goal() * (1.0 + 0.22 * farb_schwapp), minf(1.0, delta * 3.0))
-	grau.visible = not ganz_bunt()
-	if grau.visible:
-		farbfleck(grau.material)
+	film.grau = not ganz_bunt()
+	if film.grau:
+		farbfleck(film.mat)
+	else:
+		film.mat.set_shader_parameter("radius", 1000.0) # der Filter spart sich dann das Entfärben
 	brew = brew.lerp(STAGE_COLOR[s], minf(1.0, delta * 3.0))
 	kick = maxf(0.0, kick - delta * 6.0)
 	if kick > last_kick:
