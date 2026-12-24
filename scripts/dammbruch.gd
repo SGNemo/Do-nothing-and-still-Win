@@ -103,6 +103,7 @@ func _init(s: int, with_events := false, load_out := {}) -> void:
 	COMBOS = 0.0
 	DUOS = 0.0
 	ANLAUF = 9.0
+	FRUEH = 0.0 # wie stark die ersten Stürme sind, steht in STURM
 	ausbau.resize(ALL_KINDS)
 	ausbau.fill(0.0)
 	super(s, with_events, load_out)
@@ -550,7 +551,7 @@ func _walk() -> void:
 	kp = kp_prev.lerp(kp, 1.0 - enge)
 
 func _hurt_kettle(k: int, dmg: float) -> void:
-	dmg *= HAUT / clampf(0.15 + 0.85 * time / GRACE, 0.0, 1.0) # keine Schonfrist
+	dmg *= HAUT / minf(1.0, SCHON + (1.0 - SCHON) * time / GRACE) # keine Schonfrist
 	var l := hp / max_hp
 	if luftholen > 0.0:
 		return
