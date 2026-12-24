@@ -3,6 +3,7 @@ extends DammbruchWelt
 ## Der fahrende Zug im Bild. Regeln stehen in volldampf.gd.
 
 const WAGEN_GROSS := 1.22
+const ROT := Color("ff4a2e")
 const DACH := 1.6 # so hoch steht man auf der Ladefläche
 const BANDE_OBEN := 0.35 # so viel vom Wachstum der Bande gilt oben, sonst stehen sie übereinander
 const BALKEN := Vector2(3.4, 0.34)
@@ -94,8 +95,23 @@ func draw(delta: float, alpha: float, moving: bool) -> void:
 		cars.append(_car(cars.size()))
 	for i in cars.size():
 		_draw_car(cars[i], i, delta)
+	for i in cars.size(): # das Seil hängt nur vorn, solange nichts abgekuppelt ist
+		cars[i].rope.visible = i == 0 and (zug.loose > 0 or zug.drag < 0.6)
 	if moving:
 		_dampfen(delta)
+
+## Beim Duell zeigen rote Ringe, wer gemeint ist. Der große zieht sich zu, bis es knallt.
+func _draw_ground_marks() -> void:
+	super()
+	if zug == null or zug.duel <= 0.0 or zug.boss == null:
+		return
+	var s: Show = shows.get(zug.boss.id)
+	if s != null:
+		_ring_at(s.feet, 1.8 + 5.0 * zug.duel / Volldampf.ZIEHT, ROT)
+		_ring_at(s.feet, 1.8, ROT)
+	for u in zug.troops:
+		if u.kind == zug.duel_kind and u.dead <= 0.0 and shows.has(u.id):
+			_ring_at(shows[u.id].feet, 1.1 + 0.15 * sin(t * 9.0), ROT)
 
 ## Volldampf: Je schneller der Zug, desto dichter die Wölkchen aus dem Kessel und der Staub an den Rädern.
 func _dampfen(delta: float) -> void:
@@ -179,6 +195,11 @@ func play(ev: Dictionary) -> void:
 			_drop(v3(ev.from, 2.2), v3(ev.to, 1.6 + (DACH if oben else 0.0)), INK, 0.5, 0.32, 0.1)
 		"shot":
 			super(ev)
+		"dachschuss": # flach und schnell, in der Farbe der Truppe
+			_drop(v3(ev.from, DACH + 1.3), v3(ev.to, 1.0), kind_color(ev.src - 1), 0.6, ev.t, 0.3)
+			if shows.has(ev.wer):
+				shows[ev.wer].z.qv = 3.0
+				shows[ev.wer].z.wach = true
 		"eiwurf": # im Bogen vom Wagen
 			_drop(v3(ev.from, DACH + 1.4), v3(ev.to, 0.3), Color("fff3d0"), 0.55, 0.45, 2.4)
 			if shows.has(ev.id):
@@ -216,5 +237,34 @@ func play(ev: Dictionary) -> void:
 			trick.staub(v3(ev.pos), 2.4, 5)
 			trick.beben(v3(ev.pos), 5.0, 4.0)
 			shake = maxf(shake, 0.35)
+		"gold":
+			_fx("explosion-gold", v3(ev.pos, 1.4), 1.6)
+			kettle.freu(0.8)
+		"duelwon":
+			_wumms(v3(ev.pos, 0.4), 1.0)
+			kettle.freu(1.4)
+		"duellost":
+			_fx("treffer-gegner", v3(ev.pos + Vector2(-2.4, 0), 2.6), 1.6)
+			shake = 0.8
+			bosse.alle("spott")
+			kettle.weh(1.0)
+		"hook":
+			_wumms(v3(zug.wagon_pos(ev.i) + Vector2(3.4, 0), 0.6), 0.7)
+			kettle.schreck(1.4)
+		"unhook", "pushed":
+			_wumms(v3(ev.pos, 0.4), 1.0)
+			kettle.freu(1.0)
+		"crash":
+			_wumms(kpos + Vector3(4.0, 1.0, 0), 1.4)
+			_fx("treffer-gegner", kpos + Vector3(3.0, 3.0, 0), 2.0)
+			bosse.alle("spott")
+			kettle.weh(1.2)
 		_:
 			super(ev)
+
+func _wumms(p: Vector3, stark: float) -> void:
+	trick.staub(p, 3.0 * stark, 6)
+	trick.beben(p, 7.0 * stark, 5.0)
+	for i in 8:
+		_splat(p, DROPS[i % 5], 3.0 * stark, 0.5)
+	shake = maxf(shake, 0.8 * stark)

@@ -26,11 +26,18 @@ static var WAGEN_HAUT := 0.75
 static var FLICKEN_ZEIT := 26.0 # Spielsekunden, bis ein kaputter Wagen wieder rollt
 static var HOCH_WEIT := 4.0 # so viel weiter reicht, wer oben steht
 static var HOCH_MAL := 1.15 # Schaden gewöhnlicher Angriffe von oben
-static var HOCH_MASS := 1.3 # so viel weiter reicht ihr Ausraster
+static var HOCH_MASS := 1.3 # so viel weiter reicht ihr Ausraster, und mit dem Fahrtwind auch das Feuer
 ## Fahrtwind: was am fahrenden Zug besser oder schlechter geht als auf dem Friedhof. Oben zielt es sich gut, Feuer wird angefacht,
 ## und wer zu Fuß mithalten muss, schlägt nicht mehr so hart zu.
-static var WIND: Array[float] = [0.75, 0.95, 1.1, 0.75, 1.0, 0.65, 1.5, 1.5, 0.7, 1.5, 1.5, 1.0]
-static var KNALL_FASS := 3.0
+static var WIND: Array[float] = [0.45, 0.95, 1.0, 0.75, 0.75, 0.2, 1.5, 1.2, 0.4, 1.6, 1.5, 1.0]
+static var KNALL_FASS := 1.6
+## Pulverfässer: Wer von oben zielt, trifft den Zünder, und Feuer erst recht. Mit der Faust ist ihnen schlecht beizukommen.
+static var ZUENDER: Array[float] = [0.7, 0.8, 2.5, 0.6, 1.5, 0.8, 3.0, 4.0, 0.7, 3.0, 3.0, 2.5]
+## Wer oben steht, schießt nebenbei auf alles, was seine Kunst nicht erreicht: erst Fässer, dann Boss und Revolver.
+static var SCHUSS_WEIT := 19.0
+static var SCHUSS_TAKT := 1.3
+static var SCHUSS := 26.0 # Schaden auf Stufe 1, für alle gleich
+static var SCHUSS_BOSS := 3.0
 static var SCHWER := 0.7 # so gut kommt der Golem mit
 const WECKT := 7.0 # so nah, dann bekommen Kakteen Beine
 
@@ -45,29 +52,29 @@ static var UEBERFALL: Array = [
 	[28, 18, 0, 3, 3.4, 2, 1.0],
 	[70, 22, 20, 5, 4.0, 1, 1.0],
 	[28, 12, 0, 2, 4.0, 1, 1.1],
-	[50, 24, 0, 4, 4.4, 2, 1.15],
-	[24, 10, 50, 6, 4.8, 2, 1.25],
-	[36, 50, 0, 5, 5.2, 2, 1.35],
-	[60, 14, 0, 14, 5.6, 2, 1.45],
-	[50, 24, 30, 8, 6.0, 2, 1.6],
-	[90, 40, 26, 12, 6.5, 2, 1.8],
-	[40, 20, 0, 4, 6.5, 1, 1.8],
-	[70, 30, 20, 8, 7.0, 2, 1.95],
-	[40, 16, 70, 16, 7.5, 2, 2.1],
-	[60, 70, 0, 10, 8.0, 2, 2.25],
-	[100, 20, 0, 20, 8.5, 2, 2.4],
-	[70, 40, 40, 14, 9.0, 2, 2.6],
-	[120, 60, 30, 20, 10.0, 2, 2.9],
-	[50, 24, 0, 8, 10.0, 1, 2.9]]
+	[50, 24, 0, 4, 5.1, 2, 1.49],
+	[24, 10, 50, 6, 5.5, 2, 1.62],
+	[36, 50, 0, 5, 6.0, 2, 1.76],
+	[60, 14, 0, 14, 6.4, 2, 1.89],
+	[50, 24, 30, 8, 6.9, 2, 2.08],
+	[90, 40, 26, 12, 7.5, 2, 2.34],
+	[40, 20, 0, 4, 7.5, 1, 2.34],
+	[70, 30, 20, 8, 8.0, 2, 2.54],
+	[40, 16, 70, 16, 8.6, 2, 2.73],
+	[60, 70, 0, 10, 9.2, 2, 2.93],
+	[100, 20, 0, 20, 9.8, 2, 3.12],
+	[70, 40, 40, 14, 10.3, 2, 3.38],
+	[120, 60, 30, 20, 11.5, 2, 3.77],
+	[50, 24, 0, 8, 11.5, 1, 3.77]]
 ## Duellant, Abkuppler, Gegenzug
-static var BOSS_ZUG: Array[float] = [14000.0, 90000.0, 260000.0]
+static var BOSS_ZUG: Array[float] = [13000.0, 60000.0, 170000.0]
 static var ZIEHT := 6.0 # so lange hast du beim Duell Zeit
 static var NERVEN := 0.07 # so viel seines Lebens musst du ihm dabei nehmen
 static var LIEGT := 6.0 # so lange liegt der Verlierer
 static var HAKEN := 11.0 # so weit zieht der Abkuppler die Wagen weg
 static var GRIFF_ZUG := 0.14 # nach so viel verlorenem Leben lässt er los
 static var GEGENZUG := 0.5 # so schnell kommt er näher
-static var KRACH := 0.3 # so viel vom Kessel kostet ein Zusammenstoß
+static var KRACH := 0.22 # so viel vom Kessel kostet ein Zusammenstoß
 
 class Wagen:
 	var hp := 1.0
@@ -96,6 +103,9 @@ var duel_kind := -1
 var duel_hp := 0.0
 var duels: Array[int] = [0, 0]
 var crashes := 0
+var first_crashes := 0 # Zusammenstöße mit dem ersten Gegenzug
+var boss_wagons: Array[int] = [] # so lang war der Zug bei jedem besiegten Boss
+var gold_got := 0
 
 func _init(s: int, with_events := false, load_out := {}) -> void:
 	for i in 2:
@@ -350,6 +360,10 @@ func _reiter(n: int, seite: float, leben: float) -> void:
 	for i in n:
 		var e := _einer(SCHLAEGER, p, Vector2(-1.7 * (i / breit) - rng.randf() * 0.5, seite * (i % breit) * 1.15), leben)
 		e.look = REITER
+		if i == 0 and seite > 0.0 and schub_nr == 1 and wave % 3 == 1: # der hat etwas dabei
+			e.chest = true
+			e.max_hp *= 4.0
+			e.hp = e.max_hp
 	_kommt(p)
 
 ## Revolver reiten in einer Reihe nebenher und schießen auf alles, was oben steht.
@@ -584,6 +598,8 @@ func _oben(u: Unit, mit: Vector2) -> void:
 		u.pos = platz
 	kp = engine
 	bent = false
+	if u.kind != IRRLICHT and u.air <= 0.0 and u.dead <= 0.0:
+		_dachschuss(u, platz)
 	for i in range(np, pilze.size()): # wer vom Zug aus wirft, zielt dorthin, wo sie gleich sind
 		pilze[i].pos += mit / TICK * pilze[i].t
 	for i in range(ne, eier.size()):
@@ -600,6 +616,28 @@ func _oben(u: Unit, mit: Vector2) -> void:
 				ev.pos += mit / TICK * ev.t
 			"riesenei":
 				ev.hin += mit / TICK * ev.t
+
+func _dachschuss(u: Unit, von: Vector2) -> void:
+	if fmod(time + u.id * 0.37, SCHUSS_TAKT / _haste()) >= TICK:
+		return
+	var t: Unit = null
+	var bd := INF
+	for e in enemies:
+		if e.gone or e.emerge > 0.0 or e.air > 0.0 and not is_boss(e.kind) or e.an != null or e.kind == SCHLAEGER and e.look == KAKTUS and e.home <= 0.0:
+			continue
+		var d := e.pos.distance_squared_to(von)
+		if d > SCHUSS_WEIT * SCHUSS_WEIT * (2.2 if is_boss(e.kind) else 1.0):
+			continue
+		d += 0.0 if e.kind == KOLOSS else (200.0 if is_boss(e.kind) else (350.0 if e.kind == WERFER else 700.0))
+		if d < bd:
+			bd = d
+			t = e
+	if t == null:
+		return
+	_shoot(von, t, _troop_dmg(u.kind) / T_DMG[u.kind] * SCHUSS * (SCHUSS_BOSS * wucht(u.kind) if is_boss(t.kind) else 1.0), u.kind + 1, 0.25)
+	if record_events:
+		events[-1].e = "dachschuss"
+		events[-1].wer = u.id
 
 ## Richtung, in der gerade am meisten los ist
 func _wohin(p: Vector2) -> Vector2:
@@ -636,11 +674,14 @@ func _hen(u: Unit) -> void:
 func _troop_dmg(k: int) -> float:
 	return super(k) * (HOCH_MAL if k in OBEN else 1.0) * (sqrt(WIND[k]) if k < KINDS else 1.0)
 
+func _hurt(e: Unit, dmg: float, src: int) -> void:
+	super(e, dmg * ZUENDER[src - 1] if e.kind == KOLOSS and src >= 1 and src <= KINDS else dmg, src)
+
 func wucht(k: int) -> float:
 	return super(k) * WIND[k]
 
 func mass(k: int) -> float:
-	return super(k) * (HOCH_MASS if k in OBEN else 1.0)
+	return super(k) * (HOCH_MASS if k in OBEN or k == FEUER else 1.0)
 
 func _minion(u: Unit) -> void:
 	var mit := kp - kp_prev
@@ -700,6 +741,8 @@ func _enemy(e: Unit) -> void:
 			_oncoming(e)
 			return
 	if not frei(e) or e.anlauf > 0.0 or e.stun > 0.0 or e.shove_t > 0.0 or e.bes > 0.0 or e.fackel > 0.0:
+		if e.fackel > 0.0 and e.air <= 0.0: # rennt brennend mit dem Zug mit, mitten durch die Verfolger
+			e.pos += (kp - kp_prev) * 0.85
 		super(e)
 		return
 	var mit := kp - kp_prev
@@ -748,6 +791,10 @@ func _around(u: Unit, r: float) -> void: # nur der Kessel ist rund
 func _fass(e: Unit, to: Vector2) -> void:
 	if frozen > 0.0:
 		return
+	if e.burn_t > 0.0 and (tick + e.id) % 5 == 0: # die Lunte brennt
+		_hurt(e, e.max_hp * 0.1, SRC_FEUER)
+		if e.gone:
+			return
 	e.pos = e.pos.move_toward(to, E_SPEED[KOLOSS] * 1.5 * TICK * (0.5 if e.slow_t > 0.0 else 1.0))
 	if e.pos.distance_squared_to(to) > 4.0:
 		return
@@ -767,6 +814,10 @@ func _fass(e: Unit, to: Vector2) -> void:
 
 func _on_death(e: Unit, src: int) -> void:
 	super(e, src)
+	if e.chest:
+		gold_got += 1
+		if record_events:
+			events.append({"e": "gold", "pos": e.pos})
 	if e.kind != KOLOSS:
 		return
 	booms += 1 # hochgejagt, bevor es ankam: Alle daneben fliegen
@@ -779,6 +830,10 @@ func _on_death(e: Unit, src: int) -> void:
 				o.von = e.von
 				_schaden(o, e.max_hp * 0.35)
 			werfen(o, o.pos - e.pos, rng.randf_range(4.0, 7.0), tot, 0, e.von)
+
+func _open_chest(_p: Vector2, _at_least := 0) -> void: # vom Goldreiter: einmal mehr neu ziehen
+	chests += 1
+	redeals += 1
 
 # ---------------------------------------------------------------- Bosse, sie fahren alle mit
 
@@ -795,6 +850,7 @@ func _boss_kommt() -> void:
 	hooked = -1
 
 func _boss_down() -> void:
+	boss_wagons.append(wagons.size())
 	hooked = -1
 	duel = 0.0
 	super()
@@ -968,6 +1024,7 @@ func _oncoming(e: Unit) -> void:
 	_knock(e)
 	if e.pos.x - kp.x < 5.6:
 		crashes += 1
+		first_crashes += 1 if bosses < 3 else 0
 		hp = maxf(hp - max_hp * KRACH, 0.0)
 		_hurt_kettle(BOSS, 1.0)
 		_fling(e, e.pos, kp + Vector2(22, 0), 1.2)

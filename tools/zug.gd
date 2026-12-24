@@ -1,6 +1,6 @@
 extends SceneTree
 ## Vergleicht Western und Friedhof mit den neuen Kampfregeln. Je Zeile: Welt; Truppe im Mittelpunkt; Seed; Sieg; Welle; Kipp; Zeit; …
-## tools/zug.sh <Runs je Feld> [welten=western,friedhof] [arten=0,1,…] [stil=fokus|blind]
+## tools/zug.sh <Runs je Feld> [welten=western,friedhof] [arten=0,1,…] [stil=fokus|blind] [verlauf=1 alle zehn Sekunden|2 Leben je Sturm]
 
 func _init() -> void:
 	var o := {"runs": "4", "from": "1", "welten": "western,friedhof", "arten": "0,1,2,3,4,5,6,7,8,9,10,11", "stil": "fokus", "verlauf": "0"}
@@ -22,6 +22,7 @@ func _lauf(w: String, k: int, s: int, o: Dictionary) -> void:
 	var tief := [1.0, 1.0, 1.0, 1.0]
 	var ms := 0.0
 	var karten := 0
+	var leben := [] # am Anfang jedes Sturms
 	while not sim.over and sim.time < 2400.0:
 		if sim.paused:
 			karten += 1
@@ -32,9 +33,13 @@ func _lauf(w: String, k: int, s: int, o: Dictionary) -> void:
 		var uhr := Time.get_ticks_usec()
 		sim.step()
 		ms += Time.get_ticks_usec() - uhr
+		if sim.wave >= leben.size():
+			leben.append("%d@%.0f" % [int(100.0 * sim.hp / sim.max_hp), sim.time / 1.76])
 		tief[mini(3, sim.wave / 7)] = minf(tief[mini(3, sim.wave / 7)], sim.hp / sim.max_hp)
 		if o.verlauf == "1" and sim.tick % 100 == 0:
 			print("  %4.0f Sturm %d %s Leben %d%% Enge %.2f Gegner %d Besiegte %d Tempo %.2f %s %s" % [sim.time, sim.wave + 1, ["sammelt", "stürmt", "Luft"][sim.lage], int(100.0 * sim.hp / sim.max_hp), sim.enge, sim.enemies.size(), sim.kills, sim.kp.distance_to(sim.kp_prev) * 10.0, str(sim.wagons.map(func(x) -> int: return int(100.0 * x.hp / x.max_hp))) if sim is Volldampf else "", "Boss %d%%" % int(100.0 * sim.boss.hp / sim.boss.max_hp) if sim.boss != null else ""])
+	if o.verlauf == "2":
+		print("L;%s;%s;%d;%s;von %s" % [w, Sim.T_NAMES[k], s, " ".join(PackedStringArray(leben)), str(sim.hurt_by.map(func(x: float) -> int: return int(x)))])
 	var bosszeit := []
 	for i in range(1, sim.boss_times.size(), 2):
 		bosszeit.append(int((sim.boss_times[i] - sim.boss_times[i - 1]) / 1.76))
