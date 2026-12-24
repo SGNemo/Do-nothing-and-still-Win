@@ -221,7 +221,11 @@ static func schrift(c: CanvasItem, m: Vector2, text: String, gross: int, f: Colo
 	c.draw_string(LOBSTER, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, gross, f)
 
 ## Schrift eines Labels verkleinern, bis der Text in die Breite passt
-static func passend(l: Label, gross: int, breit: float) -> void:
+static func passend(l: Label, gross: int, breit: float, fest := false) -> void: # fest: bleibt auch bei großer Schrift so
+	if not fest:
+		l.set_meta("schrift", gross) # beide für Ui.nachziehen
+		l.set_meta("schrift_breit", breit)
+		gross = Ui.punkt(gross)
 	var w := l.get_theme_font("font").get_string_size(l.atr(l.text), HORIZONTAL_ALIGNMENT_LEFT, -1, gross).x
 	l.add_theme_font_size_override("font_size", mini(gross, int(gross * breit / maxf(w, 1.0))))
 
@@ -239,6 +243,9 @@ class Tafel extends PanelContainer:
 		set(v):
 			farbe = v
 			queue_redraw()
+	func farbe_sanft(f: Color) -> void: # nur neu zeichnen, wenn sie sich ändert
+		if farbe != f:
+			farbe = f
 	var hohl := false
 	var rad := 12.0
 	var zier := Color.TRANSPARENT # innere Zierlinie wie auf Stummfilmtafeln
@@ -341,17 +348,6 @@ class Karte extends Button:
 		bewegt.parallel().tween_property(self, "rotation", TAU, 0.42).set_ease(Tween.EASE_IN)
 		bewegt.parallel().tween_property(self, "scale", Vector2.ONE * 0.08, 0.42).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 		bewegt.tween_callback(queue_free)
-	## Wird umgedreht auf den Tisch gelegt
-	func geben(warten: float) -> void:
-		pivot_offset = size * 0.5
-		scale = Vector2(0.0, 1.1)
-		rotation = -0.12
-		if bewegt != null:
-			bewegt.kill()
-		bewegt = create_tween()
-		bewegt.tween_interval(warten)
-		bewegt.tween_property(self, "scale", Vector2.ONE, 0.42).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
-		bewegt.parallel().tween_property(self, "rotation", 0.0, 0.5).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
 	## Die Szene füllt ihr Feld ganz. Was zu hoch ist, fällt vor allem oben weg, denn die Füße sollen drauf bleiben.
 	func _plakat(s: int) -> void:
 		var r := Rect2(11, 11, size.x - 22, bildhoch)
@@ -485,6 +481,12 @@ class Rohr extends Control:
 			if teile != v:
 				teile = v
 				queue_redraw()
+	var spur := 0.0 # so voll war sie eben noch, heller Rest dahinter
+	func nachlauf(delta: float) -> void:
+		spur = value if value > spur or spur - value > 0.6 else move_toward(spur, value, delta * maxf(0.06, (spur - value) * 1.6))
+		if spur - value > 0.004 and zuletzt != Requisite.bild:
+			zuletzt = Requisite.bild
+			queue_redraw()
 	var kopf := "" # was vorne mitläuft: "stern", "rolle" oder nichts
 	func _init(f: Color, g: Vector2) -> void:
 		farbe = f
@@ -500,6 +502,9 @@ class Rohr extends Control:
 		var r := Rect2(Vector2.ZERO, size)
 		Requisite.form(Requisite.eckig(r, h * 0.48), Color("3a2c33"), 3.0, 1, 0.0, 2.0)
 		var x := lerpf(h * 0.5, size.x - 1.0, clampf(value, 0.0, 1.0))
+		if spur > value + 0.004:
+			var rest := r.grow(-1.5)
+			Requisite.schnitt(Requisite.eckig(rest, rest.size.y * 0.48), PackedVector2Array([Vector2(-9, -9), Vector2(size.x * spur, -9), Vector2(size.x * spur, h + 9), Vector2(-9, h + 9)]), Color("ffe6b0"))
 		if value > 0.001:
 			var innen := r.grow(-1.5)
 			var voll := Requisite.eckig(innen, innen.size.y * 0.48)
@@ -519,7 +524,10 @@ class Rohr extends Control:
 		Requisite.linie(Requisite.versetzt(Requisite.fein(Requisite.eckig(r, h * 0.48)), 0.0, 0.5, 4), INK, 3.0, true)
 		var m := Vector2(clampf(x, h * 0.5, size.x - h * 0.4), h * 0.5)
 		if kopf == "stern":
-			Requisite.form(Requisite.stern(m, h * 0.85, h * 0.42, 5, -PI * 0.5 + value * 9.0), Color("fff0a8"), 2.4, 2, 0.12)
+			var gleich := value > 0.9 and value < 0.995 # gleich ist es so weit
+			if gleich:
+				Requisite.form(Requisite.stern(m, h * 1.35, h * 0.8, 9, Requisite.bild * 0.12), farbe, 2.0, Requisite.bild % 3, 0.1)
+			Requisite.form(Requisite.stern(m, h * (1.0 if gleich and Requisite.bild % 4 < 2 else 0.85), h * 0.42, 5, -PI * 0.5 + value * 9.0), Color("fff0a8"), 2.4, 2, 0.12)
 		elif kopf == "rolle":
 			Requisite.form(Requisite.oval(m, Vector2.ONE * h * 0.95, 20), PAPER, 2.4, 2, 0.14)
 			for i in 5:
@@ -532,6 +540,7 @@ class Topf extends Control:
 	var leben := 1.0
 	var zeigt := 1.0 # läuft dem Leben nach, damit man den Verlust sieht
 	var ruck := 0.0
+	var herz := 0.0
 	func _init(g: float) -> void:
 		custom_minimum_size = Vector2(g, g)
 		mouse_filter = MOUSE_FILTER_IGNORE
@@ -547,6 +556,9 @@ class Topf extends Control:
 		pivot_offset = Vector2(size.x * 0.5, size.y)
 		scale = Vector2(1.0 + 0.12 * ruck, 1.0 - 0.1 * ruck)
 		var bang := 0.02 if l < 0.3 else 0.0
+		if l < 0.3 and not Film.ruhig: # Herzklopfen, schneller, je knapper es wird
+			herz = fposmod(herz + delta * lerpf(2.0, 1.1, l / 0.3), 1.0)
+			scale *= 1.0 + 0.11 * Regung.puls(herz)
 		rotation = 0.06 * ruck * sin(ruck * 26.0) + bang * sin(Time.get_ticks_msec() * 0.018)
 	func _draw() -> void:
 		var g := size
@@ -615,6 +627,14 @@ class Filmbild extends PanelContainer:
 	var heiss := false
 	var hell := false # kann aufsteigen
 	var leer := false
+	var feier := false # goldene Strahlen, gerade aufgestiegen oder neu
+	func feiern(dauer: float) -> void:
+		feier = true
+		add_to_group(LEBT)
+		await get_tree().create_timer(dauer).timeout
+		feier = false
+		remove_from_group(LEBT)
+		queue_redraw()
 	func _init() -> void:
 		mouse_filter = MOUSE_FILTER_IGNORE
 		var s := StyleBoxEmpty.new()
@@ -635,7 +655,9 @@ class Filmbild extends PanelContainer:
 		Requisite.flaeche(feld, Color("ffb52e") if heiss else PAPER)
 		if heiss:
 			Requisite.strahlen(feld, Vector2(26, size.y * 0.5), Color("ffe27a"), 9, Requisite.bild * 0.05)
-		if hell or heiss:
+		elif feier:
+			Requisite.strahlen(feld, Vector2(30, size.y * 0.5), Color("ffd866"), 9, Requisite.bild * 0.09)
+		if hell or heiss or feier:
 			Requisite.linie(feld, RED if heiss else Color("f0a010"), 3.5, true)
 		Requisite.raus(self)
 

@@ -150,11 +150,12 @@ func _init(h: Hud) -> void:
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
-	tafel.add_theme_stylebox_override("panel", Ui.box(Ui.PAPER, Ui.INK, 18, 8))
+	tafel.add_theme_stylebox_override("panel", Ui.box(Ui.PAPER, Ui.INK, 18, 5))
 	tafel.mouse_filter = MOUSE_FILTER_IGNORE
 	tafel.set_anchors_preset(PRESET_CENTER_BOTTOM)
 	tafel.grow_horizontal = GROW_DIRECTION_BOTH
 	tafel.grow_vertical = GROW_DIRECTION_BEGIN
+	tafel.z_index = 2 # über Sprüngen wie „Stufe 2!“
 	add_child(tafel)
 	var h := Ui.line(tafel, 10)
 	h.add_child(Icon.make("@topf-alt", 40))
@@ -183,7 +184,7 @@ func _zeig(id: String, auf: Control = null, von := Vector2.LEFT, wo := 0.5) -> v
 	text.text = TEXT[id]
 	tafel.show()
 	tafel.reset_size()
-	tafel.set_anchors_and_offsets_preset(PRESET_CENTER_BOTTOM, PRESET_MODE_MINSIZE, 128) # über dem Filmstreifen
+	tafel.set_anchors_and_offsets_preset(PRESET_CENTER_BOTTOM, PRESET_MODE_MINSIZE, 124) # zwischen den Knöpfen der Kartenwahl und dem Filmstreifen
 	tafel.pivot_offset = tafel.size * 0.5
 	tafel.scale = Vector2(1.15, 0.7) # platscht kurz auf wie alles hier
 	create_tween().tween_property(tafel, "scale", Vector2.ONE, 0.45).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_ELASTIC)
@@ -200,8 +201,8 @@ func karten() -> void:
 		_zeig("leiste", hud.xp_bar, Vector2.UP, 0.12)
 	elif _neu("combo") and l >= AB.combo and _karte(_macht_combo) != null:
 		var k := _karte(_macht_combo)
-		var seite := Vector2.LEFT if k.get_index() == 0 else Vector2.RIGHT if k.get_index() == hud.card_row.get_child_count() - 1 else Vector2.DOWN
-		_zeig("combo", k, seite, 0.5 if seite == Vector2.DOWN else 0.92) # auf die Geschmäcker am unteren Rand, möglichst neben den Knöpfen
+		var seite := Vector2.LEFT if k.get_index() == 0 else Vector2.RIGHT if k.get_index() == hud.card_row.get_child_count() - 1 else Vector2.ZERO
+		_zeig("combo", null if seite == Vector2.ZERO else k, seite, 0.92) # auf die Geschmäcker am unteren Rand. In der Mitte läge die Hand auf den Knöpfen, da genügt der Aufkleber
 	elif _neu("auslassen") and l >= AB.auslassen:
 		_zeig("auslassen", hud.keep_btn)
 	elif _neu("gold") and _karte(func(id: String) -> bool: return id[0] == "l") != null:

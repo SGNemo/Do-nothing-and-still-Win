@@ -1,10 +1,10 @@
 extends SceneTree
-## Bilder von Kino, Tafeln und Schlusstafel ohne das ganze Spiel: tools/kinobilder.sh <Ordner> [was=kino,relikte,zettel,…] [stand=mitte|voll|neu] [lang=en] [neu=1] [ruhm=120] [stand=neu runs=1]
+## Bilder von Kino, Tafeln und Schlusstafel ohne das ganze Spiel: tools/kinobilder.sh <Ordner> [was=kino,relikte,zettel,…] [stand=mitte|voll|neu] [lang=en] [neu=1] [schrift=1] [ruhm=120] [stand=neu runs=1]
 ## Dazu: laeufe (Rückblick), aus und abbruch (Schlusstafel anders ausgegangen), zahlen (Schlusstafel umgeblättert), viel (viel Neues), erster (nach dem ersten Run)
 ## Eine Bildfolge statt eines Standbilds: folge=<Anzahl> takt=<Sekunden zwischen zwei Bildern>
 
 const ALLES := "kino,aufgaben,buch,relikte,kessel,stufe,filme,zettel,ende,sieg"
-var opt := {"was": ALLES, "stand": "mitte", "lang": "de", "folge": "1", "takt": "0.05", "warte": "2.6"}
+var opt := {"was": ALLES, "stand": "mitte", "lang": "de", "folge": "1", "takt": "0.05", "warte": "3.6"}
 
 func _initialize() -> void:
 	for a in OS.get_cmdline_user_args():
@@ -74,6 +74,7 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(opt.ordner)
 	Texte.setup()
 	Texte.use(opt.lang)
+	Ui.gross = opt.has("schrift")
 	var s := _stand()
 	var kino := Kino.new()
 	root.add_child(kino)
@@ -88,10 +89,7 @@ func _run() -> void:
 		if was == "kauf": # ein Relikt kaufen, am besten als Bildfolge
 			kino.show_panel("relikte")
 			await create_timer(1.0).timeout
-			s.toggle_relic(7)
-			kino.bought = 7
-			kino.refresh()
-			kino.bought = -1
+			kino.relikt(7)
 		elif was == "laeufe":
 			kino.show_panel("zettel", 1)
 		elif not was in ["kino", "laeuft"]:

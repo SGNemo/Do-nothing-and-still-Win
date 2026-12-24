@@ -57,6 +57,31 @@ func _run() -> void:
 	ist(m.einstellung("musik") == 35 and m.einstellung("geraeusche") == 15 and not m.einstellung("ton") and m.einstellung("filmlook") == 1 and m.einstellung("klein") == 2, "alte Einstellungen gelten weiter")
 	ist(int(m.save.data.ruhm) == 777 and m.save.data.klein.x == 0.5, "übriger Spielstand unberührt")
 
+	# Mausklick, der wie bei einem Menschen über mehrere Bilder geht. Fast alle Knöpfe lösen erst beim Loslassen aus.
+	var knopf := Button.new()
+	knopf.size = Vector2(60, 60)
+	var layer := CanvasLayer.new()
+	layer.layer = 90
+	root.add_child(layer)
+	layer.add_child(knopf)
+	var gedrueckt := [0]
+	knopf.pressed.connect(func() -> void: gedrueckt[0] += 1)
+	var hin := InputEventMouseMotion.new()
+	hin.position = Vector2(30, 30)
+	root.push_input(hin, true) # ohne Grafik ist das Fenster winzig, deshalb gleich in Bildpunkten des Spiels
+	await warte()
+	for unten: bool in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.pressed = unten
+		e.position = hin.position
+		root.push_input(e, true)
+		await warte(0.12)
+	ist(gedrueckt[0] == 1, "langsamer Mausklick löst aus")
+	ist(root.gui_get_focus_owner() == null, "danach ist nichts ausgewählt")
+	layer.queue_free()
+	await maus(Vector2(640, 400))
+
 	# Kino
 	await tippe(KEY_RIGHT)
 	ist(m.tasten.wahl == m.kino.spots.start, "im Kino geht es beim Startknopf los")
@@ -79,6 +104,9 @@ func _run() -> void:
 	await tippe(KEY_DOWN)
 	await tippe(KEY_ENTER)
 	ist(text() == "Weniger" and Film.ruhig, "weniger Wackeln")
+	await tippe(KEY_DOWN)
+	await tippe(KEY_ENTER)
+	ist(text() == "Größer" and Ui.gross and m.pause.tafel.size.y < 710.0, "größere Schrift, Fenster passt ins Bild, %d" % m.pause.tafel.size.y)
 	await tippe(KEY_DOWN, 3)
 	await tippe(KEY_ENTER)
 	ist(TranslationServer.get_locale() == "en" and m.pause.seite == "einstellungen", "Sprache gewechselt, Fenster bleibt offen")
@@ -87,7 +115,7 @@ func _run() -> void:
 	await tippe(KEY_ESCAPE)
 	ist(not m.pause.offen(), "Esc schließt")
 	var s := stand()
-	ist(int(s.musik) == 50 and int(s.filmklang) == 50 and int(s.filmlook) == 3 and s.ruhig and s.sprache == "de" and int(s.ruhm) == 777, "gesichert")
+	ist(int(s.musik) == 50 and int(s.filmklang) == 50 and int(s.filmlook) == 3 and s.ruhig and s.schrift and s.sprache == "de" and int(s.ruhm) == 777, "gesichert")
 	for tafel: String in ["aufgaben", "buch", "relikte", "kessel", "stufe", "filme"]:
 		m.kino.show_panel(tafel)
 		await warte()
@@ -123,16 +151,31 @@ func _run() -> void:
 	var zeit: float = m.sim.time
 	await warte(1.0)
 	ist(paused and m.sim.time == zeit and zeit > 0.0, "in der Pause steht die Zeit")
-	await tippe(KEY_DOWN, 4)
+	await tippe(KEY_DOWN, 5)
 	ist(text() == "Run beenden", "unterster Knopf")
 	await tippe(KEY_ENTER)
 	ist(m.pause.seite == "frage" and text() == "Nein, weiterspielen", "Nachfrage, vorgewählt ist Nein")
 	await tippe(KEY_ESCAPE)
+	m.tasten.geh_zu(m.pause.erster)
+	await tippe(KEY_DOWN)
+	ist(text() == "Mein Run", "Mein Run steht unter Weiter")
+	await tippe(KEY_ENTER)
+	ist(m.pause.seite == "run" and m.pause.tafel.offen == "t0", "Mein Run beginnt bei der ersten Truppe")
+	var stuecke: Dictionary = m.pause.tafel.stuecke
+	for id: String in stuecke:
+		m.tasten.geh_zu(stuecke[id][0])
+		await warte()
+		ist(m.pause.tafel.offen == id and m.pause.tafel.blatt.get_child_count() == 1, "erklärt %s" % id)
+	await tippe(KEY_UP, 6)
+	await tippe(KEY_DOWN, 2)
+	ist(m.tasten.wahl != null and m.pause.tafel.is_ancestor_of(m.tasten.wahl), "Pfeile auf Mein Run")
+	await tippe(KEY_ESCAPE)
+	ist(m.pause.seite == "pause", "Esc geht zurück zur Pause")
 	await tippe(KEY_ESCAPE)
 	await warte(0.5)
 	ist(m.sim.time > zeit and not m.sim.over and not m.tasten.rahmen.visible, "es geht weiter")
 	await tippe(KEY_ESCAPE)
-	await tippe(KEY_DOWN, 4)
+	await tippe(KEY_DOWN, 5)
 	await tippe(KEY_ENTER)
 	await tippe(KEY_DOWN)
 	await tippe(KEY_ENTER)

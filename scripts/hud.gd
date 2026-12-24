@@ -68,6 +68,7 @@ var shop_title: Label
 var shop_wave: Label # was als Nächstes kommt
 var shop_tipp: Label # und was dagegen hilft
 var shop_topf: Label # was der Kessel gerade treibt
+var trick := Kartentrick.new()
 var card_row: HBoxContainer
 var keep_btn: Requisite.Karte
 var keep_icon: Icon
@@ -107,6 +108,7 @@ var nag_label: Label
 var speed_btn: Button
 var corner: HBoxContainer
 var wave_room := 0.0
+var regung := Regung.new(self) # was die Anzeigen bewegt
 var klein := Klein.new() # Anzeige für das kleine Fenster
 var pause_btn: Button
 var small_btn: Button
@@ -143,17 +145,20 @@ func _ready() -> void:
 
 
 
-func label(p: Node, text := "", size := 18, c := PALE) -> Label:
+func label(p: Node, text := "", size := 18, c := PALE, fest := false) -> Label:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_size_override("font_size", size)
+	if fest: # das kleine Fenster hat seine eigene Schrift
+		l.add_theme_font_size_override("font_size", size)
+	else:
+		Ui.schrift(l, size)
 	l.add_theme_color_override("font_color", c)
 	p.add_child(l)
 	return l
 
 ## Überschrift in geschwungener Schrift
-func title(p: Node, text := "", size := 34, c := PALE) -> Label:
-	var l := label(p, text, size, c)
+func title(p: Node, text := "", size := 34, c := PALE, fest := false) -> Label:
+	var l := label(p, text, size, c, fest)
 	l.add_theme_font_override("font", LOBSTER)
 	return l
 
@@ -265,7 +270,7 @@ func _build_units() -> void:
 	var film := Requisite.Streifen.new()
 	h.add_child(film)
 	unit_row = _icons(film, 5)
-	stat_sign = Requisite.Tafel.new(Vector4(12, 3, 8, 4)) # flach, die Kartenwahl endet dicht darüber
+	stat_sign = Requisite.Tafel.new(Vector4(12, 1, 8, 2)) # flach, die Kartenwahl endet dicht darüber
 	stat_sign.hohl = true
 	stat_sign.rad = 7.0
 	stat_sign.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -428,19 +433,30 @@ func refresh_units() -> void:
 		Ui.clear(c)
 	var combos := einstieg.zeigt("combo")
 	dazu.visible = wahl
+	Erklaerung.oben(unit_row, wahl)
+	Erklaerung.oben(stat_row, wahl)
+	Erklaerung.oben(combo_row, wahl)
 	combo_seite.visible = combos and not wahl
 	combo_row.visible = combos
+	var wirkt := range(Geschmack.ANZAHL).filter(func(g: int) -> bool: return sim.aroma[g] >= 2).size()
+	var eng := sim.kinds() > 7 # dann ist rechts wenig Platz
+	var gross := 34.0 if sim.kinds() < 6 else 28.0 if not eng else 25.0 if wirkt < 5 else 22.0
 	var order := range(Geschmack.ANZAHL)
 	order.sort_custom(func(a: int, b: int) -> bool: return sim.aroma[a] > sim.aroma[b] or sim.aroma[a] == sim.aroma[b] and a < b)
 	for g: int in order:
 		if wahl and sim.aroma[g] > 0:
-			_combo(combo_row, g, 22.0)
+			_combo(combo_row, g, 26.0)
 		elif not wahl and sim.aroma[g] >= 2:
-			_combo(combo_seite, g, 25.0)
-	combo_seite.columns = maxi(1, ceili(combo_seite.get_child_count() / 2.0))
+			_combo(combo_seite, g, gross)
+			regung.combo(combo_seite.get_child(-1), g)
+	combo_seite.columns = maxi(1, ceili(combo_seite.get_child_count() / (3.0 if eng and wirkt > 4 else 2.0)))
 	for i in Sim.ALL_KINDS:
 		if sim.count[i] > 0:
 			_unit(i, wahl, signs, combos)
+			if not wahl:
+				regung.truppe(unit_row.get_child(-1), i, unit_row.get_child_count() - 1)
+	if not wahl:
+		regung.gesehen()
 	if wahl:
 		for i in sim.max_kinds() - sim.kinds(): # freie Plätze
 			var pc := Requisite.Filmbild.new()
@@ -450,8 +466,8 @@ func refresh_units() -> void:
 	stat_sign.visible = signs
 	for k in 4:
 		var w := _icons(stat_row, 4)
-		w.add_child(Icon.make("s%d" % k, 21))
-		title(w, "%d " % sim.stat[k], 18, INK)
+		w.add_child(Icon.make("s%d" % k, 25))
+		title(w, "%d " % sim.stat[k], 23, INK)
 		Erklaerung.an(w, func() -> Dictionary: return Erklaerung.wert(sim, k))
 
 func _combo(p: Node, g: int, gross: float) -> void:
@@ -467,33 +483,39 @@ func _unit(i: int, wahl: bool, signs: bool, combos: bool) -> void:
 	Erklaerung.an(pc, func() -> Dictionary: return Erklaerung.truppe(sim, i, einstieg.save))
 	var eng := clampi(sim.kinds() - 5, 0, 2) # ab der sechsten Art wird es enger, bis zu acht müssen nebeneinander passen
 	var h := _icons(pc, 6 - 2 * eng)
-	h.add_child(Icon.make(Icon.of(i), [54, 44, 42][eng]))
+	h.add_child(Icon.make(Icon.of(i), [58, 48, 44][eng] if wahl else [54, 44, 42][eng]))
 	if i >= Sim.KINDS:
-		var n := title(h, Sim.T_NAMES[i], 19, INK)
-		Requisite.passend(n, 19, [110.0, 92.0, 76.0][eng])
+		var n := title(h, Sim.T_NAMES[i], 23 if wahl else 19, INK)
+		Requisite.passend(n, 23 if wahl else 19, [110.0, 92.0, 76.0][eng])
 		return
 	if wahl and combos and eng < 2:
 		var taste := Ui.rows(h, 1)
 		taste.alignment = BoxContainer.ALIGNMENT_CENTER
 		for g: int in Geschmack.VON[i]:
-			taste.add_child(Icon.make("a%d" % g, 22, sim.aroma[g] >= 2))
+			taste.add_child(Icon.make("a%d" % g, 26, sim.aroma[g] >= 2))
 	var two := Ui.rows(h, -2)
 	two.alignment = BoxContainer.ALIGNMENT_CENTER
 	var up := _icons(two, 6)
 	up.alignment = BoxContainer.ALIGNMENT_BEGIN
-	title(up, "x%d" % sim.bodies(i, sim.count[i]), 26 if not wahl else 21 if eng < 2 else 17, INK)
+	title(up, "x%d" % sim.bodies(i, sim.count[i]), 26 if not wahl else [26, 25, 21][eng], INK)
+	_papierrand(up.get_child(-1))
 	if _brewing(i): # kleiner Hinweis: Da lässt sich etwas mischen
 		title(up, "?", 24, RED)
-	var stars := Requisite.Sterne.new(sim.level[i], Sim.MAX_LEVEL, 17.0 if not wahl else 14.0 if eng < 2 else 11.0)
+	var stars := Requisite.Sterne.new(sim.level[i], Sim.MAX_LEVEL, 17.0 if not wahl else [17.0, 16.0, 13.0][eng])
 	if not wahl or not signs:
 		two.add_child(stars)
 		return
 	up.add_child(stars)
-	_fehlt(two, i, 19 if eng < 2 else 16)
+	_fehlt(two, i, [25, 24, 20][eng])
+
+## Heller Rand, unsichtbar auf Papier. Im Krimi wird das Papier durchsichtig, dann bleibt die Schrift lesbar.
+func _papierrand(l: Label) -> void:
+	l.add_theme_color_override("font_outline_color", PAPER)
+	l.add_theme_constant_override("outline_size", 9)
 
 ## Was einer Einheit zum Aufstieg fehlt, als Zeichen mit Zahl
 func _fehlt(p: Node, i: int, gross: int) -> void:
-	var h := _icons(p, 2 if gross > 16 else 0)
+	var h := _icons(p, 2 if gross > 20 else 0)
 	h.alignment = BoxContainer.ALIGNMENT_BEGIN
 	var miss := sim.missing(i)
 	if miss.max() == 0:
@@ -517,9 +539,10 @@ func _brewing(i: int) -> bool:
 func _build_shop() -> void:
 	shop = VBoxContainer.new()
 	_center(shop)
-	shop.offset_top = -64 # darunter bleiben Geschmäcker und Werte zu sehen (dazu)
-	shop.offset_bottom = -64
-	shop.add_theme_constant_override("separation", 14)
+	shop.grow_vertical = Control.GROW_DIRECTION_BEGIN # was größer wird, wächst nach oben
+	shop.offset_top = 193 # darunter bleiben Geschmäcker und Werte zu sehen (dazu)
+	shop.offset_bottom = 193
+	shop.add_theme_constant_override("separation", 12)
 	var kopf := _icons(shop, 26)
 	shop_title = title(kopf, "", 44, PALE)
 	shop_title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -535,20 +558,25 @@ func _build_shop() -> void:
 	kommt.alignment = BoxContainer.ALIGNMENT_CENTER
 	shop_wave = title(kommt, "", 23, PALE)
 	_shadow(shop_wave)
-	shop_tipp = label(kommt, "", 16)
+	shop_tipp = label(kommt, "", 18)
 	_shadow(shop_tipp)
 	shop_tipp.add_theme_constant_override("line_spacing", -4)
-	shop_topf = label(kommt, "", 16, GOLD)
+	shop_topf = label(kommt, "", 18, GOLD)
 	_shadow(shop_topf)
 	card_row = _icons(shop, 16)
+	Erklaerung.oben(card_row)
 	keep_btn = Requisite.Karte.new()
 	keep_btn.kerben = true
 	keep_btn.stolz = 1.02
 	keep_btn.neigung = 0.0
-	keep_btn.custom_minimum_size = Vector2(0, 62)
-	keep_btn.pressed.connect(func() -> void: keep_pressed.emit())
+	keep_btn.custom_minimum_size = Vector2(0, 66)
+	keep_btn.pressed.connect(func() -> void:
+		if root.visible:
+			trick.sterne(keep_btn.get_global_rect(), Vector2(root.size.x * 0.5, root.size.y - 35.0))
+		keep_pressed.emit())
 	keep_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var low := Ui.line(shop, 14)
+	Erklaerung.oben(low)
 	low.add_child(keep_btn)
 	var h := _icons(keep_btn, 14)
 	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -556,21 +584,25 @@ func _build_shop() -> void:
 	h.add_child(keep_icon)
 	var w := Ui.rows(h, -4)
 	w.alignment = BoxContainer.ALIGNMENT_CENTER
-	title(w, "Nichts nehmen", 25, INK)
-	keep_label = label(w, "", 15, Color("4a3a34"))
+	title(w, "Nichts nehmen", 27, INK)
+	keep_label = label(w, "", 17, Color("4a3a34"))
 	keep_xp = _icons(h, 8)
 	Erklaerung.an(keep_btn, func() -> Dictionary: return Erklaerung.auslassen(sim))
 	redeal_btn = Requisite.Karte.new()
-	redeal_btn.custom_minimum_size = Vector2(230, 62)
+	redeal_btn.custom_minimum_size = Vector2(230, 66)
 	redeal_btn.kerben = true
 	redeal_btn.pressed.connect(func() -> void: redeal_pressed.emit())
 	low.add_child(redeal_btn)
 	Erklaerung.an(redeal_btn, func() -> Dictionary: return Erklaerung.neuziehen(sim))
-	var r := Ui.rows(redeal_btn, 0)
+	var r := Ui.rows(redeal_btn, -4)
 	r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	r.alignment = BoxContainer.ALIGNMENT_CENTER
-	title(r, "Andere Karten", 23, INK).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title(r, "Andere Karten", 26, INK).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	redeal_rest = _icons(r, 8)
+	root.add_child(trick)
+	trick.neu_legen = func() -> void:
+		if sim != null and shop.visible:
+			open_shop(true)
 	nag = Requisite.Tafel.new(Vector4(20, 10, 20, 10))
 	nag.rad = 20.0
 	nag.set_anchors_preset(Control.PRESET_CENTER_TOP)
@@ -656,19 +688,22 @@ func _add_card(id: String) -> void:
 	var b := Kartenblatt.bauen(self, id)
 	b.pressed.connect(func() -> void:
 		if root.visible:
-			b.reparent(root)
-			b.hinein(topf)
+			trick.nehmen(b, topf)
 		take_pressed.emit(id))
 	card_row.add_child(b)
 
-## Zeigt, welche Karte vorgemerkt ist
-func show_pins() -> void:
+## Zeigt, welche Karte vorgemerkt ist. Ohne ruhig saust eine neue Nadel sichtbar hinein.
+func show_pins(ruhig := false) -> void:
 	for i in card_row.get_child_count():
 		var b := card_row.get_child(i)
 		var n := b.get_node("Nadel") as Requisite.Knopf
 		var an := sim.offer[i] == sim.pinned
 		n.visible = einstieg.zeigt("merken") and not (b as Button).disabled
-		n.an = an
+		if an != n.an:
+			n.an = an
+			if not ruhig and root.visible:
+				trick.nadel(n, b)
+				Erklaerung.frisch()
 		n.text = "Vorgemerkt: liegt wieder dabei" if an else "Vormerken"
 		n.queue_redraw()
 
@@ -798,6 +833,7 @@ func start(s: Sim) -> void:
 	ask.hide()
 	nag.hide()
 	unit_state = ""
+	regung.start(s)
 	toast_wartet.clear()
 	if toast_tween != null:
 		toast_tween.kill()
@@ -805,19 +841,26 @@ func start(s: Sim) -> void:
 	toast.modulate.a = 0.0
 	open_shop()
 
-func open_shop() -> void:
+## ruhig: ohne Austeilen, etwa nach einem Sprachwechsel
+func open_shop(ruhig := false) -> void:
+	var alte: Array = []
+	if shop.visible and not ruhig:
+		alte = card_row.get_children()
 	shop.show()
 	nag.hide()
+	trick.fertig()
+	if root.visible:
+		trick.einsammeln(alte, topf) # neu ziehen
 	for c in card_row.get_children():
 		card_row.remove_child(c)
 		c.queue_free()
 	for id in sim.offer:
 		_add_card(id)
-	show_pins()
+	show_pins(true)
 	redeal_btn.visible = sim.can_redeal() and einstieg.zeigt("neuziehen")
 	Ui.clear(redeal_rest)
 	redeal_rest.add_child(Kartenblatt.Punkte.new(sim.redeals, 0, maxi(sim.redeals, Sim.REDEALS), GOLD, 15.0))
-	label(redeal_rest, redeal_words(sim), 15, Color("4a3a34"))
+	label(redeal_rest, redeal_words(sim), 17, Color("4a3a34"))
 	keep_btn.visible = einstieg.zeigt("auslassen")
 	programm.visible = einstieg.zeigt("wellen")
 	shop_wave.visible = programm.visible
@@ -828,7 +871,7 @@ func open_shop() -> void:
 	shop_wave.text = kommt[0]
 	shop_tipp.text = kommt[1]
 	shop_tipp.visible = shop_tipp.visible and kommt[1] != ""
-	var lang := Ui.TEXT.get_string_size(kommt[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	var lang := Ui.TEXT.get_string_size(kommt[1], HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.punkt(18)).x
 	shop_tipp.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if lang > 400.0 else TextServer.AUTOWRAP_OFF
 	shop_tipp.custom_minimum_size.x = lang * 0.6 if lang > 400.0 else 0.0
 	shop_topf.text = pot_words(sim)
@@ -842,13 +885,16 @@ func open_shop() -> void:
 	keep_label.text = keep_words(sim)
 	keep_label.visible = keep_label.text != ""
 	Ui.clear(keep_xp)
-	title(keep_xp, "%+d %%" % roundi(sim.xp_bonus * 100.0), 24, PAPER_DIM)
+	title(keep_xp, "%+d %%" % roundi(sim.xp_bonus * 100.0), 28, PAPER_DIM)
 	keep_xp.add_child(Kartenblatt.Pfeil.new())
-	title(keep_xp, "%+d %%" % roundi((sim.xp_bonus + sim.skip_gain()) * 100.0), 30, INK)
-	label(keep_xp, "XP", 17, INK)
-	Requisite.plopp(shop_title, Vector2(0.5, 1.4))
-	for i in card_row.get_child_count(): # austeilen
-		(card_row.get_child(i) as Requisite.Karte).geben(0.07 * i)
+	title(keep_xp, "%+d %%" % roundi((sim.xp_bonus + sim.skip_gain()) * 100.0), 35, INK)
+	label(keep_xp, "XP", 20, INK)
+	if not ruhig and root.visible:
+		if alte.is_empty():
+			Requisite.plopp(shop_title, Vector2(0.5, 1.4))
+		else:
+			Requisite.plopp(redeal_btn, Vector2(1.08, 0.8), 0.4)
+		trick.austeilen(card_row.get_children(), topf, 0.0 if alte.is_empty() else 0.12)
 	einstieg.karten()
 
 ## Nach einem Sprachwechsel alles neu aufbauen, was seinen Text nicht von selbst übersetzt
@@ -862,9 +908,11 @@ func neue_sprache() -> void:
 	elif ask.visible:
 		show_decision()
 	elif shop.visible:
-		open_shop()
+		open_shop(true)
 
 func close_shop(extra := "") -> void:
+	if shop.visible and root.visible:
+		trick.abwerfen(card_row.get_children())
 	shop.hide()
 	nag.hide()
 	if extra != "":
@@ -943,7 +991,12 @@ func durchscheinen(world: World, delta: float) -> void:
 		durch[i] = maxf(0.0, durch[i] - delta)
 		if not frei and c.is_visible_in_tree() and world.dahinter(c.get_global_rect()):
 			durch[i] = 0.5
-		c.modulate.a = move_toward(c.modulate.a, 0.5 if durch[i] > 0.0 else 1.0, delta * 2.5)
+		if i == 0: # nur Streifen und Papier, Figuren und Zahlen bleiben kräftig
+			c.self_modulate.a = move_toward(c.self_modulate.a, 0.35 if durch[i] > 0.0 else 1.0, delta * 2.5)
+			for b: Control in unit_row.get_children():
+				b.self_modulate.a = c.self_modulate.a
+		else:
+			c.modulate.a = move_toward(c.modulate.a, 0.75 if durch[i] > 0.0 else 1.0, delta * 2.5)
 
 ## Die Anzeigen bekommen ihre Farbe bis Level 10 zurück, früher, wenn der Kessel in Gefahr ist.
 func draw_grey(world: World) -> void:
@@ -965,8 +1018,11 @@ func draw(delta: float) -> void:
 	if int(t * 8.0) != Requisite.bild:
 		Requisite.bild = int(t * 8.0)
 		get_tree().call_group(Requisite.LEBT, "queue_redraw")
+		if xp_bar.value > 0.9:
+			xp_bar.queue_redraw()
 	ess_label.text = tr("+%d %% XP") % roundi(sim.xp_bonus * 100.0)
 	ess_label.visible = sim.xp_bonus > 0.0
+	xp_bar.visible = not result.visible and not shop.visible or einstieg.jetzt == "leiste" # bei der Kartenwahl steht das Level schon oben, der Platz geht an größere Schrift
 	var life := sim.hp / sim.max_hp
 	hp_bar.lauf(life, delta)
 	_tafel(life)
@@ -989,11 +1045,12 @@ func draw(delta: float) -> void:
 	next_icon.visible = q >= 0
 	if q >= 0:
 		_bild(next_icon, "q%d" % q)
-	next_wave.text = "" if sim.is_boss_wave() else tr("danach: %s") % tr(sim.wave_name(sim.wave_kinds[sim.wave + 1]))
+	next_wave.text = "" if sim.is_boss_wave() else tr("Gleich kommt: %s" if Regung.boss_naht(sim) else "danach: %s") % tr(sim.wave_name(sim.wave_kinds[sim.wave + 1]))
 	xp_bar.value = clampf((sim.earned - sim.last_at) / maxf(1.0, sim.next_at - sim.last_at), 0.0, 1.0) if not sim.paused else 1.0
 	xp_label.text = tr("Level %d") % sim.player_level
 	refresh_units()
 	refresh_finds()
+	regung.laufen(delta)
 	einstieg.draw(delta)
 	einstieg.modulate.a = 0.0 if titel.haelt or schluss.visible else 1.0
 	toast.visible = not sim.paused and not sim.over and not titel.haelt and toast.modulate.a > 0.0 # im Level-up warten und danach weiterzeigen
@@ -1007,6 +1064,7 @@ func draw(delta: float) -> void:
 		var face := Ui.BOSS_PIC[clampi((3 if sim is Western else 6 if sim is Krimi else 0) + sim.boss_kinds().find(sim.boss.kind), 0, Ui.BOSS_PIC.size() - 1)]
 		_bild(boss_face, face)
 		boss_bar.value = sim.boss.hp / sim.boss.max_hp
+		boss_bar.nachlauf(delta)
 	danger.visible = life < 0.45 and not sim.over
 	danger.modulate.a = clampf((0.45 - life) / 0.25, 0.0, 1.0) * (0.8 + 0.2 * sin(t * 4.0))
 	mid.visible = (not sim.paused or szene) and not sim.over # neben den Karten steht schon, was als Nächstes kommt
@@ -1038,7 +1096,8 @@ func _kesselzettel() -> Dictionary:
 func _tafel(life: float) -> void:
 	var s := sim.stage()
 	var knapp := life < 0.3
-	var kopf := tr("Kessel in Gefahr!") if knapp else tr("Kessel %s") % tr(Sim.STAGE_NAMES[s])
+	var dank := regung.dank > 0.0 and not knapp
+	var kopf := tr("Kessel in Gefahr!") if knapp else tr("Puh, gerettet!") if dank else tr("Kessel %s") % tr(Sim.STAGE_NAMES[s])
 	var extra := tr(sim.extra_line())
 	var sagt := extra if extra != "" else pot_words(sim)
 	var stand := str(kopf, sagt, s, sim.stufe)
@@ -1050,10 +1109,10 @@ func _tafel(life: float) -> void:
 	left_state = stand
 	stage_label.text = kopf
 	stage_label.add_theme_color_override("font_color", Color("a31f10") if knapp else INK)
-	left_sign.farbe = PAPER.lerp(RED, 0.35) if knapp else PAPER.lerp(World.STAGE_COLOR[s], 0.35)
+	left_sign.farbe = PAPER.lerp(RED, 0.35) if knapp else PAPER.lerp(GOLD, 0.6) if dank else PAPER.lerp(World.STAGE_COLOR[s], 0.35)
 	hp_label.text = sagt
 	hp_label.visible = sagt != ""
-	var wide := Ui.TEXT.get_multiline_string_size(sagt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x > 224.0
+	var wide := Ui.TEXT.get_multiline_string_size(sagt, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.punkt(16)).x > 224.0
 	hp_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wide else TextServer.AUTOWRAP_OFF
-	hp_label.custom_minimum_size.x = 205.0 if wide else 0.0
+	hp_label.custom_minimum_size.x = (230.0 if Ui.gross else 205.0) if wide else 0.0
 	left_sign.size = Vector2(0, 999) # rückt sich beim nächsten Bild zurecht

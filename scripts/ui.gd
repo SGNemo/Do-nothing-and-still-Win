@@ -12,6 +12,9 @@ const PAPER_DIM := Color("7a675c")
 const RED := Color("c8413e")
 const LOBSTER: FontFile = preload("res://stil/lobster.ttf") # Überschriften
 const TEXT: FontFile = preload("res://stil/fraunces.ttf") # alles andere
+## Größere Schrift (Einstellungen, Startoption schrift=1). Kleine Schrift wächst um 4, ab 36 bleibt alles, wie es ist.
+static var gross := false
+
 ## Bilder der Relikte, Reihenfolge wie Sim.R_...
 const RELIC_PIC: Array[String] = ["r0", "r1", "r2", "r3", "r4", "r5", "r6", "r7", "r8", "r9", "r10", "r11", "r12", "r13", "r14"]
 const BOSS_PIC: Array[String] = ["@boss-umruehrer", "@boss-deckel", "@boss-feinschmecker",
@@ -22,12 +25,36 @@ const BOSS_NAME: Array[String] = ["Der Umrührer", "Der Deckel", "Der Feinschmec
 static func box(c: Color, border: Color, r: int, pad: int, form := "blatt") -> Tusche:
 	return Tusche.neu(form, c, border, r, pad)
 
+## So groß ist Schrift n gerade. Für alles, was selbst zeichnet oder Text ausmisst: get_string_size(…, Ui.punkt(16))
+static func punkt(n: int) -> int:
+	return n + clampi(roundi((36 - n) * 0.25), 0, 4) if gross else n
+
+## Schriftgröße setzen, die beim Umstellen mitwächst. label, title, block und button tun das von selbst.
+static func schrift(c: Control, n: int) -> void:
+	c.set_meta("schrift", n)
+	c.add_theme_font_size_override("font_size", punkt(n))
+
+## Nach dem Umstellen: alles unter n auf die neue Größe. Wer mehr tun muss, hat eine Methode neue_schrift().
+static func nachziehen(n: Node) -> void:
+	if n is Control:
+		if n.theme != null and n.theme.has_meta("spiel"):
+			n.theme.default_font_size = punkt(18)
+		if n.has_meta("schrift_breit"):
+			Requisite.passend(n, n.get_meta("schrift"), n.get_meta("schrift_breit"))
+		elif n.has_meta("schrift"):
+			schrift(n, n.get_meta("schrift"))
+	for c in n.get_children():
+		nachziehen(c)
+	if n.has_method("neue_schrift"):
+		n.call("neue_schrift")
+
 static func theme() -> Theme:
 	var th := Theme.new()
 	var text: FontFile = TEXT
 	text.fallbacks = [ThemeDB.fallback_font] # für Zeichen, die Fraunces nicht hat
 	th.default_font = TEXT
-	th.default_font_size = 18
+	th.default_font_size = punkt(18)
+	th.set_meta("spiel", true) # siehe nachziehen
 	th.set_color("font_color", "Label", PALE)
 	th.set_stylebox("panel", "PanelContainer", box(PANEL, INK, 16, 16))
 	button_look(th, PAPER)
@@ -73,7 +100,7 @@ static func look(b: Button, s: Tusche, hover: Color) -> void:
 static func label(p: Node, text := "", size := 18, c := PALE) -> Label:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_size_override("font_size", size)
+	schrift(l, size)
 	l.add_theme_color_override("font_color", c)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.add_child(l)
@@ -115,7 +142,7 @@ static func line(p: Node, sep := 6) -> HBoxContainer:
 static func button(p: Node, text: String, size: int, f: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.add_theme_font_size_override("font_size", size)
+	schrift(b, size)
 	b.pressed.connect(f)
 	p.add_child(b)
 	Feder.an(b)

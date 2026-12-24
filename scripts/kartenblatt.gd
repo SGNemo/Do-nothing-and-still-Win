@@ -5,8 +5,10 @@ extends RefCounted
 ## Texte für beide Anzeigen stehen in Hud.card_words, Erklärungen unter der Maus in erklaerung.gd. Bilder davon: tools/kartenwahl.sh
 
 const BILD := 114.0 # Bildhöhe, bei allen Karten gleich
-const HOCH := 316.0
-const ABRISS := 46.0
+const HOCH := 356.0
+const ABRISS := 52.0
+const FELD := HOCH - ABRISS - BILD - 78.0 # so hoch darf werden, was unter dem Namen steht
+const KLEINSTE := 14 # darunter wird keine Schrift auf der Karte
 const GUT := Color("2f7a1c")
 const SCHLECHT := Color("b3261a")
 const LEISE := Color("7a675c")
@@ -57,11 +59,11 @@ class Schild extends Control:
 		text = t
 		farbe = f
 		mouse_filter = MOUSE_FILTER_IGNORE
-		size = Vector2(Requisite.LOBSTER.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 30.0, 26.0)
+		size = Vector2(Requisite.LOBSTER.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.punkt(19)).x + 32.0, 30.0)
 	func _draw() -> void:
 		var k := 8.0
 		Requisite.form(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), Vector2(size.x - k, size.y * 0.5), size, Vector2(0, size.y), Vector2(k, size.y * 0.5)]), farbe, 2.4, 2, 0.1, 2.0)
-		Requisite.schrift(self, size * 0.5, text, 16, Requisite.INK)
+		Requisite.schrift(self, size * 0.5, text, Ui.punkt(19), Requisite.INK)
 		Requisite.raus(self)
 
 ## Rundes Zeichen vor dem, was man bekommt (Plus) oder verliert (Minus)
@@ -139,20 +141,41 @@ static func _zeile(v: Node, sep := 8) -> HBoxContainer:
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
 	return h
 
+## Größte Schrift, mit der dieser Text in Breite und Höhe passt
+static func gross(texte: Array, breit: float, hoch: float, g: int) -> int:
+	while Ui.punkt(g) > KLEINSTE and hoehe(texte, breit, g) > hoch:
+		g -= 1
+	return g
+
+## Übersetzt, und Zahl und Prozentzeichen bleiben in einer Zeile
+static func _fest(t: String) -> String:
+	return String(TranslationServer.translate(t)).replace(" %", String.chr(160) + "%")
+
+static func hoehe(texte: Array, breit: float, g: int) -> float:
+	var h := 0.0
+	for t: String in texte:
+		var s := _fest(t)
+		h += Ui.TEXT.get_multiline_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, breit, Ui.punkt(g)).y
+		for w in s.split(" "): # ein zu langes Wort bricht das Label nicht um
+			if Ui.TEXT.get_string_size(w, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.punkt(g)).x > breit:
+				return INF
+	return h
+
 static func _satz(v: Node, text: String, breit: float, gross := 16, c := Ui.INK) -> Label:
-	var l := Ui.block(v, text, gross, c)
+	var l := Ui.block(v, _fest(text), gross, c)
 	l.add_theme_constant_override("line_spacing", -3)
 	l.custom_minimum_size.x = breit
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return l
 
-static func _wechsel(v: Node, von: String, bis: String, was := "", gross := 32) -> void:
+static func _wechsel(v: Node, von: String, bis: String, was := "", gross := 34) -> HBoxContainer:
 	var h := _zeile(v)
 	Ui.title(h, von, gross - 6, LEISE)
 	h.add_child(Pfeil.new())
 	Ui.title(h, bis, gross, Ui.INK)
 	if was != "":
-		Ui.label(h, was, 16, Ui.INK)
+		Ui.label(h, was, 18, Ui.INK)
+	return h
 
 ## Zeile mit Plus oder Minus davor
 static func _handel(v: Node, plus: bool, text: String, breit: float, gross: int) -> void:
@@ -181,15 +204,15 @@ static func bauen(hud: Hud, id: String) -> Requisite.Karte:
 		face.position = Vector2((b.custom_minimum_size.x - BILD + 10.0) * 0.5, 16.0)
 	var v := Ui.rows(b, 0)
 	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	v.offset_top = BILD + 28.0
+	v.offset_top = BILD + 31.0
 	v.offset_left = 14
 	v.offset_right = -14
 	v.offset_bottom = -ABRISS - 4.0
 	var words := Hud.card_words(s, id)
 	var name_ := words[0] if id[0] != "t" else Sim.T_NAMES[i]
-	var tl := Ui.title(v, name_, 27, Ui.INK)
+	var tl := Ui.title(v, name_, 30, Ui.INK)
 	tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	Requisite.passend(tl, 27, breit)
+	Requisite.passend(tl, 30, breit)
 	var mitte := Ui.rows(v, 2)
 	mitte.name = "Mitte" # was sich ändert, mittig im freien Platz. Ob alles hineinpasst, prüft tools/kartenwahl.sh alle
 	mitte.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -205,31 +228,31 @@ static func bauen(hud: Hud, id: String) -> Requisite.Karte:
 		"l":
 			var bis := mini(s.level[i] + s.card_gain(id), Sim.MAX_LEVEL)
 			var h := _zeile(mitte, 7)
-			h.add_child(Requisite.Sterne.new(s.level[i], Sim.MAX_LEVEL, 17.0))
-			h.add_child(Pfeil.new(15.0))
+			h.add_child(Requisite.Sterne.new(s.level[i], Sim.MAX_LEVEL, 18.0))
+			h.add_child(Pfeil.new(16.0))
 			h.add_child(Requisite.Sterne.new(bis, Sim.MAX_LEVEL, 21.0))
-			var mehr := Ui.label(mitte, ts.translate("+%d %% Schaden und Leben") % stufe_mehr(s.level[i], bis), 16, GUT)
+			var mehr := Ui.label(mitte, ts.translate("+%d %% Schaden und Leben") % stufe_mehr(s.level[i], bis), 18, GUT)
 			mehr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			Requisite.passend(mehr, 16, breit)
+			Requisite.passend(mehr, 18, breit)
 			if bis >= Sim.MAX_LEVEL:
-				_satz(mitte, Hud.RAGE_TEXT[i], breit, 15)
+				_satz(mitte, Hud.RAGE_TEXT[i], breit, gross([Hud.RAGE_TEXT[i]], breit, FELD - 54.0, 18))
 			elif s.level[i] < Skill.GROSS and bis >= Skill.GROSS:
-				_satz(mitte, Skill.MEHR[i], breit, 15)
+				_satz(mitte, Skill.MEHR[i], breit, gross([Skill.MEHR[i]], breit, FELD - 54.0, 18))
 			_wer(hud, unten, [i])
-			Ui.label(unten, "x%d" % s.bodies(i, s.count[i]), 17, LEISE)
+			Ui.label(unten, "x%d" % s.bodies(i, s.count[i]), 21, LEISE)
 		"s":
-			mitte.add_child(Punkte.new(s.stat[i], s.card_gain(id), Sim.MAX_STAT, Icon.farbe(id)))
-			var was := Ui.label(mitte, Hud.WERT_WAS[i], 16, Ui.INK)
+			mitte.add_child(Punkte.new(s.stat[i], s.card_gain(id), Sim.MAX_STAT, Icon.farbe(id), 25.0))
+			var was := Ui.label(mitte, Hud.WERT_WAS[i], 19, Ui.INK)
 			was.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			Requisite.passend(was, 16, breit)
-			_wechsel(mitte, "+%d %%" % (Hud.WERT_JE[i] * s.stat[i]), "+%d %%" % (Hud.WERT_JE[i] * (s.stat[i] + s.card_gain(id))), "", 27)
+			Requisite.passend(was, 19, breit)
+			_wechsel(mitte, "+%d %%" % (Hud.WERT_JE[i] * s.stat[i]), "+%d %%" % (Hud.WERT_JE[i] * (s.stat[i] + s.card_gain(id))), "", 32)
 			if zeichen:
 				var auf := rueckt_auf(s, i, s.card_gain(id))
 				if auf.is_empty():
 					unten.add_child(Requisite.Schnoerkel.new())
 				else:
-					Ui.label(unten, "Aufstieg:", 15, LEISE)
-				var platz := (breit - 74.0) / maxi(1, auf.size()) - 5.0 # bei vielen Arten kleiner
+					Ui.label(unten, "Aufstieg:", 18, LEISE)
+				var platz := (breit - 88.0) / maxi(1, auf.size()) - 5.0 # bei vielen Arten kleiner
 				unten.add_theme_constant_override("separation", 5)
 				for a: Array in auf:
 					var ic := Icon.make("t%d" % a[0], minf(34.0, platz))
@@ -240,27 +263,27 @@ static func bauen(hud: Hud, id: String) -> Requisite.Karte:
 		"g", "p", "m":
 			var haken := Hud.card_catch(s, id)
 			if haken == "":
-				_satz(mitte, words[1], breit, 17)
+				_satz(mitte, words[1], breit, gross([words[1]], breit, FELD - 8.0, 20))
 			else:
 				var zahlen := tausch_zahlen(s, id)
-				var hoch := 0.0
-				for t: String in [ts.translate(words[1]), haken]:
-					hoch += Ui.TEXT.get_multiline_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, breit - 26.0, 16).y
-				var lang := hoch > 90.0 # mehr als vier Zeilen
-				_handel(mitte, true, words[1], breit, 14 if lang else 16)
-				_handel(mitte, false, haken, breit, 14 if lang else 16)
+				var g := gross([words[1], haken], breit - 26.0, FELD - 2.0, 19)
+				_handel(mitte, true, words[1], breit, g)
+				_handel(mitte, false, haken, breit, g)
 				if not zahlen.is_empty(): # hilft oder schadet allen, also steht unten, was sich für den Kessel ändert
-					_wechsel(unten, zahlen[0], zahlen[1], zahlen[2], 24)
+					if zahlen[2] == "XP":
+						_wechsel(unten, zahlen[0], zahlen[1], "XP", 27)
+					else: # statt "Kesselleben", das Wort ist zu lang
+						_wechsel(unten, zahlen[0], zahlen[1], "", 27).add_child(Icon.make("@topf-" + Meta.POTS[s.pot].id, 38))
 			var wer := Karten.wer(s, id)
 			if id[0] == "g":
-				var g := Icon.make("a%d" % (i / 2), 28, not wer.is_empty())
+				var g := Icon.make("a%d" % (i / 2), 34, not wer.is_empty())
 				Erklaerung.an(g, func() -> Dictionary: return Erklaerung.geschmack(i / 2, s.aroma[i / 2], s), Vector2.DOWN)
 				unten.add_child(g)
 				if wer.is_empty():
-					Ui.label(unten, "hilft gerade niemandem", 14, SCHLECHT)
+					Requisite.passend(Ui.label(unten, "hilft gerade niemandem", 17, SCHLECHT), 17, breit - 42.0)
 			_wer(hud, unten, wer)
 		_:
-			_satz(mitte, words[1], breit, 16 if ts.translate(words[1]).length() < 70 else 15)
+			_satz(mitte, words[1], breit, gross([words[1]], breit, FELD - 8.0, 19))
 	if unten.get_child_count() == 0: # Aufdruck, damit der Abschnitt nicht leer ist
 		unten.add_child(Requisite.Schnoerkel.new())
 	_auf_dem_bild(hud, b, id)
@@ -271,7 +294,7 @@ static func bauen(hud: Hud, id: String) -> Requisite.Karte:
 ## Kleine Bilder der Truppen, um die es geht
 static func _wer(hud: Hud, h: Node, wer: Array) -> void:
 	for k: int in wer:
-		var ic := Icon.make(Icon.of(k), 34 if wer.size() < 5 else 24)
+		var ic := Icon.make(Icon.of(k), 38 if wer.size() < 4 else 32 if wer.size() < 5 else 25)
 		Erklaerung.an(ic, Erklaerung.truppe.bind(hud.sim, k, hud.einstieg.save), Vector2.DOWN)
 		h.add_child(ic)
 
@@ -282,36 +305,37 @@ static func _truppe(hud: Hud, id: String, mitte: Node, unten: Node, breit: float
 	var hat := s.bodies(i, s.count[i])
 	var bis := s.bodies(i, s.count[i] + s.card_gain(id))
 	if hat > 0:
-		_wechsel(mitte, str(hat), str(bis), "Figuren" if bis > 1 else "Figur", 38)
+		_wechsel(mitte, str(hat), str(bis), "Figuren" if bis > 1 else "Figur", 44)
 		if zeichen:
 			if s.raging(i):
-				Ui.title(unten, "ausgerastet!", 22, SCHLECHT)
+				Ui.title(unten, "ausgerastet!", 25, SCHLECHT)
 			else:
-				Ui.label(unten, "Aufstieg:", 15, LEISE)
-				hud._fehlt(unten, i, 22)
+				Ui.label(unten, "Aufstieg:", 18, LEISE)
+				hud._fehlt(unten, i, 26)
 		return
 	var taste := s.new_taste(id) if hud.einstieg.zeigt("combo") else []
 	var voll := Hud.combo_hits(s, taste)
 	var regeln := voll.map(func(g: int) -> String: return TranslationServer.translate(Geschmack.REGEL[g][Geschmack.stufe(s.aroma[g] + 1) - 1]))
-	var hoch := 0.0
-	for r: String in regeln:
-		hoch += Ui.TEXT.get_multiline_string_size(r, HORIZONTAL_ALIGNMENT_LEFT, breit - 29.0, 15).y
+	var platz := FELD # zuerst die Regeln, der Satz zur Truppe nimmt, was übrig bleibt
+	if not voll.is_empty():
+		var g := gross(regeln, breit - 33.0, FELD - (44.0 if voll.size() < 2 else 2.0), 18)
+		platz -= hoehe(regeln, breit - 33.0, g) + 2.0
+		for n in voll.size(): # diese Karte macht eine Combo voll: sagen, was dann gilt
+			var h := _zeile(mitte, 5)
+			h.add_child(Icon.make("a%d" % voll[n], 28))
+			var l := _satz(h, regeln[n], 0.0, g, Geschmack.COLOR[voll[n]].darkened(0.5))
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			l.custom_minimum_size.x = breit - 33.0
 	if voll.size() < 2:
-		_satz(mitte, Hud.NEW_TEXT[i], breit, 16 if voll.is_empty() else 14)
-	for g: int in voll: # diese Karte macht eine Combo voll: sagen, was dann gilt
-		var h := _zeile(mitte, 5)
-		var siegel := Icon.make("a%d" % g, 24)
-		h.add_child(siegel)
-		var l := _satz(h, regeln[voll.find(g)], 0.0, 15 if hoch < 86.0 else 13, Geschmack.COLOR[g].darkened(0.5))
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		l.custom_minimum_size.x = breit - 29.0
+		var satz := _satz(mitte, Hud.NEW_TEXT[i], breit, gross([Hud.NEW_TEXT[i]], breit, platz, 19))
+		mitte.move_child(satz, 0)
 	if taste.is_empty():
 		if zeichen:
-			hud._fehlt(unten, i, 22)
+			hud._fehlt(unten, i, 26)
 		return
-	unten.add_theme_constant_override("separation", 12)
+	unten.add_theme_constant_override("separation", 8)
 	for g: int in taste:
-		var c := Requisite.Combo.new(g, s.aroma[g], 1, 30.0)
+		var c := Requisite.Combo.new(g, s.aroma[g], 1, 33.0)
 		Erklaerung.an(c, func() -> Dictionary: return Erklaerung.geschmack(g, s.aroma[g], s), Vector2.DOWN)
 		unten.add_child(c)
 

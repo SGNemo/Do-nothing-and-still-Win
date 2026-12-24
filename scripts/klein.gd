@@ -21,6 +21,7 @@ var wave: Label
 var danach: Icon # Hut der nächsten Welle oder der Boss, der gleich kommt
 var pfeil: Label
 var boss: Requisite.Rohr
+var boss_bild: Icon
 var life: Requisite.Topf
 var xp: Requisite.Rohr
 var level: Label
@@ -52,12 +53,17 @@ func _ready() -> void:
 	sign_.position = Vector2(PAD, 12)
 	fight.add_child(sign_)
 	var zeile := hud._icons(sign_, 5)
-	wave = hud.title(zeile, "", 20, Hud.INK)
-	pfeil = hud.label(zeile, "►", 12, Color("7a675c"))
+	wave = _titel(zeile, "", 20, Hud.INK)
+	pfeil = _text(zeile, "►", 12, Color("7a675c"))
 	danach = Icon.make("q0", 25)
 	zeile.add_child(danach)
 	boss = hud.bar(fight, Hud.RED, Vector2(210, 15))
-	boss.position = Vector2(PAD + 2, 48)
+	boss.position = Vector2(PAD + 26, 50)
+	boss_bild = Icon.make(Ui.BOSS_PIC[0], 34)
+	boss_bild.disc = Hud.RED
+	boss_bild.size = boss_bild.custom_minimum_size
+	boss_bild.position = Vector2(-22, -10)
+	boss.add_child(boss_bild)
 	life = Requisite.Topf.new(78.0)
 	fight.add_child(life)
 	life.set_anchors_and_offsets_preset(PRESET_BOTTOM_LEFT)
@@ -69,7 +75,7 @@ func _ready() -> void:
 	xp.offset_top = -PAD - 19
 	xp.offset_bottom = -PAD
 	level = _on_bar(xp, 14)
-	banner = hud.title(fight, "", 28)
+	banner = _titel(fight, "", 28)
 	hud._shadow(banner)
 	banner.add_child(Requisite.Band.new())
 	banner.set_anchors_and_offsets_preset(PRESET_TOP_WIDE)
@@ -92,13 +98,23 @@ func _ready() -> void:
 	_build_buttons()
 	hide()
 
+## Schrift, die bei "Schrift: Groß" bleibt, wie sie ist: Hier ist sie schon für das kleine Fenster gemacht.
+func _text(p: Node, text := "", gross := 18, c := Hud.PALE) -> Label:
+	return hud.label(p, text, gross, c, true)
+
+func _titel(p: Node, text := "", gross := 34, c := Hud.PALE) -> Label:
+	return hud.title(p, text, gross, c, true)
+
+func _passend(l: Label, gross: int, breit: float) -> void:
+	Requisite.passend(l, gross, breit, true)
+
 func _fill(c: Control, p: Node) -> void:
 	c.mouse_filter = MOUSE_FILTER_IGNORE
 	p.add_child(c)
 	c.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 
 func _on_bar(b: Requisite.Rohr, size_: int) -> Label:
-	var l := hud.title(b, "", size_, Color.WHITE)
+	var l := _titel(b, "", size_, Color.WHITE)
 	l.add_theme_color_override("font_outline_color", Hud.INK)
 	l.add_theme_constant_override("outline_size", 5)
 	l.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -121,8 +137,8 @@ func _build_toast() -> void:
 	v.add_theme_constant_override("separation", -2)
 	v.mouse_filter = MOUSE_FILTER_IGNORE
 	h.add_child(v)
-	toast_title = hud.title(v, "", 18, Hud.INK)
-	toast_text = hud.label(v, "", 13, Hud.INK)
+	toast_title = _titel(v, "", 18, Hud.INK)
+	toast_text = _text(v, "", 13, Hud.INK)
 	toast_text.custom_minimum_size.x = 170
 	toast_text.add_theme_constant_override("line_spacing", -4)
 	toast_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -197,7 +213,9 @@ func _fight(sim: Sim, over: bool) -> void:
 	boss.visible = there and not over
 	if there:
 		wave.text = sim.enemy_name(sim.boss.kind)
-		boss.value = sim.boss.hp / sim.boss.max_hp
+		boss.value = hud.boss_bar.value
+		boss.spur = hud.boss_bar.spur
+		hud._bild(boss_bild, hud.boss_face.kind)
 	else:
 		var n := "%d/%d" % [sim.wave + 1, sim.last_wave()] if sim.wave < sim.last_wave() else "%d" % (sim.wave + 1)
 		wave.text = "%s  %s" % [n, tr(sim.wave_name(sim.wave_kinds[sim.wave]))]
@@ -217,6 +235,8 @@ func _fight(sim: Sim, over: bool) -> void:
 		sign_.reset_size()
 	xp.value = hud.xp_bar.value
 	level.text = hud.xp_label.text
+	if xp.value > 0.9:
+		xp.queue_redraw()
 	# Ansagen und Kisten kommen fertig aus der großen Anzeige
 	banner.modulate.a = hud.banner.modulate.a
 	banner.pivot_offset = banner.size * 0.5
@@ -237,7 +257,7 @@ func _fight(sim: Sim, over: bool) -> void:
 		toast.size = Vector2.ZERO
 
 func _fit(l: Label, size_: int, wide: float) -> void:
-	Requisite.passend(l, size_, wide)
+	_passend(l, size_, wide)
 
 # ---------------------------------------------------------------- Wahl
 
@@ -266,9 +286,9 @@ func _head(text: String, side: String) -> HBoxContainer:
 	h.custom_minimum_size.y = 28
 	h.add_theme_constant_override("separation", 10)
 	panel.add_child(h)
-	var l := hud.title(h, text, 22, Hud.GOLD)
+	var l := _titel(h, text, 22, Hud.GOLD)
 	hud._shadow(l)
-	hint = hud.label(h, side, 13, Hud.PALE)
+	hint = _text(h, side, 13, Hud.PALE)
 	hint.size_flags_horizontal = SIZE_EXPAND_FILL
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	hint.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -313,7 +333,7 @@ func _cards() -> void:
 			l.add_theme_constant_override("line_spacing", -4)
 			w.get_child(1).hide()
 			var s := skip.get_child(0) as VBoxContainer
-			Requisite.passend(s.get_child(0), 17, 108.0)
+			_passend(s.get_child(0), 17, 108.0)
 			(s.get_child(1) as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 func _centered(v: VBoxContainer) -> void:
@@ -345,8 +365,8 @@ func _words(b: Button, head: String, text: String, left := 0) -> VBoxContainer:
 	v.offset_right = -7
 	v.offset_top = 4
 	v.offset_bottom = -4
-	hud.title(v, head, 18, Hud.INK)
-	hud.label(v, text, 13, Hud.INK).add_theme_constant_override("line_spacing", -3)
+	_titel(v, head, 18, Hud.INK)
+	_text(v, text, 13, Hud.INK).add_theme_constant_override("line_spacing", -3)
 	return v
 
 ## So viele Zeilen braucht ein Text auf einer Karte.
@@ -389,7 +409,7 @@ func _card(g: Node, id: String) -> void:
 	if haken != "": # wenig Platz: beide Sätze kleiner
 		(v.get_child(1) as Label).add_theme_font_size_override("font_size", 11)
 		eng = _zeilen(words[1], 11) + _zeilen(haken, 11) > 2
-		var y := hud.label(v, haken, 11, Color("b3261a"))
+		var y := _text(v, haken, 11, Color("b3261a"))
 		y.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		y.add_theme_constant_override("line_spacing", -3)
 		if eng:
@@ -407,7 +427,7 @@ func _card(g: Node, id: String) -> void:
 		for k in Sim.KINDS:
 			if sim.count[k] > 0 and sim.missing(k)[i] > 0:
 				if h.get_child_count() == 0:
-					hud.label(h, "▲", 12, Hud.PAPER_DIM) # damit steigt auf
+					_text(h, "▲", 12, Hud.PAPER_DIM) # damit steigt auf
 				h.add_child(Icon.make("t%d" % k, 20))
 	elif id[0] == "t":
 		if sim.count[i] == 0:
@@ -442,7 +462,7 @@ func _card(g: Node, id: String) -> void:
 		nadel.set_anchors_and_offsets_preset(PRESET_BOTTOM_LEFT)
 		nadel.position = Vector2(3, b.size.y - 26)
 		nadel.pressed.connect(_pick.bind(hud.pin_pressed.emit.bind(id)))
-	Requisite.passend(v.get_child(0), 14 if eng else 18, 150.0 - (corner.get_combined_minimum_size().x if corner != null else 0.0))
+	_passend(v.get_child(0), 14 if eng else 18, 150.0 - (corner.get_combined_minimum_size().x if corner != null else 0.0))
 
 ## Zeichen oben rechts auf einer Karte, neben dem Namen
 func _corner(b: Control) -> HBoxContainer:
@@ -456,7 +476,7 @@ func _corner(b: Control) -> HBoxContainer:
 func _boss() -> void:
 	var sim := hud.sim
 	_head(hud.ask_title.text, "")
-	var x := hud.label(panel, "", 14)
+	var x := _text(panel, "", 14)
 	x.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	x.size_flags_vertical = SIZE_EXPAND_FILL
 	x.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -473,27 +493,10 @@ func _boss() -> void:
 		b.add_theme_font_size_override("font_size", 18)
 
 func _end() -> void:
-	var sim := hud.sim
-	_head("", "")
-	var l := hud.title(panel, Ergebnis.headline(sim), 28, Hud.GOLD if sim.won else Color("ff8a70"))
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_fit(l, 28, 440)
-	var parts: Array[String] = [tr("+%d Ruhm") % hud.news.ruhm]
-	if hud.news.tasks.size() > 0:
-		parts.append(tr("Erledigte Aufgaben: %d") % hud.news.tasks.size())
-	var y := hud.label(panel, " · ".join(parts), 17)
-	y.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var why := hud.label(panel, "", 14, Hud.DIM)
-	why.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	why.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	why.size_flags_vertical = SIZE_EXPAND_FILL
-	if sim.hp <= 0.0:
-		var r := sim.defeat_reason()
-		why.text = tr("Zerstört von: %s (%d %% des Schadens am Ende).") % [tr(sim.enemy_name(r.kind)), r.share]
+	hint = Schlussklein.bau(panel, hud.sim, hud.news, size.x - PAD * 2.0, hud.result.klang.emit)
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 6)
-	h.custom_minimum_size.y = 56
+	h.size_flags_vertical = SIZE_EXPAND_FILL
 	panel.add_child(h)
 	_choice(h, big_pressed.emit, Hud.GOLD).text = "Auswertung ansehen"
 	_choice(h, hud.result.again_pressed.emit.bind(false), Hud.PAPER).text = "Gleich nochmal"

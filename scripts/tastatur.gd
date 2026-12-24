@@ -18,6 +18,7 @@ var grau: Callable # true: noch ist keine Farbe im Run, dann auch hier nicht
 var wahl: Control
 var zuletzt := {} # Menü -> Platz der letzten Wahl, denn viele Menüs bauen sich nach jedem Klick neu auf
 var jetzt := "" # Name des offenen Menüs
+var haelt := false # eine Maustaste ist gerade unten
 var rahmen := Rahmen.new()
 
 class Rahmen extends Control:
@@ -40,13 +41,10 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(rahmen)
 	rahmen.hide()
-	get_viewport().gui_focus_changed.connect(func(c: Control) -> void: # ein Klick mit der Maus soll nichts auswählen, sonst drückt die Leertaste später diesen Knopf
-		if not aktiv and (c is BaseButton or c is Slider):
-			(func() -> void:
-				if is_instance_valid(c) and c.is_inside_tree():
-					c.release_focus()).call_deferred())
 
 func _input(e: InputEvent) -> void:
+	if e is InputEventMouseButton:
+		haelt = e.pressed
 	if e is InputEventMouseButton and e.pressed or e is InputEventMouseMotion and e.relative.length() > 2.0:
 		_aus()
 		return
@@ -76,6 +74,9 @@ func _input(e: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	if not aktiv:
+		var f := get_viewport().gui_get_focus_owner() # ein Klick mit der Maus soll nichts auswählen, sonst drückt die Leertaste später diesen Knopf
+		if (f is BaseButton or f is Slider) and not haelt: # erst nach dem Loslassen: ein Knopf, der mitten im Klick den Fokus verliert, löst nicht aus
+			f.release_focus()
 		return
 	var offen := _offen()
 	if offen.is_empty(): # es läuft eine Blende oder der Kampf

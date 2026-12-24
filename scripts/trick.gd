@@ -1065,6 +1065,7 @@ func kessel_getroffen(dmg: float) -> void:
 func finale(gewonnen: bool) -> void:
 	w.kettle.sorting_offset = 60.0 # der Star steht vorn
 	var oben_ := func() -> Vector3: return w.kpos + Vector3(0, 4.0 * w.shown_scale, 0)
+	var guckloch := func() -> Vector2: return w.cam.unproject_position(oben_.call() - Vector3(0, 1.6, 0))
 	if gewonnen:
 		w.schau = 2.6
 		w.kettle.freu(9.0)
@@ -1076,7 +1077,7 @@ func finale(gewonnen: bool) -> void:
 				w.kettle.jolt(1.3)
 				for j in 9:
 					w._splat(oben_.call(), World.DROPS[j % 5], 7.0, 0.8))
-		w.film.zu(w.cam.unproject_position(oben_.call() - Vector3(0, 1.6, 0)), 0.3, 1.0, 1.1)
+		w.film.zu(guckloch, 0.3, 1.0, 1.1)
 		return
 	w.schau = 1.9
 	w.kettle.aus = true
@@ -1096,4 +1097,4 @@ func finale(gewonnen: bool) -> void:
 			s.z.qv = -9.0
 		else:
 			s.z.hv = randf_range(5.0, 9.0)
-	w.film.zu(w.cam.unproject_position(oben_.call() - Vector3(0, 1.6, 0)), 0.2, 0.9, 0.7)
+	w.film.zu(guckloch, 0.2, 0.9, 0.7)
