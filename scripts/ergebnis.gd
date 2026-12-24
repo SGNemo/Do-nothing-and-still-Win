@@ -210,6 +210,8 @@ func _gewirkt(sim: Sim, lauf: Dictionary, news: Dictionary) -> Control:
 	duos.sort_custom(func(a: int, b: int) -> bool: return sim.duo_dmg[a] > sim.duo_dmg[b])
 	duos = duos.slice(0, 2)
 	Rueckblick.balken(v, lauf.anteile.filter(func(a: Array) -> bool: return a[1] >= 3).slice(0, 5 - duos.size()), INNEN, 38.0, 0.6)
+	if lauf.anteile.is_empty():
+		Ui.block(v, "Dafür war der Run zu kurz.", 17, Ui.PAPER_DIM, INNEN)
 	for i: int in duos:
 		var h := Ui.line(v, 8)
 		var ic := Icon.make("d%d" % i, 46)
@@ -221,7 +223,7 @@ func _gewirkt(sim: Sim, lauf: Dictionary, news: Dictionary) -> Control:
 		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		Ui.label(h, "+%d %%" % maxi(1, roundi(100.0 * sim.duo_dmg[i] / sum)), 16, Rueckblick.GRUEN).size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	Ui.push(v)
-	if not news.get("erster", false) and not lauf.karten.is_empty(): # was gut war, will man wiederholen
+	if not news.get("erster", false) and not lauf.karten.is_empty() and sim.wave >= 5: # was gut war, will man wiederholen
 		Rueckblick.build(v, lauf.karten.filter(func(id: String) -> bool: return id[0] != "t"), lauf.werte, INNEN, 40.0)
 		Rueckblick.merk_knopf(v, news.get("gemerkt", false), news.get("raus", ""), func() -> void: merken_pressed.emit())
 	return v.get_parent()
