@@ -85,6 +85,11 @@ var pilze: Array = []
 var eier: Array = []
 var kueken: Array = []
 var fackeln := 0
+var varianten: Array[int] = [] # je Art: 0 Original, 1 oder 2, siehe variante.gd
+var spaeter: Array = [] # was die Varianten angestoßen haben und gleich einschlägt
+var wuerfe: Array = []
+var pfuetzen: Array = []
+var seelen := 0
 var funke_ab := {} # Art -> ab wann sie wieder auslöst
 var funken := 0 # nur zum Messen
 var gerade: Unit # welche Truppe gerade dran ist
@@ -104,6 +109,11 @@ func _init(s: int, with_events := false, load_out := {}) -> void:
 	ANLAUF = 9.0
 	ausbau.resize(ALL_KINDS)
 	ausbau.fill(0.0)
+	varianten.resize(ALL_KINDS)
+	varianten.fill(0)
+	var wahl: Array = load_out.get("varianten", [])
+	for k in mini(KINDS, wahl.size()):
+		varianten[k] = clampi(int(wahl[k]), 0, 2)
 	super(s, with_events, load_out)
 	place = Vector2(100000, 0)
 	place_kind = ORT_BOSS
@@ -174,7 +184,11 @@ func deck() -> Array[String]:
 	return out
 
 ## Welche zwei Werte eine Truppe braucht, der wichtigere zuerst
-static func braucht(k: int) -> Array[int]:
+func braucht(k: int) -> Array[int]:
+	if varianten[k] > 0:
+		var w: Array[int] = []
+		w.assign(Variante.von(k, varianten[k]).werte)
+		return w
 	var n: Array = NEEDS[k][2]
 	var a := n.find(n.max())
 	for i in 3:
@@ -307,7 +321,24 @@ func _learn(sort: String, i: int) -> void:
 
 ## So hart trifft ihr Ausraster, ohne Deckel
 func wucht(k: int) -> float:
-	return (1.0 + 0.16 * ausbau[k]) * Rausch.STARK[k]
+	return (1.0 + 0.16 * ausbau[k]) * (Rausch.STARK[k] if varianten[k] == 0 else float(Variante.von(k, varianten[k]).stark))
+
+## Tobt diese Truppe gerade auf die Art ihrer Variante?
+func eigen(k: int) -> bool:
+	return varianten[k] > 0 and raging(k)
+
+func figuren(k: int) -> int:
+	var v := Variante.von(k, varianten[k])
+	return v.figuren if v.get("figuren", 0) > 0 else super(k)
+
+func art_name(k: int) -> String:
+	return Variante.titel(k, varianten[k])
+
+func _troop_hp(k: int) -> float:
+	return super(k) * float(Variante.von(k, varianten[k]).get("leib", 1.0))
+
+func _troop_dmg(k: int) -> float:
+	return super(k) * float(Variante.von(k, varianten[k]).get("leib", 1.0))
 
 ## Für die Karte: Um so viel Prozent wächst [Wucht, Reichweite], wenn eine Ausgerastete noch einmal aufsteigt
 func wilder(k: int) -> Array[int]:
@@ -346,6 +377,7 @@ func step() -> void:
 	uhr += TICK
 	_eng()
 	Rausch.welt(self)
+	Variante.welt(self)
 	if kipp:
 		kipp_t += TICK
 		_welle()
@@ -692,11 +724,15 @@ func _burst(u: Unit) -> void:
 	super(u)
 	if raging(SCHLEIM) and u.kind == SCHLEIM:
 		u.dead *= 0.6
-		knaller.append([u.pos, 0])
+		if varianten[SCHLEIM] > 0:
+			Variante.burst(self, u)
+		else:
+			knaller.append([u.pos, 0])
 
 func _on_death(e: Unit, src: int) -> void:
 	super(e, src)
-	if e.poison_t > 0.0 and raging(PILZ) and count[PILZ] > 0 and rng.randf() < 0.3:
+	Variante.gefallen(self, e)
+	if varianten[PILZ] == 0 and e.poison_t > 0.0 and raging(PILZ) and count[PILZ] > 0 and rng.randf() < 0.3:
 		Rausch.ableger(self, e.pos, e.pos)
 
 ## Nichts wie weg von der großen Kugel
@@ -911,7 +947,10 @@ func _welle() -> void:
 func _roller(u: Unit) -> void:
 	roller = u
 	if raging(MOPS):
-		_kugel(u)
+		if varianten[MOPS] > 0:
+			Variante.roller(self, u)
+		else:
+			_kugel(u)
 	else:
 		super(u)
 	roller = null

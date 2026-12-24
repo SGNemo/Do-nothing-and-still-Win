@@ -481,7 +481,7 @@ func _announce() -> void:
 func new_run(s: int) -> void:
 	var load_out: Dictionary = opt.load if opt.has("load") else {} if opt.has("auto") and not opt.has("save") else save.load_out()
 	if versuch:
-		load_out = {"versuch": 1, "troops": range(Sim.KINDS), "finds": [], "relics": [], "pot": 0, "stufe": 0, "karten": 0, "welt": "suppe"}
+		load_out = {"versuch": 1, "troops": range(Sim.KINDS), "finds": [], "relics": [], "pot": 0, "stufe": 0, "karten": 0, "welt": "suppe", "varianten": Array(opt.get("varianten", "").split(","))} # varianten=0,2,1,... je Truppe
 	if opt.has("welt"):
 		load_out = load_out.duplicate()
 		load_out.welt = opt.welt
@@ -559,7 +559,7 @@ func chosen(id: String, took := id != "") -> void:
 	waited = 0.0
 	hud.einstieg.genommen(took)
 	_announce()
-	hud.close_shop(tr("%s rastet aus!") % tr(Sim.T_NAMES[Sim.num(id)]) if id != "" and id[0] == "l" and sim.raging(Sim.num(id)) else "")
+	hud.close_shop(tr("%s rastet aus!") % tr(sim.art_name(Sim.num(id))) if id != "" and id[0] == "l" and sim.raging(Sim.num(id)) else "")
 	if sim.paused and not sim.decision and not sim.over: # "Anschreiben lassen": gleich die nächste Wahl
 		hud.open_shop()
 

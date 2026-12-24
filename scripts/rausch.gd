@@ -11,6 +11,8 @@ static var FUNKE := 0.07 # so oft löst ein Gelandeter eine andere ausgerastete 
 
 static func takt(s: Dammbruch, u: Sim.Unit) -> bool:
 	u.r_cd -= T * s._haste()
+	if s.varianten[u.kind] > 0:
+		return Variante.takt(s, u)
 	var k := u.kind
 	var g := s.mass(k)
 	var a: float = s.ausbau[k]
@@ -306,7 +308,8 @@ static func welt(s: Dammbruch) -> void:
 	s.eier = s.eier.filter(func(g: Dictionary) -> bool: return g.t > 0.0)
 	for k in s.kueken:
 		k.t -= T
-		k.pos += k.vel * T
+		if not Variante.wache(s, k):
+			k.pos += k.vel * T
 		var n := 0
 		for e in nahe(s, k.pos, 0.8):
 			s.umhauen(e, Sim.HUHN, k.vel.rotated(0.6 if e.id % 2 else -0.6), 3.4, 0)
