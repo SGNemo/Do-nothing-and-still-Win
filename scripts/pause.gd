@@ -117,7 +117,7 @@ func _zeig(was: String, springt := true) -> void:
 			_pause()
 	if springt:
 		if frisch or was == "run" or was == "einstellungen":
-			(tafel as Kulisse.Tafel).fallen()
+			Kulisse.fallen(tafel)
 		else:
 			Kulisse.plopp(tafel, 0.0, 0.85)
 
