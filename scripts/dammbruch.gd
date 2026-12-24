@@ -13,7 +13,7 @@ extends Sim
 ##
 ## Andere Welten erben hiervon und überschreiben sturm(), sturm_zahl(), mauern(), bosse(), _reihe() und _boss_kommt().
 
-enum { NORMAL, MAUER, BOSSKAMPF }
+enum { NORMAL, MAUER, BOSSKAMPF, ZWISCHENBOSS }
 ## Je Sturm: Gegner je Schub, Leben, Seiten, Kolosse, Werfer, Schübe, Härte. Drei Akte zu sieben, der sechste ist die Mauer, der siebte der Boss.
 static var STURM: Array = [
 	[14, 1.1, 1, 0, 0, 1, 1.0],
@@ -28,14 +28,14 @@ static var STURM: Array = [
 	[90, 5.2, 6, 5, 6, 2, 1.35],
 	[90, 5.6, 2, 14, 0, 2, 1.45],
 	[100, 6.0, 4, 8, 8, 2, 1.6],
-	[150, 6.5, 5, 14, 8, 2, 1.8],
+	[170, 6.5, 5, 16, 8, 2, 2.4],
 	[60, 6.5, 4, 4, 4, 1, 1.8],
 	[110, 7.0, 6, 8, 8, 2, 1.95],
 	[120, 7.5, 3, 18, 0, 2, 2.1],
 	[130, 8.0, 6, 10, 12, 2, 2.4],
 	[130, 8.5, 2, 24, 0, 2, 2.6],
 	[140, 9.0, 5, 14, 12, 2, 2.9],
-	[230, 10.0, 6, 24, 14, 2, 3.4],
+	[250, 10.0, 6, 26, 14, 2, 4.4],
 	[80, 10.0, 4, 8, 8, 1, 3.2]]
 static var BOSS_LEBEN: Array[float] = [16000.0, 150000.0, 230000.0]
 ## Was auf der Karte steht, wenn sie kippt
@@ -47,6 +47,7 @@ static var RENNT := 1.7 # so viel schneller laufen sie im Sturm
 static var HAUT := 0.7 # Schaden am Kessel
 static var ENG_AB := 3.0 # so viele dicht am Kessel spürt er
 static var ENG_VOLL := 13.0 # und bei so vielen kommt er nicht mehr vom Fleck
+static var STANDFEST := 0.6 # unter so viel Wucht gegen die Härte bleiben sie einfach stehen
 static var BOSS_SCHLAG := 0.12 # so viel vom Leben nimmt ein Bosstreffer höchstens
 static var AUFATMEN := 0.25 # so viel Leben gibt es zurück, wenn eine Mauer bricht
 static var NOT_ZEIT := 3.0 # so lange Not, bis eine Karte kommt
@@ -99,6 +100,17 @@ var schlag_ab := {} # id -> ab wann er wieder zurückschlagen darf
 var zurueck := 0 # nur zum Messen
 var kette_best := 0
 var kugeln: Array[int] = [] # nur zum Messen: so viele klebten beim Platzen
+## Zwischenbosse, siehe zwischenboss.gd
+var zwischen: Array[Unit] = [] # wer gerade auf dem Feld ist, der Pudding auch in Stücken
+var zwischen_folge: Array[int] = []
+var zwischen_nr := 0
+var zwischen_art := 0
+var zwischen_seit := 0.0
+var zwischen_ende := 0.0
+var zwischen_log: Array = [] # nur zum Messen: [Art, der wievielte, Dauer, Leben des Kessels]
+var zeig_zb := 0 # nur zum Ansehen: immer dieser
+var begraben: Array[Unit] = []
+var gewachsen := 0
 var protokoll: Array = [] # nur zum Messen: [Zeit, Ereignis, Zahl]
 
 func _init(s: int, with_events := false, load_out := {}) -> void:
@@ -107,6 +119,7 @@ func _init(s: int, with_events := false, load_out := {}) -> void:
 	COMBOS = 0.0
 	DUOS = 0.0
 	ANLAUF = 9.0
+	FRUEH = 0.0 # wie stark die ersten Stürme sind, steht in STURM
 	ausbau.resize(ALL_KINDS)
 	ausbau.fill(0.0)
 	varianten.resize(ALL_KINDS)
@@ -114,6 +127,7 @@ func _init(s: int, with_events := false, load_out := {}) -> void:
 	var wahl: Array = load_out.get("varianten", [])
 	for k in mini(KINDS, wahl.size()):
 		varianten[k] = clampi(int(wahl[k]), 0, 2)
+	zwischen_folge = Zwischenboss.folge(s)
 	super(s, with_events, load_out)
 	place = Vector2(100000, 0)
 	place_kind = ORT_BOSS
@@ -133,8 +147,15 @@ func mauern() -> Array[int]:
 func bosse() -> Array[int]:
 	return [6, 13, 20]
 
+## Stürme mit einem Zwischenboss
+func zwischenbosse() -> Array[int]:
+	return [2, 4, 9, 11, 16, 18]
+
+func hat_zwischenboss(w: int) -> bool: # nach dem letzten Akt geht es im selben Takt weiter
+	return w in zwischenbosse() or w >= sturm_zahl() and Zwischenboss.nummer(w) >= 0 and not zwischenbosse().is_empty()
+
 func art(w: int) -> int:
-	return MAUER if w in mauern() else BOSSKAMPF if w in bosse() else NORMAL
+	return MAUER if w in mauern() else BOSSKAMPF if w in bosse() else ZWISCHENBOSS if hat_zwischenboss(w) and Zwischenboss.AN > 0.0 else NORMAL
 
 func _plan_waves() -> void:
 	while wave_kinds.size() < sturm_zahl() + 2:
@@ -157,6 +178,8 @@ func wave_len() -> float: # nur für die Leiste oben
 func wave_name(k: int) -> String:
 	if art(wave) == BOSSKAMPF:
 		return super(k)
+	if art(wave) == ZWISCHENBOSS and not zwischen.is_empty():
+		return Zwischenboss.NAMEN[zwischen_art]
 	if art(wave) == MAUER:
 		return "Die Mauer"
 	return "Der Damm ist gebrochen" if kipp else "Sie werden immer mehr"
@@ -383,7 +406,7 @@ func step() -> void:
 		_welle()
 	var da := 0
 	for e in enemies:
-		da += 0 if e.gone or e.tot or is_boss(e.kind) else 1
+		da += 0 if e.gone or e.tot or riese(e) else 1
 	var was := art(wave)
 	if luftholen > 0.0 or ring > 0.0:
 		return
@@ -396,6 +419,8 @@ func step() -> void:
 			var fertig := (schub_nr - da / maxf(1.0, gross)) / schuebe
 			if was == BOSSKAMPF:
 				fertig = 1.0 - boss.hp / boss.max_hp if boss != null else 1.0
+			elif was == ZWISCHENBOSS:
+				fertig = 1.0 - Zwischenboss.rest(self) if not zwischen.is_empty() else 1.0
 			fertig = clampf(fertig, 0.0, 1.0)
 			wave_left = 100.0 - fertig * 99.0
 			earned = maxf(earned, last_at + (next_at - last_at) * minf(0.96, fertig))
@@ -412,6 +437,12 @@ func step() -> void:
 					if da <= gross * 0.4:
 						_geschafft()
 				elif da <= gross * 0.35:
+					_nachschub()
+			elif was == ZWISCHENBOSS: # vorbei ist es, wenn er liegt
+				if zwischen.is_empty(): # erst darf er zu Ende umfallen
+					if da <= gross * 0.5 and time - zwischen_ende > 4.6:
+						_geschafft()
+				elif da <= gross * 0.12:
 					_nachschub()
 			elif da <= gross * (0.4 if kipp else 0.12) or uhr > 60.0 and was == NORMAL:
 				if schub_nr < schuebe:
@@ -465,9 +496,15 @@ func _aufstellen() -> void:
 		s[1] *= 1.0 + 0.4 * mauer
 		s[3] += 3 * mauer
 	haerte = s[6]
+	if art(wave) == ZWISCHENBOSS: # er bringt nur ein kleines Gefolge mit
+		s[0] = int(s[0] * Zwischenboss.GEFOLGE)
+		s[3] = 0
+		if schub_nr == 0:
+			gewachsen = 0
+			Zwischenboss.kommt(self)
 	gross = 0
 	for e in enemies:
-		gross += 0 if e.gone or is_boss(e.kind) else 1
+		gross += 0 if e.gone or riese(e) else 1
 	if schub_nr == 0 and art(wave) == BOSSKAMPF and boss == null:
 		_boss_kommt()
 	schub_nr += 1
@@ -581,7 +618,7 @@ func _walk() -> void:
 	kp = kp_prev.lerp(kp, 1.0 - enge)
 
 func _hurt_kettle(k: int, dmg: float) -> void:
-	dmg *= HAUT / clampf(0.15 + 0.85 * time / GRACE, 0.0, 1.0) # keine Schonfrist
+	dmg *= HAUT / minf(1.0, SCHON + (1.0 - SCHON) * time / GRACE) # keine Schonfrist
 	var l := hp / max_hp
 	if luftholen > 0.0:
 		return
@@ -590,7 +627,7 @@ func _hurt_kettle(k: int, dmg: float) -> void:
 		return
 	if kipp:
 		dmg *= 0.6 * haerte * (1.0 if notkarten >= 4 or art(wave) != MAUER else clampf((l - 0.05) / 0.2, 0.0, 1.0))
-	elif art(wave) != MAUER: # die ersten Stürme tun weh, beenden aber keinen Versuch
+	elif art(wave) != MAUER and (wave < 3 or zwischen.is_empty()): # die ersten Stürme tun weh, beenden aber keinen Versuch
 		dmg *= 0.6 * clampf((l - 0.25) / 0.4, 0.0, 1.0)
 	else: # solange noch eine Karte aus der Not kommen kann, geht es knapp aus
 		dmg *= 1.9 * (clampf((l - 0.1) / 0.25, 0.0, 1.0) if notkarten < 4 else 1.0)
@@ -646,18 +683,23 @@ func umhauen(e: Unit, k: int, dir: Vector2, weit: float, glied: int, voll := 1.0
 		return false
 	if e.kind == KOLOSS:
 		teil *= 0.7
+	var fest := teil < STANDFEST # wer hinterherhinkt, wirft sie nicht einmal mehr um
+	if teil < 1.0:
+		teil *= teil
 	var tot := teil >= 1.0 or e.hp <= e.max_hp * teil
 	if not tot:
 		e.von = k
 		_schaden(e, e.max_hp * teil)
 		if e.gone:
 			return true
+		if fest:
+			return false
 	werfen(e, dir, weit * (1.0 if tot else 0.6), tot, glied, k)
 	return tot
 
 ## Bosse fliegen nicht, aber jeder, der gegen sie kracht, tut ihnen weh.
 func _boss_treffer(e: Unit, k: int, teil: float) -> void:
-	super._hurt(e, minf(e.max_hp * 0.02, 160.0 * teil * haerte), k + 1)
+	_hurt(e, Rausch.EINZEL[k] * minf(e.max_hp * (0.04 if e.zb > 0 else 0.02), 160.0 * teil * haerte), k + 1)
 
 func kleben(e: Unit, u: Unit, platz: int) -> void:
 	e.an = u
@@ -699,8 +741,14 @@ func _enemy(e: Unit) -> void:
 		else:
 			e.pos = e.an.pos
 		return
-	if e.air > 0.0:
+	if e.air > 0.0 and e.zb == 0:
 		_fliegt(e)
+		return
+	if e.zb > 0:
+		if e.air > 0.0: # ein Stück Pudding im Flug
+			_glide(e)
+		else:
+			Zwischenboss.takt(self, e)
 		return
 	if e.bes > 0.0:
 		Rausch.besessen(self, e)
@@ -730,6 +778,9 @@ func _burst(u: Unit) -> void:
 			knaller.append([u.pos, 0])
 
 func _on_death(e: Unit, src: int) -> void:
+	if e.zb > 0:
+		Zwischenboss.faellt(self, e)
+		return
 	super(e, src)
 	Variante.gefallen(self, e)
 	if varianten[PILZ] == 0 and e.poison_t > 0.0 and raging(PILZ) and count[PILZ] > 0 and rng.randf() < 0.3:
@@ -762,15 +813,17 @@ func _fliegt(e: Unit) -> void:
 	if luftholen > 0.0: # der Knall soll ihnen gehören, nicht der Kette von vorher
 		tief = false
 	var satt := (4 if e.kind == KOLOSS else 2) if wild else 1
-	if tief and boss != null and boss.air <= 0.0 and boss.pos.distance_squared_to(e.pos) < 4.0 and e.umgerissen < 9:
-		e.umgerissen = 9
-		_boss_treffer(boss, e.von, 1.0 if wild else 0.4)
-		if record_events:
-			events.append({"e": "kracht", "pos": e.pos, "glied": e.glied + 1, "a": e.id, "b": boss.id})
+	for g: Unit in zwischen + ([boss] if boss != null else []):
+		if tief and g.air <= 0.0 and g.pos.distance_squared_to(e.pos) < 4.0 and e.umgerissen < 9:
+			e.umgerissen = 9
+			_boss_treffer(g, e.von, 1.0 if wild else 0.4)
+			if record_events:
+				events.append({"e": "kracht", "pos": e.pos, "glied": e.glied + 1, "a": e.id, "b": g.id})
+			break
 	if tief and e.umgerissen < satt and k > 0.08:
 		var r := 1.1 + (0.5 if e.kind == KOLOSS else 0.0)
 		for o in enemies:
-			if o != e and not o.gone and o.air <= 0.0 and o.an == null and o.emerge <= 0.0 and o.pos.distance_squared_to(e.pos) < r * r:
+			if o != e and o.zb == 0 and not o.gone and o.air <= 0.0 and o.an == null and o.emerge <= 0.0 and o.pos.distance_squared_to(e.pos) < r * r:
 				_kracht(e, o)
 				if e.umgerissen >= satt:
 					break
@@ -847,6 +900,9 @@ func _kracht(e: Unit, o: Unit) -> void:
 		e.hoehe = 0.6
 
 func _schaden(e: Unit, dmg: float) -> void:
+	if e.zb > 0:
+		_hurt(e, dmg, e.von + 1)
+		return
 	super._hurt(e, dmg, e.von + 1)
 
 ## Das Ende eines Gegners, art sagt dem Bild, wie es aussieht.
@@ -861,6 +917,10 @@ func _aus(e: Unit, art_: String) -> void:
 func _hurt(e: Unit, dmg: float, src: int) -> void:
 	if e.gone or e.air > 0.0 or e.an != null:
 		return
+	if e.zb > 0:
+		dmg = Zwischenboss.treffer(self, e, dmg, src)
+		if dmg <= 0.0:
+			return
 	if riese(e) or in_dot or src < 1 or src > KINDS:
 		super(e, dmg, src)
 		return

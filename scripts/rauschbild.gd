@@ -149,7 +149,7 @@ func truppe(s: World.Show, u: Sim.Unit) -> void:
 			s.gleitet = false
 			var c := cos(w.t * 24.0 + u.id)
 			s.f.x *= signf(c) * maxf(0.25, absf(c))
-			w._play(s.f, "angriff")
+			w._play(s.f, w.trick.angriff.bild(s, "angriff"))
 			s.f.frame = 3
 			s.f.speed_scale = 0.0
 		Sim.KRAEHEN: # sitzt oben auf dem Wind

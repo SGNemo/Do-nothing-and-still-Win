@@ -6,7 +6,9 @@ extends RefCounted
 
 const T := Sim.TICK
 ## Stellwerte je Art: so hart trifft ihr Ausraster im Vergleich, 1 wirft beim ersten Kipppunkt jeden Schläger um
-static var STARK: Array[float] = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+static var STARK: Array[float] = [1.0, 1.1, 1.0, 1.05, 1.0, 1.0, 1.0, 1.1, 1.0, 1.0, 1.2, 1.0]
+## Und so viel mehr gegen einen einzelnen Großen. Wer selten, aber kräftig zuschlägt, käme sonst nie gegen Bosse an.
+static var EINZEL: Array[float] = [1.0, 2.6, 1.0, 3.0, 1.0, 1.0, 1.4, 1.9, 1.0, 2.0, 4.0, 1.0]
 static var FUNKE := 0.07 # so oft löst ein Gelandeter eine andere ausgerastete Truppe aus
 
 static func takt(s: Dammbruch, u: Sim.Unit) -> bool:
@@ -79,6 +81,10 @@ static func takt(s: Dammbruch, u: Sim.Unit) -> bool:
 					n += 1 if e.fackel > 0.0 and not e.gone else 0
 				var frei := mini(2 + int(a * 0.5), 10 + int(4.0 * a) - n)
 				for e in nahe(s, u.pos, 2.6 * g):
+					if s.riese(e): # brennt nicht, aber heiß wird ihm
+						s.umhauen(e, k, e.pos - u.pos, 0.0, 0)
+						u.r_cd = 1.6
+						continue
 					if frei <= 0:
 						break
 					if anzuenden(s, e):
@@ -230,7 +236,7 @@ static func klatsche(s: Dammbruch, u: Sim.Unit, g: float, a: float) -> bool:
 		if u.r_cd > 0.0:
 			return false
 		var um := nahe(s, u.pos, 7.5)
-		if um.size() < 4:
+		if um.size() < 4 and not um.any(s.riese):
 			return false
 		u.r_t = 2.6
 		u.r_n = 0
@@ -248,6 +254,10 @@ static func klatsche(s: Dammbruch, u: Sim.Unit, g: float, a: float) -> bool:
 		u.r_n = n
 		var seite := quer(s, u) * (1.0 if n % 2 else -1.0)
 		var p := u.pos + seite * 2.7 * g
+		for e in nahe(s, u.pos, 7.5): # steht ein Großer da, bekommt er es ab
+			if s.riese(e):
+				p = e.pos
+				seite = (p - u.pos).normalized()
 		for e in nahe(s, p, 2.3 * g):
 			s.umhauen(e, u.kind, e.pos - p + seite * 0.5, s.rng.randf_range(3.5, 6.0), 0)
 		if s.record_events:

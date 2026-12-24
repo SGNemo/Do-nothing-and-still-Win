@@ -9,6 +9,7 @@ const LINSE_RUHE := Vector2(12.0, 20.0) # Sekunden zwischen zweien, die gegen di
 var bruch: Dammbruch
 var rausch := Rauschbild.new(self)
 var variante := Variantenbild.new(self)
+var zwischen := Zwischenbild.new(self) # die kleinen Bosse, siehe zwischenboss.gd
 var flaechen := Flaechen.new()
 var bahnen := {} # id -> [Ort, Richtung, Länge] der nächsten Rollbahn
 var enden := {} # id -> wie er endet
@@ -23,6 +24,7 @@ func _ready() -> void:
 	super()
 	add_child(flaechen)
 	add_child(rausch)
+	add_child(zwischen)
 	rausch.bereit()
 	add_child(variante)
 	variante.bereit()
@@ -30,6 +32,7 @@ func _ready() -> void:
 func start(s: Sim) -> void:
 	flaechen.leer()
 	rausch.leer()
+	zwischen.leer()
 	bahnen.clear()
 	bruch = s
 	enden.clear()
@@ -71,6 +74,7 @@ func _draw_ground_marks() -> void:
 	flaechen.zeichne(get_process_delta_time())
 	rausch.laufen(get_process_delta_time())
 	variante.laufen(get_process_delta_time(), not bruch.paused)
+	zwischen.laufen()
 	_fackeln()
 	trick.angriff.schlaege.clear()
 	if bruch.ring > 0.0:
@@ -145,11 +149,25 @@ func _rollbahn(u: Sim.Unit, c: Color) -> void:
 
 # ---------------------------------------------------------------- Figuren
 
+func _name_of(u: Sim.Unit, enemy: bool) -> String:
+	return "figuren/" + Zwischenboss.DATEI[u.zb] if enemy and u.zb > 0 else super(u, enemy)
+
+func sitzt_fest(u: Sim.Unit, enemy: bool) -> bool:
+	return enemy and u.zb > 0 or super(u, enemy)
+
+func _feindkleid(s: Show, u: Sim.Unit) -> void:
+	if u.zb == 0:
+		super(s, u)
+
 func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) -> void:
 	super(u, enemy, delta, alpha, moving)
 	var s: Show = shows[u.id]
+	if s.z.eis: # großer Moment: Alles steht, sonst wächst jede Figur mit jedem Filmbild weiter
+		return
 	if enemy:
-		if u.an != null:
+		if u.zb > 0:
+			zwischen.stelle(s, u, delta)
+		elif u.an != null:
 			if not variante.gepackt(s, u, delta) and not rausch.gepackt(s, u, delta):
 				_klebt(s, u, delta)
 		elif u.air > 0.0:
@@ -227,10 +245,16 @@ func play(ev: Dictionary) -> void:
 	super(ev)
 	rausch.ereignis(ev)
 	variante.ereignis(ev)
+	zwischen.ereignis(ev)
 	match ev.e:
 		"ende":
 			enden[ev.id] = ev.art
 		"die":
+			for u in bruch.enemies:
+				if u.id == ev.id and u.zb > 0 and shows.has(u.id):
+					shows[u.id].z.wart = 0.0
+					shows[u.id].z.tod = Zwischenbild.GEHT[u.zb]
+					return
 			if not enden.has(ev.id):
 				return
 			enden.erase(ev.id)

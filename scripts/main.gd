@@ -512,6 +512,9 @@ func new_run(s: int) -> void:
 		(sim as Dammbruch).lieb = int(opt.art)
 	if sim is Dammbruch and opt.has("rausch"): # zum Ansehen: diese Truppen sind schon ausgerastet, "4,9"
 		(sim as Dammbruch).zeig_rausch(opt.rausch.split(","), int(opt.get("wave", 9)) - 1)
+	if sim is Dammbruch and opt.has("zb"): # zum Ansehen: dieser Zwischenboss (1 bis 6), mit wave=3, 5, 10, 12, 17 oder 19
+		(sim as Dammbruch).zeig_zb = int(opt.zb)
+		sim.wave = int(opt.get("wave", 3)) - 1
 	if opt.has("wave") and not sim is Dammbruch: # zum Ansehen: später einsteigen
 		sim.wave = int(opt.wave) - 1
 		sim.bosses = sim.wave / Sim.SECTION if not sim is Krimi else 0
@@ -754,6 +757,10 @@ func _advance(delta: float) -> void:
 				hud.show_banner(tr("%s gefressen!") % tr(Sim.T_NAMES[ev.kind]))
 			elif ev.e == "burp":
 				hud.show_banner("Satt! Alle wieder draußen!")
+			elif ev.e == "zb_kommt":
+				Zwischenschild.zeig(hud, ev.art, speed)
+				ton.spiel("boss-kommt", -4.0)
+				ton.platz(2.5)
 			elif ev.e == "lid":
 				hud.show_banner("Deckel drauf!")
 			elif ev.e == "patched":

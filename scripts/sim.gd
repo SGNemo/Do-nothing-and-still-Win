@@ -12,7 +12,8 @@ static var difficulty := 5.8
 const SECTION := 7
 const WAVES := 21
 static var EASE_IN := 500.0 # so lange kommen am Anfang weniger Gegner
-static var GRACE := 1000.0 # so lange trifft den Kessel am Anfang weniger Schaden
+static var GRACE := 400.0 # so lange trifft den Kessel am Anfang weniger Schaden
+static var SCHON := 0.15 # mit diesem Anteil des Schadens fängt die Schonfrist an
 ## So viele Spielsekunden vergehen bei Tempo x1 in einer echten Sekunde. Alle Zeiten hier sind Spielsekunden.
 const PACE := 2.2
 const MAX_ENEMIES := 58
@@ -86,7 +87,7 @@ static var SUMMON_EVERY := 0.6
 static var GEIST_HEAL := 3.5 # Leben für den Kessel je Gegner, den ein Geist holt
 static var POWER := 1.4 # Schaden aller beschworenen Truppen
 const MAX_LEVEL := 4
-static var LEVEL_BONUS := 1.25 # so viel mehr Schaden und Leben je Stufe. Mehr davon belohnt, wer sich festlegt.
+static var LEVEL_BONUS := 1.6 # so viel mehr Schaden und Leben je Stufe. Mehr davon belohnt, wer sich festlegt.
 enum { KRAFT, TEMPO, ZAEH, GLUTHITZE }
 const S_NAMES: Array[String] = ["Kraft", "Tempo", "Zähigkeit", "Hitze"]
 const MAX_STAT := 5
@@ -224,8 +225,9 @@ static var BOSS_HP: Array[float] = [8500.0, 36000.0, 44000.0]
 static var FULL := 5.0 # so viele Truppen frisst der Feinschmecker, bis er satt ist
 static var NAP := 8.0 # so lange döst er dann
 static var E_DMG_UP := 0.4
+static var FRUEH := 0.7 # so viel mehr Leben haben die Gegner der ersten Welle, bis zum Ende läuft es aus
 static var HP_A := 0.9 # Zuwachs an Leben je Härtestufe
-static var HP_B := 4.3
+static var HP_B := 3.2
 static var HP_C := 1.5
 static var ENDLESS_HP := 1.35
 static var ENDLESS_DMG := 1.2
@@ -365,6 +367,10 @@ class Unit:
 	var r_t := 0.0 # und so lange dauert der laufende noch
 	var r_n := 0
 	var zb := 0 # Zwischenboss, 0 = keiner, siehe zwischenboss.gd
+	var zs := 0 # und was er sich merkt: Größe oder Schalen, Uhr, Blickrichtung, der wievielte er ist
+	var zt := 0.0
+	var zw := 0.0
+	var zn := 0
 	# nur Bosse, siehe flucht.gd: was er gerade vorhat, wie lange noch, und wann der nächste große Angriff kommt
 	var akt := 0
 	var akt_t := 0.0
@@ -1593,7 +1599,7 @@ func _tier() -> float:
 
 func _hp_grow() -> float:
 	var t := _tier()
-	return (1.0 + t * (HP_A + t * (HP_B + t * HP_C))) * pow(ENDLESS_HP, _late())
+	return (1.0 + t * (HP_A + t * (HP_B + t * HP_C))) * (1.0 + FRUEH * maxf(0.0, 1.0 - t / 2.5)) * pow(ENDLESS_HP, _late())
 
 ## Wellen nach dem dritten Boss. Jede davon macht alles deutlich härter, damit auch der stärkste Run ein Ende findet.
 func _late() -> int:
@@ -2338,7 +2344,7 @@ func _status() -> void:
 			_hurt(e, e.poison * dt, poison_src)
 			e.poison_t -= dt
 		if acid > 0.0 and e.slow_t > 0.0 and not e.gone:
-			_hurt(e, e.max_hp * acid * (0.1 if is_boss(e.kind) else 1.0), poison_src)
+			_hurt(e, e.max_hp * acid * (0.1 if is_boss(e.kind) or e.zb > 0 else 1.0), poison_src)
 		in_dot = false
 	nachher = false
 
@@ -3499,7 +3505,7 @@ func _swing(e: Unit, to: Vector2) -> void:
 			events.append({"e": "throw", "from": e.pos, "to": to})
 
 func _hurt_kettle(k: int, dmg: float) -> void:
-	dmg *= (1.0 - K_ARMOR[stage()]) * clampf(0.15 + 0.85 * time / GRACE, 0.0, 1.0) # Schonfrist am Anfang
+	dmg *= (1.0 - K_ARMOR[stage()]) * minf(1.0, SCHON + (1.0 - SCHON) * time / GRACE) # Schonfrist am Anfang
 	dmg *= _shield()
 	if is_boss(k):
 		dmg *= Flucht.hitze(self)
