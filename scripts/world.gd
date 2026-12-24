@@ -29,7 +29,7 @@ const MAX_CORPSES := 40
 enum { P_FIELD = -5, P_SHADOW = -4, P_RING = -3, P_SCENE = -2, P_FIGURE = 0, P_DROP = 5 }
 
 class Show: # was zu einer Figur auf dem Bildschirm gehört
-	var f: Figur
+	var f: Statist
 	var id := 0
 	var art := -1 # daran erkennt _place schnell, ob es noch dieselbe Zeichnung ist
 	var name: String:
@@ -53,6 +53,16 @@ class Show: # was zu einer Figur auf dem Bildschirm gehört
 	var schub := Vector2.ZERO # so viel davon kam in diesem Bild dazu
 	var z := Trick.Zug.new() # Haltung, siehe trick.gd
 	var tracht: Rang.Tracht # Hüte, siehe rang.gd
+	var da := 0 # Nummer des Bilds, in dem es sie zuletzt gab
+	var gleitet := false # darf das nächste Bild einfach mitgleiten
+	var hut := 0 # Hut ihrer Frage, 0: keiner
+	var ruht := false # in diesem Bild nur mitgeglitten, siehe _gleiten
+	var rueck := 0.0 # so viel Zeit fehlt der Haltung deshalb noch
+	var wo := Vector2.ZERO # Ort in den Regeln beim letzten Bild
+	var weit := Vector3.ZERO # so weit ist sie seit der letzten Haltung geglitten
+	var glitt := Vector2.ZERO # davon durchs Ausweichen, siehe platz.gd
+	var huthoch := 0.0
+	var hutstauch := 1.0
 	var rea: Reaktion.Stand # nur Gegner, denen etwas passiert ist, siehe reaktion.gd
 
 class Drop:
@@ -70,7 +80,7 @@ var trick := Trick.new(self) # Inszenierung: Haltung, Gags, Auftritte
 var bosse := Bosse.new(self) # Schauspiel der Bosse
 var rang := Rang.new(self) # Hüte je Stufe und Strahlenkranz
 var platz := Platz.new(self) # Abstände im Getümmel
-var kleider := {} # Bilddatei -> Material der Gegner
+var schar := Schar.new(self) # zeichnet alle Figuren im Getümmel zusammen
 var skills := Skillbild.new(self) # Auftritte der Truppen-Skills
 var wuerze := Wuerze.new(self) # Geschmäcker, Gewürze und Meisterkarten im Kampf
 var kunstbild := Kunstbild.new(self) # Skills der Kessel
@@ -85,7 +95,7 @@ var dolly := Node3D.new() # für das Heranfahren in großen Momenten, siehe Tric
 const CAM := Vector3(0, 38, 28)
 var cam := Camera3D.new()
 var kettle := Kessel.new()
-var summoner: Figur
+var summoner: Statist
 var schein: Sprite3D # heller Hof hinter dem Bauch des Kessels, hebt ihn von der Horde ab
 var kulisse: Umgebung # Boden und Landschaft
 var helfer: Beschwoerer # was der Beschwörer gerade treibt
@@ -126,6 +136,7 @@ var keep: Array[Resource] = [] # Effekte und Orte, immer geladen
 var seen := {}
 var fresh: Array[String] = []
 var gezeigt: Array[MultiMesh] = [] # was dafür gerade einen Punkt zeigt
+var bildnr := 0
 var warm := 0 # so viele Bilder lang wird noch vorgewärmt
 var bolt_mat := StandardMaterial3D.new()
 var film_layer: CanvasLayer
@@ -148,6 +159,7 @@ func _ready() -> void:
 	add_child(fx_root)
 	add_child(trick)
 	trick.bereit()
+	add_child(schar)
 	add_child(wuerze)
 	wuerze.bereit()
 	add_child(kunstbild)
@@ -202,8 +214,7 @@ func _ready() -> void:
 	schein.sorting_use_aabb_center = false
 	schein.sorting_offset = 0.9 # gleich hinter dem Kessel
 	add_child(schein)
-	summoner = _figure("figuren/beschwoerer")
-	add_child(summoner)
+	summoner = schar.neu("figuren/beschwoerer", self)
 	helfer = Beschwoerer.new(self, summoner)
 	var layer := CanvasLayer.new() # Filmrand und Korn, liegt unter der Anzeige
 	layer.layer = 0
@@ -327,19 +338,18 @@ func sitzt_fest(u: Sim.Unit, enemy: bool) -> bool:
 	return Sim.is_boss(u.kind) or u.kind == Sim.NEST if enemy else u.kind == Sim.PILZ or u.kind == Sim.STRUDEL
 
 ## Gewöhnliche Gegner sind matter als deine Truppen. Bosse, Nester und das goldene Schloss behalten ihr Licht und stechen heraus.
-func _feindkleid(s: Show, u: Sim.Unit) -> Material:
-	if u.chest or u.kind == Sim.NEST or Sim.is_boss(u.kind):
-		return null
-	if not kleider.has(s.name):
-		kleider[s.name] = _mattes(s.f, 0.92 if u.kind == Sim.KOLOSS else 0.78)
-	return kleider[s.name]
+func _feindkleid(s: Show, u: Sim.Unit) -> void:
+	if not (u.chest or u.kind == Sim.NEST or Sim.is_boss(u.kind)):
+		s.f.matt = 0.92 if u.kind == Sim.KOLOSS else 0.78
 
-func _mattes(f: Figur, matt: float) -> ShaderMaterial:
-	var m := ShaderMaterial.new()
-	m.shader = preload("res://scripts/feind.gdshader")
-	m.set_shader_parameter("bild", (f.sprite_frames.get_frame_texture(f.animation, 0) as AtlasTexture).atlas)
-	m.set_shader_parameter("matt", matt)
-	return m
+## Was außer der Horde noch zwischen den Figuren steht, siehe schar.gd
+func fremde() -> Array[Node]:
+	var out: Array[Node] = [kettle, schein, summoner.echt]
+	out.append_array(fx_root.get_children())
+	for f in unit_root.get_children():
+		out.append(f)
+		out.append_array(f.get_children()) # der helle Hof eines Bosses
+	return out
 
 ## Was eine andere Welt anders zeichnet, siehe western_welt.gd: welche Kulisse aus umgebung.gd.
 func _kulisse() -> String:
@@ -391,6 +401,7 @@ func start(s: Sim) -> void:
 	gespann.start()
 	bosse.start()
 	rang.start(s)
+	schar.start()
 	schau = 0.0
 	drops.clear()
 	heroes.clear()
@@ -423,12 +434,6 @@ func _warm_up() -> void:
 			zeig_kurz(r)
 	for n: String in held:
 		zeig_kurz(held[n])
-	var feind := _figure("figuren/" + ENEMY[0]) # Gegner haben ihren eigenen Shader
-	feind.pixel_size = 0.0003
-	feind.material_override = _mattes(feind, 0.78)
-	fx_root.add_child(feind)
-	feind.position = at
-	_later(feind, 0.15)
 	var hut := rang.probe()
 	fx_root.add_child(hut)
 	hut.position = at
@@ -469,6 +474,7 @@ func probe(what: String) -> void:
 	film_layer.visible = what != "ohne Filmkorn"
 	kulisse.flur.visible = what != "ohne Boden"
 	unit_root.visible = what != "ohne Figuren"
+	schar.visible = unit_root.visible
 
 static func v3(p: Vector2, y := 0.0) -> Vector3:
 	return Vector3(p.x, y, p.y)
@@ -497,19 +503,31 @@ func draw(delta: float, alpha: float, moving: bool) -> void:
 	uhr = Messung.teil("Sonst", uhr)
 	platz.rechne(delta)
 	uhr = Messung.teil("Platz", uhr)
-	var alive := {}
-	for u in sim.troops:
-		alive[u.id] = true
-		_place(u, false, delta, alpha, moving)
-	for u in sim.minions:
-		alive[u.id] = true
-		_place(u, false, delta, alpha, moving)
-	for e in sim.enemies:
-		alive[e.id] = true
-		_place(e, true, delta, alpha, moving)
+	var jedes := clampi(int(1.0 / (HALTUNGEN * maxf(delta, 0.0001)) + 0.01), 1, 4) if moving and trick.halt_t <= 0.0 else 1 # auf 144 Hz jedes dritte Bild, auf 60 Hz jedes
+	bildnr += 1
+	for list: Array in [sim.troops, sim.minions, sim.enemies]:
+		var feind := is_same(list, sim.enemies)
+		for u: Sim.Unit in list:
+			var s: Show = shows.get(u.id)
+			if s == null:
+				_place(u, feind, delta, alpha, moving)
+				shows[u.id].da = bildnr
+				continue
+			s.da = bildnr
+			if jedes > 1 and s.gleitet and (u.id + bildnr) % jedes != 0:
+				_gleiten(u, s, delta, alpha)
+			elif s.ruht:
+				s.ruht = false
+				_place(u, feind, delta + s.rueck, alpha, moving)
+				s.rueck = 0.0
+				s.glitt = Vector2.ZERO
+				s.weit = Vector3.ZERO
+			else:
+				_place(u, feind, delta, alpha, moving)
 	for id: int in shows.keys():
-		if not alive.has(id):
-			_farewell(shows[id])
+		var s: Show = shows[id]
+		if s.da != bildnr:
+			_farewell(s)
 			shows.erase(id)
 	uhr = Messung.teil("Figuren", uhr)
 	trick.laufen(delta)
@@ -554,6 +572,9 @@ func draw(delta: float, alpha: float, moving: bool) -> void:
 	shake = maxf(0.0, shake - delta * 1.6)
 	cam.h_offset = sin(t * 47.0) * shake * shake * 0.35 + trick.ruck.x + film.wackeln.x * 35.0
 	cam.v_offset = cos(t * 39.0) * shake * shake * 0.35 + trick.ruck.y + film.wackeln.y * 35.0
+	uhr = Time.get_ticks_usec()
+	schar.zeichne(delta)
+	Messung.teil("Zeichnen", uhr)
 
 # ---------------------------------------------------------------- Farbe kommt in die Welt
 
@@ -662,6 +683,28 @@ func _name_of(u: Sim.Unit, enemy: bool) -> String:
 		return "figuren/" + RISEN[clampi(u.look, 0, 2)]
 	return "figuren/" + TROOP[u.kind]
 
+const HALTUNGEN := 48.0 # so oft je Sekunde rechnet jede Figur mindestens ihre Haltung, dazwischen gleitet sie nur mit
+
+## Das günstige Bild dazwischen: Die Figur wandert genau mit den Regeln mit, Haltung und Zeichnung bleiben.
+## Wer springt, fällt, auftritt oder gerade eine Reaktion spielt, bekommt weiter jedes Bild, siehe das Ende von _place.
+func _gleiten(u: Sim.Unit, s: Show, delta: float, alpha: float) -> void:
+	var wo := u.prev.lerp(u.pos, alpha)
+	var schub := s.trieb * delta
+	s.platz += schub
+	s.glitt += schub
+	var d := Vector3(wo.x - s.wo.x + schub.x, 0.0, wo.y - s.wo.y + schub.y)
+	s.wo = wo
+	s.weit += d
+	s.f.position += d
+	s.ruht = true
+	s.rueck += delta
+	var p := s.feet + s.weit
+	_shadow(p, 1.1 if s.wide < 1.3 else s.wide * minf(s.size, 1.2))
+	if s.hut > 0:
+		_hut(s.hut, Vector3(p.x, p.y + s.huthoch, p.z), s, s.hutstauch)
+	elif s.freund and u.kind >= Sim.PILZ and u.kind < Sim.ALL_KINDS:
+		_marks(u, p, true)
+
 func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) -> void:
 	var s: Show = shows.get(u.id)
 	var wo := u.prev.lerp(u.pos, alpha)
@@ -675,23 +718,24 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 		s = Show.new()
 		s.name = n
 		s.art = art
-		s.f = _figure(n)
+		s.f = schar.neu(n)
 		s.id = u.id
+		s.f.samen = u.id & 63
 		s.feet = p
 		s.wide = maxf(1.1, float(s.f.masse.get("breit", s.f.masse.bild[0])) * s.f.pixel_size * 0.55) # Bilder mit Platz für Wischer sind breiter als die Figur
 		s.mitte = float(s.f.masse.get("hoch", s.f.masse.fuss[1])) * s.f.pixel_size * 0.42
 		s.freund = not enemy
 		if enemy:
-			s.f.material_override = _feindkleid(s, u)
+			_feindkleid(s, u)
 			if Sim.is_boss(u.kind): # Bosse stehen im Rampenlicht wie der Kessel
 				s.hof = _schein(s.mitte * 3.4)
 				s.hof.offset.y = s.mitte / s.hof.pixel_size
 				s.hof.sorting_offset = -0.4
 				s.hof.modulate = HOF
-				s.f.add_child(s.hof)
+				s.f.echt.add_child(s.hof)
 		s.z.eigen = (fposmod(u.id * 0.618, 1.0) - 0.5) * 0.12
-		held[n.get_file()] = s.f.sprite_frames
-		unit_root.add_child(s.f)
+		if s.f.echt != null:
+			held[n.get_file()] = s.f.sprite_frames
 		s.f.frame = u.id % maxi(1, s.f.sprite_frames.get_frame_count(s.f.animation))
 		if old != null:
 			s.size = old.size
@@ -708,22 +752,26 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 			s.z.art = "mischung"
 		s.z.held = heroes.erase(u.id)
 		shows[u.id] = s
+	s.wo = wo
 	var f := s.f
 	if not enemy and u.dead > 0.0:
 		if f.visible:
 			_fallen(u, s)
 			f.visible = false
+			s.gleitet = false
 			s.size = 0.1
 			s.z.art = ""
 			s.z.tod = ""
 		return
 	if trick.halt_t > 0.0 and trick.steht(s, u): # großer Moment, gleich geht es weiter
 		trick.starr(s, delta)
+		s.gleitet = false
 		_marks(u, s.feet, not enemy and u.kind < Sim.ALL_KINDS)
 		_shadow(s.feet, 1.1 if s.wide < 1.3 else s.wide * minf(s.size, 1.2))
 		return
-	s.schub = s.trieb * minf(delta, 0.05)
-	s.platz += s.schub
+	var schub := s.trieb * minf(delta - s.rueck, 0.05)
+	s.platz += schub
+	s.schub = schub + s.glitt
 	p.x += s.platz.x
 	p.z += s.platz.y
 	if enemy:
@@ -811,7 +859,7 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 		f.frame = 3
 	elif walking or not _faxen(s, delta):
 		_play(f, &"laufen" if walking else &"warten")
-		trick.bild(f, s.name, u.id, walking, s.z.eigen)
+		trick.bild(f, u.id, walking, s.z.eigen)
 	# Treffer und Zustände
 	s.flash = maxf(0.0, s.flash - delta)
 	var c := Color.WHITE
@@ -831,7 +879,14 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 	c = _ton(s, u, enemy, c)
 	if f.modulate != c:
 		f.modulate = c
-	if enemy and u.frage > Fragen.SCHWARM and da and u.lit and not Sim.is_boss(u.kind): # im Dunkeln verrät kein Hut etwas
+	var z := s.z
+	s.gleitet = da and not s.boss and u.air <= 0.0 and u.emerge <= 0.0 and s.flash <= 0.0 and z.hop <= 0.0 and z.hv <= 0.0 and z.spin == 0.0 and z.art == "" and not z.eis and z.ov.length_squared() < 0.04 and z.nach == Vector3.ZERO \
+			and (not enemy or u.fall <= 0.0 and (s.rea == null or s.rea.art < 0 and s.rea.weg == Vector2.ZERO)) # was schnell ausschlägt, ruckelt sonst
+	s.hut = 0
+	if enemy and u.frage > Fragen.SCHWARM and da and u.lit and not s.boss: # im Dunkeln verrät kein Hut etwas
+		s.hut = u.frage
+		s.huthoch = y
+		s.hutstauch = squash
 		_hut(u.frage, p + Vector3(0, y, 0), s, squash)
 	if leader and da:
 		_marks(u, p, leader)
@@ -873,21 +928,21 @@ func _fallen(u: Sim.Unit, s: Show) -> void:
 			art = "seele"
 	var g := Show.new() # der Geist ist eine eigene Figur, die echte kommt gleich zurück
 	g.name = s.name
-	g.f = _figure(s.name)
+	g.f = schar.neu(s.name)
+	g.f.samen = s.f.samen
 	g.feet = s.feet
 	g.size = s.size
 	g.wide = s.wide
 	g.mitte = s.mitte
 	g.left = s.left
 	g.f.schau(s.left)
-	unit_root.add_child(g.f)
 	rang.erben(g, u.kind)
 	trick.abgang(g, art)
 	if art == "bissen":
 		trick.akte[-1].zu = s.z.maul
 
-func _play(f: Figur, anim: StringName) -> void:
-	if f.animation != anim and f.sprite_frames.has_animation(anim):
+func _play(f: Statist, anim: StringName) -> void:
+	if f.animation != anim and f.gang.has(anim):
 		f.play(anim)
 
 ## Schlag oder Zucken. Beginnt kurz vor dem Treffer, weil die Regeln schon entschieden haben.
