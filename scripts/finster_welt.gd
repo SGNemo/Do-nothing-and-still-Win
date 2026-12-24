@@ -27,6 +27,11 @@ func _ready() -> void:
 func _kulisse() -> String:
 	return "krimi"
 
+## Solange noch alles schwarz-weiß ist, behalten die Augen in der Dunkelheit ihr Rot.
+func farbfleck(m: ShaderMaterial) -> void:
+	super(m)
+	m.set_shader_parameter("rot_bleibt", 1.0)
+
 ## Die Kamera schaut einen Meter über den Kessel hinweg, damit die Häuserzeile unter der Wellentafel hervorschaut.
 func _ahead() -> Vector3:
 	return Vector3(2.5, 0, -0.6 * kpos.z - (0.6 if trick.klein else 1.0))

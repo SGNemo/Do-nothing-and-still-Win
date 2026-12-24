@@ -43,5 +43,6 @@ func _lauf(w: String, k: int, s: int, o: Dictionary) -> void:
 	var bosszeit := []
 	for i in range(1, sim.boss_times.size(), 2):
 		bosszeit.append(int((sim.boss_times[i] - sim.boss_times[i - 1]) / 1.76))
+	print("  zb ", sim.zwischen_log, " folge ", sim.zwischen_folge)
 	print("R;%s;%d;%d;%d;%d;%.0f;%.0f;%.2f;%.2f;%d;%.2f;%s;%s;%s" % [w, k, s, int(sim.won), sim.wave, sim.brueche[0][0] if not sim.brueche.is_empty() else 0, sim.time / 1.76, tief[0], tief[1], sim.kills, ms / 1000.0 / maxf(1.0, sim.time * 10.0),
 		"wracks=%d fass=%d ab=%d wagen=%d duelle=%s krach=%d" % [sim.wrecks, sim.booms, sim.abgehaengt, sim.wagons.size(), sim.duels, sim.crashes] if sim is Volldampf else "licht=%d dunkel=%.2f wieder=%d gerettet=%d/%d lampen=%d haft=%d" % [sim.helle, sim.dunkel_zeit / maxf(1.0, sim.gegner_zeit), sim.wieder, sim.gerettet, sim.verpasst, sim.ausgefressen, sim.verhaftet] if sim is Finster else "", str(sim.brueche.map(func(b: Array) -> String: return "%d:%s" % [b[0], Sim.T_NAMES[b[2]]])), bosszeit])

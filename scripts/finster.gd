@@ -43,7 +43,7 @@ static var EIGENLICHT := 1.3
 static var HALBDUNKEL := 0.55
 static var LICHT_WUCHT := 0.1 # je Karte "Mehr Licht"
 static var BLENDET := 1.8 # so viel mehr tut selbst gemachtes Licht den Bossen weh
-static var HAERTER := 2.2 # Härte aller Stürme ab dem zweiten Akt
+static var HAERTER := 1.4 # Härte aller Stürme ab dem zweiten Akt
 const FLIEHT := 1 # steht bei Langfingern in `look`: hat Licht im Sack und will weg
 
 ## Wie bei Dammbruch: Gegner je Schub, Leben, Seiten, Motten, Ganoven, Schübe, Härte
@@ -117,6 +117,7 @@ var sucht := -1 # und diese Art sucht er
 var seite := -1 # von wo der letzte Trupp kam
 var strahlen: Array[Vector3] = [] # alles, was leuchtet: x, y, Radius
 var alle: Array[Unit] = []
+var wir := false # deine Seite ist dran, in `enemies` steht nur, was im Licht ist
 # nur zum Messen
 var verpasst := 0
 var gerettet := 0
@@ -355,6 +356,7 @@ func hell(p: Vector2, size := 0.4) -> bool:
 ## Deine Seite sieht nur, was im Licht steht. Wer brennt, Beute trägt oder gerade angreift, leuchtet von selbst.
 func _our_turn() -> void:
 	alle = enemies
+	wir = true
 	_glow_lights()
 	var seen: Array[Unit] = []
 	for e in alle:
@@ -369,6 +371,7 @@ func _our_turn() -> void:
 
 func _foes_turn() -> void:
 	enemies = alle
+	wir = false
 	motten = 0
 	_spots()
 
@@ -381,7 +384,7 @@ func _hurt(e: Unit, dmg: float, src: int) -> void:
 
 func _boss_treffer(e: Unit, k: int, teil: float) -> void:
 	if e.lit:
-		super(e, k, teil * (BLENDET if k in HELL_VON_SELBST else 1.0))
+		super(e, k, teil)
 
 ## Im Dunkeln steht jeder wieder auf. Nur wer im Licht liegt, bleibt liegen.
 func _aus(e: Unit, art_: String) -> void:
@@ -466,6 +469,9 @@ func _spawn(k: int, at: Vector2, p: Pack = null) -> Unit:
 	if k == KOLOSS:
 		e.max_hp *= MOTTE_HP
 		e.hp = e.max_hp
+	if wir: # mitten in unserem Zug geplatzt, etwa der Wackelpudding: gehört auch in die volle Liste, sonst ist das Stück für immer weg
+		alle.append(e)
+		e.lit = true
 	return e
 
 # ---------------------------------------------------------------- Gegner
