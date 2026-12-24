@@ -148,7 +148,9 @@ func _woran(sim: Sim, lauf: Dictionary) -> Control:
 	Ui.title(v, "Was gefehlt hat" if r.frage >= 0 else "Tipp für das nächste Mal", 22, Rueckblick.BRAUN).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var h := Ui.line(v, 8)
 	if r.frage >= 0:
-		h.add_child(Icon.make("q%d" % r.frage, 50))
+		var hut := Icon.make("q%d" % r.frage, 50)
+		h.add_child(hut)
+		Erklaerung.an(hut, func() -> Dictionary: return Erklaerung.frage(sim, r.frage).merged({"sorte": ""}, true))
 	var l := Ui.block(h, r.tip, 18 if tr(r.tip).length() < 90 else 16, Ui.INK, INNEN - (58.0 if r.frage >= 0 else 0.0), r.frage < 0)
 	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if not r.helfer.is_empty():
@@ -159,6 +161,7 @@ func _woran(sim: Sim, lauf: Dictionary) -> Control:
 			var s := Ui.rows(reihe, -2)
 			s.custom_minimum_size.x = 81
 			s.add_child(Icon.make("t%d" % k, 54))
+			Erklaerung.an(s, Rueckblick.erklaert.bind("t%d" % k))
 			var n := Ui.label(s, Sim.T_NAMES[k], 13, Ui.INK)
 			n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			Requisite.passend(n, 13, 80.0)
@@ -215,8 +218,7 @@ func _gewirkt(sim: Sim, lauf: Dictionary, news: Dictionary) -> Control:
 	for i: int in duos:
 		var h := Ui.line(v, 8)
 		var ic := Icon.make("d%d" % i, 46)
-		ic.tooltip_text = tr(Duo.TEXT[i])
-		ic.mouse_filter = Control.MOUSE_FILTER_PASS
+		Erklaerung.an(ic, Erklaerung.duo.bind(i))
 		h.add_child(ic)
 		var l := Ui.title(h, Duo.NAMES[i], 20, Rueckblick.GRUEN)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -269,17 +271,16 @@ func _beute(news: Dictionary) -> Control:
 		at = _entry(v, e[0], e[1], e[2], at)
 	if liste.size() > platz or not news.book.is_empty():
 		Ui.label(v, "Im Rezeptbuch eingetragen:" if liste.size() <= platz else "Und außerdem:", 15, Ui.PAPER_DIM)
-		var bilder: Array = liste.slice(platz).map(func(e: Array) -> Array: return [e[0], "%s: %s" % [e[1], e[2]]])
+		var bilder: Array = liste.slice(platz).map(func(e: Array) -> Array: return [e[0], e[2], [Erklaerung.zeile(e[1], "", "leise")]])
 		for m: Array in news.book:
-			bilder.append([Ui.book_pic(m[0], m[1]), tr(Ui.book_name(m[0], m[1]))])
+			bilder.append([Ui.book_pic(m[0], m[1]), Ui.book_name(m[0], m[1]), [Erklaerung.zeile(Sim.FINDS[m[1]][1])] if m[0] == 2 else []])
 		var gross := 42.0 if bilder.size() <= 14 else 30.0
 		var flow := HFlowContainer.new()
 		flow.custom_minimum_size.x = INNEN
 		v.add_child(flow)
 		for b: Array in bilder:
 			var ic := Icon.make(b[0], gross)
-			ic.tooltip_text = b[1]
-			ic.mouse_filter = Control.MOUSE_FILTER_PASS
+			Erklaerung.an(ic, Erklaerung.zettel.bind(b[1], b[2], b[0]))
 			flow.add_child(ic)
 			Kulisse.plopp(ic, at)
 			at += 0.05
