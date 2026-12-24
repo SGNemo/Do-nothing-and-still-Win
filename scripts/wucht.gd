@@ -4,7 +4,7 @@ extends Node3D
 ## Reine Darstellung. Liest aus Sim und den Ereignissen, ändert dort nichts und benutzt auch nicht dessen Zufall.
 ##
 ## Jeder Besiegte wird dem Teil des Aufbaus zugeschrieben, der ihn gefällt hat (grund): Geschmack, Skill oder Truppe.
-## Fallen mehrere dicht hintereinander am selben Fleck, ist das eine Kette. Dann steht ein gezeichnetes Geräusch darüber ("Rumms!", siehe Lautwort), je größer die Kette, desto größer.
+## Fallen mehrere dicht hintereinander am selben Fleck, ist das eine Kette.
 ## Ragt eine Kette über das Übliche hinaus (latte), entlädt sie sich: Das Licht fällt auf sie, eine Druckwelle, ein Stoß.
 ## Die Latte steigt mit jeder Entladung und sinkt langsam wieder. So bleibt der Rhythmus gleich, egal wie stark der Aufbau ist.
 
@@ -16,7 +16,6 @@ const PAUSE := 0.75 # so lange wartet sie auf den Nächsten
 const LATTE := 6.0 # so viele braucht die erste Entladung
 const BODEN := 4.0 # tiefer sinkt die Latte nie
 const RUHE := 6.0 # Sekunden zwischen zwei Entladungen
-const WORT_RUHE := 6.0 # Sekunden zwischen zwei Geräuschen, die größten dürfen nach der Hälfte wieder
 const TOPF_TAKT := 0.3 # Treffer auf den Kessel werden so lange gesammelt
 
 class Kette:
@@ -28,10 +27,6 @@ class Kette:
 
 var w: World
 var ketten: Array[Kette] = []
-var wort := Lautwort.new() # höchstens eins zugleich
-var wort_kette: Kette
-var wort_ort := Vector3.ZERO
-var wort_ruhe := 0.0
 var latte := LATTE
 var ruhe := 0.0
 var licht := 0.0 # Scheinwerfer, läuft von 1 auf 0
@@ -49,9 +44,6 @@ func _init(world: World) -> void:
 	w = world
 
 func start() -> void:
-	wort.weg()
-	wort_kette = null
-	wort_ruhe = 0.0
 	ketten.clear()
 	opfer_grund.clear()
 	latte = LATTE
@@ -59,8 +51,6 @@ func start() -> void:
 	licht = 0.0
 	topf_dmg = 0.0
 	w.film.scheinwerfer(Vector2.ZERO, Vector2.ZERO, 1.0, 1.0, 0.0)
-	if wort.get_parent() == null: # liegt über dem Filmfilter, bleibt also auch im Grauen bunt und im Scheinwerfer hell
-		w.film_layer.add_child(wort)
 
 # ---------------------------------------------------------------- Wer war das?
 
@@ -127,7 +117,6 @@ func _zaehlt(grund: int, p: Vector3) -> void:
 	k.n += 1
 	k.ort = k.ort.lerp(p, 1.0 / k.n)
 	k.offen = PAUSE
-	_geraeusch(k)
 	if k.n >= latte and ruhe <= 0.0 and not k.entladen and _im_bild(k.ort):
 		_entladung(k)
 
@@ -135,32 +124,6 @@ func _zaehlt(grund: int, p: Vector3) -> void:
 func _im_bild(p: Vector3) -> bool:
 	var q := w.cam.unproject_position(p + w.trick.by) / Vector2(w.get_viewport().get_visible_rect().size)
 	return q.x > 0.1 and q.x < 0.9 and q.y > 0.16 and q.y < 0.76
-
-## Je größer die Kette, desto größer das Geräusch. Bei einem starken Aufbau hängt die Schwelle mit an der Latte, sonst stünde immer eins da.
-func _geraeusch(k: Kette) -> void:
-	if k == wort_kette:
-		wort.noch_einer()
-	var stufe := 2 if k.n >= maxf(10.0, latte) else 1 if k.n >= maxf(7.0, latte * 0.75) else 0 if k.n >= maxf(5.0, latte * 0.5) else -1
-	if stufe < 0 or not _im_bild(k.ort) or not wort.frei() and stufe <= wort.stufe:
-		return
-	if wort.frei() and (wort_ruhe > (WORT_RUHE * 0.5 if stufe == 2 else 0.0) or w.skills.ruhe > 0.4): # da steht gerade der Name eines Skills, zwei Schriften liegen sonst übereinander
-		return
-	wort_kette = k
-	wort_ort = k.ort
-	wort_ruhe = WORT_RUHE
-	wort.sag(k.grund if k.grund < Geschmack.ANZAHL else Geschmack.ANZAHL, stufe, farbe(k.grund))
-	_haengen()
-
-## Über der Kette, aber nie vor dem Gesicht des Kessels oder unter den Anzeigen
-func _haengen() -> void:
-	var full := Vector2(w.get_viewport().get_visible_rect().size)
-	var halb := wort.halb()
-	var p := w.cam.unproject_position(wort_ort + w.trick.by * 4.4)
-	var topf_ := w.cam.unproject_position(w.kpos + w.trick.by * 3.6 * w.shown_scale)
-	var r := absf(w.cam.unproject_position(w.kpos + w.trick.by * 3.6 * w.shown_scale + w.trick.bx * 2.4 * w.shown_scale).x - topf_.x)
-	if absf(p.y - topf_.y) < r + halb.y and absf(p.x - topf_.x) < r + halb.x:
-		p.x = topf_.x + (r + halb.x) * (1.0 if p.x >= topf_.x else -1.0)
-	wort.position = p.clamp(Vector2(full.x * 0.03 + halb.x, full.y * 0.2 + halb.y), Vector2(full.x * 0.97 - halb.x, full.y * 0.76 - halb.y))
 
 ## Der Aufbau hat gerade richtig abgeräumt.
 func _entladung(k: Kette) -> void:
@@ -283,12 +246,6 @@ func laufen(delta: float, moving: bool) -> void:
 		k.offen -= delta
 		if k.offen < 0.0:
 			ketten.remove_at(i)
-	wort_ruhe -= delta
-	if not wort.frei():
-		wort.laufen(delta)
-		_haengen()
-	else:
-		wort_kette = null
 	if licht > 0.0:
 		licht = maxf(0.0, licht - delta / 0.9)
 		var full := Vector2(w.get_viewport().get_visible_rect().size)
