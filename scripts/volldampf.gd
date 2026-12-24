@@ -121,6 +121,12 @@ func wo(i: int) -> String:
 func sturm(w: int) -> Array:
 	return UEBERFALL[mini(w, UEBERFALL.size() - 1)]
 
+func leben_spalte() -> int:
+	return 4
+
+func _sorte(s: Array) -> int:
+	return W_KOLOSSE if s[3] > 0.15 * s[0] else W_WERFER if s[1] > 0.6 * s[0] else W_ANSTURM if s[2] > s[0] else W_SCHNELL
+
 func sturm_zahl() -> int:
 	return UEBERFALL.size()
 
@@ -149,7 +155,7 @@ func seats() -> int:
 	return wagons.size() * SEATS
 
 func seats_taken() -> int:
-	return benches.size()
+	return benches.size() - benches.count(-1)
 
 func seat(u: Unit) -> int:
 	if not seat_of.has(u.id):
@@ -253,8 +259,18 @@ func card_gain(id: String) -> int:
 
 func _add_troop(k: int) -> void:
 	if k in OBEN:
-		benches.append(k)
+		var frei_ := benches.find(-1)
+		if frei_ >= 0:
+			benches[frei_] = k
+		else:
+			benches.append(k)
 	super(k)
+
+func _fuse(i: int) -> void: # zwei Truppen werden eine, ihre Plätze sind wieder frei
+	for b in benches.size():
+		if MIX[i].has(benches[b]):
+			benches[b] = -1
+	super(i)
 
 func extra_card(_id: String) -> Array:
 	return ["Waggon anhängen", tr("Plätze oben %d ► %d. Alle hängen an einem Zug, der länger und schwerer zu verteidigen ist.") % [seats(), seats() + SEATS]]
@@ -304,23 +320,24 @@ func enemy_name(k: int) -> String:
 	return ["Kakteen und Reiter", "Revolver", "Pulverfässer", "Der Gegenzug", "", "Der Abkuppler", "Der Duellant"][k]
 
 func wave_name(k: int) -> String:
-	match art(wave):
-		BOSSKAMPF:
-			return Western.NAMES.get(k, "")
-		MAUER:
-			return "Der große Überfall"
-		ZWISCHENBOSS:
-			if not zwischen.is_empty():
-				return Zwischenboss.NAMEN[zwischen_art]
-	return "Volldampf!" if kipp else "Überfall!"
+	if k == W_ALLES:
+		return "Der große Überfall"
+	if k == W_GEMISCHT:
+		return super(k)
+	if nackt and (k < W_BOSS1 or k > W_BOSS3):
+		return "Volldampf!" if kipp else "Überfall!"
+	return Western.NAMES.get(k, "")
+
+func wave_tip(k: int) -> String:
+	return super(k) if k == W_ALLES or k == W_GEMISCHT else Western.TIPS.get(k, "")
 
 func win_text() -> String:
-	return "Freie Fahrt!"
+	return "Freie Fahrt!" if nackt else "Freie Fahrt! Alle drei Bosse sind weg." if bosses >= 3 else super()
 
 # ---------------------------------------------------------------- Überfälle
 
 func _aufstellen() -> void:
-	var s: Array = sturm(wave).duplicate()
+	var s := Zutaten.zeile(self, wave)
 	if art(wave) == MAUER and not kipp:
 		for i in 4:
 			s[i] = int(s[i] * (1.0 + 0.5 * mauer))
@@ -695,7 +712,7 @@ func _hurt(e: Unit, dmg: float, src: int) -> void:
 	super(e, dmg * ZUENDER[src - 1] if e.kind == KOLOSS and e.zb == 0 and src >= 1 and src <= KINDS else dmg, src)
 
 func wucht(k: int) -> float:
-	return super(k) * WIND[k]
+	return super(k) * (WIND[k] if k < KINDS else 1.0)
 
 func mass(k: int) -> float:
 	return super(k) * (HOCH_MASS if k in OBEN or k == FEUER else 1.0)
@@ -870,9 +887,9 @@ func _open_chest(p: Vector2, at_least := 0) -> void:
 # ---------------------------------------------------------------- Bosse, sie fahren alle mit
 
 func _boss_kommt() -> void:
-	var nr := bosse().find(wave)
+	var nr := bosse().find(falte(wave))
 	super()
-	boss.max_hp = BOSS_ZUG[nr]
+	boss.max_hp = BOSS_ZUG[nr] * boss_mal()
 	boss.hp = boss.max_hp
 	boss.pos = [kp + Vector2(16, 0), Vector2(tail() - 15.0, 0), kp + Vector2(30, 0)][nr]
 	boss.prev = boss.pos
@@ -880,6 +897,17 @@ func _boss_kommt() -> void:
 	boss.hold = 9.0
 	duel = 0.0
 	hooked = -1
+
+func _boss_guards() -> void: # Wachen und Verstärkung kommen von hinten und von den Seiten
+	boss_mad = false
+	if stufe >= V_WACHEN:
+		for seite: float in [-1.0, 1.0]:
+			_reiter(5 + bosses * 2, seite, Zutaten.zeile(self, wave)[4])
+
+func _from_sides(_sides: int) -> void:
+	for seite: float in [-1.0, 1.0]:
+		_reiter(4 + bosses * 2, seite, Zutaten.zeile(self, wave)[4])
+		_revolver(2 + bosses, seite, Zutaten.zeile(self, wave)[4])
 
 func _boss_down() -> void:
 	boss_wagons.append(wagons.size())

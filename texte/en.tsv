@@ -149,7 +149,7 @@ Besiege den Deckel.	Defeat the Lid.
 Nachtisch	Just Desserts
 Besiege den Feinschmecker.	Defeat the Gourmet.
 Massenszene	Cast of Thousands
-Besiege insgesamt 10.000 Gegner.	Defeat 10,000 enemies in total.
+Besiege insgesamt 30.000 Gegner.	Defeat 30,000 enemies in total.
 Happy End	Happy Ending
 Gewinne drei Runs.	Win three runs.
 Überlänge	Director's Cut
@@ -571,10 +571,10 @@ Motten haben dein Licht gefressen. Irrlichter und Krähen holen sie schnell heru
 Der Schattenmann ist nur im Licht verwundbar. Spar dir Kraft und Stufen für den Moment, in dem er zugreift.	The Shadow Man is only vulnerable in the light. Save power and ranks for the moment he strikes.
 # Einstieg für neue Spieler
 Such dir eine Zutat aus. Sie wirkt bis zum Ende. Kämpfen tun wir dann ganz allein.	Pick an ingredient. It lasts until the end. We'll do all the fighting ourselves.
-Besiegte Gegner füllen die goldene Leiste. Ist sie voll, darfst du wieder wählen.	Beaten enemies fill the golden bar. When it's full, you get to pick again.
-Nichts dabei? Dann nimm nichts. Ab jetzt füllt sich die Leiste dafür schneller. Ab und zu lohnt sich das, ständig nicht.	Nothing you like? Take nothing. From now on the bar fills faster. Worth it now and then, but not every time.
+Besiegte Gegner füllen die goldene Leiste. Ist die Welle geschafft, darfst du wieder wählen.	Beaten enemies fill the golden bar. Once the wave is done, you get to pick again.
+Nichts dabei? Dann nimm nichts. Ab jetzt sammelst du mehr XP, dafür gibt es bald eine Karte extra. Ab und zu lohnt sich das, ständig nicht.	Nothing you like? Take nothing. From now on you gain more XP, and soon that means an extra card. Worth it now and then, but not every time.
 Die kleinen Zeichen verraten, welche Werte eine Art noch braucht, um aufzusteigen.	The little symbols show which stats a kind still needs to rank up.
-Eine gelbe Karte! Damit steigt eine Art auf. Auf Stufe 4 rastet sie aus.	A yellow card! It ranks up one kind. At rank 4 they go berserk.
+Eine gelbe Karte! Damit steigt eine Art auf. Auf Stufe 4 rastet sie aus, und dann bricht der Damm.	A yellow card! It ranks up one kind. At rank 4 they go berserk, and then the dam breaks.
 Hast du nebenbei zu tun? Dieser Knopf schiebt mich in die Ecke. Ich melde mich, wenn es Karten gibt.	Got other things to do? This button tucks me into the corner. I'll let you know when there are cards.
 Ruhm gibst du später im Kino aus. Den gibt es auch, wenn ich zerbreche.	You spend fame later, in the cinema. You get it even if I break.
 Fertig! Jetzt lehn dich zurück und schau zu.	Done! Now lean back and enjoy the show.
@@ -984,7 +984,7 @@ Der Lichtkreis wächst.	The circle of light grows.
 Entdecktes Zusammenspiel	Discovered teamwork
 Hilft:	Helps:
 Im Moment hilft es keiner deiner Truppen.	Right now it helps none of your troops.
-Du bekommst jetzt nichts, dafür füllt sich die goldene Leiste bis zum Ende des Runs schneller. Ab und zu lohnt sich das, ständig nicht.	You get nothing now, but the golden bar fills faster until the end of the run. Worth it now and then, not all the time.
+Du bekommst jetzt nichts, dafür sammelst du bis zum Ende des Runs mehr XP. Nach jeder Welle wird angespart, bei 100 % gibt es eine Karte extra.	You get nothing now, but you gain more XP until the end of the run. It adds up after every wave, and 100% means an extra card.
 Bisher: %+d %%	So far: %+d%%
 Tauscht alle Karten aus. Die vorgemerkte bleibt liegen.	Swaps all cards. The saved one stays.
 schon vorbei	already over
@@ -1088,6 +1088,9 @@ Der Damm ist gebrochen	The dam has burst
 Sie werden immer mehr	More and more of them
 Alle weggefegt!	Swept them all away!
 Reichweite	Reach
+Dieselben Stürme nochmal	Same storms again
+Sturm %d von %d	Storm %d of %d
+Von vorn	Start over
 Der Wackelpudding	The Wobbly Pudding
 Die Heulsuse	The Crybaby
 Die harte Nuss	The Tough Nut
@@ -1120,9 +1123,6 @@ Tritt auf	On stage
 Auftreten lassen	Put on stage
 Klick, und sie lernt es	Click to learn it
 Erst die Rolle davor	Learn the previous role first
-Dieselben Stürme nochmal	Same storms again
-Sturm %d von %d	Storm %d of %d
-Von vorn	Start over
 Knochenwerfer	Bone Thrower
 Wirft Knochen wie Bumerangs durch die Reihen	Throws bones through the ranks like boomerangs
 Knochen fliegen wie Bumerangs durch alle durch und zurück	Bones fly right through everyone and back again
@@ -1195,3 +1195,5 @@ Eine Kükenwache rennt im Kreis um den Kessel, mit jeder Karte mehr	A guard of c
 Eierregen	Egg Rain
 Lauter kleine Eier statt einem großen	Lots of little eggs instead of a big one
 Es regnet Eier, und jedes knallt	It rains eggs, and every one bursts
+Ein Zwischenboss	A mini boss
+hat einen Trick und bringt eine Kiste mit	has a trick and brings a chest

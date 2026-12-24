@@ -1,6 +1,6 @@
 class_name DammbruchWelt
 extends World
-## Der Versuch im Bild. Regeln stehen in dammbruch.gd. Der Witz steckt in den Figuren: platt, weggeschleudert, zur Kugel verklebt.
+## Der Kampf im Bild. Regeln stehen in dammbruch.gd. Der Witz steckt in den Figuren: platt, weggeschleudert, zur Kugel verklebt.
 ## Keine Schilder, keine zusätzlichen Blitze. Farbe: In der Not wird es grau, bricht der Damm, wird die ganze Welt bunt.
 
 const MAX_PLATT := 70 # so viele liegen höchstens herum, die ältesten machen dann Platz
@@ -64,7 +64,7 @@ func _ground_goal() -> float:
 	return lerpf(5.0 + 0.9 * bruch.wave, 2.4, smoothstep(0.1, 0.8, enge))
 
 func _akt_verlauf() -> float:
-	return 0.25 if not bruch.kipp else 0.9
+	return super() if not bruch.nackt else 0.25 if not bruch.kipp else 0.9
 
 func _draw_ground_marks() -> void:
 	super()

@@ -124,7 +124,7 @@ func laufen(delta: float, alpha: float, moving: bool) -> void:
 func _boss(b: Sim.Unit, s: World.Show, delta: float, alpha: float, moving: bool) -> void:
 	var wo := b.prev.lerp(b.pos, alpha)
 	var western := w.sim.welt() == "western"
-	var krimi := w.sim is Krimi
+	var krimi := w.sim.welt() == "krimi"
 	var saugt := false
 	match b.kind:
 		Sim.BOSS:

@@ -1,7 +1,7 @@
 class_name Dammbruch
 extends Sim
-## Der neue Kampf: erst Not, dann Dammbruch. Ein ganzer Run auf dem Friedhof, getrennt vom normalen Spiel.
-## Start: exe mit dem Merkmal "dammbruch" oder Startoption dammbruch=1.
+## Der Kampf: erst Not, dann Dammbruch. Was Kessel, Karten, Relikte und Vorstellungen daran ändern, steht in zutaten.gd.
+## Ohne all das, nur mit Truppen und Werten (nackt): exe mit dem Merkmal "dammbruch" oder Startoption dammbruch=1.
 ##
 ## 1. Gegner kommen als Sturm: Sie stellen sich rundherum auf und rennen dann gemeinsam los. Wer dicht am Kessel steht, hält ihn fest.
 ## 2. Truppen treffen mit Wucht: Ab Stufe 2 fliegt davon, wer fällt, und reißt um, wen er trifft. Je Stufe eine Reihe mehr.
@@ -120,13 +120,19 @@ var probe_ab := 0 # erst ab diesem Akt wieder
 var domino_ruhe := 0.0
 var dominos := 0 # nur zum Messen
 var protokoll: Array = [] # nur zum Messen: [Zeit, Ereignis, Zahl]
+var vorrat := 0.0 # angesparte Karten aus zusätzlicher XP
+var stoss_ab := 0.0 # ab wann ein Knall des Kessels wieder wirft
+var in_kiste := false
+var mischt := false # gerade schlägt eine Mischung zu, die kennt nur die Originale
 
 func _init(s: int, with_events := false, load_out := {}) -> void:
-	Kesselkunst.AN = 0.0
-	Skill.AN = 0.0
-	COMBOS = 0.0
-	DUOS = 0.0
+	nackt = load_out.has("versuch")
+	Kesselkunst.AN = 0.0 if nackt else 1.0
+	COMBOS = Kesselkunst.AN
+	DUOS = Kesselkunst.AN
+	Skill.AN = Kesselkunst.AN # bis zum Kipppunkt, danach gibt es die Ausraster
 	ANLAUF = 9.0
+	STAGE_LEVEL.assign([0, 5, 12, 20] if nackt else [0, 4, 9, 15]) # hier gibt es weniger Level als früher
 	FRUEH = 0.0 # wie stark die ersten Stürme sind, steht in STURM
 	ausbau.resize(ALL_KINDS)
 	ausbau.fill(0.0)
@@ -146,6 +152,10 @@ func _init(s: int, with_events := false, load_out := {}) -> void:
 func sturm(w: int) -> Array:
 	return STURM[mini(w, STURM.size() - 1)]
 
+## In dieser Spalte steht in sturm() das Leben, davor und dahinter die Zahl der Gegner
+func leben_spalte() -> int:
+	return 1
+
 func sturm_zahl() -> int:
 	return STURM.size()
 
@@ -163,19 +173,37 @@ func hat_zwischenboss(w: int) -> bool: # nach dem letzten Akt geht es im selben 
 	return w in zwischenbosse() or w >= sturm_zahl() and Zwischenboss.nummer(w) >= 0 and not zwischenbosse().is_empty()
 
 func art(w: int) -> int:
-	return MAUER if w in mauern() else BOSSKAMPF if w in bosse() else ZWISCHENBOSS if hat_zwischenboss(w) and Zwischenboss.AN > 0.0 else NORMAL
+	if hat_zwischenboss(w) and Zwischenboss.AN > 0.0:
+		return ZWISCHENBOSS
+	w = falte(w)
+	return MAUER if w in mauern() else BOSSKAMPF if w in bosse() else NORMAL
+
+## Endlos: Nach dem letzten Sturm kommt der letzte Akt immer wieder.
+func falte(w: int) -> int:
+	return w if w < sturm_zahl() else sturm_zahl() - SECTION + (w - sturm_zahl()) % SECTION
 
 func _plan_waves() -> void:
-	while wave_kinds.size() < sturm_zahl() + 2:
+	while wave_kinds.size() < maxi(sturm_zahl(), wave) + 2 + SECTION: # nur für die Anzeige, was kommt, steht in sturm()
 		var w := wave_kinds.size()
-		wave_kinds.append(W_BOSS1 + bosse().find(w) if w in bosse() else W_ANSTURM)
+		match art(w):
+			BOSSKAMPF:
+				wave_kinds.append(W_BOSS1 + bosse().find(falte(w)))
+			MAUER:
+				wave_kinds.append(W_ALLES)
+			ZWISCHENBOSS:
+				wave_kinds.append(W_GEMISCHT)
+			_:
+				wave_kinds.append(_sorte(sturm(falte(w))))
 		fragen.append(-1)
 
+func _sorte(s: Array) -> int:
+	return W_KOLOSSE if s[3] > 0.12 * s[0] else W_WERFER if s[4] > 0.06 * s[0] else W_ANSTURM
+
 func boss_wave() -> int:
-	for w in bosse():
-		if w >= wave:
+	for w in range(wave, wave + SECTION):
+		if art(w) == BOSSKAMPF:
 			return w
-	return sturm_zahl() - 1
+	return wave
 
 func last_wave() -> int:
 	return sturm_zahl()
@@ -184,16 +212,19 @@ func wave_len() -> float: # nur für die Leiste oben
 	return 100.0
 
 func wave_name(k: int) -> String:
-	if art(wave) == BOSSKAMPF:
+	if k >= W_BOSS1 and k <= W_BOSS3:
 		return super(k)
-	if art(wave) == ZWISCHENBOSS and not zwischen.is_empty():
-		return Zwischenboss.NAMEN[zwischen_art]
-	if art(wave) == MAUER:
+	if k == W_ALLES:
 		return "Die Mauer"
-	return "Der Damm ist gebrochen" if kipp else "Sie werden immer mehr"
+	if k == W_GEMISCHT:
+		return "Ein Zwischenboss" if zwischen.is_empty() or art(wave) != ZWISCHENBOSS else Zwischenboss.NAMEN[zwischen_art]
+	return super(k) if not nackt else "Der Damm ist gebrochen" if kipp else "Sie werden immer mehr"
+
+func wave_tip(k: int) -> String:
+	return "da kommt nur ein starker Aufbau durch" if k == W_ALLES else "hat einen Trick und bringt eine Kiste mit" if k == W_GEMISCHT else ""
 
 func win_text() -> String:
-	return "Alle weggefegt!"
+	return "Alle weggefegt!" if nackt or bosses >= 3 else super()
 
 func _next_place() -> void:
 	pass
@@ -212,6 +243,10 @@ func deck() -> Array[String]:
 		out.append("t%d" % k)
 		out.append("l%d" % k)
 	out.append_array(["s0", "s1", "s2"])
+	if not nackt:
+		for i in MIX.size():
+			out.append("f%d" % i)
+		out.append_array(Karten.alle())
 	return out
 
 ## Welche zwei Werte eine Truppe braucht, der wichtigere zuerst
@@ -251,7 +286,7 @@ func hilft(id: String, k: int) -> float:
 			if raging(k):
 				return 1.5 if i == braucht(k)[0] else 0.7 if i == braucht(k)[1] else 0.0
 			return 2.0 if missing(k)[i] > 0 else 0.4 if i in braucht(k) else 0.0
-	return 0.0
+	return Zutaten.hilft(self, id, k)
 
 ## Die Truppe, die am weitesten ist, das Skelett vom Anfang zählt erst ab Stufe 2
 func liebling() -> int:
@@ -335,24 +370,20 @@ func _learn(sort: String, i: int) -> void:
 		ausbau[i] += 1.0
 	if sort == "s":
 		for k in KINDS:
-			if count[k] > 0 and raging(k):
+			if dabei(k) and raging(k):
 				ausbau[k] += 1.0 if i == braucht(k)[0] else 0.5 if i == braucht(k)[1] else 0.0
+	if sort == "g": # ein Gewürz zählt für alle, die danach schmecken
+		for k in KINDS:
+			if dabei(k) and raging(k) and Karten.schmeckt(k, i / 2):
+				ausbau[k] += Zutaten.GEWUERZ_AUSBAU
 	if record_events:
 		events.append({"e": "staerker", "sort": sort, "i": i})
 	if sort == "l" and raging(i) and not vorher:
 		_kippen(i)
 
-## Auch eine Kiste kann die letzte Stufe bringen. Ohne den Kipppunkt käme die Mauer sonst ewig wieder, jedes Mal größer.
-func _open_chest(p: Vector2, at_least := 0) -> void:
-	var vorher := range(KINDS).filter(func(k: int) -> bool: return raging(k))
-	super(p, at_least)
-	for k: int in KINDS:
-		if raging(k) and not k in vorher:
-			_kippen(k)
-
 ## So hart trifft ihr Ausraster, ohne Deckel
 func wucht(k: int) -> float:
-	return (1.0 + 0.16 * ausbau[k]) * (Rausch.STARK[k] if varianten[k] == 0 else float(Variante.von(k, varianten[k]).stark))
+	return (1.0 + 0.16 * ausbau[k]) * (Rausch.STARK[k] if varianten[k] == 0 else float(Variante.von(k, varianten[k]).stark)) * (1.0 if nackt else Zutaten.wucht(self, k))
 
 ## Tobt diese Truppe gerade auf die Art ihrer Variante?
 func eigen(k: int) -> bool:
@@ -422,7 +453,38 @@ func rast(u: Unit) -> bool:
 
 ## Die XP-Leiste zeigt, wie viel vom Sturm geschafft ist. Gewählt wird danach oder mitten in der Not.
 func _earn(x: float) -> float:
+	if in_kiste:
+		vorrat += Zutaten.KISTE_XP * x / (12.0 + _gap(player_level) * 0.25)
 	return x
+
+## Hier fallen viel mehr als früher, der Ruhm soll trotzdem vor allem aus Wellen und Bossen kommen.
+func glory_parts(stopping := false) -> Array[int]:
+	var war := kills
+	kills /= 3
+	var out := super(stopping)
+	kills = war
+	return out
+
+func _haste() -> float:
+	return super() * (1.0 + Zutaten.DRUCK_TEMPO * druck if pot == K_DRUCK else 1.0)
+
+func _dps_grow() -> float: # Winzlinge und Fundstücke halten mit den Stürmen halbwegs mit
+	return super() * (1.0 if nackt else 1.0 + 0.1 * wave)
+
+func _blast(p: Vector2, r: float, dmg: float, src: int, echo := false) -> void:
+	super(p, r, dmg, src, echo)
+	if src == SRC_KESSEL or src == SRC_FUND:
+		Zutaten.stoss(self, p, r)
+
+## Eine Kiste kann eine Truppe zum Ausrasten bringen, dann bricht auch hier der Damm.
+func _open_chest(p: Vector2, at_least := 0) -> void:
+	var vorher := range(KINDS).map(raging)
+	in_kiste = true
+	super(p, at_least)
+	in_kiste = false
+	for k in KINDS:
+		if count[k] > 0 and raging(k) and not vorher[k]:
+			_kippen(k)
 
 # ---------------------------------------------------------------- Stürme
 
@@ -457,7 +519,7 @@ func step() -> void:
 			if uhr > ANLAUF + (1.8 if not kipp else 0.4):
 				_los()
 		STURMLAUF:
-			var schuebe: int = sturm(wave)[5]
+			var schuebe: int = Zutaten.zeile(self, wave)[5]
 			var fertig := (schub_nr - da / maxf(1.0, gross)) / schuebe
 			if was == BOSSKAMPF:
 				fertig = 1.0 - boss.hp / boss.max_hp if boss != null else 1.0
@@ -489,7 +551,7 @@ func step() -> void:
 			elif da <= gross * (0.4 if kipp else 0.12) or uhr > 60.0 and was == NORMAL:
 				if schub_nr < schuebe:
 					_nachschub()
-				elif da <= gross * (0.0 if wave == sturm_zahl() - 1 else 1.0):
+				elif da <= gross * (0.0 if nackt and wave == sturm_zahl() - 1 else 1.0):
 					if was == MAUER and not kipp: # gehalten, obwohl nichts gekippt ist: Er kommt gleich noch einmal
 						mauer += 1
 						schub_nr = 0
@@ -513,7 +575,7 @@ func _geschafft() -> void:
 	_notiz("geschafft", int(hp / max_hp * 100.0))
 	if art(wave) == MAUER:
 		hp = minf(max_hp, hp + max_hp * AUFATMEN)
-	if wave >= sturm_zahl() - 1:
+	if nackt and wave >= sturm_zahl() - 1:
 		over = true
 		won = true
 		return
@@ -524,15 +586,19 @@ func _geschafft() -> void:
 	lage = LUFT
 	uhr = 0.0
 	wave_left = 100.0
+	_plan_waves()
 	if record_events:
 		events.append({"e": "wave"})
-	_karte()
+	var mehr := Zutaten.anschreiben(self)
+	if mehr >= 0:
+		extra_picks += mehr
+		_karte()
 
 func _notiz(was: String, n := 0) -> void:
 	protokoll.append([snappedf(time, 0.1), was, n, wave, kills])
 
 func _aufstellen() -> void:
-	var s: Array = sturm(wave).duplicate()
+	var s := Zutaten.zeile(self, wave)
 	if art(wave) == MAUER and not kipp:
 		s[0] = int(s[0] * (1.0 + 0.5 * mauer))
 		s[1] *= 1.0 + 0.4 * mauer
@@ -561,22 +627,41 @@ func _aufstellen() -> void:
 		gross += teil.call(s[0], i)
 
 func _boss_kommt() -> void:
-	var nr := bosse().find(wave)
+	var nr := bosse().find(falte(wave))
 	place = kp + Vector2.from_angle(heading) * 13.0
 	place_kind = ORT_BOSS
 	boss = _spawn(boss_kinds()[nr], place + Vector2.from_angle(heading) * 8.0)
-	boss.max_hp = BOSS_LEBEN[nr]
+	boss.max_hp = BOSS_LEBEN[nr] * boss_mal()
 	boss.hp = boss.max_hp
-	boss_mad = false
+	_boss_guards()
 	stolen = 0.0
 	boss_times.append(time)
+
+func boss_mal() -> float:
+	return 1.0 if nackt else boss_mul() * pow(Zutaten.ENDLOS_BOSS, maxi(0, bosses - 2))
+
+## Wachen und Verstärkung kommen hier wie ein kleiner Sturm.
+func _boss_guards() -> void:
+	boss_mad = false
+	if stufe >= V_WACHEN:
+		_reihe(heading, 8 + bosses * 4, 2, 0, Zutaten.zeile(self, wave)[1])
+
+func _from_sides(sides: int) -> void:
+	var a := rng.randf() * TAU
+	for i in sides:
+		_reihe(a + i * TAU / sides, 6 + bosses * 3, 1, 1, Zutaten.zeile(self, wave)[1])
+		packs[-1].attack = lage == STURMLAUF
 
 func _boss_down() -> void:
 	boss_log.append({"count": count.duplicate(), "merged": merged.duplicate(), "life": hp / max_hp})
 	bosses += 1
 	redeals += 1
 	boss_times.append(time)
-	hp = minf(max_hp, hp + max_hp * 0.3)
+	hp = minf(max_hp, hp + max_hp * (0.3 + (0.25 if relic(R_SNACK) else 0.0)))
+	if not nackt:
+		_open_chest(boss.pos, 2)
+		decision = true # aufhören oder weiter?
+		paused = true
 	_notiz("Boss weg", int(boss_times[-1] - boss_times[-2]))
 	boss = null
 	Flucht.ruhe(self)
@@ -720,6 +805,10 @@ func umhauen(e: Unit, k: int, dir: Vector2, weit: float, glied: int, voll := 1.0
 	if e.gone or e.air > 0.0:
 		return false
 	var teil := voll * wucht(k) / haerte
+	if e.dampf > time and Karten.knallt(k):
+		teil *= Zutaten.DAMPF_WUCHT
+	if e.faden > time and not am_faden:
+		Zutaten.ziehen(self, e, k, weit, glied, voll)
 	if riese(e):
 		_boss_treffer(e, k, teil)
 		return false
@@ -759,6 +848,7 @@ func armee(p: Vector2, look: int) -> void:
 		n += 1 if u.kind == DIENER else 0
 	if n >= 16 + int(3.0 * maxf(ausbau[SKELETT], ausbau[GEIST])):
 		return
+	raised_max = maxi(raised_max, n + 1)
 	var u := _new_minion(DIENER, SRC_SKELETT if count[SKELETT] > 0 and raging(SKELETT) else SRC_GEIST)
 	u.max_hp *= wave + 1.0
 	u.hp = u.max_hp
@@ -766,7 +856,7 @@ func armee(p: Vector2, look: int) -> void:
 	u.pos = p
 	u.prev = p
 	u.goal = p
-	u.ttl = 12.0
+	u.ttl = 18.0 if relic(R_ZOMBIE) else 12.0
 	u.emerge = 0.6
 	if record_events:
 		events.append({"e": "raise", "pos": p})
@@ -804,7 +894,9 @@ func _enemy(e: Unit) -> void:
 
 func _troop(u: Unit) -> void:
 	gerade = u
-	if not (u.kind < KINDS and u.dead <= 0.0 and u.air <= 0.0 and raging(u.kind) and u.kind != MOPS and Rausch.takt(self, u)):
+	if u.kind < KINDS and raging(u.kind):
+		u.skill = -99.0
+	if not (u.kind < KINDS and u.dead <= 0.0 and u.air <= 0.0 and raging(u.kind) and u.kind != MOPS and Rausch.takt(self, u) or u.kind >= KNOCHEN and u.kind < DIENER and u.dead <= 0.0 and u.air <= 0.0 and Zutaten.mischung(self, u)):
 		super(u)
 	gerade = null
 	if u.dead > 0.0:
@@ -825,7 +917,7 @@ func _on_death(e: Unit, src: int) -> void:
 		return
 	super(e, src)
 	Variante.gefallen(self, e)
-	if varianten[PILZ] == 0 and e.poison_t > 0.0 and raging(PILZ) and count[PILZ] > 0 and rng.randf() < 0.3:
+	if (varianten[PILZ] == 0 or count[PILZ] == 0) and e.poison_t > 0.0 and raging(PILZ) and dabei(PILZ) and rng.randf() < 0.3:
 		Rausch.ableger(self, e.pos, e.pos)
 
 ## Nichts wie weg von der großen Kugel
@@ -883,8 +975,13 @@ func _fliegt(e: Unit) -> void:
 
 func _anstossen(e: Unit) -> void:
 	for k in KINDS:
-		if k != e.von and count[k] > 0 and raging(k) and funke_ab.get(k, 0.0) < time and rng.randf() < Rausch.FUNKE:
+		if k == e.von or not dabei(k) or not raging(k) or funke_ab.get(k, 0.0) >= time:
+			continue
+		var duo := Zutaten.partner(self, e.von, k)
+		if rng.randf() < Rausch.FUNKE * (Zutaten.DUO_FUNKE if duo >= 0 else 1.0):
 			funke_ab[k] = time + 0.35
+			if duo >= 0:
+				_gut(duo, e, e.max_hp, 1.0)
 			funken += 1
 			Rausch.funke(self, k, e.pos, e.glied + 1)
 			return

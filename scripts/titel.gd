@@ -118,7 +118,7 @@ func weg() -> void:
 	_boss_weg()
 
 static func welt(sim: Sim) -> int:
-	return 1 if sim.welt() == "western" else 2 if sim is Krimi else 0
+	return 1 if sim.welt() == "western" else 2 if sim.welt() == "krimi" else 0
 
 # ---------------------------------------------------------------- Zwischentitel
 
@@ -176,7 +176,7 @@ func boss(sim: Sim, bekannt: bool, tempo := 1.0) -> void:
 	streifen.farbe = ROLLE[nr][1]
 	star.lade(nr)
 	kopf.text = ["Es tritt auf:", "Und jetzt:", "Zum großen Finale:"][sim.bosses] if sim.bosses < 3 else "Auf vielfachen Wunsch:"
-	if sim is Krimi:
+	if sim.welt() == "krimi":
 		kopf.text = "Der Hauptverdächtige:"
 	boss_name.text = sim.wave_name(sim.wave_kinds[sim.wave])
 	Requisite.passend(boss_name, 84, 590.0)
