@@ -28,7 +28,7 @@ func zeig(sim: Sim) -> void:
 		if w == ende:
 			in_.add_child(Icon.make(Ui.BOSS_PIC[boss_bild(sim, sim.wave_kinds[w] - Sim.W_BOSS1)], BILD))
 		elif q < 0:
-			in_.add_child(Icon.make(_ohne(sim.wave_kinds[w]), BILD * 0.7))
+			in_.add_child(Icon.make(_ohne(sim, w), BILD * (0.7 if _ohne(sim, w)[0] != "@" else 1.0)))
 		if q >= 0:
 			in_.add_child(Icon.make("q%d" % q, BILD))
 		Erklaerung.an(f, Erklaerung.welle.bind(sim, w), Vector2.DOWN)
@@ -37,5 +37,11 @@ static func boss_bild(sim: Sim, nr: int) -> int:
 	return clampi((3 if sim.welt() == "western" else 6 if sim.welt() == "krimi" else 0) + nr, 0, Ui.BOSS_PIC.size() - 1)
 
 ## Wellen ohne Frage: Beute, Hilfe, Ruhe oder gemischt
-static func _ohne(k: int) -> String:
+static func _ohne(sim: Sim, w: int) -> String:
+	var k := sim.wave_kinds[w]
+	var d := sim as Dammbruch
+	if d != null and d.art(w) == Dammbruch.ZWISCHENBOSS:
+		return "@" + Zwischenboss.DATEI[Zwischenboss.welcher(d, w)]
+	if d != null and d.art(w) == Dammbruch.MAUER:
+		return "wand"
 	return {Sim.W_GOLD: "kiste", Sim.W_TOTE: "t0", Sim.W_RUHE: "kessel"}.get(k, "s0")

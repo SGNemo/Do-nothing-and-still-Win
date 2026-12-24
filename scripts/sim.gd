@@ -880,6 +880,13 @@ func deck() -> Array[String]:
 func wave_name(k: int) -> String:
 	return W_NAMES[k]
 
+## Wie heißt Welle w, und was rät man dagegen? Der neue Kampf weiß mehr als nur die Sorte.
+func wave_title(w: int) -> String:
+	return wave_name(wave_kinds[w])
+
+func wave_rat(w: int) -> String:
+	return wave_tip(wave_kinds[w])
+
 func wave_tip(_k: int) -> String:
 	return "" # Welt 1: siehe W_TEXT in hud.gd
 

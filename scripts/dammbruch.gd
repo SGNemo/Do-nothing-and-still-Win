@@ -204,6 +204,12 @@ func wave_name(k: int) -> String:
 func wave_tip(k: int) -> String:
 	return "da kommt nur ein starker Aufbau durch" if k == W_ALLES else "hat einen Trick und bringt eine Kiste mit" if k == W_GEMISCHT else ""
 
+func wave_title(w: int) -> String:
+	return super(w) if art(w) != ZWISCHENBOSS or nackt else Zwischenboss.NAMEN[Zwischenboss.welcher(self, w)]
+
+func wave_rat(w: int) -> String:
+	return super(w) if art(w) != ZWISCHENBOSS or nackt else Zwischenboss.TRICK[Zwischenboss.welcher(self, w)]
+
 func win_text() -> String:
 	return "Alle weggefegt!" if nackt or bosses >= 3 else super()
 

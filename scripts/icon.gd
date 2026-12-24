@@ -11,7 +11,7 @@ const COLOR := {
 	"f6": Color("ffc93a"), "f7": Color("ffc93a"), "f8": Color("ffc93a"), "f9": Color("ffc93a"), "f10": Color("ffc93a"), "f11": Color("ffc93a"),
 	"g": Color("8fd0c0"), "p": Color("e0705a"), "m": Color("8a6be0"), # je Sorte, siehe farbe()
 	"q0": Color("e07ab8"), "q1": Color("96a6be"), "q2": Color("e8703c"), "q3": Color("3fb8c8"),
-	"w0": Color("d8703c"), "h0": Color("ffd46a"), "kiste": Color("c07a38"), "kessel": Color("3a3f58")}
+	"w0": Color("d8703c"), "h0": Color("ffd46a"), "kiste": Color("c07a38"), "kessel": Color("3a3f58"), "wand": Color("b8583c")}
 const INK := Color("1a1218")
 
 static var held := {} # Bilder festhalten, sonst sind sie beim nächsten Bild wieder weg
@@ -57,6 +57,15 @@ func _draw() -> void:
 	if disc.a > 0.0:
 		draw_circle(size * 0.5, size.x * 0.5, INK, true, -1.0, true)
 		draw_circle(size * 0.5, size.x * 0.5 - 3.0, disc.lightened(0.45), true, -1.0, true)
+	if kind == "wand": # Ziegel im Verband
+		for z in 3:
+			for s in 3:
+				var x := s * 0.46 - (0.23 if z % 2 else 0.0)
+				var l := maxf(0.03, x)
+				var r := minf(0.97, x + 0.46)
+				if r - l > 0.05:
+					_shape([l, 0.14 + z * 0.24, r, 0.14 + z * 0.24, r, 0.38 + z * 0.24, l, 0.38 + z * 0.24], COLOR.wand.lightened(0.12 * ((z + s) % 2)))
+		return
 	match kind[0]:
 		"@": # Bild aus dem Kino
 			if not held.has(kind):

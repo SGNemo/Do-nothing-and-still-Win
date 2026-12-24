@@ -64,6 +64,10 @@ static func folge(samen: int) -> Array[int]:
 static func nummer(w: int) -> int:
 	return w / 7 * 2 + (0 if w % 7 == 2 else 1) if w % 7 == 2 or w % 7 == 4 else -1
 
+## Welcher steht in diesem Sturm auf dem Programm?
+static func welcher(s: Dammbruch, w: int) -> int:
+	return s.zeig_zb if s.zeig_zb > 0 else s.zwischen_folge[maxi(0, nummer(w)) % s.zwischen_folge.size()]
+
 static func leben(s: Dammbruch, nr: int, art: int) -> float:
 	var l := LEBEN.size() - 1
 	return LEBEN[mini(nr, l)] * pow(ENDLOS, maxi(0, nr - l)) * LEBEN_MAL[art] * (s.boss_mul() if s.stufe >= Sim.V_WACHEN else 1.0)
@@ -90,9 +94,7 @@ static func neu(s: Dammbruch, art: int, nr: int, at: Vector2) -> Sim.Unit:
 
 static func kommt(s: Dammbruch) -> void:
 	var nr := maxi(0, nummer(s.wave))
-	var art := s.zwischen_folge[nr % s.zwischen_folge.size()]
-	if s.zeig_zb > 0:
-		art = s.zeig_zb
+	var art := welcher(s, s.wave)
 	s.zwischen_nr = nr + 1
 	s.zwischen_seit = s.time
 	s.zwischen_art = art
