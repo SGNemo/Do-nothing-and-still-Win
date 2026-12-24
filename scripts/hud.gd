@@ -1120,7 +1120,7 @@ func draw(delta: float) -> void:
 	left.visible = not sim.paused and not sim.over and not titel.haelt
 	unten.visible = not schluss.visible
 	wave_sign.modulate.a = 0.0 if titel.besetzt() else 1.0
-	corner.visible = not schluss.visible or schluss.fertig()
+	corner.visible = (not schluss.visible or schluss.fertig()) and not result.visible # sonst lägen die Knöpfe auf der Schlusstafel
 	find_sign.modulate.a = 0.0 if schluss.visible else 1.0
 	banner.visible = not sim.paused and not sim.over and not titel.haelt
 	veil.visible = (sim.paused or sim.over) and not szene
