@@ -876,7 +876,7 @@ func _stempeln(haken: Control, auf: Control, i: int) -> void:
 	Kulisse.plopp(haken, w, 2.6)
 	haken.create_tween().tween_callback(func() -> void:
 		Kulisse.Knall.bei(auf, haken.position + haken.size * 0.5, 24.0, Color("a9dc6a"))
-		klang.emit("kino-stempel", -4.0)).set_delay(w + 0.12)
+		klang.emit("kino-stempel", -6.0)).set_delay(w + 0.12)
 
 ## Offene Aufgaben groß, erledigte nur noch als Bild in der Leiste darunter
 func _task_page(p: Node) -> void:
@@ -1217,7 +1217,7 @@ func _waehlen(was: Callable) -> void:
 	was.call()
 	gewaehlt = true
 	geaendert = true
-	klang.emit("kino-stempel", 0.0)
+	klang.emit("kino-stempel", -4.0)
 	refresh()
 	gewaehlt = false
 
@@ -1433,7 +1433,7 @@ func _relic_page(head: Node, p: Node) -> void:
 				faerben.call(Ui.GOLD)
 				Relikttanz.los(b, ic, Ui.RELIC_PIC[i], "kauf")
 				Kulisse.Knall.bei(area, where.call(i), 58.0)
-				klang.emit("kino-kauf", 0.0)
+				klang.emit("kino-kauf", -4.0)
 				jubel = 1.6
 				hop()).set_delay(zeit)
 		elif raus.has(i):
@@ -1458,7 +1458,7 @@ func _relic_page(head: Node, p: Node) -> void:
 	if not raus.is_empty(): # kommt am Zähler an
 		stern.create_tween().tween_callback(func() -> void:
 			Kulisse.plopp(stern, 0.0, 1.6)
-			klang.emit("kino-stempel", -4.0)).set_delay(FLUG)
+			klang.emit("kino-stempel", -6.0)).set_delay(FLUG)
 	var side := MarginContainer.new()
 	side.add_theme_constant_override("margin_left", 27)
 	side.add_theme_constant_override("margin_right", 27)
