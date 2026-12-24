@@ -1082,7 +1082,7 @@ func _tafel(life: float) -> void:
 	left_sign.farbe = PAPER.lerp(RED, 0.35) if knapp else PAPER.lerp(GOLD, 0.6) if dank else PAPER.lerp(World.STAGE_COLOR[s], 0.35)
 	hp_label.text = sagt
 	hp_label.visible = sagt != ""
-	var wide := Ui.TEXT.get_multiline_string_size(sagt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x > 224.0
+	var wide := Ui.TEXT.get_multiline_string_size(sagt, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.punkt(16)).x > 224.0
 	hp_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wide else TextServer.AUTOWRAP_OFF
-	hp_label.custom_minimum_size.x = 205.0 if wide else 0.0
+	hp_label.custom_minimum_size.x = (230.0 if Ui.gross else 205.0) if wide else 0.0
 	left_sign.size = Vector2(0, 999) # rückt sich beim nächsten Bild zurecht
