@@ -163,7 +163,7 @@ class Knall extends Control:
 
 ## Sterne fliegen im Bogen von einem Teil zum anderen, einer nach dem anderen. Hält nichts auf, räumt sich selbst auf.
 class Flug extends Control:
-	const STERN := preload("res://stil/symbole/z-ruhm.png")
+	const STERN := preload("res://stil/kino/z-ruhm.png")
 	var von: Control
 	var nach: Control
 	var zahl := 6

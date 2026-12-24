@@ -361,13 +361,14 @@ func _fill(b: Control, pad := 8, sep := 4) -> VBoxContainer:
 
 ## Die drei nächsten Aufgaben, darüber der Weg zu allen
 func _posters() -> void:
-	var ids := save.suggested()
+	var ids := save.suggested().slice(0, 2 if Ui.gross else 3) # große Schrift: zwei hohe statt drei flache
+	var hoch := 137 if Ui.gross else 88
 	var all := _tag(Rect2(24, 90, 276, 38), "%s  %d/%d" % [tr("Aufgaben"), save.data.aufgaben.size(), Meta.TASKS.size()], "aufgaben")
 	spots.alle = all
 	_marke(all, "aufgaben", tr("%d geschafft!") % save.neu("aufgaben").size(), -24.0)
 	for i in ids.size():
 		var task := Meta.task(ids[i])
-		var b := _poster(Rect2(24, 138 + i * 95, 276, 88), task.art, Kulisse.ART_FARBE[task.art], Ui.PAPER)
+		var b := _poster(Rect2(24, 138 + i * (hoch + 7), 276, hoch), task.art, Kulisse.ART_FARBE[task.art], Ui.PAPER)
 		b.bild = Rect2(8, 9, 70, 70)
 		b.nagel = false
 		var pic := Icon.make(Ui.reward_pic(task.lohn), 54)
@@ -377,7 +378,7 @@ func _posters() -> void:
 		b.add_child(pic)
 		var v := Ui.rows(b, -1)
 		v.position = Vector2(86, 2)
-		v.size = Vector2(184, 82)
+		v.size = Vector2(184, hoch - 6)
 		v.alignment = BoxContainer.ALIGNMENT_CENTER
 		_passt(Ui.title(v, task.name, 21, Ui.INK), 184)
 		Ui.block(v, Ui.task_text(task), 14, Ui.INK, 184, false).add_theme_constant_override("line_spacing", -3)
@@ -650,7 +651,7 @@ func _tag(r: Rect2, text: String, panel: String, at_tab := -1) -> Button:
 	Ui.paint(b, Ui.PAPER, Ui.GOLD, 0, Ui.INK, "band")
 	b.text = text
 	b.add_theme_font_override("font", Ui.LOBSTER)
-	b.add_theme_font_size_override("font_size", 22 if r.size.y > 36 else 19)
+	Ui.schrift(b, 22 if r.size.y > 36 else 19)
 	for st: String in ["normal", "hover", "pressed"]:
 		b.get_theme_stylebox(st).set_content_margin_all(2)
 	return b
@@ -914,8 +915,8 @@ func _task_page(p: Node) -> void:
 		var v := Ui.rows(h, -2 if eng else 1)
 		v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var kopf := Ui.line(v, 8)
-		_passt(Ui.title(kopf, task.name, 24 if eng else 26, Ui.INK), 236)
-		Ui.block(v, Ui.task_text(task), 16 if eng else 17, Ui.INK, 244, false).add_theme_constant_override("line_spacing", -2)
+		_passt(Ui.title(kopf, task.name, (18 if Ui.gross else 24) if eng else 26, Ui.INK), 236)
+		Ui.block(v, Ui.task_text(task), (13 if Ui.gross else 16) if eng else 17, Ui.INK, 244, false).add_theme_constant_override("line_spacing", -5 if Ui.gross and eng else -2)
 		var pr := Meta.progress(task.id, null, save.data.zahlen)
 		if pr[1] > 1 and eng: # neben dem Namen ist noch Platz
 			Ui.push(kopf)
@@ -924,7 +925,7 @@ func _task_page(p: Node) -> void:
 			var stand := Ui.line(v, 8)
 			_balken(stand, 110, float(pr[0]) / pr[1], 14).size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			Ui.label(stand, "%d/%d" % pr, 15, Ui.INK)
-		_passt(Ui.label(v, Ui.reward_text(task.lohn), 16, Color("8a4a24")), 236)
+		_passt(Ui.label(v, Ui.reward_text(task.lohn), 13 if Ui.gross and eng else 16, Color("8a4a24")), 236)
 		var pin := Pin.new() # Reißzwecke, golden bei Vorschlägen
 		pin.farbe = Ui.GOLD if hot.has(task.id) else Kulisse.ART_FARBE[task.art]
 		pc.add_child(pin)
@@ -1099,7 +1100,7 @@ func _book_entry(v: Control, i: int) -> void:
 				text = "Zwei Truppen, die zusammen mehr können."
 	var lebt := known and tab < 2 # eigene Truppen stehen leibhaftig da
 	var b := Buehne.new()
-	b.custom_minimum_size = Vector2(440, 250 if lebt else 270)
+	b.custom_minimum_size = Vector2(440, 250 if lebt else 270) if not Ui.gross else Vector2(440, 168)
 	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	b.farbe = (World.TROOP_COLOR[i].darkened(0.25) if tab == 0 else [Color(), Color("c98a14"), Color("3f8f86"), Color("8c3a3f"), Color("a8497a")][tab]) if known else Color("a3957a")
 	v.add_child(b)
@@ -1107,14 +1108,15 @@ func _book_entry(v: Control, i: int) -> void:
 		_auftritt(b, "figuren/" + World.TROOP[i + tab * Sim.KINDS])
 	else:
 		var pic := _book_pic(i, 220)
-		pic.position = Vector2(110, 25)
-		pic.size = Vector2(220, 220)
+		var g := b.custom_minimum_size.y - 40.0
+		pic.position = Vector2(220.0 - g * 0.5, 20)
+		pic.size = Vector2(g, g)
 		b.add_child(pic)
 		Kulisse.plopp(pic, 0.0, 0.8)
 	Ui.block(v, Ui.book_name(tab, i) if known else "???", 40, Ui.INK, 480).add_theme_font_override("font", Ui.LOBSTER)
 	if known and tab == 2: # Fundstücke: erst die Wirkung, dann der Witz
 		Ui.block(v, Sim.FINDS[i][1], 23, Ui.INK, 460)
-	Ui.block(v, text, 23 if not known or tab > 2 else 19, Ui.PAPER_DIM if tab != 4 else Ui.INK, 460)
+	Ui.block(v, text, 23 if not known or tab > 2 else 15 if Ui.gross else 19, Ui.PAPER_DIM if tab != 4 else Ui.INK, 460)
 	if known and tab == 0:
 		_book_werte(v, i)
 	elif known and tab == 4:
@@ -1136,9 +1138,9 @@ class Buehne extends Control:
 
 ## Die Figur wartet auf der Bühne. Zum Einstand und auf jeden Klick zeigt sie ihren Angriff.
 func _auftritt(b: Control, figur: String) -> void:
-	var s := _sprite(figur, b, Vector2(220, 226), 1.0, "warten")
+	var s := _sprite(figur, b, Vector2(220, b.custom_minimum_size.y - 24), 1.0, "warten")
 	var m: Dictionary = sizes[figur]
-	var zoom := minf(196.0 / m.hoch, 330.0 / m.breit)
+	var zoom := minf((b.custom_minimum_size.y - 40.0) / m.hoch, 330.0 / m.breit)
 	s.scale = Vector2.ONE * zoom
 	var los := func() -> void:
 		s.play("angriff")
@@ -1163,7 +1165,7 @@ func _book_werte(v: Control, k: int) -> void:
 		var h := Ui.line(v, 6)
 		h.alignment = BoxContainer.ALIGNMENT_CENTER
 		if z.bild != "":
-			h.add_child(Icon.make(z.bild, 26))
+			h.add_child(Icon.make(z.bild, 36))
 		var l := Ui.block(h, z.text, 16, Ui.INK if z.art == "" else Color("8a4a24"), 0.0 if not z.bilder.is_empty() else 440.0 if z.bild == "" else 410.0)
 		l.add_theme_constant_override("line_spacing", -2)
 		if not z.bilder.is_empty():
@@ -1284,7 +1286,7 @@ func _pot_page(p: Node) -> void:
 			pic.modulate = Color.WHITE if open_ else Color(0.1, 0.08, 0.1, 0.75)
 			v.add_child(pic)
 		Ui.block(v, pot.name if open_ else "???", 30, Ui.INK, 236).add_theme_font_override("font", Ui.LOBSTER)
-		Ui.block(v, pot.text if open_ else tr("Gibt es für die Aufgabe „%s“.") % tr(Meta.unlocked_by("kessel", i).name), 18, Ui.INK, 238)
+		Ui.block(v, pot.text if open_ else tr("Gibt es für die Aufgabe „%s“.") % tr(Meta.unlocked_by("kessel", i).name), 15 if Ui.gross else 18, Ui.INK, 238)
 		Ui.push(v)
 		if save.stamps(i) > 0: # ein Stern je gewonnener Vorstellung
 			var row := Ui.line(v, 2)
@@ -1348,7 +1350,7 @@ func _relic_page(head: Node, p: Node) -> void:
 		pc.position = Vector2(27 + k * 353, 0)
 		Ui.title(Ui.rows(pc), Meta.BRANCHES[k], 26, Ui.PAPER_DIM)
 	var where := func(i: int) -> Vector2:
-		return Vector2((i / 5) * 353 + 30, 0) + _node_at(i) * Vector2(340, 408) + Vector2(0, 4)
+		return Vector2((i / 5) * 353 + 30, 0) + _node_at(i) * Vector2(340, 402) + Vector2(0, 4)
 	var linien := _tree_lines(area, have, where, 5.0, rein)
 	if not rein.is_empty(): # das Gold läuft mit den Sternen zum neuen Relikt
 		linien.weit = 0.0
@@ -1408,7 +1410,7 @@ func _relic_page(head: Node, p: Node) -> void:
 		n.reset_size()
 		n.position = where.call(i) + Vector2(-n.size.x * 0.5, 36)
 		if not mine:
-			var price := Ui.label(area, str(Meta.cost(i)), 19 if can else 17, Color("3f7a22") if can else Ui.PAPER_DIM)
+			var price := Ui.label(area, str(Meta.cost(i)), 15 if Ui.gross else 19 if can else 17, Color("3f7a22") if can else Ui.PAPER_DIM)
 			price.position = where.call(i) + Vector2(43, -17)
 	if not raus.is_empty(): # kommt am Zähler an
 		stern.create_tween().tween_callback(func() -> void:
@@ -1436,8 +1438,8 @@ func _fuss(bild: String, name_: String, text: String, wert := "", lage := "", fa
 	var breit := 640.0 if wert != "" else 900.0
 	var l := Ui.block(v, text, 20, Ui.INK, breit, false)
 	l.add_theme_constant_override("line_spacing", -3)
-	if Ui.TEXT.get_string_size(tr(text), HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x > breit * 1.9:
-		l.add_theme_font_size_override("font_size", 17)
+	if Ui.TEXT.get_string_size(tr(text), HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.punkt(20)).x > breit * 1.9:
+		Ui.schrift(l, 16)
 	if wert == "":
 		return
 	var w := Ui.rows(fuss, -1)

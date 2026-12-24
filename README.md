@@ -152,6 +152,8 @@ Welche Welt läuft, steht im Spielstand unter `welt` und in der Ausrüstung des 
 - `scripts/blende.gd`: Irisblende mit Titelkarte. In `main.gd` läuft jeder Szenenwechsel über `_szene(danach, titel, unter)`, ein neuer Run über `_vorhang(seed)`. Solange `blende.haelt` gilt, steht die Spielzeit. Mit `auto=` gibt es keine Blenden.
 - Startbild des Kinos: links Aufgaben und Rezeptbuch, in der Mitte Ruhm und was man sich leisten kann (`_screen`), rechts der nächste Run mit Startknopf (`_programm`, eine Zeile je Tafel). Neue Auswahl für den Run: Zeile in `_programm`, Tafel in `show_panel`, Hintergrund in `Kulisse.Tafel.GRUND`.
 - Rote Fähnchen für Neues: `Save.stand(tafel)` nennt alles, was es dort gibt, `Save.neu(tafel)` was davon noch nicht angesehen ist. Das Aufschlagen der Tafel hakt es ab, dort bleiben die Fähnchen bis zum Schließen. `_faehnchen(knopf, text)` malt eins.
+- Jede Aktion im Kino antwortet: `kino.relikt(i)` kauft oder gibt zurück (`Kulisse.Flug` lässt Sterne fliegen, `Lines.weit` das Gold laufen), `_waehlen(was)` setzt eine Auswahl und lässt die Schleife draufknallen, `_verhuellen(auf, rechteck, id)` packt Neues in Papier, das von selbst aufreißt. Alles steckt nur im Bild: Der Spielstand ist sofort geändert, und jeder Klick geht weiter. Töne über das Signal `klang`.
+- Große Schrift im Kino prüfen: `tools/kinobilder.sh … schrift=1`. Kurze Führung als Film: `tools/kinofilm.gd`.
 - Schrift im Kino nicht unter 14, längere Texte ab 17. `_passt(label, breite)` verkleinert eine Zeile, bis sie in beiden Sprachen passt.
 - Kino und Menüs ansehen, ohne das Spiel zu bedienen: `tools/kinobilder.sh /tmp/bilder was=kino,relikte stand=mitte` (auch `neu`, `voll`, `lang=en`), Bildfolge mit `folge=12 takt=0.05`.
 

@@ -299,12 +299,6 @@ Lern es dem Kessel mit einer Karte.	Teach it to the cauldron with a card.
 Steckt irgendwo in einer Kiste.	Hidden in a chest somewhere.
 Läuft als Nächstes	Goes next
 Alles zurückgeben	Return everything
-Relikte gelten in jedem Run. Klick zum Kaufen, noch ein Klick gibt den vollen Ruhm zurück.	Relics work in every run. Click to buy, click again for a full refund.
-Umverteilen kostet nichts.	Rearranging is free.
-Gehört dir. Ein Klick gibt %d Ruhm zurück.	Yours. One click returns %d Fame.
-Kostet %d Ruhm. Erst muss eins darüber leuchten.	Costs %d Fame. One above it has to shine first.
-Kostet %d Ruhm. Dir fehlen noch %d.	Costs %d Fame. You need %d more.
-Kostet %d Ruhm. Klick zum Kaufen.	Costs %d Fame. Click to buy.
 Der Kessel ist zerbrochen.	The cauldron broke.
 Geschafft! Alle drei Bosse sind weg.	Done! All three bosses are gone.
 Rechtzeitig aufgehört.	Stopped just in time.
@@ -1017,3 +1011,13 @@ Leben: %d von %d	Health: %d of %d
 Vorstellung: %s	Show: %s
 Schrift	Text size
 Größer	Larger
+Gewonnene Vorstellungen	Shows won
+Je Stern eine Vorstellung, die du mit diesem Kessel gewonnen hast.	One star for each show you won with this cauldron.
+Relikte gelten in jedem Run	Relics work in every run
+Ein Klick kauft, noch ein Klick gibt den vollen Ruhm zurück. Umverteilen kostet nichts.	One click buys, another click gives a full refund. Rearranging is free.
+Klick zum Kaufen	Click to buy
+Gehört dir	Yours
+Ein Klick gibt %d Ruhm zurück.	One click returns %d Fame.
+Erst muss eins darüber leuchten.	One above it has to shine first.
+Dir fehlen noch %d.	You need %d more.
+Gespielt: %d, gewonnen: %d	Played: %d, won: %d

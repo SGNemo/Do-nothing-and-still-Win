@@ -74,6 +74,7 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(opt.ordner)
 	Texte.setup()
 	Texte.use(opt.lang)
+	Ui.gross = opt.get("schrift", "0") == "1"
 	var s := _stand()
 	var kino := Kino.new()
 	root.add_child(kino)
