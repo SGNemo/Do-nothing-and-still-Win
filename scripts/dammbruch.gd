@@ -28,14 +28,14 @@ static var STURM: Array = [
 	[90, 5.2, 6, 5, 6, 2, 1.35],
 	[90, 5.6, 2, 14, 0, 2, 1.45],
 	[100, 6.0, 4, 8, 8, 2, 1.6],
-	[150, 6.5, 5, 14, 8, 2, 1.8],
+	[170, 6.5, 5, 16, 8, 2, 2.4],
 	[60, 6.5, 4, 4, 4, 1, 1.8],
 	[110, 7.0, 6, 8, 8, 2, 1.95],
 	[120, 7.5, 3, 18, 0, 2, 2.1],
 	[130, 8.0, 6, 10, 12, 2, 2.4],
 	[130, 8.5, 2, 24, 0, 2, 2.6],
 	[140, 9.0, 5, 14, 12, 2, 2.9],
-	[230, 10.0, 6, 24, 14, 2, 3.4],
+	[250, 10.0, 6, 26, 14, 2, 4.4],
 	[80, 10.0, 4, 8, 8, 1, 3.2]]
 static var BOSS_LEBEN: Array[float] = [16000.0, 150000.0, 230000.0]
 ## Was auf der Karte steht, wenn sie kippt
@@ -47,6 +47,7 @@ static var RENNT := 1.7 # so viel schneller laufen sie im Sturm
 static var HAUT := 0.7 # Schaden am Kessel
 static var ENG_AB := 3.0 # so viele dicht am Kessel spürt er
 static var ENG_VOLL := 13.0 # und bei so vielen kommt er nicht mehr vom Fleck
+static var STANDFEST := 0.6 # unter so viel Wucht gegen die Härte bleiben sie einfach stehen
 static var BOSS_SCHLAG := 0.12 # so viel vom Leben nimmt ein Bosstreffer höchstens
 static var AUFATMEN := 0.25 # so viel Leben gibt es zurück, wenn eine Mauer bricht
 static var NOT_ZEIT := 3.0 # so lange Not, bis eine Karte kommt
@@ -614,12 +615,17 @@ func umhauen(e: Unit, k: int, dir: Vector2, weit: float, glied: int, voll := 1.0
 		return false
 	if e.kind == KOLOSS:
 		teil *= 0.7
+	var fest := teil < STANDFEST # wer hinterherhinkt, wirft sie nicht einmal mehr um
+	if teil < 1.0:
+		teil *= teil
 	var tot := teil >= 1.0 or e.hp <= e.max_hp * teil
 	if not tot:
 		e.von = k
 		_schaden(e, e.max_hp * teil)
 		if e.gone:
 			return true
+		if fest:
+			return false
 	werfen(e, dir, weit * (1.0 if tot else 0.6), tot, glied, k)
 	return tot
 
