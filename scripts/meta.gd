@@ -86,7 +86,7 @@ static func progress(id: String, sim: Sim, zahlen: Dictionary) -> Array[int]:
 			"topfgucker":
 				return [zahlen.get("stempel", {}).size(), POTS.size()]
 		return [0, 1]
-	var west := sim as Western
+	var west: Variant = sim # Western oder Volldampf, beide zählen unter denselben Namen
 	if sim.welt() != ("western" if task(id).art == 3 else "suppe" if ONLY_SOUP.has(id) else sim.welt()):
 		return [0, 1]
 	match id:
@@ -360,6 +360,8 @@ const WORLDS: Array[Dictionary] = [
 ## Jede Welt hat eigene Regeln. Welche läuft, steht in der Ausrüstung des Runs ("welt").
 static func new_sim(s: int, with_events := false, load_out := {}) -> Sim:
 	if load_out.has("versuch"):
+		if load_out.get("welt", "") == "western":
+			return Volldampf.new(s, with_events, load_out)
 		return Dammbruch.new(s, with_events, load_out)
 	match load_out.get("welt", ""):
 		"western":
@@ -403,5 +405,5 @@ static func met(sim: Sim) -> Array:
 		if sim.duo_dmg[i] > 0.0:
 			out.append([4, i])
 	for b in mini(3, sim.bosses):
-		out.append([3, b + (3 if sim is Western else 6 if sim is Krimi else 0)])
+		out.append([3, b + (3 if sim.welt() == "western" else 6 if sim is Krimi else 0)])
 	return out

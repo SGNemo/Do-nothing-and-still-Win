@@ -500,7 +500,7 @@ func finish(sim: Sim, run_id := "") -> Dictionary:
 	var z: Dictionary = data.zahlen
 	z.runs = int(z.runs) + 1
 	z.siege = int(z.siege) + (1 if sim.bosses >= 3 else 0)
-	if sim is Western:
+	if sim.welt() == "western":
 		z.western = int(z.western) + 1
 		z.siege_western = int(z.siege_western) + (1 if sim.bosses >= 3 else 0)
 	elif sim is Krimi:

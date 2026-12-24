@@ -342,6 +342,14 @@ func _learn(sort: String, i: int) -> void:
 	if sort == "l" and raging(i) and not vorher:
 		_kippen(i)
 
+## Auch eine Kiste kann die letzte Stufe bringen. Ohne den Kipppunkt käme die Mauer sonst ewig wieder, jedes Mal größer.
+func _open_chest(p: Vector2, at_least := 0) -> void:
+	var vorher := range(KINDS).filter(func(k: int) -> bool: return raging(k))
+	super(p, at_least)
+	for k: int in KINDS:
+		if raging(k) and not k in vorher:
+			_kippen(k)
+
 ## So hart trifft ihr Ausraster, ohne Deckel
 func wucht(k: int) -> float:
 	return (1.0 + 0.16 * ausbau[k]) * (Rausch.STARK[k] if varianten[k] == 0 else float(Variante.von(k, varianten[k]).stark))

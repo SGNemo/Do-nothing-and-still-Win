@@ -3,7 +3,7 @@
 # Zeile: Fassung (0 Original), Truppe, Siege, mittlerer letzter Sturm und Sturm des Kipppunkts. ART=4 FASSUNG=2 misst nur eine.
 cd "$(dirname "$0")/.."; n=${1:-4}; shift
 d=$(mktemp -d)
-for v in ${FASSUNG:-0 1 2}; do for i in $(seq 0 $((n - 1))); do echo "$v $((i * 12 + 1))"; done; done |
+for v in ${FASSUNG:-0 1 2}; do for i in $(seq 0 $((n - 1))); do echo "$v $((i * 12 + 1)) $*"; done; done |
 	xargs -P "$(nproc)" -L1 bash -c 'godot --headless --path . -s tools/dammbruch.gd -- runs=${RUNS:-12} art=${ART:-alle} v=$1 from=$2 "${@:3}" 2>&1 | grep -E "^ *[0-9]+ |ERROR|at:" > '"$d"'/$1-$2' _ 2>/dev/null
 grep -hE "ERROR|at:" "$d"/* | sort | uniq -c | head
 python3 -I - "$d" <<'PY'

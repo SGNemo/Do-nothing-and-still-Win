@@ -331,3 +331,13 @@ Ganzer Run auf dem Friedhof mit neuen Regeln, getrennt vom normalen Spiel. `scri
 - Zwischenboss ansehen: `dammbruch=1 zb=<1..6> wave=3|5|10|12|17|19`. Ohne sie messen: `zb=0` bei `tools/dammbruch.gd`. Zeichnen: `PYTHONPATH=tools/werkstatt:tools/werkstatt/figuren python3 tools/werkstatt/zwischenbosse.py packen stil [Name]`, dazu braucht es scipy und imagequant.
 - Messen: `godot --headless --path . -s tools/dammbruch.gd -- runs=12 art=alle [style=nimm|fast|blind|nichts] [verlauf=1]`. `art=alle` legt sich bei Seed n auf Truppe n fest.
 - Ansehen: `dammbruch=1 rausch=4,9 wave=10` startet mit fertigen Ausrastern, `art=4` legt den Automaten auf eine Truppe fest.
+
+### Western mit dem neuen Kampf
+`scripts/volldampf.gd` erbt von `Dammbruch`, `scripts/volldampf_welt.gd` von `DammbruchWelt`. Start: `dammbruch=1 welt=western`. Das alte `scripts/western.gd` läuft im normalen Spiel weiter.
+- Oben und nebenher: Arten in `OBEN` stehen auf dem Wagen und brauchen einen Platz (`SEATS`), Schläger kommen nicht an sie heran. Alle anderen laufen neben dem Zug, `FLIEGT` fliegt. Auf der ersten Karte steht, wo eine Art kämpft (`Sim.wo`).
+- Wer oben steht, schießt zusätzlich zu seiner Kunst auf alles, was sie nicht erreicht (`_dachschuss`, `SCHUSS…`): erst Fässer, dann Boss, dann Revolver. Ohne das kommen Pilz, Hase und Krake an keinen Boss heran.
+- Was die Welt anders gewichtet: `WIND` (Wucht je Art, unter 1 holt der Ausraster auch langsamer Luft) und `ZUENDER` (Schaden an Pulverfässern je Art).
+- Stürme stehen in `UEBERFALL` (Reiter, Revolver, Kakteen, Fässer, Leben, Schübe, Härte), Bosse in `BOSS_ZUG`.
+- Der Zug fährt wirklich: `kp` bewegt sich, `_eng` macht ihn langsamer. Was mitfahren soll, muss `kp - kp_prev` dazurechnen, sonst bleibt es zurück. Das ist die häufigste Falle bei neuen Ausrastern.
+- Während eine Truppe oder ein Gegner dran ist, zeigt `kp` auf seinen Teil des Zuges (`bent`), der Kessel steht dann in `engine`.
+- Messen: `tools/zug.sh 8` vergleicht alle zwölf Arten in beiden Welten (`welten=western arten=6,9 stil=blind`). `verlauf=2` zeigt mit `ROH=1` das Leben am Anfang jedes Sturms und wer den Schaden gemacht hat, `verlauf=1` alle zehn Sekunden.
