@@ -857,6 +857,10 @@ func werfen(e: Unit, dir: Vector2, weit: float, tot: bool, glied: int, von := MO
 func riese(e: Unit) -> bool:
 	return is_boss(e.kind) or e.kind == NEST or e.zb > 0
 
+## Alle, gegen die ein Fliegender kracht, ohne sie umzuwerfen
+func brocken() -> Array[Unit]:
+	return zwischen + ([boss] if boss != null else []) as Array[Unit]
+
 ## Steht er da und kann getroffen werden?
 func frei(e: Unit) -> bool:
 	return not e.gone and e.air <= 0.0 and e.an == null and (e.emerge <= 0.0 or e.anlauf > 0.0)
@@ -1020,7 +1024,7 @@ func _fliegt(e: Unit) -> void:
 	if luftholen > 0.0: # der Knall soll ihnen gehören, nicht der Kette von vorher
 		tief = false
 	var satt := (4 if e.kind == KOLOSS else 2) if wild else 1
-	for g: Unit in zwischen + ([boss] if boss != null else []):
+	for g in brocken():
 		if tief and g.air <= 0.0 and g.pos.distance_squared_to(e.pos) < 4.0 and e.umgerissen < 9:
 			e.umgerissen = 9
 			_boss_treffer(g, e.von, 1.0 if wild else 0.4)

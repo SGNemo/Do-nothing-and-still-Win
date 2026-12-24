@@ -6,6 +6,8 @@ const WAGEN_GROSS := 1.22
 const ROT := Color("ff4a2e")
 const DACH := 1.6 # so hoch steht man auf der Ladefläche
 const BANDE_OBEN := 0.35 # so viel vom Wachstum der Bande gilt oben, sonst stehen sie übereinander
+const ANFUEHRER := 0.72 # so groß ist der Anführer der Bande gegenüber einem gewöhnlichen Boss, und so groß eine Kopie
+const KOPIE := 0.42
 const BALKEN := Vector2(3.4, 0.34)
 const FEIND: Array[String] = ["gegner-western-kaktus", "gegner-western-revolver", "gegner-western-pulverfass", "boss-western-gegenzug", "", "boss-western-abkuppler", "boss-western-duellant"]
 const AUFERSTANDEN: Array[String] = ["auferstanden-western-kaktus", "auferstanden-western-revolver", "auferstanden-western-pulverfass"]
@@ -54,6 +56,8 @@ func start(s: Sim) -> void:
 	hoch.clear()
 
 func _name_of(u: Sim.Unit, enemy: bool) -> String:
+	if enemy and u.kind == Sim.WERFER and u.zn > 0: # gehört zur Bande eines Bosses
+		return "figuren/" + FEIND[u.zn]
 	if enemy and FEIND[u.kind] != "":
 		if u.kind == Sim.SCHLAEGER and u.look == Volldampf.REITER:
 			return "figuren/" + ("gegner-western-gold" if u.chest else "gegner-western-reiter")
@@ -66,7 +70,16 @@ func sitzt_fest(u: Sim.Unit, enemy: bool) -> bool:
 	return super(u, enemy) or not enemy and zug.oben(u)
 
 func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) -> void:
+	var vorher: Show = shows.get(u.id)
 	super(u, enemy, delta, alpha, moving)
+	if enemy and (Sim.is_boss(u.kind) or u.kind == Sim.WERFER and u.zn > 0) and shows.get(u.id) != vorher: # frisch gezeichnet: gleich kleiner, auch für Schatten, Flug und Ende
+		var b: Show = shows[u.id]
+		var klein := ANFUEHRER if Sim.is_boss(u.kind) else KOPIE
+		b.f.pixel_size *= klein
+		if b.f.echt != null:
+			b.f.echt.pixel_size *= klein
+		b.wide = maxf(1.1, b.wide * klein)
+		b.mitte *= klein
 	if enemy or u.kind >= Sim.ALL_KINDS or not zug.oben(u):
 		return
 	if u.dead > 0.0:
@@ -81,6 +94,10 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 	s.f.position.y += (DACH + _huepft(zug.wagen_von(u))) * hoch[u.id]
 	if u.air <= 0.0:
 		s.f.sorting_offset = maxf(s.f.sorting_offset, 0.4)
+
+func _ende(s: Show, ev: Dictionary) -> String: # eine Kopie klatscht nicht gegen die Kamera, sie wäre größer als ihr Anführer
+	var a := super(s, ev)
+	return "fladen" if a == "linse" and s.name.begins_with("figuren/boss") else a
 
 func _huepft(i: int) -> float: # der Wagen rumpelt über die Schwellen
 	return 0.09 * absf(sin(zug.wagon_pos(i).x * 1.3)) * clampf(fahrt / 5.0, 0.0, 1.5)
@@ -211,6 +228,15 @@ func play(ev: Dictionary) -> void:
 				s.z.hv = randf_range(5.0, 8.0)
 				s.z.q = 1.4
 				s.z.wach = true
+		"lunte": # bläht sich auf, gleich knallt es
+			var l: Show = shows.get(ev.id)
+			if l != null:
+				l.z.hv = 4.0
+				l.z.q = 1.6
+				l.z.wach = true
+		"bandeweg":
+			_wumms(v3(ev.pos, 0.6), 0.5)
+			kettle.freu(0.4)
 		"wagonhit":
 			if ev.i < cars.size() and cars[ev.i].flash <= 0.0:
 				cars[ev.i].flash = 0.09
@@ -232,6 +258,10 @@ func play(ev: Dictionary) -> void:
 				_splat(p, DROPS[i % 5], 3.0, 0.5)
 		"boom":
 			trick.knall = ev.pos
+			if ev.get("klein", false):
+				_fx("explosion-gegner", v3(ev.pos, 0.9), 0.7)
+				trick.staub(v3(ev.pos), 1.3, 2)
+				return
 			_fx("explosion-gegner", v3(ev.pos, 1.2), 1.2)
 			trick.klecks(v3(ev.pos), 4.0, INK)
 			trick.staub(v3(ev.pos), 2.4, 5)
