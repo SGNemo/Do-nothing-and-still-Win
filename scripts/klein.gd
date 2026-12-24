@@ -416,7 +416,7 @@ func _card(g: Node, id: String) -> void:
 			neu.position = Vector2(-5, -5)
 		var taste := sim.new_taste(id) if hud.einstieg.zeigt("combo") else []
 		if taste.is_empty():
-			hud._needs(_corner(b), i, 16, true)
+			hud._fehlt(_corner(b), i, 16)
 		else:
 			var h := _corner(b)
 			var full := Hud.combo_hits(sim, taste)
