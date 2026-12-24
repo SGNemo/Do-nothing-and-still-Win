@@ -6,7 +6,7 @@ extends RefCounted
 
 const TICK := 0.1
 ## Lebenspunkte aller Gegner. 1.0 = Prototyp-Level.
-static var difficulty := 3.05
+static var difficulty := 5.8
 ## Ein Abschnitt: zwei gewöhnliche Wellen, eine leichte mit Beute oder Hilfe, noch eine gewöhnliche,
 ## ein Höhepunkt, eine kurze Ruhe und dann der Boss. Drei Abschnitte bis zum Sieg, danach endlos.
 const SECTION := 7
@@ -67,7 +67,7 @@ const MIX: Array = [[SKELETT, GOLEM], [SCHLEIM, FEUER], [IRRLICHT, KRAEHEN], [GE
 const MIX_WEIGHT := 4.0
 static var T_HP: Array[float] = [125.0, 40.0, 40.0, 430.0, 40.0, 40.0, 190.0, 90.0, 140.0, 110.0, 290.0, 70.0,
 	500.0, 60.0, 60.0, 60.0, 60.0, 60.0, 500.0, 60.0, 400.0, 60.0, 400.0, 60.0]
-static var T_DMG: Array[float] = [17.5, 31.0, 24.5, 73.0, 42.0, 27.0, 80.0, 19.5, 32.0, 20.0, 44.0, 41.0,
+static var T_DMG: Array[float] = [17.5, 31.0, 28.0, 73.0, 42.0, 20.0, 80.0, 19.5, 32.0, 20.0, 44.0, 41.0,
 	32.0, 46.0, 15.0, 23.0, 30.0, 13.0, 30.0, 26.0, 18.0, 34.0, 20.0, 44.0]
 const T_SPEED: Array[float] = [3.8, 3.2, 1.0, 1.9, 7.5, 4.2, 0.0, 4.6, 9.0, 3.0, 2.0, 4.4,
 	2.2, 3.2, 7.0, 6.0, 3.2, 5.0, 6.0, 3.0, 2.0, 5.5, 6.5, 4.5, 2.6, 3.4]
@@ -82,7 +82,7 @@ static var SUMMON_EVERY := 0.6
 static var GEIST_HEAL := 3.5 # Leben für den Kessel je Gegner, den ein Geist holt
 static var POWER := 1.4 # Schaden aller beschworenen Truppen
 const MAX_LEVEL := 4
-static var LEVEL_BONUS := 0.75
+static var LEVEL_BONUS := 1.25 # so viel mehr Schaden und Leben je Stufe. Mehr davon belohnt, wer sich festlegt.
 enum { KRAFT, TEMPO, ZAEH, GLUTHITZE }
 const S_NAMES: Array[String] = ["Kraft", "Tempo", "Zähigkeit", "Hitze"]
 const MAX_STAT := 5
@@ -113,7 +113,7 @@ static var SPUK_CHANCE := 0.2 # Stufe 1: wer durch Spukige fällt, steht so viel
 static var SPUK_KRAFT := 0.035 # Stufe 2: Auferstandene schlagen mit einem Teil des Lebens, das sie als Gegner hatten
 static var SCHLEIM_ZEIT := 1.0 # Stufe 1: so lange bremst ein Treffer
 static var SCHLEIM_MEHR := 1.3 # Stufe 2: Schaden an Gebremsten
-static var SCHLEIM_GIFT := 0.045 # Stufe 3: Anteil vom Leben je Sekunde, den Gebremste verlieren, Bosse ein Zehntel davon
+static var SCHLEIM_GIFT := 0.036 # Stufe 3: Anteil vom Leben je Sekunde, den Gebremste verlieren, Bosse ein Zehntel davon
 static var HERZ_LEBEN := 1.8 # Stufe 2: Leben der Herzhaften
 static var HERZ_SCHUTZ := 0.5 # Stufe 3: Schaden am Kessel, solange ein Herzhafter steht
 static var SPRITZ_JEDER := 5 # Stufe 1: jeder wievielte Treffer mehrfach zählt
@@ -187,17 +187,17 @@ enum { R_KARTEN, R_NEU, R_HUNGER, R_BEREIT, R_GOLD, R_VORSPEISE, R_KNALL, R_ZOMB
 enum { K_ALT, K_DRUCK, K_SUPPE, K_FONDUE }
 # Schnellkochtopf: jede Karte +1 Druck, Auslassen lässt Dampf ab, über MAX_DRUCK knallt es.
 const MAX_DRUCK := 3
-static var DRUCK_WAIT: Array[float] = [1.0, 0.86, 0.72, 0.58] # Pause zwischen zwei Schwällen je Druck
+static var DRUCK_WAIT: Array[float] = [1.0, 0.94, 0.86, 0.76] # Pause zwischen zwei Schwällen je Druck
 static var DRUCK_HURT := 0.2 # so viel seines Lebens kostet ihn der Knall, umbringen kann er ihn nicht
 static var DRUCK_BLAST := 14.0
 # Suppentopf: nach dem Auslassen zählt die nächste Karte mehrfach.
 const SUD: Array[int] = [1, 2, 4]
-static var SUD_XP := 0.1
+static var SUD_XP := 0.4
 # Fonduetopf: viele Arten, wenige von jeder. Jede Art über FONDUE_AB macht alle stärker.
 const FONDUE_KINDS := 7
 const FONDUE_COUNT := 2
 const FONDUE_AB := 3
-static var FONDUE_UP := 0.06
+static var FONDUE_UP := 0.05
 static var FONDUE_AB_WERK := 0.5 # um so viel sind alle zuerst schwächer
 # --- Schwierigkeitsstufen ("Vorstellungen"), jede behält die Regeln der vorigen. Namen und Texte: meta.gd ---
 enum { V_NORMAL, V_TRUPPS, V_WACHEN, V_ZUGABE, V_ZENSUR, V_FINALE }
