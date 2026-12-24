@@ -132,7 +132,8 @@ Kessel %s	Cauldron %s
 +%d %% XP	+%d%% XP
 voller geht es nicht	full to the brim
 ab Level %d: %s	from level %d: %s
-Welle %d von %d: %s	Wave %d of %d: %s
+Welle %d: %s	Wave %d: %s
+Kessel in Gefahr!	Cauldron in danger!
 Endlos, Welle %d: %s	Endless, wave %d: %s
 danach: %s	then: %s
 Moment, ich spule vor …	Hold on, fast-forwarding …
@@ -376,7 +377,7 @@ kommt auf deinem Gleis	coming down your track
 Waggon anhängen	Add a wagon
 Plätze %d ► %d. Mehr Platz, aber auch mehr zu verteidigen.	Seats %d ► %d. More room, but also more to defend.
 Gegenzug: noch %d m	Oncoming train: %d m left
-Alle %d Plätze besetzt.\nMehr Truppen brauchen einen Waggon	All %d seats taken.\nMore troops need a wagon
+Zug voll! Ein Waggon schafft Platz	Train full! A wagon makes room
 Plätze: %d von %d besetzt	Seats: %d of %d taken
 Kakteen und Reiter	Cacti and riders
 Revolver	Revolvers

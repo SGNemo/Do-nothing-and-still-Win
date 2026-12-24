@@ -480,6 +480,11 @@ class Rohr extends Control:
 			if farbe != v:
 				farbe = v
 				queue_redraw()
+	var teile := 1: # in so viele Felder geteilt
+		set(v):
+			if teile != v:
+				teile = v
+				queue_redraw()
 	var kopf := "" # was vorne mitläuft: "stern", "rolle" oder nichts
 	func _init(f: Color, g: Vector2) -> void:
 		farbe = f
@@ -509,6 +514,8 @@ class Rohr extends Control:
 				Requisite.strecke(Vector2(h * 0.5, h * 0.82), Vector2(x - h * 0.4, h * 0.82), farbe.darkened(0.22), maxf(2.0, h * 0.15))
 			if value < 0.995:
 				Requisite.strecke(q[1], q[7], INK, 2.0)
+		for i in range(1, teile):
+			Requisite.strecke(Vector2(size.x * i / teile, 1.5), Vector2(size.x * i / teile, h - 1.5), INK if size.x * i / teile < x else Color("cdbfa8"), 2.4)
 		Requisite.linie(Requisite.versetzt(Requisite.fein(Requisite.eckig(r, h * 0.48)), 0.0, 0.5, 4), INK, 3.0, true)
 		var m := Vector2(clampf(x, h * 0.5, size.x - h * 0.4), h * 0.5)
 		if kopf == "stern":
