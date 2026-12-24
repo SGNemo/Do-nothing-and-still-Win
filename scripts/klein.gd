@@ -21,6 +21,7 @@ var wave: Label
 var danach: Icon # Hut der nächsten Welle oder der Boss, der gleich kommt
 var pfeil: Label
 var boss: Requisite.Rohr
+var boss_bild: Icon
 var life: Requisite.Topf
 var xp: Requisite.Rohr
 var level: Label
@@ -57,7 +58,12 @@ func _ready() -> void:
 	danach = Icon.make("q0", 25)
 	zeile.add_child(danach)
 	boss = hud.bar(fight, Hud.RED, Vector2(210, 15))
-	boss.position = Vector2(PAD + 2, 48)
+	boss.position = Vector2(PAD + 26, 50)
+	boss_bild = Icon.make(Ui.BOSS_PIC[0], 34)
+	boss_bild.disc = Hud.RED
+	boss_bild.size = boss_bild.custom_minimum_size
+	boss_bild.position = Vector2(-22, -10)
+	boss.add_child(boss_bild)
 	life = Requisite.Topf.new(78.0)
 	fight.add_child(life)
 	life.set_anchors_and_offsets_preset(PRESET_BOTTOM_LEFT)
@@ -197,7 +203,9 @@ func _fight(sim: Sim, over: bool) -> void:
 	boss.visible = there and not over
 	if there:
 		wave.text = sim.enemy_name(sim.boss.kind)
-		boss.value = sim.boss.hp / sim.boss.max_hp
+		boss.value = hud.boss_bar.value
+		boss.spur = hud.boss_bar.spur
+		hud._bild(boss_bild, hud.boss_face.kind)
 	else:
 		var n := "%d/%d" % [sim.wave + 1, sim.last_wave()] if sim.wave < sim.last_wave() else "%d" % (sim.wave + 1)
 		wave.text = "%s  %s" % [n, tr(sim.wave_name(sim.wave_kinds[sim.wave]))]
@@ -217,6 +225,8 @@ func _fight(sim: Sim, over: bool) -> void:
 		sign_.reset_size()
 	xp.value = hud.xp_bar.value
 	level.text = hud.xp_label.text
+	if xp.value > 0.9:
+		xp.queue_redraw()
 	# Ansagen und Kisten kommen fertig aus der großen Anzeige
 	banner.modulate.a = hud.banner.modulate.a
 	banner.pivot_offset = banner.size * 0.5

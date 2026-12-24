@@ -107,6 +107,7 @@ var nag_label: Label
 var speed_btn: Button
 var corner: HBoxContainer
 var wave_room := 0.0
+var regung := Regung.new(self) # was die Anzeigen bewegt
 var klein := Klein.new() # Anzeige für das kleine Fenster
 var pause_btn: Button
 var small_btn: Button
@@ -430,17 +431,25 @@ func refresh_units() -> void:
 	dazu.visible = wahl
 	combo_seite.visible = combos and not wahl
 	combo_row.visible = combos
+	var wirkt := range(Geschmack.ANZAHL).filter(func(g: int) -> bool: return sim.aroma[g] >= 2).size()
+	var eng := sim.kinds() > 7 # dann ist rechts wenig Platz
+	var gross := 34.0 if sim.kinds() < 6 else 28.0 if not eng else 25.0 if wirkt < 5 else 22.0
 	var order := range(Geschmack.ANZAHL)
 	order.sort_custom(func(a: int, b: int) -> bool: return sim.aroma[a] > sim.aroma[b] or sim.aroma[a] == sim.aroma[b] and a < b)
 	for g: int in order:
 		if wahl and sim.aroma[g] > 0:
 			_combo(combo_row, g, 22.0)
 		elif not wahl and sim.aroma[g] >= 2:
-			_combo(combo_seite, g, 25.0)
-	combo_seite.columns = maxi(1, ceili(combo_seite.get_child_count() / 2.0))
+			_combo(combo_seite, g, gross)
+			regung.combo(combo_seite.get_child(-1), g)
+	combo_seite.columns = maxi(1, ceili(combo_seite.get_child_count() / (3.0 if eng and wirkt > 4 else 2.0)))
 	for i in Sim.ALL_KINDS:
 		if sim.count[i] > 0:
 			_unit(i, wahl, signs, combos)
+			if not wahl:
+				regung.truppe(unit_row.get_child(-1), i, unit_row.get_child_count() - 1)
+	if not wahl:
+		regung.gesehen()
 	if wahl:
 		for i in sim.max_kinds() - sim.kinds(): # freie Plätze
 			var pc := Requisite.Filmbild.new()
@@ -482,6 +491,7 @@ func _unit(i: int, wahl: bool, signs: bool, combos: bool) -> void:
 	var up := _icons(two, 6)
 	up.alignment = BoxContainer.ALIGNMENT_BEGIN
 	title(up, "x%d" % sim.bodies(i, sim.count[i]), 26 if not wahl else 21 if eng < 2 else 17, INK)
+	_papierrand(up.get_child(-1))
 	if _brewing(i): # kleiner Hinweis: Da lässt sich etwas mischen
 		title(up, "?", 24, RED)
 	var stars := Requisite.Sterne.new(sim.level[i], Sim.MAX_LEVEL, 17.0 if not wahl else 14.0 if eng < 2 else 11.0)
@@ -490,6 +500,11 @@ func _unit(i: int, wahl: bool, signs: bool, combos: bool) -> void:
 		return
 	up.add_child(stars)
 	_fehlt(two, i, 19 if eng < 2 else 16)
+
+## Heller Rand, unsichtbar auf Papier. Im Krimi wird das Papier durchsichtig, dann bleibt die Schrift lesbar.
+func _papierrand(l: Label) -> void:
+	l.add_theme_color_override("font_outline_color", PAPER)
+	l.add_theme_constant_override("outline_size", 9)
 
 ## Was einer Einheit zum Aufstieg fehlt, als Zeichen mit Zahl
 func _fehlt(p: Node, i: int, gross: int) -> void:
@@ -798,6 +813,7 @@ func start(s: Sim) -> void:
 	ask.hide()
 	nag.hide()
 	unit_state = ""
+	regung.start(s)
 	toast_wartet.clear()
 	if toast_tween != null:
 		toast_tween.kill()
@@ -943,7 +959,12 @@ func durchscheinen(world: World, delta: float) -> void:
 		durch[i] = maxf(0.0, durch[i] - delta)
 		if not frei and c.is_visible_in_tree() and world.dahinter(c.get_global_rect()):
 			durch[i] = 0.5
-		c.modulate.a = move_toward(c.modulate.a, 0.5 if durch[i] > 0.0 else 1.0, delta * 2.5)
+		if i == 0: # nur Streifen und Papier, Figuren und Zahlen bleiben kräftig
+			c.self_modulate.a = move_toward(c.self_modulate.a, 0.35 if durch[i] > 0.0 else 1.0, delta * 2.5)
+			for b: Control in unit_row.get_children():
+				b.self_modulate.a = c.self_modulate.a
+		else:
+			c.modulate.a = move_toward(c.modulate.a, 0.75 if durch[i] > 0.0 else 1.0, delta * 2.5)
 
 ## Die Anzeigen bekommen ihre Farbe bis Level 10 zurück, früher, wenn der Kessel in Gefahr ist.
 func draw_grey(world: World) -> void:
@@ -965,6 +986,8 @@ func draw(delta: float) -> void:
 	if int(t * 8.0) != Requisite.bild:
 		Requisite.bild = int(t * 8.0)
 		get_tree().call_group(Requisite.LEBT, "queue_redraw")
+		if xp_bar.value > 0.9:
+			xp_bar.queue_redraw()
 	ess_label.text = tr("+%d %% XP") % roundi(sim.xp_bonus * 100.0)
 	ess_label.visible = sim.xp_bonus > 0.0
 	var life := sim.hp / sim.max_hp
@@ -989,11 +1012,12 @@ func draw(delta: float) -> void:
 	next_icon.visible = q >= 0
 	if q >= 0:
 		_bild(next_icon, "q%d" % q)
-	next_wave.text = "" if sim.is_boss_wave() else tr("danach: %s") % tr(sim.wave_name(sim.wave_kinds[sim.wave + 1]))
+	next_wave.text = "" if sim.is_boss_wave() else tr("Gleich kommt: %s" if Regung.boss_naht(sim) else "danach: %s") % tr(sim.wave_name(sim.wave_kinds[sim.wave + 1]))
 	xp_bar.value = clampf((sim.earned - sim.last_at) / maxf(1.0, sim.next_at - sim.last_at), 0.0, 1.0) if not sim.paused else 1.0
 	xp_label.text = tr("Level %d") % sim.player_level
 	refresh_units()
 	refresh_finds()
+	regung.laufen(delta)
 	einstieg.draw(delta)
 	einstieg.modulate.a = 0.0 if titel.haelt or schluss.visible else 1.0
 	toast.visible = not sim.paused and not sim.over and not titel.haelt and toast.modulate.a > 0.0 # im Level-up warten und danach weiterzeigen
@@ -1007,6 +1031,7 @@ func draw(delta: float) -> void:
 		var face := Ui.BOSS_PIC[clampi((3 if sim is Western else 6 if sim is Krimi else 0) + sim.boss_kinds().find(sim.boss.kind), 0, Ui.BOSS_PIC.size() - 1)]
 		_bild(boss_face, face)
 		boss_bar.value = sim.boss.hp / sim.boss.max_hp
+		boss_bar.nachlauf(delta)
 	danger.visible = life < 0.45 and not sim.over
 	danger.modulate.a = clampf((0.45 - life) / 0.25, 0.0, 1.0) * (0.8 + 0.2 * sin(t * 4.0))
 	mid.visible = (not sim.paused or szene) and not sim.over # neben den Karten steht schon, was als Nächstes kommt
@@ -1038,7 +1063,8 @@ func _kesselzettel() -> Dictionary:
 func _tafel(life: float) -> void:
 	var s := sim.stage()
 	var knapp := life < 0.3
-	var kopf := tr("Kessel in Gefahr!") if knapp else tr("Kessel %s") % tr(Sim.STAGE_NAMES[s])
+	var dank := regung.dank > 0.0 and not knapp
+	var kopf := tr("Kessel in Gefahr!") if knapp else tr("Puh, gerettet!") if dank else tr("Kessel %s") % tr(Sim.STAGE_NAMES[s])
 	var extra := tr(sim.extra_line())
 	var sagt := extra if extra != "" else pot_words(sim)
 	var stand := str(kopf, sagt, s, sim.stufe)
@@ -1050,7 +1076,7 @@ func _tafel(life: float) -> void:
 	left_state = stand
 	stage_label.text = kopf
 	stage_label.add_theme_color_override("font_color", Color("a31f10") if knapp else INK)
-	left_sign.farbe = PAPER.lerp(RED, 0.35) if knapp else PAPER.lerp(World.STAGE_COLOR[s], 0.35)
+	left_sign.farbe = PAPER.lerp(RED, 0.35) if knapp else PAPER.lerp(GOLD, 0.6) if dank else PAPER.lerp(World.STAGE_COLOR[s], 0.35)
 	hp_label.text = sagt
 	hp_label.visible = sagt != ""
 	var wide := Ui.TEXT.get_multiline_string_size(sagt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x > 224.0
