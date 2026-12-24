@@ -994,8 +994,9 @@ func _act(s: Show, anim: String, dur: float) -> void:
 		return
 	var fr := s.f.sprite_frames
 	var neu := anim == "angriff" and fr.has_animation("ausholen") # beginnt mit dem Wischbild, das Ausholen lief schon
-	s.act = maxf(dur, fr.get_frame_count(anim) / fr.get_animation_speed(anim) / 1.4 / sqrt(maxf(pace, 1.0))) if neu else dur
-	s.f.play(trick.angriff.bild(s, anim))
+	var zeigt: StringName = trick.angriff.bild(s, anim)
+	s.act = maxf(dur, fr.get_frame_count(zeigt) / fr.get_animation_speed(zeigt) / 1.4 / sqrt(maxf(pace, 1.0))) if neu else dur
+	s.f.play(zeigt)
 	s.f.frame = 6 if anim == "angriff" and not neu else 0
 
 ## Wer eine Weile herumsteht, macht ab und zu Faxen. Reine Darstellung, deshalb eigener Zufall. true: spielt gerade

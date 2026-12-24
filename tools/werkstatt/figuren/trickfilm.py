@@ -121,6 +121,7 @@ def haltung(c,an,u,e):
 BILDER={'move':24,'idle':16,'hol':4,'atk':10,'hit':8,'die':12,'flug':4,'gag':28}
 NAMEN=[('move','laufen',24,True),('idle','warten',16,True),('hol','ausholen',10,True),('atk','angriff',14,False),('hit','getroffen',28,False),('die','sterben',18,False),('flug','flug',14,True),('gag','faxen',20,False)]
 WILD={'hol2':'hol','atk2':'atk'} # uebertriebene Fassung ab Stufe 3, dieselbe Zeichnung mit e['wild']=1
+POINTE={'hol3':'hol','atk3':'atk'} # Schlusspointe, siehe pointen.py
 SCHLEIFE={'move','idle','hol','flug'}
 def bild(f,gr,an,i,n,e,ink=1.25):
     w,h,ox,oy=gr; c=F(w,h,ox,oy,e.get('ink',ink),i+97*list(BILDER).index(an),e.get('hoch',56)); u=i/n if an in SCHLEIFE and not(an=='hol' and e.get('schwung')) else i/max(1,n-1)

@@ -222,7 +222,7 @@ func rest_treffer(src: int, spielraum := 0.35) -> float:
 ## Ein Schlag aus den Regeln
 func will_schlagen(s: World.Show) -> void:
 	var z := s.z
-	if s.tr >= 0 and not angriff.will(s): # so schnell schaut niemand
+	if s.tr == Sim.MOPS or s.tr >= 0 and not angriff.will(s): # so schnell schaut niemand
 		return
 	z.seit = 0.0
 	if z.vorab > 0.0:
@@ -604,6 +604,10 @@ func _landen(s: World.Show, u: Sim.Unit, enemy: bool) -> void:
 	var z := s.z
 	z.q = 0.5
 	z.qv = 0.0
+	if s.tr == Sim.SCHLEIM and not enemy and angriff.will(s): # sein Schlag ist die Landung
+		w._act(s, "angriff", 0.3)
+		angriff.schlag(s, _seite(s))
+		z.q = 0.6
 	if z.held:
 		z.held = false
 		_pauken(s, World.kind_color(u.kind))
