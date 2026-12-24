@@ -821,6 +821,13 @@ class Knopf extends Button:
 				for i in 5:
 					Requisite.punkt(size * 0.5 + Vector2.from_angle(TAU * i / 5 - PI * 0.5) * g * 0.165, g * 0.062, PAPER)
 				Requisite.punkt(size * 0.5, g * 0.035, PAPER)
+			"naeher", "weiter": # Lupe mit Plus oder Minus
+				Requisite.strecke(Vector2(0.58, 0.58) * g, Vector2(0.75, 0.75) * g, INK, g * 0.11)
+				Requisite.punkt(Vector2(0.44, 0.44) * g, g * 0.24, INK)
+				Requisite.punkt(Vector2(0.44, 0.44) * g, g * 0.17, PAPER)
+				Requisite.strecke(Vector2(0.35, 0.44) * g, Vector2(0.53, 0.44) * g, INK, w)
+				if zeichen == "naeher":
+					Requisite.strecke(Vector2(0.44, 0.35) * g, Vector2(0.44, 0.53) * g, INK, w)
 			"pause":
 				for x: float in [0.33, 0.55]:
 					Requisite.flaeche(Requisite.eckig(Rect2(Vector2(x, 0.29) * g, Vector2(0.13, 0.42) * g), g * 0.03), INK)
