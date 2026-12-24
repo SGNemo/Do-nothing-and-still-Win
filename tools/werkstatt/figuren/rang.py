@@ -137,9 +137,8 @@ def hut(n,s):
 def kranz(): c=F(108,108,54,54,1.25); c.zitter=0; c.druck=0; strahlen(c); return PK['klein'](c.out())
 def anker(a):
     # Kopfstellen eines Bildes: [x, y, Neigung] in Bildpunkten ab dem Fuss, y nach oben
-    n,an,i=a; f,gr,_,e=FIG[n]; m=dict(liste(n))[an]; h=[]
+    n,an,i=a; f,gr,_,e=FIG[n]; m=dict(liste(n))[an]; h=[]; f,an,e=fassung(n,an,f,e)
     def z(c,x,u): f(c,x,u,e); h.extend(c.kopf)
-    if an in WILD: an=WILD[an]; e=dict(e,wild=1)
     bild(z,gr,an,i,m,e); h=[[round(x*2,1),round(y*2,1),round(r,2)] for x,y,r in h]
     return [h[1],h[0],h[2]] if n=='kraehen' and len(h)>=3 else h   # der oberste Vogel fuehrt
 def zeige(ziel,an,stufen=(1,2,3,4)):

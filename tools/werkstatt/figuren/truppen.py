@@ -5,6 +5,7 @@ os.chdir(os.path.dirname(os.path.abspath(__file__)))
 from trickfilm import *
 import neu as Q, mehr as M, diener as D, truppen2 as T2, figuren_alt as A
 from neu import nase, augen, kraehe
+import pointen
 from truppen2 import mopskopf, ohren, krakenkopf, huhnkopf, ei, funken, F1 as FE1, F2 as FE2, P1, P2, CR, B1, B2, RT, RD, K1_, K2_, K3_, U1, U2, GE, GD, HO, HD
 KEY=key
 def ph(t,a,b): return min(1,max(0,(t-a)/(b-a)))       # Abschnitt a..b als 0..1
@@ -14,6 +15,7 @@ def skelett(c,an,u,e):
     # Klappriger Fechter: stolziert, holt weit hinter dem Kopf aus. Faxe: der Kopf springt ab und landet verkehrt herum
     W_=e.get('wild',0); g=Gang(an,u,12,12,3.6,e=e); hip=14; bone=H('fff0b4'); bd=H('dcb862'); k=g.k; w=g.w; t=u if an=='gag' else 0
     def klinge():
+        if e.get('ohne'): return
         a=(6+k,hip+10+g.y); q=.85+.35*sin(w-.5); h=(a[0]+13*cos(q-.5),a[1]+11*sin(q-.5)+2*abs(g.arm))
         if an=='idle': q=1.05+.10*sin(w-.7)
         if an=='hol': q=2.5+.05*sin(w*2); h=(a[0]-9,a[1]+13)
@@ -189,7 +191,7 @@ def teufel(c,an,u,e):
         if an=='gag': v=KEY(t,(.05,0),(.18,1),(.85,1),(.97,0)); h=(lerp(a[0]+13,25+2.2*cos(t*60),v),lerp(a[1]+1,hip+26+2.2*sin(t*60),v)); L=18; r=1-.99*min(1,v*3)
         c.hose(a,h,L,-1,1.6)
         if an=='atk' and u<.05: c.bogen((a[0]-2,a[1]+2),(27+10*W_,24+12*W_),2.7,.1,16+13*W_,H('ff9a2e'),H('e0601a'))
-        if r>.1: flamme(c,h[0]+3*cos(rot),h[1]+3,r,rot,w)
+        if r>.1 and not e.get('ohne'): flamme(c,h[0]+3*cos(rot),h[1]+3,r,rot,w)
         c.glove(h[0],h[1],4.4,.6,'offen' if an!='gag' else 'faust')
     if an=='hol': wurf()
     legs(c,g,hip,13,1.7,4.6,H('4fae5a'),H('2f7a3c')); g.body(c,hip); zug=(5 if an=='move' else 0)+(-9 if an=='hol' else KEY(u,(0,-14),(.112,-10),(.4,6),(.7,-3),(1,0)) if an=='atk' else 0); fl=lambda q:3.6*sin(w*2+q*1.9); fx=lambda q:-zug*q
@@ -325,7 +327,7 @@ def hase(c,an,u,e):
     for s in(-1,1): c.shape([(0,16),(s*6,19),(s*6,13)],RT,c.ink*.8)
     q=1+.05*sin(w*2)+((1+.5*W_)*KEY(u,(0,.1),(.112,.46),(.24,.28),(.4,-.22),(.6,.1),(1,0)) if an=='atk' else 0); c.push(12,6+(1.6*sin(2*w-1.6) if an=='move' else 0),.12,q,1/q); c.shape(cat([(-9,8),(-10,-6),(0,-10),(12,-6),(12,8)],6),RT,None,RD,(-2,1.6)); [c.line([(x0,6),(x0+4.6,-7)],.7,GE) for x0 in(-8,-2.6,3,8)]
     c.ell(1,8.6,11.4,4.2-(1.6 if an=='atk' and u<.3 else 0),CR,0,None,H('d8c090'),(-1,1)); c.shape(cat([(-9.6,-5),(0,-9),(11.8,-5),(11.4,-8),(0,-12),(-9,-8)],5),GE,c.ink*.7); c.pop(); c.pop()
-    for i,s in enumerate((-1,1)):
+    for i,s in enumerate((-1,1)) if not e.get('ohne') else ():
         a=(3+s*6,hip+13+g.y); z=max(-1,min(1,1.6*sin(w*2+(0 if s>0 else pi)-.4))) if an in('move','idle','gag') else 0; h=(12+s*(9 if s>0 else 12),hip+(21 if s>0 else 16.5)+g.y+3.4*z+(1.5 if an=='move' else 0)); r=-.55+.75*z; L=13
         if an=='idle': h=(12+s*(9 if s>0 else 12),hip+(20 if s>0 else 16)+2.2*z); r=-.5+.4*z
         if an=='hol': h=(2-5*weit(u)+s*12,hip+34+12*weit(u)); r=2.0-.5*s; L=24
@@ -527,8 +529,8 @@ def alt(f,**x):
 KN=(H('fff0b4'),H('dcb862'))
 # ---------------------------------------------------------------- Liste: Zeichnung, Rahmen (Breite, Hoehe, Fuss x, Fuss y von oben), alter Rahmen, Eigenart, Wolke beim Verschwinden
 def wolke(f,R,y,*p): return lambda c,an,u,e: puff(c,(u-.3)/.7,R,y,*p) if an=='die' and u>.3 else f(c,an,u,e)
-RAHMEN={'skelett':(216,170,88,140),'bombenschleim':(180,120,90,100),'golem':(220,178,96,150),'kraehen':(230,150,110,112),'geist':(200,150,76,130),'feuerteufel':(210,150,92,130),
- 'pilz':(180,132,86,112),'rollmops':(190,110,100,90),'trommelhase':(180,150,84,130),'krake':(240,130,110,110),'suppenhuhn':(190,120,110,100),'irrlicht':(170,140,76,114)}   # mit Platz fuer weite Schlaege
+RAHMEN={'skelett':(216,170,88,140),'bombenschleim':(180,120,90,100),'golem':(220,178,96,150),'kraehen':(230,164,110,126),'geist':(200,150,76,130),'feuerteufel':(210,150,92,130),
+ 'pilz':(180,132,86,112),'rollmops':(190,110,100,90),'trommelhase':(180,150,84,130),'krake':(240,130,110,110),'suppenhuhn':(190,120,110,100),'irrlicht':(212,140,82,114)}   # mit Platz fuer weite Schlaege
 FIG={
  'skelett':(wolke(skelett,16,9),(150,124,58,104),(108,94,42,80),dict(stolz=-.05,lag=.14,wisch=(14,-4),hoch=56)),
  'bombenschleim':(wolke(schleim,26,14,H('dff06a'),H('a9c42e')),(140,112,66,94),(130,90,64,72),dict(bieg=.6,hoch=50,wisch=(0,0))),
@@ -543,7 +545,7 @@ FIG={
  'suppenhuhn':(wolke(huhn,18,18,CR,H('e0b878')),(136,92,68,80),(112,74,54,64),dict(bieg=.5,hoch=50,wisch=(0,-8))),
  'irrlicht':(wolke(irrlicht,16,18,H('c8fbff'),H('6fd2de')),(108,92,42,78),(64,76,32,68),dict(bieg=.5,hoch=48,wisch=(12,0))),
 }
-for n in FIG: FIG[n][3].update(schwung=1,bilder={'hol':6,'hol2':6,'atk2':10})
+for n in FIG: FIG[n][3].update(schwung=1,bilder={'hol':6,'hol2':6,'atk2':10,'hol3':6,'atk3':10})
 for n,r in RAHMEN.items(): FIG[n]=(FIG[n][0],r,*FIG[n][2:])
 KL={'bilder':{'move':16,'idle':12,'hol':4,'atk':8,'hit':6,'die':12,'flug':0,'gag':0}}   # Mischungen sind gross, dafuer weniger Bilder
 DI_={'bilder':{'move':16,'idle':12,'hol':4,'atk':8,'hit':6,'die':12,'flug':4,'gag':0}}
@@ -567,14 +569,19 @@ FIG.update({
  'mix-geisterschiff':(wolke(alt(T2.schiff),42,44,H('ffd6ec'),H('eaa0cc')),(172,146,76,124),(150,134,66,116),dict(KL,dehn=1,bieg=.5,hoch=100,wisch=(12,0))),
 })
 FIG['beschwoerer']=FIG['beschwoerer'][:2]+((88,82,40,74),)+FIG['beschwoerer'][3:]
-NAMEN+=[('hol2','ausholen-wild',10,False),('atk2','angriff-wild',14,False)]; BILDER.update(hol2=0,atk2=0)
+NAMEN+=[('hol2','ausholen-wild',10,False),('atk2','angriff-wild',14,False)]; NAMEN+=[('hol3','ausholen-pointe',10,False),('atk3','angriff-pointe',12,False)]; BILDER.update(hol2=0,atk2=0,hol3=0,atk3=0)
 import zauberer; zauberer.dazu(FIG,NAMEN,BILDER,SCHLEIFE)   # rennen, jubeln, ducken, wedeln, werfen, lesen, kosten, stolpern
 # ---------------------------------------------------------------- Ansehen und Einbauen
 import types
 _p=open('paket.py').read(); PK={'Image':Image,'os':os,'np':np}; exec(_p[_p.index('def klein('):_p.index('def faerbe(')],PK); exec(_p[_p.index('def packe('):_p.index('def hol(')],PK)
+def fassung(n,an,f,e):
+    # uebertriebene Fassung (hol2, atk2) und Schlusspointe (hol3, atk3) benutzen die Bewegung von hol und atk
+    if an in WILD: return f,WILD[an],dict(e,wild=1)
+    if an in POINTE: return (lambda c,x,u,e_:pointen.P[n](c,f,x,u,e_)),POINTE[an],e
+    return f,an,e
 def mach(a):
     n,an,i=a; f,gr,alt,e=FIG[n]; m=e.get('bilder',{}).get(an,BILDER[an])
-    if an in WILD: an=WILD[an]; e=dict(e,wild=1)
+    f,an,e=fassung(n,an,f,e)
     return bild(lambda c,x,u:f(c,x,u,e),gr,an,i,m,e)
 def fertig(a):
     # Bild in Spielgroesse mit Aussenrand

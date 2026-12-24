@@ -6,10 +6,17 @@ extends RefCounted
 ## ein Schlag je `pause`, dafür mit richtigem Ausholen. Er liegt immer auf einem Treffer aus den Regeln.
 ## Bilder: `ausholen` ist eine Folge (0 locker, 3 gespannt, 4 und 5 zittern), `angriff` beginnt mit dem Wischbild.
 ## Ab Stufe WILD gelten `ausholen-wild` und `angriff-wild`. Gezeichnet in tools/werkstatt/figuren/truppen.py.
+## Schlusspointe: Nach FOLGE normalen Schlägen kommt ein eigener großer Gag (`ausholen-pointe`, `angriff-pointe`, gezeichnet in pointen.py),
+## ab Stufe 2 und mit jeder Stufe öfter. Jeder zweite normale Schlag kommt aus der Gegenrichtung, damit sich nichts sofort wiederholt.
 ## Die Fläche am Boden (flaechen.gd) füllt sich im selben Maß wie das Ausholen und blitzt mit dem Wischbild.
 
 const WILD := 3 # ab dieser Stufe übertriebene Bilder
 const VOR := 0.24 # Sekunden zum Ausholen
+const FOLGE := [99, 99, 3, 2, 1] # so viele normale Schläge vor einer Schlusspointe, je Stufe
+const POINTE_RUHE := 0.3 # Sekunden zwischen zwei Pointen der ganzen Bande, sonst sieht man keine
+const POINTE_VOR := 0.4 # Sekunden zum Ausholen, man soll das große Ding kommen sehen
+const POINTE_GROSS := 0.75 # um so viel wächst die Figur dabei, bei großer Bande weniger
+const POINTE_PAUSE := 1.0
 const MAX_NACH := 10 # Nachbilder zugleich
 const NACH := 0.2
 
@@ -38,7 +45,12 @@ class Stand:
 	var dauer := 0.0 # so lange lädt sie zurzeit nach, in Spielsekunden
 	var wild := false
 	var stufe := 1
+	var zahl := 0 # normale Schläge seit der letzten Pointe
+	var pointe := false # der nächste (oder laufende) Schlag ist eine
+	var war := false # der letzte war eine
 	var rast := false
+	var gross := 0.0 # für die Pointe wächst sie, 0 bis 1
+	var um := 0 # so viele hat der Rollmops auf dieser Bahn schon umgeworfen
 	var dir := Vector2.RIGHT # wohin es geht
 	var nah := false
 	var ziel: Sim.Unit
@@ -53,6 +65,7 @@ class Nachbild:
 var trick: Trick
 var w: World
 var nach: Array[Nachbild] = []
+var pointe_ab := 0.0 # vorher beginnt keine neue Pointe
 var schlaege := {} # Kennungen, die in diesem Bild zugeschlagen haben, liest die Fläche
 
 func _init(t: Trick) -> void:
@@ -63,6 +76,7 @@ func leer() -> void:
 	for n in nach:
 		n.f.queue_free()
 	nach.clear()
+	pointe_ab = 0.0
 	schlaege.clear()
 
 static func macht(u: Sim.Unit, enemy: bool) -> bool:
@@ -79,6 +93,8 @@ static func wucht(st: Stand) -> float:
 
 ## Bild für diese Bewegung, ab Stufe WILD die übertriebene Fassung
 func bild(s: World.Show, anim: String) -> StringName:
+	if s.z.ang != null and s.z.ang.pointe and s.f.gang.has(StringName(anim + "-pointe")):
+		return StringName(anim + "-pointe")
 	if s.z.ang != null and s.z.ang.wild and s.f.gang.has(StringName(anim + "-wild")):
 		return StringName(anim + "-wild")
 	return StringName(anim)
@@ -96,7 +112,7 @@ func will(s: World.Show) -> bool:
 	return not st.rast and st.her >= _pause(st, s) * 0.8
 
 func _pause(st: Stand, s: World.Show) -> float:
-	return ART[s.tr].pause * (1.12 - 0.08 * st.stufe) / trick._tempo()
+	return maxf(ART[s.tr].pause * (1.12 - 0.08 * st.stufe), POINTE_PAUSE if st.war else 0.0) / trick._tempo()
 
 ## In jedem Bild vor dem Zeichnen. Liefert, wie weit ausgeholt ist.
 func fuehre(s: World.Show, u: Sim.Unit, delta: float, moving: bool) -> float:
@@ -106,6 +122,11 @@ func fuehre(s: World.Show, u: Sim.Unit, delta: float, moving: bool) -> float:
 	st.stufe = clampi(w.sim.level[u.kind], 1, 4)
 	if s.act <= 0.0: # mitten im Schlag wechselt niemand die Waffe
 		st.wild = st.stufe >= WILD
+		if st.zahl < FOLGE[st.stufe] or trick.klein or trick.frei_tempo:
+			st.pointe = false
+		elif not st.pointe and st.nah and st.k <= 0.0 and w.t >= pointe_ab:
+			st.pointe = true
+			pointe_ab = w.t + POINTE_RUHE
 	if not moving:
 		return st.k
 	st.her += delta
@@ -120,6 +141,12 @@ func fuehre(s: World.Show, u: Sim.Unit, delta: float, moving: bool) -> float:
 	st.cd = u.cd
 	if neu:
 		st.dauer = u.cd
+	if u.kind == Sim.MOPS: # sein Schlag sitzt da, wo er unterwegs den Ersten umwirft
+		var um: int = u.done.size() if u.hold > 0.0 and u.done != null else 0
+		if um > st.um and s.act <= 0.0 and will(s):
+			w._act(s, "angriff", 0.3)
+			schlag(s, signf(u.vel.x) if absf(u.vel.x) > 0.3 else 1.0)
+		st.um = um
 	if u.hold > 0.0 and u.kind == Sim.MOPS or u.emerge > 0.0: # rollt schon
 		st.k = 0.0
 		return 0.0
@@ -134,7 +161,7 @@ func fuehre(s: World.Show, u: Sim.Unit, delta: float, moving: bool) -> float:
 	var in_ := u.cd / w.pace
 	if st.dauer > 0.0 and st.her + in_ < _pause(st, s) * 0.8:
 		in_ += st.dauer / w.pace * ceilf((_pause(st, s) * 0.8 - st.her - in_) / (st.dauer / w.pace))
-	var soll := clampf(1.0 - in_ / (VOR / trick._tempo()), 0.0, 1.0) if st.nah and s.act <= 0.0 else 0.0
+	var soll := clampf(1.0 - in_ / ((POINTE_VOR if st.pointe else VOR) / trick._tempo()), 0.0, 1.0) if st.nah and s.act <= 0.0 else 0.0
 	st.k = move_toward(st.k, soll, delta / (0.1 if soll > st.k else 0.16))
 	return st.k
 
@@ -163,12 +190,30 @@ func _nah(p: Vector2, r: float) -> Sim.Unit:
 			best = e
 	return best
 
+## Für die Schlusspointe wächst die Figur und tritt nach vorn, sonst geht der Gag im Gedränge unter. Ruft DammbruchWelt._place.
+func wachsen(s: World.Show, delta: float, bande: float) -> float:
+	var st: Stand = s.z.ang
+	if st == null:
+		return 1.0
+	var soll := 0.0
+	if st.pointe and not st.rast:
+		soll = st.k if s.act <= 0.0 else clampf(s.act * 5.0, 0.0, 1.0)
+	st.gross = lerpf(st.gross, soll, 1.0 - exp(-(22.0 if soll > st.gross else 12.0) * delta))
+	if st.gross < 0.01:
+		if st.gross > 0.0: # einmal zurück in die Reihe
+			st.gross = 0.0
+			s.f.sorting_offset = 0.0
+		return 1.0
+	s.f.sorting_offset = 1.6 * st.gross
+	return 1.0 + POINTE_GROSS / bande * st.gross
+
 ## Haltung beim Ausholen: Höhe, Neigung, Versatz am Boden, Hüpfer. f ist die Blickrichtung.
 func haltung(s: World.Show, f: float) -> Array:
 	var st: Stand = s.z.ang
 	var a: Dictionary = ART[s.tr]
 	var k := st.k * st.k * wucht(st)
-	return [1.0 + (a.q - 1.0) * k, a.t * f * minf(k, 1.3), _wohin(st, f) * -a.zug * k, a.hop * k]
+	var gegen := st.zahl % 2 == 1 and not st.pointe
+	return [1.0 + (a.q - 1.0) * k, a.t * f * minf(k, 1.3) * (-0.8 if gegen else 1.0), _wohin(st, f) * -a.zug * k * (0.4 if st.pointe else 1.0), (a.hop + (0.3 if gegen else 0.0)) * k]
 
 func _wohin(st: Stand, f: float) -> Vector2:
 	return st.dir if st.ziel != null and signf(st.dir.x) == f else Vector2(f, 0.0)
@@ -178,18 +223,22 @@ func schlag(s: World.Show, f: float) -> void:
 	var st := stand(s)
 	var a: Dictionary = ART[s.tr]
 	var z := s.z
-	var m := wucht(st)
+	var m := wucht(st) * (1.35 if st.pointe else 1.0)
 	st.k = 0.0
+	st.war = st.pointe
+	st.zahl = 0 if st.pointe else st.zahl + 1
 	st.her = 0.0
 	st.rest = st.stufe - 1 if not trick.klein and not trick.frei_tempo else 0
 	st.spur = 0.0
 	schlaege[s.id] = true
 	z.q = 1.0 + (a.sq - 1.0) * m
 	z.qv = a.sqv * m
-	z.tv = a.kipp * f * m
+	z.tv = a.kipp * f * m * (1.0 if st.zahl % 2 == 1 or st.war else -0.6)
 	z.ov = _wohin(st, f) * a.stoss * m
 	if a.sprung > 0.0:
 		z.hv = a.sprung * sqrt(m)
+	if st.war:
+		_platt(s, st)
 	match s.tr:
 		Sim.GOLEM:
 			z.hop = 0.0
@@ -208,6 +257,27 @@ func schlag(s: World.Show, f: float) -> void:
 			if st.stufe >= 2 and trick.frei >= 1.0:
 				trick.frei -= 1.0
 				trick.staub(s.feet - trick.bx * 0.5 * f, 0.55 + 0.1 * st.stufe, 1)
+
+## Die Schlusspointe trifft sichtbar: Wer am Einschlag steht, wird platt und geht wieder auf. Nur im Bild, die Regeln haben schon entschieden.
+func _platt(s: World.Show, st: Stand) -> void:
+	var p := st.ziel.pos if st.ziel != null and not st.ziel.gone else Vector2(s.feet.x, s.feet.z)
+	var n := 0
+	for e in w.sim.enemies:
+		if n >= 6:
+			break
+		if e.gone or e.air > 0.0 or Sim.is_boss(e.kind) or e.pos.distance_squared_to(p) > 5.0 or not w.shows.has(e.id):
+			continue
+		var z: Trick.Zug = w.shows[e.id].z
+		z.q = 0.32
+		z.qv = 0.0
+		z.wach = true
+		n += 1
+	if n > 0:
+		trick.staub(World.v3(p), 0.9 + 0.15 * st.stufe, 2)
+		if trick.frei >= 2.0:
+			trick.frei -= 2.0
+			trick.welle(World.v3(p), 3.5)
+		trick.beben(World.v3(p), 2.0, 2.0 + st.stufe)
 
 ## Nachbilder ziehen hinter dem Schlag her: je Stufe eines mehr. Einmal je Figur und Bild, nachdem sie steht.
 func spur(s: World.Show, delta: float) -> void:
