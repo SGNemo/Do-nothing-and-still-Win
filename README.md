@@ -105,16 +105,22 @@ Jeder große Angriff kündigt sich an und trifft eine Stelle, keinen Verfolgten.
 - Messen: `tools/schnell.sh 16 "styles=zufällig,Vielfalt" "keep=jedes 4.,zum Kessel" topf=3 stufe=2 ausr=voll`. „zum Kessel" spielt so, wie der Kessel es belohnt. Ansehen: Startoptionen `topf=1 stufe=2`.
 
 ## Kleines Fenster
+- Zoom: Mausrad, Plus und Minus, 0 für normal (`main.gd`, `zoomen`). Nur im Kampf, bei Karten, Pause und Kino tut er nichts. Die Stufe steht im Spielstand unter `zoom`, für das kleine Fenster unter `klein.zoom`. Die Kamera rückt nur (`World.abstand`), sie dreht sich nie.
+- Der Zoom ändert nie einen Run: Gegner erscheinen immer außerhalb des weitesten Bildes (`Sim.BILD`), egal was eingestellt ist. Wer `World.ZOOM_WEIT`, den Blickwinkel oder `_bildmitte` ändert, muss `Sim.BILD` nachrechnen.
+- Trupps laufen in `ANLAUF` Spielsekunden herein (`Sim._kommt`) und sammeln sich dort, wo sie früher aus dem Boden kamen. Neue Gegnergruppe: erst wie gewohnt hinstellen, dann `_kommt(p)`. Hinterhalte, Gullys, Kakteen und Nestbrut kommen weiter aus dem Boden. Ansehen: Startoption `zoom=1.4`.
 - `scripts/fenster.gd`: Fenster in der Ecke (Knopf `Klein`, F9). Immer oben, nimmt nie den Tastaturfokus. Größe nach Höhe des Monitors, Platz als Anteil der freien Fläche, beides im Spielstand unter `klein`.
 - `scripts/klein.gd`: eigene Anzeige, gerechnet auf 480 x 270. Liest nur aus `Sim` und `Hud`, wählt über dieselben Signale. Neue Kartenarten bekommen ihre Texte in `Hud.card_words`, das gilt für beide Ansichten.
 - Prüfen: `godot --headless --path . --script tools/fenster.gd` rechnet erdachte Monitore durch. Bilder wie unten mit `EXTRA=klein=1 tools/shots.sh …`.
 
 ## Kulissen
-- `scripts/umgebung.gd` baut die gemalte Umgebung: Boden, Landschaft, was im Wind weht, dunkle Umrisse am unteren Bildrand. Welche Welt welche nimmt, sagt `_kulisse()` in `world.gd`, `western_welt.gd`, `krimi_welt.gd`. Alles hängt nur vom Ort ab, die Regeln wissen davon nichts.
-- Neues Ding: in `tools/werkstatt/kulissen.py` malen und in `WELT` eintragen (Breite, Höhe, Fußpunkt), `python3 tools/werkstatt/kulissen.py . friedhof` schreibt Sammelbild und `scripts/kulissen_teile.gd`. Dann in `umgebung.gd` aufstellen. Böden: `boden.py`, Malmaschine: `aquarell.py` (numpy, scipy, pillow).
+- `scripts/umgebung.gd` baut die gezeichnete Umgebung: Boden, Landschaft, was im Wind weht, dunkle Umrisse am unteren Bildrand. Welche Welt welche nimmt, sagt `_kulisse()` in `world.gd`, `western_welt.gd`, `krimi_welt.gd`. Alles hängt nur vom Ort ab, die Regeln wissen davon nichts.
+- Neues Ding: in `tools/werkstatt/kulissen.py` malen und in `WELT` eintragen (Breite, Höhe, Fußpunkt), `python3 tools/werkstatt/kulissen.py . friedhof` schreibt Sammelbild und `scripts/kulissen_teile.gd`. Dann in `umgebung.gd` aufstellen. Böden: `boden.py`, Zeichenmaschine: `cel.py` (numpy, scipy, pillow).
+- Stil seit Runde 12: Trickfilm der 1930er statt Aquarell. Flache Farben, ein harter Schatten rechts unten, dunkelblaue Tuschelinie (`TUSCHE` in `cel.py`), dünner als bei den Figuren. Regel: Die Karte bleibt ruhiger und matter als alles, was darauf kämpft, und reines Schwarz gehört den Gegnern. Die Bilder sind doppelt so fein wie ihre Maße in `kulissen_teile.gd` (`AUS`), damit sie auch herangezoomt scharf sind.
+- Klare Kanten am Boden: Flecken und Wege stehen als Abstand zum Rand in `flecken.png` und `karte-friedhof.png`, `kante()` und `tusche()` machen daraus Fläche und Linie. Nie eine weiche Wolke mit Schwellwert abschneiden, das gibt Treppen.
+- Zoom: `World` setzt `Umgebung.zoom` (1 = normal). Ab dem Herauszoomen wird bis `WEIT` gestreut, die Umrisse vorn wandern mit der Kamera mit.
 - Tiere (`scripts/getier.gd`, gemalt in `leben.py`) sitzen herum und fliehen vor Kessel, Figuren und Knall. Welche es wo gibt, steht in `Getier.WER`, höchstens `VIELE` zugleich.
 - Die Umgebung reagiert: `Umgebung.stoss(ort, weite)` lässt Dinge hüpfen, Lichter zucken und Tiere fliehen. Gerufen wird es von `World._fx` (große Explosionen und Wellen) und `Trick.beben`. Halme biegen sich vor dem Kessel weg (`kulisse.gdshader`).
-- Farben der Böden mischen die Shader `stil/shader/boden*.gdshader`, Gemeinsames steht in `aquarell.gdshaderinc`. Friedhofswege stehen in `karte-friedhof.png`, Shader und Aufstellung lesen dieselbe Karte.
+- Farben der Böden mischen die Shader `stil/shader/boden*.gdshader`, Gemeinsames steht in `trickboden.gdshaderinc`. Friedhofswege stehen in `karte-friedhof.png`, Shader und Aufstellung lesen dieselbe Karte.
 - Schwarz-weiß und bunt: Ein Run beginnt ganz ohne Farbe. `scripts/grau.gdshaderinc` nimmt sie weg, einmal im Kinofilter über dem Spielfeld, einmal schwächer über den Anzeigen (`Hud.grau`, bis Level 10 kehrt ihre Farbe zurück). Boden und Dinge sind immer bunt gemalt. Wie weit der Kessel eingefärbt hat, steht in `World._ground_goal` (Level 1: 3 m, Level 10: 11 m, Level 20: 25 m, etwa ab Level 31 alles).
 - Bilder in `stil/kulissen` bleiben ohne VRAM-Kompression, sonst dauert jedes Bild in der Cloud (Software-Grafik) zehnmal so lange.
 

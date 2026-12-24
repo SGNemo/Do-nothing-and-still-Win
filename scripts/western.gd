@@ -303,6 +303,19 @@ func _side() -> float:
 func _any_part() -> float:
 	return kp.x if rng.randf() < 0.4 else wagon_pos(rng.randi_range(0, wagons.size() - 1)).x
 
+func _bildmitte() -> Vector2: # je länger der Zug, desto weiter hinten, beim Gegenzug wieder weiter vorn
+	var tail := -3.0 * wagons.size() + 1.0
+	if boss != null:
+		tail = minf(tail, (boss.pos.x - kp.x) * 0.52) if boss.kind == DECKEL else (3.0 if boss.kind == BOSS else tail * 0.4 + 2.0)
+	return kp + Vector2(tail, 0)
+
+## Reiter kommen von hinten am Gleis entlang, alle anderen quer aus der Wüste.
+func _am_rand(p: Vector2) -> Vector2:
+	var m := _bildmitte()
+	if p.x < wagon_pos(wagons.size() - 1).x - 10.0:
+		return Vector2(m.x - remap(p.y, BILD[0], -BILD[1], BILD[2], BILD[3]), p.y)
+	return Vector2(p.x, BILD[0] if p.y > 0.0 else -BILD[1])
+
 func _party(at: Vector2) -> Pack:
 	var p := _new_pack(at, 0)
 	p.attack = true
@@ -333,8 +346,7 @@ func _riders(n: int) -> void:
 		e.pos += Vector2(-2.0 * (i / 2), 1.7 * (i % 2)) - e.off
 		e.prev = e.pos
 		e.emerge = 0.1 + 0.25 * i
-	if record_events:
-		events.append({"e": "alarm", "pos": p.pos})
+	_kommt(p)
 
 ## Pulverfässer kommen einzeln, mit Abstand, damit man sie im Laufen hochjagen kann.
 func _barrels(n: int) -> void:
@@ -343,7 +355,7 @@ func _barrels(n: int) -> void:
 		var e := _spawn(KOLOSS, p.pos, p)
 		e.pos = p.pos + Vector2(3.2 * i - 1.6 * (n - 1), 0.8 * (i % 2))
 		e.prev = e.pos
-		e.emerge = 0.2 + 0.5 * i
+	_kommt(p)
 
 ## Er greift nicht an, er will nur am Zug vorbei. Wer ihn erwischt, bekommt die Kiste.
 func _gold_rider() -> void:
@@ -354,6 +366,7 @@ func _gold_rider() -> void:
 	e.emerge = 0.1
 	e.max_hp *= GOLD_HP
 	e.hp = e.max_hp
+	_kommt(p)
 	if record_events:
 		events.append({"e": "gold", "pos": p.pos})
 
@@ -361,6 +374,7 @@ func _shooters(n: int) -> void:
 	var p := _party(Vector2(_any_part() + rng.randf_range(2.0, 9.0), _side() * rng.randf_range(11.0, 14.0)))
 	for i in n:
 		_spawn(WERFER if i % 4 != 3 else SCHLAEGER, p.pos, p)
+	_kommt(p)
 
 ## Kakteen stehen am Gleis herum, bis sie plötzlich Beine haben.
 func _cacti(n: int) -> void:
@@ -382,20 +396,29 @@ func _from_sides(_n: int) -> void:
 		var p := _party(Vector2(x, side * 12.0))
 		for j in 3:
 			_spawn(SCHLAEGER if j % 2 else WERFER, p.pos + Vector2(j * 1.5, 0), p)
+		_kommt(p)
 
 func _packs() -> void:
+	for p in packs:
+		if p.kommt > 0.0:
+			p.pos += kp - kp_prev
+			p.kommt -= TICK
+			if p.kommt <= 0.0 and p.n > 0 and record_events:
+				events.append({"e": "alarm", "pos": p.pos})
 	if tick % 20 != 0:
 		return
 	packs = packs.filter(func(p: Pack) -> bool: return p.n > 0)
 	var back := wagon_pos(wagons.size() - 1).x
 	for e in enemies:
-		if e.chest and e.pos.x > kp.x + 24.0:
+		if e.anlauf > 0.0:
+			continue
+		if e.chest and e.pos.x > kp.x + 24.0 and _draussen(e.pos):
 			gold_left += 1
 			if record_events:
 				events.append({"e": "goldgone"})
 			e.gone = true
 			e.pack.n -= 1
-		elif e != boss and (e.pos.x < back - 26.0 or e.pos.x > kp.x + 44.0):
+		elif e != boss and (e.pos.x < back - 26.0 or e.pos.x > kp.x + 44.0) and _draussen(e.pos):
 			e.gone = true
 			if e.pack != null:
 				e.pack.n -= 1
@@ -544,6 +567,9 @@ func _enemy(e: Unit) -> void:
 		DECKEL:
 			_uncoupler(e)
 			return
+	if e.anlauf > 0.0:
+		super(e)
+		return
 	if e.emerge <= 0.0:
 		if e.chest:
 			_gold_run(e)

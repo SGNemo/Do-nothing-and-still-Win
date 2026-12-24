@@ -1,6 +1,6 @@
 # Was die Gegenden lebendig macht: kleine Tiere, die vor Kessel und Knall fluechten, dazu Fernsicht, Neonschein und Teppich im Krimi.
 # Wird von kulissen.py eingebunden. Tiere sind klein und matt gemalt, ohne Tuscherand, damit sie niemand fuer Truppen oder Gegner haelt.
-from aquarell import *
+from cel import *
 F=lambda f,*v:(lambda b:f(b,*v))
 KB='1c2138'
 def auge(b,x,y,r=1.5): b.fl(el(x,y,r+1.1,r+1.3),'e8e0d0','a8a0b0',linie=0,wack=.1); b.fl(el(x+.4,y,r*.7,r),'1c1828','1c1828',linie=0,wack=0)
@@ -64,13 +64,12 @@ def schiff(b): # Dampfer, liegt im Hafenwasser
     for x in(-104,-76): b.fl(el(x,94,10,13),'e8e0d0','a8a0b0',linie=.8); b.fl(el(x-2,92,5,8),'1c1828','1c1828',linie=0,wack=.2)
     b.st(cat([(-114,60),(-94,50),(-68,61)],6,False),4); b.st([(-52,86),(-40,56)],3,'9a98a8',.9)
     [b.fl(el(x,88,7,7),'f6cc62' if x!=48 else '34304a','e8a63e' if x!=48 else '1e1a30',linie=1) for x in(-14,17,48,79,110)]
-    [b.fl(el(x,1+2*((x//22)%2),17,4.4),'7c98a8','4a6280',linie=0,deck=.7,wack=1.4) for x in range(-126,146,22)]
+    b.fl(cat([(x,(6 if k%2 else 1)) for k,x in enumerate(range(-142,164,17))]+[(150,-8),(0,-9),(-134,-8)],6),'6c889a','4a6280',linie=.5,rund=0)
 def neon(b,f): # Spiegelung der Leuchtreklame auf nassem Pflaster: senkrechte Schlieren, keine runde Lache wie echtes Licht
     r=b.r
-    for i in range(26):
-        x=r.uniform(-112,112); l=r.uniform(34,104)*(1-.45*abs(x)/112); y=r.uniform(-6,4); w=r.uniform(4,11); c=f[i%len(f)]
-        b.fl(el(x,y-l*.42,w,l*.5),c,c,linie=0,deck=.30,wack=1.6,weich=5); b.fl(el(x,y-l*.22,w*.6,l*.26),c,c,linie=0,deck=.34,wack=1.2,weich=3)
-        for k in range(int(l//8)): b.fl(el(x+r.uniform(-3,3),y-k*8,w*1.2*(1-.6*k*8/l),1.7),c,c,linie=0,deck=.6*(1-.7*k*8/l),wack=.8,weich=1)
+    for i in range(10): # je Farbe eine Saeule aus geschwungenen Balken, nach vorn schmaler
+        x=-104+i*23+r.uniform(-5,5); l=r.uniform(56,100)*(1-.45*abs(x)/112); y=r.uniform(-4,4); w=r.uniform(9,13); c=f[i%len(f)]; n=int(l//11)
+        for k in range(n): q=w*(1-.7*k/n); d=2.4*(1 if k%2 else -1); b.fl(cat([(x-q+d,y-k*11),(x+d*.4,y-k*11+3.6),(x+q+d,y-k*11+.6),(x+d*.4,y-k*11-3.4)],5),c,c,linie=0,deck=.62*(1-.5*k/n),rund=0,schatten=0)
 def teppich(b):
     b.fl([(-30,-2),(-27,92),(27,92),(30,-2)],'a83c4a','5c2444',warm='c05a50',linie=.8); [b.st([(s*26,0),(s*23.5,91)],2.6,'d8a850',.9,.1) for s in(-1,1)]; [b.st([(-27,y),(27,y)],1.2,deck=.3) for y in(24,48,70)]
 def kordel(b):
@@ -85,5 +84,5 @@ def schar(n,a,g=1.0,**k): return {f'{n}-{i}':(F(lambda b,i:vogel(b,i,*a,g,**k),i
 NEU={'friedhof':{**schar('rabe',RABE,1.15),'frosch-0':(F(frosch,0),36,28,18,7),'frosch-1':(F(frosch,1),42,28,23,13)},
 'western':{**schar('geier',GEIER,1.35,kahl=True),'echse-0':(F(echse,0),52,20,27,6),'echse-1':(F(echse,1),52,20,27,6)},
 'krimi':{**schar('taube',TAUBE,1.0),**schar('moewe',MOEWE,1.2),'katze-0':(F(katze,0),38,48,20,7),'katze-1':(F(katze,1),64,42,33,7),'katze-2':(F(katze,2),64,42,33,7),
- 'fern-1':(F(fern,0),400,276,200,4),'fern-2':(F(fern,1),400,276,200,4),'leuchtturm':(leuchtturm,120,240,60,8),'haus-7':(schiff,320,304,160,10),
+ 'fern-1':(F(fern,0),400,276,200,4),'fern-2':(F(fern,1),400,276,200,4),'leuchtturm':(leuchtturm,124,240,60,14),'haus-7':(schiff,344,306,170,12),
  'neon-1':(F(neon,('ffb84e','e0506c','ffd66a')),256,130,128,112),'neon-2':(F(neon,('c86ae0','48c8d8','ffb84e')),256,130,128,112),'teppich':(teppich,76,108,38,8),'kordel':(kordel,96,52,48,10),'strahler':(strahler,72,86,34,10)}}
