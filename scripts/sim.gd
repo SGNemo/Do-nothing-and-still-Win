@@ -365,6 +365,7 @@ class Unit:
 	var r_t := 0.0 # und so lange dauert der laufende noch
 	var r_n := 0
 	var zb := 0 # Zwischenboss, 0 = keiner, siehe zwischenboss.gd
+	var blind := 0.0 # nur im Krimi: bis dahin leuchtet er vom Knall oder Blitz noch nach, siehe finster.gd
 	# nur Bosse, siehe flucht.gd: was er gerade vorhat, wie lange noch, und wann der nächste große Angriff kommt
 	var akt := 0
 	var akt_t := 0.0

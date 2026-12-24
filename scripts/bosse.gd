@@ -112,6 +112,12 @@ func _lage(s: World.Show, u: Sim.Unit, geht: bool) -> Array:
 				if t.dead <= 0.0 and t.air <= 0.0 and t.pos.distance_squared_to(u.pos) < 16.0:
 					return [ruhe, bald]
 			return [ruhe, -1.0]
+		"boss-krimi-obermotte":
+			if u.akt == Flucht.ZIELT:
+				return ["warten", 1.0 - u.akt_t / Finster.STURZ_ZIEL]
+			return ["sturz" if u.akt == Flucht.STUERMT else "laufen", -1.0]
+		"boss-krimi-kommissar":
+			return [ruhe, bald if topf < Sim.KETTLE_R + 3.0 else -1.0]
 		"boss-krimi-schattenmann":
 			if u.look == 2:
 				return ["geblendet", -1.0]

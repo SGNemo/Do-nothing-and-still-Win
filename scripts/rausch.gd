@@ -128,6 +128,7 @@ static func blitz(s: Dammbruch, von: Vector2, t: Sim.Unit, spruenge: int, glied:
 	while t != null and spruenge > 0:
 		spruenge -= 1
 		p = t.pos
+		s.aufleuchten(p, 3.6, 0.9)
 		punkte.append(p)
 		ids.append(t.id)
 		if not s.umhauen(t, Sim.IRRLICHT, Vector2.from_angle(s.rng.randf() * TAU), 2.2, glied): # wer nicht fällt, zuckt
@@ -148,6 +149,7 @@ static func knall(s: Dammbruch, p: Vector2, nr: int) -> void:
 	var r := (2.7 if nr == 0 else 1.7) * g
 	var weiter: bool = nr < 2 + int(s.ausbau[Sim.SCHLEIM] * 0.4)
 	var n := 0
+	s.aufleuchten(p, r + 1.5, 1.2)
 	for e in nahe(s, p, r):
 		s.umhauen(e, Sim.SCHLEIM, e.pos - p + Vector2.from_angle(s.rng.randf() * TAU) * 0.3, s.rng.randf_range(4.0, 6.5), nr)
 		if weiter and e.air > 0.0 and n < 3 and s.rng.randf() < 0.45:

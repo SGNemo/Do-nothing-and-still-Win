@@ -9,7 +9,7 @@ const START_FINDS: Array[int] = [Sim.ZAEHLER, Sim.FLICKEN, Sim.LOEFFEL, Sim.GLUT
 const T_IDS: Array[String] = ["skelett", "schleim", "irrlicht", "golem", "kraehen", "geist", "pilz", "feuer", "mops", "hase", "krake", "huhn"]
 const M_IDS: Array[String] = ["knochen", "vulkan", "gewitter", "ritter", "sporen", "drache", "abriss", "polter", "strudel", "phoenix", "disco", "schiff"]
 const F_IDS: Array[String] = ["zaehler", "ueberkochen", "flicken", "finger", "loeffel", "nachbeben", "glut", "dampf", "sparschwein", "rache", "unruhe", "seelen", "stoppuhr", "banane", "rabatt", "popcorn"]
-const B_IDS: Array[String] = ["umruehrer", "deckel", "feinschmecker", "duellant", "abkuppler", "gegenzug", "schattenmann"]
+const B_IDS: Array[String] = ["umruehrer", "deckel", "feinschmecker", "duellant", "abkuppler", "gegenzug", "schattenmann", "obermotte", "kommissar"]
 const BOSS_KINDS: Array[int] = [Sim.BOSS, Sim.DECKEL, Sim.SCHLEMMER]
 
 # ---------------------------------------------------------------- Aufgaben
@@ -353,6 +353,8 @@ const WORLDS: Array[Dictionary] = [
 ## Jede Welt hat eigene Regeln. Welche läuft, steht in der Ausrüstung des Runs ("welt").
 static func new_sim(s: int, with_events := false, load_out := {}) -> Sim:
 	if load_out.has("versuch"):
+		if load_out.get("welt", "") == "krimi":
+			return Finster.new(s, with_events, load_out)
 		return Dammbruch.new(s, with_events, load_out)
 	match load_out.get("welt", ""):
 		"western":
@@ -396,5 +398,5 @@ static func met(sim: Sim) -> Array:
 		if sim.duo_dmg[i] > 0.0:
 			out.append([4, i])
 	for b in mini(3, sim.bosses):
-		out.append([3, b + (3 if sim is Western else 6 if sim is Krimi else 0)])
+		out.append([3, [7, 8, 6][b] if sim is Finster else b + (3 if sim is Western else 6 if sim is Krimi else 0)])
 	return out

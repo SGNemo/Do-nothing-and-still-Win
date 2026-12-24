@@ -600,6 +600,10 @@ func riese(e: Unit) -> bool:
 func frei(e: Unit) -> bool:
 	return not e.gone and e.air <= 0.0 and e.an == null and (e.emerge <= 0.0 or e.anlauf > 0.0)
 
+## Hier knallt oder blitzt es gerade. Im Krimi macht das Licht, siehe finster.gd.
+func aufleuchten(_p: Vector2, _r: float, _t: float) -> void:
+	pass
+
 func neue_id() -> int:
 	next_id += 1
 	return next_id - 1

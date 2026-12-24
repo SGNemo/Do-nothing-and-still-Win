@@ -124,7 +124,7 @@ func laufen(delta: float, alpha: float, moving: bool) -> void:
 func _boss(b: Sim.Unit, s: World.Show, delta: float, alpha: float, moving: bool) -> void:
 	var wo := b.prev.lerp(b.pos, alpha)
 	var western := w.sim is Western
-	var krimi := w.sim is Krimi
+	var krimi := w.sim.welt() == "krimi"
 	var saugt := false
 	match b.kind:
 		Sim.BOSS:
@@ -133,6 +133,11 @@ func _boss(b: Sim.Unit, s: World.Show, delta: float, alpha: float, moving: bool)
 				var k := 1.0 - b.akt_t / Flucht.STURM_ZIEL if b.akt == Flucht.ZIELT else 1.0
 				if weg.length() > 1.0:
 					_zeichen(BAHN, wo + weg * 0.5, weg.angle(), weg.length() + 1.0, 4.4, clampf(k, 0.0, 1.0), minf(1.0, weg.length() / 4.0))
+		Sim.DECKEL when krimi: # die Obermotte stürzt geradeaus durch das Licht
+			if b.akt in [Flucht.ZIELT, Flucht.STUERMT]:
+				var weg := b.goal - wo
+				if weg.length() > 1.0:
+					_zeichen(BAHN, wo + weg * 0.5, weg.angle(), weg.length() + 1.0, 4.0, clampf(1.0 - b.akt_t / Finster.STURZ_ZIEL, 0.0, 1.0) if b.akt == Flucht.ZIELT else 1.0, minf(1.0, weg.length() / 4.0))
 		Sim.DECKEL:
 			if not western and b.air > 0.0 and b.look == 0:
 				_zeichen(KREIS, b.goal, 0.0, 6.4, 6.4, clampf(1.0 - b.air / b.air_t, 0.0, 1.0))

@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode unshaded, shadows_disabled, fog_disabled;
 // Naechtliche Strasse: hell ist nur, was im Licht liegt, genau so, wie es die Regeln in krimi.gd sehen.
 #include "res://stil/shader/trickboden.gdshaderinc"
-uniform vec4 licht[12]; // x, z, Radius, warm (0 bis 1)
+uniform vec4 licht[24]; // x, z, Radius, warm (0 bis 1)
 uniform float dunkel = 0.34;
 uniform vec3 gebiet = vec3(1e9, 0.0, 0.0); // links von x die eine Gegend, rechts die andere: 0 Altstadt, 1 Kinoviertel, 2 Hafen
 const vec3 TUSCHE = vec3(0.60, 0.60, 0.68); // so dunkel wird eine Linie, malgenommen
@@ -81,7 +81,7 @@ void fragment() {
 	c = schein(c);
 	float un = .32 * clamp(fleck(x, 26.).b, -1., 1.); // der Rand des Lichts ist von Hand gezogen
 	float hell = 0., warm = 0., rand_ = 0.;
-	for (int i = 0; i < 12; i++) {
+	for (int i = 0; i < 24; i++) {
 		if (licht[i].z <= 0.) { continue; }
 		float e = length(wp.xz - licht[i].xy) + un - licht[i].z;
 		float an = clamp(.5 - e / .12, 0., 1.);

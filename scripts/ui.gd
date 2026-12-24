@@ -18,8 +18,8 @@ static var gross := false
 ## Bilder der Relikte, Reihenfolge wie Sim.R_...
 const RELIC_PIC: Array[String] = ["r0", "r1", "r2", "r3", "r4", "r5", "r6", "r7", "r8", "r9", "r10", "r11", "r12", "r13", "r14"]
 const BOSS_PIC: Array[String] = ["@boss-umruehrer", "@boss-deckel", "@boss-feinschmecker",
-	"@boss-western-duellant", "@boss-western-abkuppler", "@boss-western-gegenzug", "@boss-krimi-schattenmann"]
-const BOSS_NAME: Array[String] = ["Der Umrührer", "Der Deckel", "Der Feinschmecker", "Der Duellant", "Der Abkuppler", "Der Gegenzug", "Der Schattenmann"]
+	"@boss-western-duellant", "@boss-western-abkuppler", "@boss-western-gegenzug", "@boss-krimi-schattenmann", "@boss-krimi-obermotte", "@boss-krimi-kommissar"]
+const BOSS_NAME: Array[String] = ["Der Umrührer", "Der Deckel", "Der Feinschmecker", "Der Duellant", "Der Abkuppler", "Der Gegenzug", "Der Schattenmann", "Die Obermotte", "Der Kommissar"]
 
 ## Gezeichnete Fläche, siehe tusche.gd. Form: blatt, karte, ticket, band, stern, blase
 static func box(c: Color, border: Color, r: int, pad: int, form := "blatt") -> Tusche:
