@@ -123,6 +123,7 @@ func _bild() -> void:
 		for u in leute:
 			w.sim.level[u.kind] = int(stufen[r])
 		_regeln(w.pace / 30.0)
+	w.weit = float(opt.get("nah", 0.62))
 	w.draw(1.0 / 30.0, 1.0, true)
 	if opt.ordner != "" and str(n) in bilder:
 		var name := "%s/%04d.jpg" % [opt.ordner, n]

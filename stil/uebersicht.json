@@ -1266,5 +1266,89 @@
   "faktor": 1.4,
   "breit": 192,
   "hoch": 264
+  },
+ "figuren/zwischen-pudding": {
+  "bild": [
+   480,
+   336
+  ],
+  "fuss": [
+   240.0,
+   272.0
+  ],
+  "speicher_kb": 35584,
+  "breit": 136,
+  "hoch": 144,
+  "faktor": 1.4375
+ },
+ "figuren/zwischen-zwiebel": {
+  "bild": [
+   464,
+   400
+  ],
+  "fuss": [
+   232.0,
+   320.0
+  ],
+  "speicher_kb": 30272,
+  "breit": 128,
+  "hoch": 140,
+  "faktor": 1.375
+ },
+ "figuren/zwischen-nuss": {
+  "bild": [
+   432,
+   336
+  ],
+  "fuss": [
+   208.0,
+   272.0
+  ],
+  "speicher_kb": 34304,
+  "breit": 144,
+  "hoch": 136,
+  "faktor": 1.5
+ },
+ "figuren/zwischen-graeber": {
+  "bild": [
+   544,
+   432
+  ],
+  "fuss": [
+   264.0,
+   344.0
+  ],
+  "speicher_kb": 46592,
+  "breit": 136,
+  "hoch": 188,
+  "faktor": 1.375
+ },
+ "figuren/zwischen-radieschen": {
+  "bild": [
+   448,
+   400
+  ],
+  "fuss": [
+   224.0,
+   344.0
+  ],
+  "speicher_kb": 52032,
+  "breit": 144,
+  "hoch": 180,
+  "faktor": 1.375
+ },
+ "figuren/zwischen-ober": {
+  "bild": [
+   560,
+   400
+  ],
+  "fuss": [
+   304.0,
+   320.0
+  ],
+  "speicher_kb": 38016,
+  "breit": 120,
+  "hoch": 152,
+  "faktor": 1.4375
  }
 }

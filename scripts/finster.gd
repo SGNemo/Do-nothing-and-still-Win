@@ -222,6 +222,8 @@ func headline(ev: Dictionary) -> Array:
 func wave_name(k: int) -> String:
 	if art(wave) == BOSSKAMPF:
 		return ["Die Obermotte", "Der Kommissar", "Der Schattenmann"][wave / 7 % 3]
+	if art(wave) == ZWISCHENBOSS and not zwischen.is_empty():
+		return Zwischenboss.NAMEN[zwischen_art]
 	if art(wave) == MAUER:
 		return "Stromausfall"
 	return STURMNAMEN[wave % STURMNAMEN.size()]
