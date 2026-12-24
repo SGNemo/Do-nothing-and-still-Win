@@ -30,6 +30,7 @@ var kesselbild: TextureRect
 var truppe: Array[Puppe] = []
 var schnipsel: Schnipsel
 var schlag := 0
+var schrift: Label
 
 func _init(h: Hud) -> void:
 	hud = h
@@ -81,6 +82,7 @@ func open(w: World) -> void:
 	Requisite.passend(kopf, 74, 900.0)
 	kopf.add_child(Requisite.Band.new(SAMT if sieg else Color("4a434c")))
 	kopf.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	schrift = kopf
 	kopf.position = Vector2(140, 34)
 	kopf.size = Vector2(1000, 100)
 	kopf.modulate.a = 0.0
@@ -96,7 +98,10 @@ func open(w: World) -> void:
 ## Die Auswertung kommt: das Bild bleibt dunkler dahinter stehen.
 func dahinter() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
-	create_tween().tween_property(self, "modulate", Color(0.45, 0.4, 0.45), 0.3)
+	var tw := create_tween()
+	tw.tween_property(self, "modulate", Color(0.45, 0.4, 0.45), 0.3)
+	if is_instance_valid(schrift): # die Tafel hat ihre eigene Schlagzeile
+		tw.parallel().tween_property(schrift, "modulate:a", 0.0, 0.2)
 
 func zu() -> void:
 	set_process(false)
