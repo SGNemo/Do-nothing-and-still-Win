@@ -12,6 +12,8 @@ static var KNALL_WUCHT := Vector2(1.45, 0.75) # Pulverfass: Knaller, alle andere
 static var GAREN_WUCHT := Vector2(1.6, 0.75) # Langsam garen: Feuer und Gift, alle anderen
 static var MISCH_WUCHT := 0.06 # je Karte, die in einer Mischung steckt
 static var MISCH_TEMPO := 0.55 # so lange braucht sie bis zum nächsten Ausraster
+static var VERWANDT := 0.6 # so viel Ausbau bekommt eine Ausgerastete für jede Karte einer Truppe mit gleichem Geschmack
+static var NEULING := 0.5 # und für jede neue Art im Topf
 static var GEWUERZ_AUSBAU := 1.0
 # Jeder Kessel belohnt etwas anderes
 static var ALT_WUCHT := 0.65 # je Stufe seines stärksten Geschmacks, für alle Truppen, die ihn haben

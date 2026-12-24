@@ -64,7 +64,7 @@ const HALTEN := 2 # hält er die Mauer so oft ohne Ausraster, ist er durch. Die 
 static var GEDULD := 45.0 # Spielsekunden, danach werden die Gegner eines Schubs wütend, damit kein Kampf hängt
 static var ZORN := 25.0 # und nach so vielen weiteren tut alles doppelt so weh
 static var RAENGE: Array[float] = [10.0, 24.0] # ab so viel Ausbau dreht eine Ausgerastete noch einmal auf
-static var RANG_WUCHT := 0.35 # so viel mehr Wucht je Rang
+static var RANG_WUCHT := 0.25 # so viel mehr Wucht je Rang
 static var RANG_TEMPO := 0.25 # und so viel öfter rastet sie aus
 const WILDER := 1.5 # so viel zählt ein Aufstieg nach dem Kipppunkt
 
@@ -389,6 +389,10 @@ func _learn(sort: String, i: int) -> void:
 		super(sort, i)
 	if sort == "t" and vorher:
 		ausbau[i] += 1.0
+	if sort == "t" and not nackt: # Verwandte und Neue im Topf stecken die Ausgerasteten an, sonst lohnt sich nur eine Truppe
+		for k in KINDS:
+			if k != i and dabei(k) and raging(k):
+				ausbau[k] += (Zutaten.VERWANDT if Geschmack.VON[k].any(func(g: int) -> bool: return Geschmack.VON[i].has(g)) else 0.0) + (Zutaten.NEULING if count[i] <= 1 else 0.0)
 	if sort == "s":
 		for k in KINDS:
 			if dabei(k) and raging(k):
