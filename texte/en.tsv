@@ -312,7 +312,6 @@ Der Kessel ist zerbrochen.	The cauldron broke.
 Geschafft! Alle drei Bosse sind weg.	Done! All three bosses are gone.
 Rechtzeitig aufgehört.	Stopped just in time.
 Vorhang zu.	Curtain down.
-Zerstört von: %s (%d %% des Schadens am Ende).	Destroyed by: %s (%d%% of the final damage).
 Ruhm	Fame
 Wellen	Waves
 Besiegte Gegner	Enemies defeated
@@ -345,8 +344,6 @@ Größe	Size
 Groß	Expand
 Nichts nehmen	Take nothing
 +%d %% XP bis zum Ende	+%d%% XP until the end
-+%d Ruhm	+%d Fame
-Erledigte Aufgaben: %d	Tasks completed: %d
 Auswertung ansehen	Show results
 Gesindel	Riffraff
 Zugüberfall	Train Robbery

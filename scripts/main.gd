@@ -87,6 +87,7 @@ func _ready() -> void:
 		sim.give_up())
 	pause.zugemacht.connect(_sichern)
 	hud.result.merken_pressed.connect(func() -> void: save.merken(Save.zettel_von(sim)))
+	hud.result.klang.connect(ton.spiel)
 	hud.result.kino_pressed.connect(_szene.bind(to_kino))
 	hud.result.again_pressed.connect(func(same: bool) -> void: _vorhang(sim.seed_value if same else randi() % 1000000))
 	hud.speed_pressed.connect(func() -> void:
