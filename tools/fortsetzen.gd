@@ -24,7 +24,7 @@ func _init() -> void:
 		var b := Meta.new_sim(s, false, JSON.parse_string(JSON.stringify(gear))) # so kommt es aus der Datei zurück
 		var i := 0
 		var mitte := true
-		while not b.over and i < wahl.size():
+		while not b.over and (i < wahl.size() or b.time < a.time):
 			if b.paused:
 				if i == stand.get("n", -1):
 					mitte = b.fingerprint() == stand.wert
