@@ -12,6 +12,7 @@ static var TRITT_ALLE := 3.5 # auf Stufe 3 des Geschmacks, ohne Geschmack doppel
 static var TRITT_WEIT := 4.2
 static var TRITT_DMG := 1.0 # in Hieben eines Winzlings, wie alles hier, mal der Wucht des Geschmacks
 static var TRITT_STOSS := 3.0
+static var WUCHT: Array[float] = [0.0, 1.0, 2.5, 4.75] # je Stufe des Geschmacks
 static var TRITT_VIELE := 9 # so viele trifft er höchstens
 static var TRITT_BRAND := 1.4 # die folgenden je Wucht des Geschmacks, siehe wucht()
 static var TRITT_KNALL := 0.9
@@ -64,7 +65,7 @@ static func takt(s: Sim) -> void:
 
 ## Stufe 1 bis 3 eines Geschmacks wirken wie 1, 2,5 und 4,5: Wer bei einem bleibt, hat mehr davon.
 static func wucht(stufe: int) -> float:
-	return 0.5 * stufe * (stufe + 1) * 0.75 + 0.25 * mini(stufe, 1)
+	return WUCHT[stufe]
 
 ## So viel härter schlägt eine satte Art zu.
 static func satt(s: Sim) -> float:

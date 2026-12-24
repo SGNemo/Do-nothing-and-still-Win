@@ -21,6 +21,7 @@ static var MERKEN := 0.9 # Zweitbeste vormerken, wenn sie so gut ist
 static var FRAGE := 0.6 # so viel mehr zählt eine Truppe, die auf die Leitfrage antwortet
 static var _gefragt: Array[float] = []
 static var SUPPE: Array[float] = [1.4, 2.4] # Suppentopf: nimmt erst, wenn es sich so sehr lohnt
+static var SUD_WEG: Array[float] = [1.0, 0.7, 0.45]
 static var LOG := 0.0
 static var MINDEST := 0.35 # auslassen, wenn die beste Karte weniger als diesen Anteil einer guten bringt
 
@@ -293,6 +294,8 @@ static func _beste(sim: Sim, plan: Array) -> Array:
 	var ueb := ueblich(sim)
 	for id in sim.offer:
 		var v := wert(sim, id, plan) if plan != ZIEL else _fuers_ziel(sim, id, wert(sim, id, []), ueb)
+		if sim.pot == Sim.K_SUPPE and "gpm".contains(id[0]): # was nur einmal zählt, verschwendet den Sud
+			v *= SUD_WEG[sim.sud]
 		if v > out[1]:
 			out = [id, v, out[0], out[1]]
 		elif v > out[3]:
