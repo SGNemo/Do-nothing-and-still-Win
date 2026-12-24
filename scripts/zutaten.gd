@@ -14,7 +14,7 @@ static var MISCH_WUCHT := 0.06 # je Karte, die in einer Mischung steckt
 static var MISCH_TEMPO := 0.55 # so lange braucht sie bis zum nächsten Ausraster
 static var GEWUERZ_AUSBAU := 1.0
 # Jeder Kessel belohnt etwas anderes
-static var ALT_WUCHT := 0.25 # je Stufe seines stärksten Geschmacks, für alle Truppen, die ihn haben
+static var ALT_WUCHT := 0.5 # je Stufe seines stärksten Geschmacks, für alle Truppen, die ihn haben
 static var ALT_WURF := Vector2(3.0, 1.2) # so weit fliegt, wen er tritt, dazu je Stufe
 static var DRUCK_WUCHT := 0.2 # je Druck, für alles, was knallt
 static var DRUCK_TEMPO := 0.06 # je Druck sind alle schneller
