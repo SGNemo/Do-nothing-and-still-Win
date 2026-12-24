@@ -66,10 +66,17 @@ Der Kessel wandert von Ort zu Ort und spuckt Diener aus. Weg und Orte: `_walk`, 
 
 ## Kessel und Vorstellungen
 - Vier Kessel, jeder belohnt andere Entscheidungen. Regeln in `sim.gd` bei `K_DRUCK` und den Konstanten darunter, Texte in `Meta.POTS`, Anzeige über `Hud.pot_words`, `keep_words`, `card_mark`.
-  - Alter Kessel: ohne Zusatz, daran wird alles andere gemessen.
+  - Alter Kessel: ohne Zusatzregel, daran wird alles andere gemessen.
   - Schnellkochtopf: jede Karte +1 Druck, mehr Druck heißt schneller beschwören, die vierte knallt (`_bang`). Auslassen senkt den Druck um zwei.
   - Suppentopf: nach ein- oder zweimal Auslassen zählt die nächste Karte zwei- oder vierfach (`card_times`, `card_gain`).
   - Fonduetopf: sieben Arten zu höchstens zwei, alle fangen schwächer an, ab der vierten macht jede Art alle stärker (`variety`).
+- Skills: Was jeder Kessel von selbst kann, samt allen Zahlen, steht in `scripts/kesselkunst.gd` (`takt()` einmal je Takt aus `_kettle`). Jeder soll einen anderen Build zum besten machen, das ist beim Nachstellen das Ziel:
+  - Alter Kessel, Tritt: wirkt nach dem stärksten Geschmack, belohnt einen Geschmack auf hoher Stufe.
+  - Schnellkochtopf, Dampf: verbrüht unter Druck (`Unit.dampf`), Knalle treffen Verbrühte härter und sind je Druck überall stärker. Belohnt Knalle.
+  - Suppentopf, Nachschlag: heilt und schützt (`Unit.satt`), die ganze Art schlägt härter zu, je weniger Arten im Topf, desto mehr. Belohnt wenige zähe Truppen.
+  - Fonduetopf, Käsefäden: je Art hängt ein Gegner daran (`Unit.faden`), einzelne Treffer gehen anteilig an alle, je Art über drei mehr. Knalle, Brand und Gift nicht. Belohnt viele Arten.
+- Auftritt der Skills: `scripts/kunstbild.gd` hört auf das Ereignis `kesselskill`, der Kessel spielt mit über `Kesselwesen.kunst()`. Bilder: `tools/werkstatt/kesselkunst.py`. Ansehen: `tools/kunst.sh /tmp/dampf 500 2,6,10,16 topf=1 mal=2 truppen=0:3,3:3 wave=8 nah=0.7`.
+- Skills messen: `set=Kesselkunst/AN:0` schaltet alle ab, in `tools/bau.sh` wählt `k1 d2` den Kessel und seinen Druck.
 - Aussehen und Charakter: `scripts/kesselwesen.gd`, je Kessel eine Klasse mit Maßen, Miene, Marotten im Stehen (`tricks`, `marotte`) und Beiwerk. `regel()` bekommt in jedem Bild Druck, Sud, gelernte Arten und die Zahl der Karten, daraus kommen alle Reaktionen. `scripts/kessel.gd` läuft und zeichnet für alle vier gleich, die Beine sind bei allen dieselben. Teile: `tools/werkstatt/kesselteile.py`, ansehen mit `tools/werkstatt/kesselprobe.gd` (`regel`, `tricks`).
 - Im Kino steht derselbe Kessel (`scripts/kinokessel.gd`). Nach Änderungen am Aussehen die kleinen Bilder neu machen: `tools/kesselsymbole.gd`.
 - Der Beschwörer: `scripts/beschwoerer.gd` entscheidet, was er tut (`ducken`, `jubeln`, `einmal`, `MUSSE` für die Langeweile), gezeichnet in `tools/werkstatt/figuren/zauberer.py`.
@@ -114,7 +121,7 @@ Welche Welt läuft, steht im Spielstand unter `welt` und in der Ausrüstung des 
 - Einstellen: `tools/schnell.sh 40 welt=krimi "styles=zufällig,ein Favorit" "keep=jedes 4." set=Krimi/TOUGH:1.5`. `Krimi/bot_licht:0` verzichtet auf die Karte "Mehr Licht".
 - Zeichnungen: `tools/werkstatt/krimi.py`.
 - Gegenden: Altstadt, Kinoviertel, Hafen. Jede hat ihren eigenen Straßenbelag in `boden_strasse.gdshader` (`gebiet`: wo gewechselt wird, was links und rechts liegt). Im Hafen wiederholt sich alles nach 36 m: 18 m Lagerhäuser, 18 m Wasser mit einem Schiff, Shader (`bucht`) und `Umgebung._krimi` müssen dabei zusammenpassen.
-- Die Kamera schaut 2,5 m über den Kessel hinweg (`KrimiWelt._ahead`), damit die Häuser unter der Wellentafel zu sehen sind. Neonschein auf der Straße besteht aus Schlieren am Bordstein, nie aus runden Flecken: Rund und hell heißt im Krimi "hier kann man treffen".
+- Die Kamera schaut 1 m über den Kessel hinweg (`KrimiWelt._ahead`) und hat einen etwas weiteren Ausschnitt (`near`), damit die Häuser unter der Wellentafel zu sehen sind. Steht ein Gegner hinter der Truppenleiste, scheint sie durch (`Hud.durchscheinen`, `KrimiWelt.dahinter`). Neonschein auf der Straße besteht aus Schlieren am Bordstein, nie aus runden Flecken: Rund und hell heißt im Krimi "hier kann man treffen".
 ## Musik und Geräusche
 - `scripts/ton.gd`: spielt alles ab, hört auf die Ereignisse der Sim (`ereignis`) und zeigt die Regler. Musik und Geräusche haben eigene Busse, gespeichert unter `ton`, `musik`, `geraeusche`. Mindestabstände häufiger Geräusche: `REGELN`.
 - Musik: je Stück `ton/musik-<name>-alt.ogg` (Grammofon, graues Spiel) und `-voll1.ogg` bis `-voll4.ogg` (Band, ab der ersten Farbe). Jedes Stück hat eigene Tempi (`TEMPO`). Von Grau zu Farbe beginnt die neue Fassung bei Schlag 1, zwischen den Stufen geht es beim nächsten Takt an derselben Stelle weiter.
@@ -187,7 +194,9 @@ Alles nur im Bild, die Orte in `sim.gd` bleiben gleich.
 - Freiwillige Bewegungen je Figur: `ausholen`, `flug`, `faxen`, siehe `tools/werkstatt/figuren/LIESMICH.md`.
 - Neue Figuren machen von allein mit, sobald `swing`, `hurt` und `die` für sie kommen.
 - Eigener Angriffsstil: eine Zeile in `STIL` (Bilddatei → hieb, stampf, spuck, sturz, biss, knall).
-- Eigenes Zucken und eigene Todes-Gags je Schadensquelle: `ZUCKEN` und `TOD`. Für Bosse: `BOSS_KOMMT` und `BOSS_GEHT`.
+- Auftritt und Abgang der Bosse: `BOSS_KOMMT` und `BOSS_GEHT`.
+- Reaktionen der Gegner: `scripts/reaktion.gd`. Die Art eines Treffers (Hieb, Wucht, Knall, Feuer, Strom, Schleim, Gift, Spuk, Schnabel, Tanz, Griff) folgt aus der Schadensquelle (`VON`) und den Zuständen des Gegners. Je Art gibt es eine Reaktion für Lebende (`_flucht`, `haltung`) und Abgänge für Tote (`TOD`, `spiel`). Trifft ein Skill anders als seine Quelle, vorher `reaktion.als(id, Reaktion.STROM)` rufen. Zuschlagen geht vor, höchstens `MAX_SPIEL` spielen zugleich, die übrigen und die Großen zucken nur kurz (`ZUCKEN` in `trick.gd`). Wer im Bild wegläuft, bleibt in den Regeln stehen.
+- Reaktionen ansehen: `tools/reaktionen.sh /tmp/r.mp4 arten=0,1,2,3,4,5` (leere Bühne, vorn getroffen, hinten umgefallen, Ordner statt mp4 gibt Bilder, dazu `welt=` und `figur=`), mitten im Kampf `art=4` hinter `tools/aufbau.sh` (Nummern wie im `enum`). Zeichen zeichnet `tools/werkstatt/reaktion.py`.
 - Freiwillige Bewegungen einer Figur: `ausholen` (kurze Schleife vor dem Schlag, dann beginnt `angriff` bei Bild 0 mit dem Wischbild, und `trick.gd` federt nur noch leicht mit), `ko` (Haltung für die Todes-Gags), `witz` (eigener Abgang, Anteil `WITZ`). Ohne sie läuft alles wie vorher.
 - Alle normalen Gegner und die Auferstandenen zeichnet `tools/werkstatt/gegner.py` (braucht `toon.py`). `python3 gegner.py bogen probe.png gegner-tintenfass` zeigt alle Posen auf einem Bogen, `python3 gegner.py ../../stil tintenfass` packt sie ins Spiel, danach `--import`. Der dünne helle Rand außen trennt Gegner im Haufen.
 - Hüte: Ab Stufe 2 trägt jede Truppe etwas auf dem Kopf, mit jeder Stufe größer, auf Stufe 4 steht sie auf einem Strahlenkranz. `scripts/rang.gd` hängt die Bilder als Kinder an die Figur, sie machen also jede Bewegung mit. Erreicht eine Art Stufe 4, gibt es einmal den großen Auftritt (`_grosser_auftritt`). Mischungen tragen nichts, sie haben ihren Goldring.
