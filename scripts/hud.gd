@@ -415,22 +415,6 @@ func _icons(p: Node, sep := 3) -> HBoxContainer:
 	p.add_child(h)
 	return h
 
-## Diese Werte fehlen noch für die nächste Stufe.
-func _needs(p: Node, i: int, size: float, paper := false) -> void:
-	var h := _icons(p)
-	var c := Color("b0301c") if paper else GOLD
-	if sim.raging(i):
-		title(h, "ausgerastet!", int(size), c)
-		return
-	var miss := sim.missing(i)
-	for k in 3: # nur was fehlt, damit fünf Einheiten nebeneinander passen
-		for n in miss[k]:
-			var ic := Icon.make("s%d" % k, size, false)
-			ic.rim = INK if paper else Icon.COLOR["s%d" % k]
-			h.add_child(ic)
-	if miss.max() == 0:
-		title(h, "bereit", int(size * 1.05), c)
-
 ## Leiste unten: je Einheit ein Bild auf dem Filmstreifen. Im Kampf nur, wer da ist, wie viele und welche Stufe.
 ## Erst bei der Kartenwahl steht dabei, was zum Aufstieg fehlt, dazu Geschmäcker, freie Plätze und die Werte.
 func refresh_units() -> void:
@@ -893,13 +877,13 @@ func _wave_parts() -> Array[String]:
 	var k := sim.wave_kinds[sim.wave + 1]
 	var q := sim.fragen[sim.wave + 1]
 	var tip := sim.wave_tip(k) if sim.wave_tip(k) != "" else W_TEXT[k]
-	return [tr("Als Nächstes: %s") % tr(sim.wave_name(k)), tr(Fragen.TEXT[q]) if q >= 0 else tr(tip)]
+	return [tr("Als Nächstes: %s") % tr(sim.wave_name(k)), tr(Fragen.TEXT[q]).get_slice(". ", 1) if q >= 0 else tr(tip)] # der Rat reicht, der ganze Satz steht unter der Maus
 
 ## Dasselbe in einer Zeile für das kleine Fenster, dort nur der Rat, was hilft
 func _wave_hint() -> String:
 	var teile := _wave_parts()
 	if sim.boss == null and sim.fragen[sim.wave + 1] >= 0:
-		return "%s: %s" % [tr(sim.wave_name(sim.wave_kinds[sim.wave + 1])), teile[1].get_slice(". ", 1)]
+		return "%s: %s" % [tr(sim.wave_name(sim.wave_kinds[sim.wave + 1])), teile[1]]
 	return teile[0] + (" (%s)" % teile[1] if teile[1] != "" else "")
 
 func show_banner(text: String) -> void:

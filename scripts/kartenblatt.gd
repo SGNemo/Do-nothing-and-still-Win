@@ -288,7 +288,7 @@ static func _truppe(hud: Hud, id: String, mitte: Node, unten: Node, breit: float
 				Ui.title(unten, "ausgerastet!", 22, SCHLECHT)
 			else:
 				Ui.label(unten, "Aufstieg:", 15, LEISE)
-				hud._needs(unten, i, 24, true)
+				hud._fehlt(unten, i, 22)
 		return
 	var taste := s.new_taste(id) if hud.einstieg.zeigt("combo") else []
 	var voll := Hud.combo_hits(s, taste)
@@ -307,7 +307,7 @@ static func _truppe(hud: Hud, id: String, mitte: Node, unten: Node, breit: float
 		l.custom_minimum_size.x = breit - 29.0
 	if taste.is_empty():
 		if zeichen:
-			hud._needs(unten, i, 24, true)
+			hud._fehlt(unten, i, 22)
 		return
 	unten.add_theme_constant_override("separation", 12)
 	for g: int in taste:
