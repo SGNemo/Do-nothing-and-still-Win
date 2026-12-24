@@ -260,7 +260,7 @@ func _build_units() -> void:
 	v.offset_left = 28
 	v.offset_right = -28
 	v.offset_bottom = -23
-	v.add_theme_constant_override("separation", 6)
+	v.add_theme_constant_override("separation", 5)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(v)
 	dazu = _icons(v, 14) # nur bei der Kartenwahl: alle Geschmäcker und die Werte
@@ -269,7 +269,7 @@ func _build_units() -> void:
 	var film := Requisite.Streifen.new()
 	h.add_child(film)
 	unit_row = _icons(film, 5)
-	stat_sign = Requisite.Tafel.new(Vector4(12, 6, 8, 6))
+	stat_sign = Requisite.Tafel.new(Vector4(12, 3, 8, 4)) # flach, die Kartenwahl endet dicht darüber
 	stat_sign.hohl = true
 	stat_sign.rad = 7.0
 	stat_sign.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -454,7 +454,7 @@ func refresh_units() -> void:
 	order.sort_custom(func(a: int, b: int) -> bool: return sim.aroma[a] > sim.aroma[b] or sim.aroma[a] == sim.aroma[b] and a < b)
 	for g: int in order:
 		if wahl and sim.aroma[g] > 0:
-			_combo(combo_row, g, 27.0)
+			_combo(combo_row, g, 22.0)
 		elif not wahl and sim.aroma[g] >= 2:
 			_combo(combo_seite, g, 25.0)
 	combo_seite.columns = maxi(1, ceili(combo_seite.get_child_count() / 2.0))
@@ -470,8 +470,8 @@ func refresh_units() -> void:
 	stat_sign.visible = signs
 	for k in 4:
 		var w := _icons(stat_row, 4)
-		w.add_child(Icon.make("s%d" % k, 24))
-		title(w, "%d " % sim.stat[k], 22, INK)
+		w.add_child(Icon.make("s%d" % k, 21))
+		title(w, "%d " % sim.stat[k], 18, INK)
 		Erklaerung.an(w, func() -> Dictionary: return Erklaerung.wert(sim, k))
 
 func _combo(p: Node, g: int, gross: float) -> void:
