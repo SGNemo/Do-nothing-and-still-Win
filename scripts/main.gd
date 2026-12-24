@@ -43,7 +43,7 @@ func _ready() -> void:
 	save = Save.new(opt.get("save", "user://auto" if opt.has("auto") else "user://"))
 	set_language(opt.get("lang", save.data.sprache))
 	ton.setzen(save.data.ton, int(save.data.musik), int(save.data.geraeusche), int(save.data.filmklang))
-	Film.an = save.data.film and opt.get("film", "1") != "0"
+	Film.staerke = clampi(int(opt.get("film", save.data.filmlook)), 0, 3) # Startoption film=0 bis 3
 	add_child(world)
 	add_child(hud)
 	add_child(kino)
@@ -53,7 +53,7 @@ func _ready() -> void:
 	add_child(mess)
 	kino.hide()
 	hud.sound_btn.text = ton.knopf()
-	hud.film_btn.text = "Film an" if Film.an else "Film aus"
+	hud.film_btn.text = Film.NAMEN[Film.staerke]
 	add_child(ton)
 	ton.changed.connect(_ton_changed)
 	hud.take_pressed.connect(decide)
@@ -100,7 +100,10 @@ func _ready() -> void:
 		save.store()
 		kino.refresh())
 	_near()
-	randomize()
+	if opt.has("zufall"): # zum Vergleichen zweier Fassungen: jedes Bild kommt genau gleich wieder
+		seed(int(opt.zufall))
+	else:
+		randomize()
 	if opt.has("shotat"):
 		for s: String in opt.shotat.split(","):
 			shots.append(float(s))
@@ -164,10 +167,10 @@ func _ton_changed() -> void:
 		kino.sound_btn.text = ton.knopf()
 
 func toggle_film() -> void:
-	Film.an = not Film.an
-	save.data.film = Film.an
+	Film.weiter()
+	save.data.filmlook = Film.staerke
 	save.store()
-	hud.film_btn.text = "Film an" if Film.an else "Film aus"
+	hud.film_btn.text = Film.NAMEN[Film.staerke]
 	if in_kino:
 		kino.film_btn.text = hud.film_btn.text
 

@@ -23,6 +23,7 @@ var figur_shader: Shader = load("res://stil/shader/nacht_figur.gdshader")
 func _ready() -> void:
 	super()
 	cam.fov = 43.0
+	schar.mat.set_shader_parameter("nacht", true)
 	strahl.resize(LICHTER)
 	for n: String in FOE.slice(0, 3) + FOE_RISEN + ["krimi-laterne"]:
 		held[n] = load("res://stil/figuren/%s.tres" % n)
@@ -58,7 +59,7 @@ func start(s: Sim) -> void:
 
 func _warm_up() -> void:
 	super()
-	var f := _figure("figuren/" + FOE[0])
+	var f := _figure("figuren/" + FOE[0]) # Bosse bei Nacht
 	f.pixel_size = 0.0003
 	f.material_override = _nacht(f)
 	fx_root.add_child(f)
@@ -71,8 +72,20 @@ func _nacht(f: Figur) -> ShaderMaterial:
 	m.set_shader_parameter("bild", (f.sprite_frames.get_frame_texture(f.animation, 0) as AtlasTexture).atlas)
 	return m
 
-func _feindkleid(_s: Show, _u: Sim.Unit) -> Material: # eigenes Material je Figur, siehe _place
-	return null
+func _feindkleid(s: Show, u: Sim.Unit) -> void:
+	var hervor := u.chest or Sim.is_boss(u.kind)
+	s.f.matt = 1.0 if hervor else 0.8
+	s.f.augen = not u.chest
+	if s.f.echt != null:
+		s.f.echt.material_override = _nacht(s.f.echt)
+		s.f.echt.material_override.set_shader_parameter("augen", 1.0 if s.f.augen else 0.0)
+		s.f.echt.material_override.set_shader_parameter("matt", s.f.matt)
+
+func fremde() -> Array[Node]:
+	var out := super()
+	for l: Lampe in lampen.values():
+		out.append(l.f)
+	return out
 
 ## Ein Boss am Ende, deshalb wechselt die Gegend hier im Weiterlaufen: Altstadt, ab Welle 4 Kinoviertel im Regen, ab Welle 7 Hafen.
 func _akt() -> int:
@@ -120,7 +133,9 @@ func _lichter(delta: float) -> void:
 			s.f.position = v3(l.pos)
 			add_child(s.f)
 			lampen[l.id] = s
-		_play(s.f, "warten" if l.an else "aus")
+		var spielt := &"warten" if l.an else &"aus"
+		if s.f.animation != spielt:
+			s.f.play(spielt)
 		var goal := Krimi.LAMPE * (1.0 - 0.45 * l.biss / Krimi.LAMPE_ZEIT) if l.an else 0.0
 		s.r = lerpf(s.r, goal, minf(1.0, delta * 7.0))
 		var matt := 1.0 if l.an else 0.5
@@ -152,18 +167,14 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 		s.f.position.y += 1.5 + 0.3 * sin(t * 6.0 + u.id)
 	if not enemy:
 		return
-	var neu := s.f.material_override == null
-	if neu:
-		s.f.material_override = _nacht(s.f)
-		s.f.material_override.set_shader_parameter("augen", 0.0 if u.chest else 1.0)
-		s.f.material_override.set_shader_parameter("matt", 1.0 if u.chest or Sim.is_boss(u.kind) else 0.8)
 	var war: float = helle.get(u.id, 0.0)
 	var h := move_toward(war, 1.0 if u.lit or u.emerge > 0.0 and krimi._shines(u.pos, 0.5) else 0.0, delta * 7.0)
 	helle[u.id] = h
-	if neu or h != war:
+	s.f.hell = maxf(h, 0.5) if u.chest else h # das goldene Schloss glänzt auch im Dunkeln
+	if s.f.echt != null:
 		if s.hof != null: # im Dunkeln verrät ihn nichts
 			s.hof.modulate.a = HOF.a * h
-		(s.f.material_override as ShaderMaterial).set_shader_parameter("hell", maxf(h, 0.5) if u.chest else h) # das goldene Schloss glänzt auch im Dunkeln
+		(s.f.echt.material_override as ShaderMaterial).set_shader_parameter("hell", s.f.hell)
 	if u.kind == Sim.BOSS and u.look == 2 and s.act <= 0.05: # steht geblendet da und hält sich die Augen
 		_act(s, "getroffen", 0.6)
 

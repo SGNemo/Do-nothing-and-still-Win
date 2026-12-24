@@ -149,7 +149,7 @@ func _hoch(s: World.Show) -> float:
 	if s.tracht != null:
 		for hut in s.tracht.hute:
 			if not hut.faellt:
-				h = maxf(h, hut.y + hut.b.region_rect.size.y * hut.b.pixel_size)
+				h = maxf(h, hut.y + hut.b.hoehe)
 	return h * s.size
 
 ## Wie weit zur Seite muss jemand, damit der Kessel frei steht? Dahinter und davor zählt der Bauch, dicht davor auch die Beine.

@@ -9,7 +9,7 @@ const NAH := {"wedelt": 0.75, "kostet": 0.6, "wirft": 0.3, "duckt": -0.7} # so v
 const MUSSE: Array = [["liest", "faxen", "kostet"], ["liest", "liest", "wedelt"], ["kostet", "liest", "kostet", "faxen"], ["kostet", "faxen", "liest"]]
 
 var w: World
-var f: Figur
+var f: Statist
 var nah := 0.0
 var duck := 0.0
 var jubel := 0.0
@@ -21,7 +21,7 @@ var letzte := -1
 var stolpern := 15.0
 var karten := -1
 
-func _init(welt: World, figur: Figur) -> void:
+func _init(welt: World, figur: Statist) -> void:
 	w = welt
 	f = figur
 
@@ -80,14 +80,14 @@ func _waehlen(delta: float, moving: bool) -> void:
 		musse = randf_range(1.5, 4.0)
 		if brenzlig or duck > 0.0:
 			w._play(f, "rennt")
-			w.trick.bild(f, "beschwoerer", 0, true)
+			w.trick.bild(f, 0, true)
 			return
 		stolpern -= delta
 		if stolpern <= 0.0:
 			stolpern = randf_range(16.0, 32.0)
 			return einmal("stolpert")
 		w._play(f, "laufen")
-		w.trick.bild(f, "beschwoerer", 0, true)
+		w.trick.bild(f, 0, true)
 		return
 	if brenzlig or sim.druck == 2:
 		return _schleife("wedelt")
@@ -108,4 +108,4 @@ func _waehlen(delta: float, moving: bool) -> void:
 		tut_t = randf_range(3.5, 6.5)
 		return _schleife(was)
 	w._play(f, "warten")
-	w.trick.bild(f, "beschwoerer", 0, false)
+	w.trick.bild(f, 0, false)
