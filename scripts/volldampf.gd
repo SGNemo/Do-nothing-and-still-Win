@@ -52,20 +52,20 @@ static var UEBERFALL: Array = [
 	[28, 18, 0, 3, 3.4, 2, 1.0],
 	[70, 22, 20, 5, 4.0, 1, 1.0],
 	[28, 12, 0, 2, 4.0, 1, 1.1],
-	[50, 24, 0, 4, 5.1, 2, 1.49],
-	[24, 10, 50, 6, 5.5, 2, 1.62],
-	[36, 50, 0, 5, 6.0, 2, 1.76],
-	[60, 14, 0, 14, 6.4, 2, 1.89],
-	[50, 24, 30, 8, 6.9, 2, 2.08],
-	[90, 40, 26, 12, 7.5, 2, 2.34],
-	[40, 20, 0, 4, 7.5, 1, 2.34],
-	[70, 30, 20, 8, 8.0, 2, 2.54],
-	[40, 16, 70, 16, 8.6, 2, 2.73],
-	[60, 70, 0, 10, 9.2, 2, 2.93],
-	[100, 20, 0, 20, 9.8, 2, 3.12],
-	[70, 40, 40, 14, 10.3, 2, 3.38],
-	[120, 60, 30, 20, 11.5, 2, 3.77],
-	[50, 24, 0, 8, 11.5, 1, 3.77]]
+	[50, 24, 0, 4, 5.6, 2, 1.86],
+	[24, 10, 50, 6, 6.1, 2, 2.03],
+	[36, 50, 0, 5, 6.6, 2, 2.2],
+	[60, 14, 0, 14, 7.0, 2, 2.36],
+	[50, 24, 30, 8, 7.6, 2, 2.6],
+	[90, 40, 26, 12, 8.2, 2, 2.92],
+	[40, 20, 0, 4, 8.2, 1, 2.92],
+	[70, 30, 20, 8, 8.8, 2, 3.17],
+	[40, 16, 70, 16, 9.5, 2, 3.41],
+	[60, 70, 0, 10, 10.1, 2, 3.66],
+	[100, 20, 0, 20, 10.8, 2, 3.9],
+	[70, 40, 40, 14, 11.3, 2, 4.22],
+	[120, 60, 30, 20, 12.7, 2, 4.71],
+	[50, 24, 0, 8, 12.7, 1, 4.71]]
 ## Duellant, Abkuppler, Gegenzug
 static var BOSS_ZUG: Array[float] = [13000.0, 60000.0, 170000.0]
 static var ZIEHT := 6.0 # so lange hast du beim Duell Zeit
@@ -309,6 +309,9 @@ func wave_name(k: int) -> String:
 			return Western.NAMES.get(k, "")
 		MAUER:
 			return "Der große Überfall"
+		ZWISCHENBOSS:
+			if not zwischen.is_empty():
+				return Zwischenboss.NAMEN[zwischen_art]
 	return "Volldampf!" if kipp else "Überfall!"
 
 func win_text() -> String:
@@ -323,9 +326,16 @@ func _aufstellen() -> void:
 			s[i] = int(s[i] * (1.0 + 0.5 * mauer))
 		s[4] *= 1.0 + 0.4 * mauer
 	haerte = s[6]
+	if art(wave) == ZWISCHENBOSS: # er bringt nur ein kleines Gefolge mit
+		for i in 3:
+			s[i] = int(s[i] * Zwischenboss.GEFOLGE)
+		s[3] = 0
+		if schub_nr == 0:
+			gewachsen = 0
+			Zwischenboss.kommt(self)
 	gross = s[0] + s[1] + s[2] + s[3]
 	for e in enemies:
-		gross += 0 if e.gone or is_boss(e.kind) else 1
+		gross += 0 if e.gone or riese(e) else 1
 	if schub_nr == 0 and art(wave) == BOSSKAMPF and boss == null:
 		_boss_kommt()
 	schub_nr += 1
@@ -498,9 +508,11 @@ func _friend_near(p: Vector2, r: float, nur_truppen := false) -> Unit:
 
 ## Zwei von drei Läufern kümmern sich um den Boss, einer bleibt am Zug.
 func _jagt_boss(u: Unit) -> bool:
-	return boss != null and not boss.gone and boss.emerge <= 0.0 and u.id % 3 != 0
+	return u.id % 3 != 0 and (boss != null and not boss.gone and boss.emerge <= 0.0 or not zwischen.is_empty() and zwischen[0].emerge <= 0.0)
 
 func _beim_boss() -> Vector2:
+	if boss == null:
+		return zwischen[0].pos + (kp - zwischen[0].pos).normalized() * 1.5
 	return Vector2(boss.pos.x + (2.5 if boss.kind == DECKEL else -2.5), boss.pos.y)
 
 ## Zu welchem Teil des Zuges gehört, wer nebenherläuft? Reihum, wer zuschlägt eher hinten.
@@ -628,18 +640,18 @@ func _dachschuss(u: Unit, von: Vector2) -> void:
 	var t: Unit = null
 	var bd := INF
 	for e in enemies:
-		if e.gone or e.emerge > 0.0 or e.air > 0.0 and not is_boss(e.kind) or e.an != null or e.kind == SCHLAEGER and e.look == KAKTUS and e.home <= 0.0:
+		if e.gone or e.emerge > 0.0 or e.air > 0.0 and not riese(e) or e.an != null or e.kind == SCHLAEGER and e.look == KAKTUS and e.home <= 0.0:
 			continue
 		var d := e.pos.distance_squared_to(von)
-		if d > SCHUSS_WEIT * SCHUSS_WEIT * (2.2 if is_boss(e.kind) else 1.0):
+		if d > SCHUSS_WEIT * SCHUSS_WEIT * (2.2 if riese(e) else 1.0):
 			continue
-		d += 0.0 if e.kind == KOLOSS else (200.0 if is_boss(e.kind) else (350.0 if e.kind == WERFER else 700.0))
+		d += (200.0 if riese(e) else 0.0) if e.kind == KOLOSS else (200.0 if riese(e) else (350.0 if e.kind == WERFER else 700.0))
 		if d < bd:
 			bd = d
 			t = e
 	if t == null:
 		return
-	_shoot(von, t, _troop_dmg(u.kind) / T_DMG[u.kind] * SCHUSS * (SCHUSS_BOSS * wucht(u.kind) if is_boss(t.kind) else 1.0), u.kind + 1, 0.25)
+	_shoot(von, t, _troop_dmg(u.kind) / T_DMG[u.kind] * SCHUSS * (SCHUSS_BOSS * wucht(u.kind) if riese(t) else 1.0), u.kind + 1, 0.25)
 	if record_events:
 		events[-1].e = "dachschuss"
 		events[-1].wer = u.id
@@ -680,7 +692,7 @@ func _troop_dmg(k: int) -> float:
 	return super(k) * (HOCH_MAL if k in OBEN else 1.0) * (sqrt(WIND[k]) if k < KINDS else 1.0)
 
 func _hurt(e: Unit, dmg: float, src: int) -> void:
-	super(e, dmg * ZUENDER[src - 1] if e.kind == KOLOSS and src >= 1 and src <= KINDS else dmg, src)
+	super(e, dmg * ZUENDER[src - 1] if e.kind == KOLOSS and e.zb == 0 and src >= 1 and src <= KINDS else dmg, src)
 
 func wucht(k: int) -> float:
 	return super(k) * WIND[k]
@@ -745,6 +757,15 @@ func _enemy(e: Unit) -> void:
 		BOSS:
 			_oncoming(e)
 			return
+	if e.zb > 0: # Zwischenbosse fahren mit, sonst gelten ihre eigenen Regeln
+		var weiter := kp - kp_prev
+		if e.air > 0.0:
+			e.goal += weiter
+			e.from += weiter
+		else:
+			e.pos += weiter
+		super(e)
+		return
 	if not frei(e) or e.anlauf > 0.0 or e.stun > 0.0 or e.shove_t > 0.0 or e.bes > 0.0 or e.fackel > 0.0:
 		if e.fackel > 0.0 and e.air <= 0.0: # rennt brennend mit dem Zug mit, mitten durch die Verfolger
 			e.pos += (kp - kp_prev) * 0.85
@@ -819,6 +840,8 @@ func _fass(e: Unit, to: Vector2) -> void:
 
 func _on_death(e: Unit, src: int) -> void:
 	super(e, src)
+	if e.zb > 0:
+		return
 	if e.chest:
 		gold_got += 1
 		if record_events:
@@ -836,7 +859,11 @@ func _on_death(e: Unit, src: int) -> void:
 				_schaden(o, e.max_hp * 0.35)
 			werfen(o, o.pos - e.pos, rng.randf_range(4.0, 7.0), tot, 0, e.von)
 
-func _open_chest(_p: Vector2, _at_least := 0) -> void: # vom Goldreiter: einmal mehr neu ziehen
+func _open_chest(p: Vector2, at_least := 0) -> void:
+	if at_least > 0: # vom Zwischenboss
+		super(p, at_least)
+		return
+	# vom Goldreiter: einmal mehr neu ziehen
 	chests += 1
 	redeals += 1
 
