@@ -8,7 +8,7 @@ const SCHWERE := 34.0
 const NACH_TAKT := 0.07 # so viel später bekommt der Nächste seinen Hut
 
 class Hut:
-	var b: Sprite3D
+	var b: Statist.Teil
 	var frisch := true
 	var y := 0.0 # Höhe über dem Fuß in Metern, vor der Größe der Figur
 	var v := 0.0
@@ -28,6 +28,7 @@ class Tracht: # alles, was eine Figur trägt
 	var hute: Array[Hut] = []
 	var gross := 0.0 # Kranz am Boden
 	var gv := 0.0
+	var rueck := 0.0 # siehe World.Show.ruht
 	var wart := -1.0 # so lange noch, bis der neue Hut kommt
 	var neu := 0
 	var anim := ""
@@ -164,14 +165,18 @@ func _trag(s: World.Show, stufe: int, u: Sim.Unit, nr: int, delta: float) -> voi
 		t.wart -= delta
 		if t.wart < 0.0:
 			_wechsel(t, s, stufe)
-	_folge(t, s, delta)
+	if s.ruht: # dieses Bild gleitet sie nur, die Hüte gleiten mit
+		t.rueck += delta
+	else:
+		_folge(t, s, delta + t.rueck)
+		t.rueck = 0.0
 	if t.stufe >= 4 and u.air <= 0.0:
 		_kranz(t, s, minf(delta, 0.05))
 
 ## Neue Sachen an. fallend: Sie kommen von oben.
 func _zieh_an(t: Tracht, s: World.Show, stufe: int, fallend: bool) -> void:
 	for h in t.hute:
-		h.b.queue_free()
+		s.f.teile.erase(h.b)
 	t.hute.clear()
 	t.stufe = stufe
 	t.anim = ""
@@ -184,9 +189,11 @@ func _zieh_an(t: Tracht, s: World.Show, stufe: int, fallend: bool) -> void:
 		if st < 2:
 			continue
 		var h := Hut.new()
-		h.b = _bild("%s-%d" % [t.art, st], s.f.pixel_size)
-		h.gross = 0.85 if st == 4 else 1.0
-		s.f.add_child(h.b)
+		h.b = w.schar.teil("%s-%d" % [t.art, st])
+		var mass := s.f.pixel_size / World.UNITS # manche Figuren sind größer gezeichnet
+		h.gross = (0.85 if st == 4 else 1.0) * mass
+		h.b.hoehe *= mass
+		s.f.teile.append(h.b)
 		h.faellt = fallend
 		h.y = FALL + 0.5 * i
 		t.hute.append(h)
@@ -202,9 +209,16 @@ func _wechsel(t: Tracht, s: World.Show, stufe: int) -> void:
 	s.z.wach = true
 
 func _weg(h: Hut, s: World.Show) -> void:
-	var b := h.b
-	b.reparent(w.fx_root)
+	var f := s.f
+	f.teile.erase(h.b)
+	if not h.b.da:
+		return
+	var b := _bild(h.b.name, World.UNITS) # fliegt allein weiter
+	_wende(b, h.b.links)
+	b.modulate = f.modulate
 	b.sorting_offset = 2.0
+	w.fx_root.add_child(b)
+	b.transform = Transform3D(f.x * h.b.x.x + f.y * h.b.x.y, f.x * h.b.y.x + f.y * h.b.y.y, w.trick.bz, f.position + f.x * h.b.ort.x + f.y * h.b.ort.y)
 	var von := b.position
 	var seite := 1.0 if s.left else -1.0
 	var basis := b.basis
@@ -227,12 +241,10 @@ func _folge(t: Tracht, s: World.Show, delta: float) -> void:
 	var f_links := -1.0 if f.flip_h else 1.0
 	for i in t.hute.size():
 		var h := t.hute[i]
-		h.b.visible = p.size() > i * 3
-		if not h.b.visible: # löst sich gerade in eine Wolke auf
+		h.b.da = p.size() > i * 3
+		if not h.b.da: # löst sich gerade in eine Wolke auf
 			continue
-		h.b.modulate = f.modulate
-		if h.b.flip_h != f.flip_h:
-			_wende(h.b, f.flip_h)
+		h.b.links = f.flip_h
 		_haengt(h, Vector2(p[i * 3] * px * f_links, p[i * 3 + 1] * px), dt)
 		if h.faellt and h.v == 0.0 and h.y == h.kopf:
 			h.faellt = false
@@ -241,14 +253,9 @@ func _folge(t: Tracht, s: World.Show, delta: float) -> void:
 		var c := cos(a)
 		var sn := sin(a)
 		var breit := h.gross / sqrt(h.q)
-		h.b.transform = Transform3D(Vector3(c, sn, 0) * breit, Vector3(-sn, c, 0) * h.q * h.gross, Vector3(0, 0, 1), Vector3(h.x, h.y, 0))
-		_reihe(h.b, f, 0.02 + 0.01 * i)
-## Godot zeichnet nach dem Abstand zur Kamera, und der ist oben am Kopf ein anderer als in der Mitte der Figur.
-## So liegt ein Teil trotzdem immer knapp vor (oder mit vor < 0 hinter) seiner Figur, und nie über einer, die weiter vorn steht.
-func _reihe(b: Sprite3D, f: Figur, vor: float) -> void:
-	var auge := w.cam.global_position
-	var mitte := f.global_transform * f.get_aabb().get_center() if f.sorting_use_aabb_center else f.global_position
-	b.sorting_offset = auge.distance_to(b.global_position) - auge.distance_to(mitte) + f.sorting_offset + vor
+		h.b.x = Vector2(c, sn) * breit
+		h.b.y = Vector2(-sn, c) * (h.q * h.gross)
+		h.b.ort = Vector2(h.x, h.y)
 
 ## Wie auf einem alten Filmplakat, dreht sich langsam unter den Füßen. Liegt am Boden, damit er niemanden verdeckt.
 func _kranz(t: Tracht, s: World.Show, dt: float) -> void:
@@ -258,7 +265,7 @@ func _kranz(t: Tracht, s: World.Show, dt: float) -> void:
 	if kraenze >= boden.instance_count or t.gross < 0.02 or s.f.position.y - s.z.hop > 0.7: # wer auf einem Wagen steht, hat unter sich keinen Boden
 		return
 	var g := t.gross * clampf(s.wide * 1.7, 2.8, 3.8) * (1.0 + 0.05 * absf(sin(w.trick.wipp * PI)))
-	boden.set_instance_transform(kraenze, Transform3D(Basis(Vector3.UP, w.t * 0.35).scaled(Vector3.ONE * g), Vector3(s.feet.x, 0.045, s.feet.z)))
+	boden.set_instance_transform(kraenze, Transform3D(Basis(Vector3.UP, w.t * 0.35).scaled(Vector3.ONE * g), Vector3(s.feet.x + s.weit.x, 0.045, s.feet.z + s.weit.z)))
 	kraenze += 1
 
 ## Der Hut liegt nur auf: Er hebt ab, wenn der Kopf schnell nach unten geht, und schwingt nach.
@@ -322,15 +329,16 @@ func _grosser_auftritt(s: World.Show, oben: Vector3) -> void:
 	tr.stoss(Vector2.DOWN, 0.7)
 	w._fx("kraft-gold", s.feet + Vector3(0, 1.0, 0), 2.6)
 	w.kettle.freu(1.6)
-	var plakat := _bild("kranz", s.f.pixel_size) # für einen Augenblick geht hinter ihm die Sonne auf
-	s.f.add_child(plakat)
-	var mitte := Vector3(0, s.mitte * 1.4, 0)
-	var tw := plakat.create_tween().set_speed_scale(tr._tempo())
+	var plakat := w.schar.teil("kranz") # für einen Augenblick geht hinter ihm die Sonne auf
+	plakat.hinten = true
+	s.f.teile.append(plakat)
+	plakat.ort = Vector2(0, s.mitte * 1.4)
+	var tw := w.create_tween().set_speed_scale(tr._tempo())
 	tw.tween_method(func(k: float) -> void:
 		var g := 1.9 * minf(1.0, k * 7.0) * (1.0 - smoothstep(0.75, 1.0, k)) + 0.01
-		plakat.transform = Transform3D(Basis(Vector3(0, 0, 1), k * 1.6).scaled(Vector3.ONE * g), mitte)
-		_reihe(plakat, s.f, -0.02), 0.0, 1.0, 1.3)
-	tw.tween_callback(plakat.queue_free)
+		plakat.x = Vector2.from_angle(k * 1.6) * g * s.f.pixel_size / World.UNITS
+		plakat.y = plakat.x.orthogonal() * -1.0, 0.0, 1.0, 1.3)
+	tw.tween_callback(func() -> void: s.f.teile.erase(plakat))
 	for i in 16:
 		w._splat(oben, World.DROPS[i % 5], 4.5, 0.65)
 	for i in 5: # es funkelt nach

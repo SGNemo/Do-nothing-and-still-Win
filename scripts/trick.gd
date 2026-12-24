@@ -138,7 +138,6 @@ var fahrt_nah := 0.0
 var fahrt_t := 0.0
 var fahrt_dur := 0.0
 var fahrt_ruhe := 0.0
-var tief := {} # je Figur und Bewegung das Bild, in dem sie am tiefsten steht
 
 func _init(world: World) -> void:
 	w = world
@@ -231,19 +230,13 @@ func will_treffen(s: World.Show, src: int) -> void:
 		s.z.treff_in = rest_treffer(src)
 
 ## Welches Bild zeigt diese Figur gerade? Ihr tiefster Punkt liegt auf dem Schlag, jede zweite beginnt mit dem anderen Bein.
-func bild(f: Figur, name_: String, id: int, geht: bool, eigen := 0.0) -> void:
-	var je: Dictionary = tief.get_or_add(name_, {})
-	var anim := f.animation
-	if not je.has(anim):
-		var viele := f.sprite_frames.get_frame_count(anim)
-		je[anim] = Vector2i(viele, _tiefstes(f.sprite_frames, anim, viele))
-	var was: Vector2i = je[anim]
-	var n := was.x
+func bild(f: Statist, id: int, geht: bool, eigen := 0.0) -> void:
+	var b := f.jetzt
+	if b.tief < 0:
+		b.tief = _tiefstes(f.sprite_frames, f.animation, b.viele)
 	var phase := (schritt * (2.0 if frei_tempo and w.kettle.beat_time > SCHNELL else 1.0) if geht else wipp) + eigen
 	f.speed_scale = 0.0
-	var k := posmod(was.y + int(floor(fposmod((phase + id % 2) * 0.5, 1.0) * n + 0.5)), n)
-	if f.frame != k:
-		f.frame = k
+	f.frame = posmod(b.tief + int(fposmod((phase + id % 2) * 0.5, 1.0) * b.viele + 0.5), b.viele)
 
 func _tiefstes(sf: SpriteFrames, anim: String, n: int) -> int:
 	var best := 0
@@ -704,10 +697,9 @@ func stelle(s: World.Show, p: Vector3, hoch: float, stauch: float, geht := false
 	var neig := 0.0
 	z.geht = lerpf(z.geht, 1.0 if geht else 0.0, 0.15)
 	if hoch < 3.0 and stauch == 1.0:
-		var b := wipp + z.eigen
-		var stark := lerpf(0.16, 0.09, z.geht) * (0.2 if s.boss else 0.6 if s.wide > 3.0 else 1.0) * (1.0 - hoch / 3.0)
-		hub = stark * (1.6 * absf(sin(b * PI)) - 1.0)
-		neig = (0.02 if s.boss else 0.09) * (1.0 - z.geht) * cos(b * PI) * (1.0 if z.eigen > 0.0 else -1.0)
+		var b := (wipp + z.eigen) * PI
+		hub = (0.16 - 0.07 * z.geht) * (0.2 if s.boss else 0.6 if s.wide > 3.0 else 1.0) * (1.0 - hoch / 3.0) * (1.6 * absf(sin(b)) - 1.0)
+		neig = (0.02 if s.boss else 0.09) * (1.0 - z.geht) * cos(b) * (1.0 if z.eigen > 0.0 else -1.0)
 	var q := z.q * (1.0 + hub)
 	var breit := minf(1.6, 1.0 / sqrt(q)) * z.quer
 	if stauch != 1.0:
@@ -716,12 +708,15 @@ func stelle(s: World.Show, p: Vector3, hoch: float, stauch: float, geht := false
 		var a := z.tilt + neig
 		var c := cos(a)
 		var n := sin(a)
-		s.f.transform = Transform3D((bx * c + by * n) * (s.size * breit), (by * c - bx * n) * (s.size * stauch * q), bz, Vector3(p.x + z.off.x, p.y + hoch + z.hop, p.z + z.off.y))
+		var f := s.f
+		f.x = (bx * c + by * n) * (s.size * breit)
+		f.y = (by * c - bx * n) * (s.size * stauch * q)
+		f.position = Vector3(p.x + z.off.x, p.y + hoch + z.hop, p.z + z.off.y)
 		return
 	_setz(s.f, p + Vector3(z.off.x, hoch + z.hop, z.off.y), s.size * breit, s.size * stauch * q, z.tilt + neig, z.spin, s.mitte)
 
 ## Bild gerade zur Kamera, geneigt um den Fuß und gedreht um die Mitte
-func _setz(f: Figur, p: Vector3, sx: float, sy: float, tilt := 0.0, spin := 0.0, mitte := 1.0) -> void:
+func _setz(f: Statist, p: Vector3, sx: float, sy: float, tilt := 0.0, spin := 0.0, mitte := 1.0) -> void:
 	var a := tilt + spin
 	var x := bx
 	var y := by
@@ -730,7 +725,9 @@ func _setz(f: Figur, p: Vector3, sx: float, sy: float, tilt := 0.0, spin := 0.0,
 		y = by * cos(a) - bx * sin(a)
 	if spin != 0.0:
 		p += (by - y) * mitte * sy
-	f.transform = Transform3D(x * sx, y * sy, bz, p)
+	f.x = x * sx
+	f.y = y * sy
+	f.position = p
 
 # ---------------------------------------------------------------- Abgänge
 
