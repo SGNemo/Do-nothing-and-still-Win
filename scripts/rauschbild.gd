@@ -105,7 +105,7 @@ func laufen(delta: float) -> void:
 func _trichter(fuss: Vector3, g: float, da: float) -> void:
 	for i in 6:
 		var h := i / 5.0
-		var m := fuss + Vector3(sin(w.t * 5.0 + h * 3.0) * 0.35 * h, 0.2 + h * 4.6 * da, 0)
+		var m := fuss + Vector3(sin(w.t * 5.0 + h * 3.0) * 0.35 * h, 0.2 + h * 7.0 * da, 0)
 		var r := (0.35 + 1.75 * h) * g * da
 		for j in 2:
 			var a := w.t * (15.0 - 5.0 * h) + i * 1.3 + j * PI
@@ -151,7 +151,7 @@ func truppe(s: World.Show, u: Sim.Unit) -> void:
 			s.f.speed_scale = 0.0
 		Sim.KRAEHEN: # sitzt oben auf dem Wind
 			s.gleitet = false
-			s.f.position += Vector3(sin(w.t * 11.0) * 0.8, 4.2, 0)
+			s.f.position += Vector3(sin(w.t * 11.0) * 0.8, 6.6, 0)
 		Sim.KRAKE:
 			s.gleitet = false
 			var ph := (DAUER - u.r_t) / 0.65
@@ -169,7 +169,7 @@ func gepackt(s: World.Show, u: Sim.Unit, delta: float) -> bool:
 		var h := 0.15 + 0.85 * fposmod(u.platz * 0.37 + w.t * 0.35, 1.0)
 		var g := w.bruch.mass(Sim.KRAEHEN)
 		var b := w.t * (10.0 - 3.0 * h) + u.platz * 2.4
-		p = w.shows[wer.id].feet + Vector3(cos(b) * (0.35 + 1.7 * h) * g, 0.3 + h * 4.2, sin(b) * (0.35 + 1.7 * h) * g)
+		p = w.shows[wer.id].feet + Vector3(cos(b) * (0.35 + 1.7 * h) * g, 0.3 + h * 6.4, sin(b) * (0.35 + 1.7 * h) * g)
 		a = w.t * 7.0 + u.platz
 		s.f.sorting_offset = 1.5 if sin(b) > 0.0 else -1.5
 	elif wer.kind == Sim.KRAKE:
