@@ -23,6 +23,7 @@ var pfeil: Label
 var boss: Requisite.Rohr
 var boss_bild: Icon
 var life: Requisite.Topf
+var puste: Requisite.Rohr
 var xp: Requisite.Rohr
 var level: Label
 var banner: Label
@@ -68,6 +69,9 @@ func _ready() -> void:
 	fight.add_child(life)
 	life.set_anchors_and_offsets_preset(PRESET_BOTTOM_LEFT)
 	life.position = Vector2(PAD - 4, size.y - 78 - 9)
+	puste = hud.bar(fight, Hud.PUSTE, Vector2(78, 11)) # über dem Kessel, nur im Bosskampf
+	puste.set_anchors_and_offsets_preset(PRESET_BOTTOM_LEFT)
+	puste.position = Vector2(PAD - 4, size.y - 78 - 9 - 16)
 	xp = hud.bar(fight, Hud.GOLD, Vector2(0, 19), "stern")
 	xp.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
 	xp.offset_left = PAD + 84
@@ -232,6 +236,9 @@ func _fight(sim: Sim, over: bool) -> void:
 		hud._bild(danach, bild)
 	if wave.text != had or neu:
 		sign_.reset_size()
+	puste.visible = sim.flucht != Flucht.GEHT and not over
+	puste.value = sim.puste
+	puste.farbe = hud.puste_farbe()
 	xp.value = hud.xp_bar.value
 	level.text = hud.xp_label.text
 	if xp.value > 0.9:

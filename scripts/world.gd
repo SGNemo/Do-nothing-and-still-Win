@@ -87,6 +87,7 @@ var schar := Schar.new(self) # zeichnet alle Figuren im Getümmel zusammen
 var skills := Skillbild.new(self) # Auftritte der Truppen-Skills
 var wuerze := Wuerze.new(self) # Geschmäcker, Gewürze und Meisterkarten im Kampf
 var kunstbild := Kunstbild.new(self) # Skills der Kessel
+var jagdbild := Jagdbild.new(self) # Flucht vor den Bossen und ihre Warnzeichen
 var reaktion := Reaktion.new(self) # wie Gegner auf Treffer reagieren
 var gespann := Gespann.new(self) # gemeinsame Momente der Zusammenspiele
 var wucht := Wucht.new(self) # Rangfolge: Ketten des Aufbaus, Entladungen, Treffer auf den Kessel
@@ -175,6 +176,8 @@ func _ready() -> void:
 	wuerze.bereit()
 	add_child(kunstbild)
 	kunstbild.bereit()
+	add_child(jagdbild)
+	jagdbild.bereit()
 	add_child(reaktion)
 	reaktion.bereit()
 	add_child(skills)
@@ -182,7 +185,6 @@ func _ready() -> void:
 	add_child(gespann)
 	gespann.bereit()
 	add_child(wucht)
-	wucht.bereit()
 	kulisse = Umgebung.new(_kulisse(), cam.basis)
 	add_child(kulisse)
 	var flat := PlaneMesh.new()
@@ -411,6 +413,7 @@ func start(s: Sim) -> void:
 	trick.start()
 	wuerze.start()
 	kunstbild.start()
+	jagdbild.start()
 	reaktion.start()
 	skills.start()
 	gespann.start()
@@ -553,6 +556,7 @@ func draw(delta: float, alpha: float, moving: bool) -> void:
 	uhr = Messung.teil("Hüte", uhr)
 	wuerze.laufen(delta, moving)
 	kunstbild.laufen(delta if moving else 0.0)
+	jagdbild.laufen(delta, alpha, moving)
 	skills.laufen(delta, moving)
 	uhr = Messung.teil("Geschmack", uhr)
 	gespann.laufen(delta, moving)
@@ -831,7 +835,9 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 	# Blickrichtung: beim Laufen dahin, wo es hingeht, sonst zum Ziel. Kleine Schwankungen drehen niemanden um.
 	var look := step.x / maxf(delta, 0.001) * 0.67 if walking else 0.0
 	if s.act > 0.0 or not walking:
-		if u.target != null and not u.target.gone:
+		if u.akt == Flucht.ZIELT or u.akt == Flucht.SCHLUERFT:
+			look = kpos.x - p.x
+		elif u.target != null and not u.target.gone:
 			look = u.target.pos.x - u.pos.x
 		elif enemy:
 			look = kpos.x - p.x
@@ -1112,13 +1118,15 @@ func _draw_kettle(delta: float, moving: bool) -> void:
 	kettle.saft = brew
 	kettle.last = sim.lid_on()
 	kettle.wesen.regel(sim.druck, sim.sud, _gaeste(), sim.taken)
-	kettle.update(delta, kpos, sim.heading, s, shown_scale, cam.global_basis)
+	jagdbild.regel()
+	var blick := jagdbild.blick()
+	kettle.update(delta, kpos, blick, s, shown_scale, cam.global_basis)
 	schein.scale = Vector3.ONE * shown_scale
 	schein.position = kpos
 	schein.offset.y = 3.5 * 128.0 / 5.6
 	schein.modulate = Color(HOF.lerp(brew, 0.25), HOF.a)
 	schein.visible = not kettle.aus
-	var face := cos(sim.heading)
+	var face := cos(blick)
 	if absf(face) > 0.25 and summoner.flip_h != (face < 0.0):
 		summoner.schau(face < 0.0)
 	var life := sim.hp / sim.max_hp
@@ -1202,6 +1210,7 @@ func play(ev: Dictionary) -> void:
 		wucht.ereignis(ev)
 		wuerze.ereignis(ev)
 		kunstbild.ereignis(ev)
+		jagdbild.ereignis(ev)
 		skills.ereignis(ev)
 		gespann.ereignis(ev)
 	match ev.e:

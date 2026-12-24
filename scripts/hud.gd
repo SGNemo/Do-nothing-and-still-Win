@@ -14,6 +14,7 @@ signal sound_pressed # nur im kleinen Fenster
 signal small_pressed
 signal zoom_pressed(schritt: int) # 1 näher, -1 weiter weg
 
+const PUSTE := Color("7cc8ea")
 const GOLD := Color("ffc93a")
 const PALE := Color("f9f0dc") # Schrift auf Tusche
 const DIM := Color("cdbfa8")
@@ -49,6 +50,7 @@ var wave_sign: Requisite.Tafel
 var wave_bar: Requisite.Rohr
 var hp_bar: Requisite.Topf
 var hp_label: Label
+var puste_bar: Requisite.Rohr # nur im Bosskampf: wie viel Luft der Kessel zum Weglaufen noch hat
 var ess_label: Label
 var stage_label: Label
 var left_state := ""
@@ -203,6 +205,13 @@ func _build_top() -> void:
 	stage_label = title(v, "", 28, INK)
 	hp_label = label(v, "", 16, INK)
 	hp_label.add_theme_constant_override("line_spacing", -3)
+	var luft := MarginContainer.new()
+	luft.add_theme_constant_override("margin_top", 6)
+	luft.add_theme_constant_override("margin_bottom", 3)
+	luft.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	luft.hide()
+	v.add_child(luft)
+	puste_bar = bar(luft, PUSTE, Vector2(190, 13))
 	hp_bar = Requisite.Topf.new(126.0)
 	left.add_child(hp_bar)
 	mid.set_anchors_preset(Control.PRESET_CENTER_TOP)
@@ -902,7 +911,7 @@ func open_shop(ruhig := false) -> void:
 	kasten.ersatz = "@topf-" + Meta.POTS[sim.pot].id
 	kasten.programm(_vorschau())
 	small_btn.visible = einstieg.zeigt("klein")
-	speed_btn.visible = not Einstieg.erster_run(einstieg.save) and not sim is Dammbruch
+	speed_btn.visible = not Einstieg.erster_run(einstieg.save)
 	keep_btn.farbe = Color("cdee9a")
 	shop_title.text = tr("Level %d") % sim.player_level
 	keep_icon.kind = "@topf-" + Meta.POTS[sim.pot].id
@@ -1097,8 +1106,6 @@ func draw(delta: float) -> void:
 		wave_label.add_theme_font_size_override("font_size", mini(26, int(26 * minf(room - 90.0, 312.0) / LOBSTER.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x)))
 	var ende := sim.boss_wave()
 	var los := maxi(0, ende - Sim.SECTION + 1)
-	if sim is Dammbruch:
-		los = 0
 	wave_bar.teile = maxi(1, ende - los)
 	wave_bar.value = (sim.wave - los + 1.0 - sim.wave_left / sim.wave_len()) / wave_bar.teile
 	(wave_bar.get_parent() as Control).visible = not sim.is_boss_wave()
@@ -1171,6 +1178,10 @@ func _zeilen(text: String, breit: float) -> String:
 		zeile = laenger
 	return fertig + zeile
 
+## Puste: hellblau, rot blinkend, solange er keucht und mehr abbekommt
+func puste_farbe() -> Color:
+	return PUSTE if sim.flucht != Flucht.KEUCHT else RED.lightened(0.35) if Requisite.bild % 6 < 3 and not Film.ruhig else RED
+
 ## Tafel neben dem Kessel: wie voll er ist und die eine Meldung, die gerade zählt. Sie wird nie höher als drei Zeilen.
 func _tafel(life: float) -> void:
 	var s := sim.stage()
@@ -1179,7 +1190,13 @@ func _tafel(life: float) -> void:
 	var kopf := tr("Kessel in Gefahr!") if knapp else tr("Puh, gerettet!") if dank else tr("Kessel %s") % tr(Sim.STAGE_NAMES[s])
 	var extra := tr(sim.extra_line())
 	var sagt := extra if extra != "" else pot_words(sim)
-	var stand := str(kopf, sagt, s, sim.stufe)
+	var jagd := sim.flucht != Flucht.GEHT
+	var keucht := sim.flucht == Flucht.KEUCHT
+	puste_bar.value = sim.puste
+	puste_bar.farbe = puste_farbe()
+	if jagd and not knapp and not dank:
+		kopf = tr("Aus der Puste!") if keucht else tr("Nichts wie weg!") if sim.flucht == Flucht.RENNT else tr("Kurz verschnaufen")
+	var stand := str(kopf, sagt, s, sim.stufe, jagd)
 	if left_sign.size.y > left_sign.get_combined_minimum_size().y: # umbrochener Text ist erst im nächsten Bild richtig hoch
 		left_sign.reset_size()
 		left_sign.position.y = 16.0 + maxf(0.0, (90.0 - left_sign.size.y) * 0.5) # neben der Mitte des Kessels
@@ -1188,9 +1205,10 @@ func _tafel(life: float) -> void:
 	left_state = stand
 	stage_label.text = kopf
 	stage_label.add_theme_color_override("font_color", Color("a31f10") if knapp else INK)
-	left_sign.farbe = PAPER.lerp(RED, 0.35) if knapp else PAPER.lerp(GOLD, 0.6) if dank else PAPER.lerp(World.STAGE_COLOR[s], 0.35)
+	left_sign.farbe = PAPER.lerp(RED, 0.35) if knapp else PAPER.lerp(Color("ee8a2c"), 0.45) if keucht else PAPER.lerp(GOLD, 0.6) if dank else PAPER.lerp(World.STAGE_COLOR[s], 0.35)
 	hp_label.text = sagt
 	hp_label.visible = sagt != ""
+	(puste_bar.get_parent() as Control).visible = jagd
 	var wide := Ui.TEXT.get_multiline_string_size(sagt, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.punkt(16)).x > 224.0
 	var breit := 230.0 if Ui.gross else 205.0
 	# selbst umbrechen: Ein Label mit eigenem Umbruch kennt seine Höhe erst ein Bild später, bis dahin füllt die Tafel das halbe Bild

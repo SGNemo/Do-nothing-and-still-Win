@@ -83,6 +83,44 @@ func marotte(_trick: int, q: float, _s: float, _nah: int, wide: Array) -> Pose:
 func _schlaeft() -> bool:
 	return k.trick == NICKERCHEN and k.trick_t < 2.8
 
+## Arme auf der Flucht. s: Bildseite, zu der er rennt. Alter Kessel: Hände über dem Kopf, Hilfe!
+func flieht(wide: Array, _s: float) -> void:
+	for i in 2:
+		k.hold[i] = Vector2(wide[i] * (33.0 + 5.0 * sin(k.t * 17.0 + i)), 58.0 + 9.0 * sin(k.t * 23.0 + i * PI))
+
+## Außer Atem. t: Sekunden seit Beginn, der Rest wie bei marotte(). Alter Kessel: Hände auf die Knie, die Zunge hängt heraus
+func keucht(q: float, _s: float, _nah: int, wide: Array) -> Pose:
+	var p := _pumpen(q)
+	p.hy -= 6.0
+	p.lean = 0.17
+	p.look = Vector2(0.2, -0.6)
+	for i in 2:
+		k.hold[i] = Vector2(wide[i] * 27.0, -13.0)
+	return p
+
+func _pumpen(q: float) -> Pose:
+	var p := Pose.new()
+	p.hy = -6.0 + 6.5 * sin(q * TAU / Kessel.ATEM)
+	return p
+
+## Er ist ihn kurz los: Schweiß von der Stirn wischen, dann eine lange Nase zeigen
+func schnauft(q: float, s: float, nah: int, wide: Array) -> Pose:
+	var p := Pose.new()
+	var x := rund * sin(k.face.x)
+	if q < 1.1:
+		k.hold[nah] = Vector2(x + s * lerpf(-15.0, 22.0, smoothstep(0.15, 0.8, q)), auge_y + 15.0)
+		p.hy = -4.0 + 3.0 * sin(q * 9.0)
+		p.lean = -0.05
+		p.look = Vector2(0.0, 0.5)
+	else:
+		if k.laune == "" and q < 1.3:
+			k.freu(1.3)
+		k.hold[nah] = Vector2(x + s * (17.0 + 3.0 * sin(q * 20.0)), nase_y + 2.0)
+		k.hold[1 - nah] = Vector2(wide[1 - nah] * 32.0, 6.0)
+		p.hy = 4.0 * absf(sin(q * 9.0))
+		p.lean = 0.1
+	return p
+
 ## Arme, wenn gerade keine Marotte läuft, auch beim Gehen
 func haende(_wide: Array) -> void:
 	pass
@@ -265,6 +303,25 @@ class Druck extends Kesselwesen:
 				_paff(2)
 		return p
 
+	func flieht(wide: Array, s: float) -> void: # hält den Deckel fest und pfeift auf dem letzten Loch
+		var i := 0 if wide[0] * s > 0.0 else 1
+		k.hold[i] = Vector2(s * 9.0, 57.0 + deckel.x)
+		k.hold[1 - i] = Vector2(-s * (38.0 + 4.0 * sin(k.t * 21.0)), 14.0 + 15.0 * sin(k.t * 21.0))
+		deckel.x = maxf(deckel.x, 5.0 + 3.0 * sin(k.t * 40.0))
+		if fmod(k.t, 0.12) < 0.018 and not _ruhig():
+			k.wolke("dampf", Vector2(-s * 6.0, 64), Vector2(-s * 90.0, 90.0), 0.7, 0.3, 1.3)
+
+	func keucht(q: float, s: float, nah: int, wide: Array) -> Pose: # fächelt sich mit beiden Händen Luft zu, aus den Ohren pfeift es
+		var p := _pumpen(q)
+		for i in 2:
+			k.hold[i] = Vector2(wide[i] * (37.0 + 5.0 * sin(q * 24.0)), 24.0 + 11.0 * sin(q * 24.0 + 0.6))
+		p.lean = -0.06
+		p.look = Vector2(0.0, 0.6)
+		deckel.x = maxf(deckel.x, 5.0 + 4.0 * sin(q * TAU / Kessel.ATEM))
+		if fmod(q, Kessel.ATEM * 0.5) < 0.018:
+			_paff(2)
+		return p
+
 	func haende(wide: Array) -> void:
 		if druck == 3 and flug < 0.0 and not _ruhig() and ablassen <= 0.0: # hält sich mit einer Hand den Deckel zu
 			var i := 0 if wide[0] > 0.0 else 1
@@ -425,6 +482,21 @@ class Suppe extends Kesselwesen:
 				p.look = Vector2(0.0, 0.1)
 		return p
 
+	func flieht(wide: Array, s: float) -> void: # hält das Kopftuch fest, der Suppe wird schwindlig
+		var i := 0 if wide[0] * s > 0.0 else 1
+		k.hold[i] = Vector2(-s * 10.0, 50.0 + 2.0 * sin(k.t * 30.0))
+		k.hold[1 - i] = Vector2(-s * 40.0, 34.0 + 12.0 * sin(k.t * 19.0))
+		kelle.v += sin(k.t * 26.0) * 0.9
+
+	func keucht(q: float, s: float, nah: int, wide: Array) -> Pose: # Hand ins Kreuz, mit der anderen über die Stirn: Ach Kindchen!
+		var p := _pumpen(q)
+		k.hold[1 - nah] = Vector2(wide[1 - nah] * 31.0, 2.0)
+		k.hold[nah] = Vector2(rund * sin(k.face.x) + 17.0 * sin(q * 3.6), 37.0)
+		p.lean = 0.1
+		p.lat = 5.0 * sin(q * 1.8)
+		p.look = Vector2(0.0, -0.4)
+		return p
+
 	func hand_offen(_i: int) -> bool:
 		return k.trick == MAHNEN
 
@@ -575,6 +647,21 @@ class Fondue extends Kesselwesen:
 				k.hold[1 - nah] = Vector2(-s * 44.0, 30.0 + 14.0 * tief)
 				p.lean = 0.42 * tief
 				p.hy = -9.0 * tief
+		return p
+
+	func flieht(wide: Array, s: float) -> void: # eine Hand greift nach vorn, die andere flattert hinterher, der Bart weht
+		var i := 0 if wide[0] * s > 0.0 else 1
+		k.hold[i] = Vector2(s * 52.0, 30.0 + 7.0 * sin(k.t * 25.0))
+		k.hold[1 - i] = Vector2(-s * 46.0, 40.0 + 10.0 * sin(k.t * 21.0)) # quer vor dem Gesicht sähe man ihn nicht schreien
+		bart.x = 0.6 * sin(k.t * 31.0)
+
+	func keucht(q: float, s: float, nah: int, wide: Array) -> Pose: # Handrücken an die Stirn, einer Ohnmacht nahe
+		var p := _pumpen(q)
+		k.hold[nah] = Vector2(rund * sin(k.face.x) + s * 5.0, 39.0)
+		k.hold[1 - nah] = Vector2(wide[1 - nah] * 40.0, -6.0 + 4.0 * sin(q * 5.0))
+		p.lean = -0.2 + 0.05 * sin(q * 2.2)
+		p.lat = 8.0 * sin(q * 2.2)
+		p.look = Vector2(0.0, 0.8)
 		return p
 
 	func hand_offen(i: int) -> bool:

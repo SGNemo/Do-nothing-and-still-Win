@@ -7,6 +7,7 @@ const MAX_PLATT := 70 # so viele liegen höchstens herum, die ältesten machen d
 const LINSE_RUHE := Vector2(12.0, 20.0) # Sekunden zwischen zweien, die gegen die Kamera klatschen
 
 var bruch: Dammbruch
+var rausch := Rauschbild.new(self)
 var flaechen := Flaechen.new()
 var bahnen := {} # id -> [Ort, Richtung, Länge] der nächsten Rollbahn
 var enden := {} # id -> wie er endet
@@ -20,9 +21,12 @@ var bande := 1.0 # Größe der Truppen, geglättet
 func _ready() -> void:
 	super()
 	add_child(flaechen)
+	add_child(rausch)
+	rausch.bereit()
 
 func start(s: Sim) -> void:
 	flaechen.leer()
+	rausch.leer()
 	bahnen.clear()
 	bruch = s
 	enden.clear()
@@ -37,7 +41,7 @@ func draw(delta: float, alpha: float, moving: bool) -> void:
 	enge = lerpf(enge, 0.0 if bruch.kipp else bruch.enge, 1.0 - exp(-2.0 * delta))
 	weit = lerpf(weit, 1.0 if bruch.kipp else lerpf(1.0, 0.84, enge), 1.0 - exp(-1.6 * delta))
 	nah = weit
-	bande = lerpf(bande, minf(1.9, 1.0 + 0.055 * bruch.taken + 0.05 * bruch.ausbau), 1.0 - exp(-3.0 * delta))
+	bande = lerpf(bande, minf(1.9, 1.0 + 0.04 * bruch.taken + 0.012 * bruch.ausbau.max()), 1.0 - exp(-3.0 * delta))
 	linse -= delta
 	angst_ruhe -= delta
 	if enge > 0.55 and angst_ruhe <= 0.0 and moving:
@@ -62,6 +66,8 @@ func _draw_ground_marks() -> void:
 			_angriff(u)
 	flaechen.zeichne(get_process_delta_time())
 	trick.angriff.schlaege.clear()
+	rausch.laufen(get_process_delta_time())
+	_fackeln()
 	if bruch.ring > 0.0:
 		_ring_at(kpos, bruch.ring, GOLD)
 	if not bruch.kipp:
@@ -81,6 +87,21 @@ func _platzt(ev: Dictionary, s: Show) -> void:
 		return
 	_drop(v3(ev.pos, 0.8), Vector3.INF, brew, 0.4, 1.5, 3.0)
 
+## Wer brennend durch die Reihen rennt, zieht Flammen hinter sich her.
+func _fackeln() -> void:
+	var n := flame_mm.visible_instance_count
+	for e in bruch.enemies:
+		if e.fackel <= 0.0 or not shows.has(e.id):
+			continue
+		for i in 3:
+			if n >= flame_mm.instance_count:
+				return
+			var q := (1.15 - 0.3 * i) * (0.9 + 0.2 * sin(t * 17.0 + e.id + i))
+			var p := (shows[e.id] as Show).feet - Vector3(e.vel.x, 0, e.vel.y).normalized() * i * 0.55 + Vector3(0, 0.9 - 0.35 * i, 0)
+			flame_mm.set_instance_transform(n, Transform3D(Basis.from_scale(Vector3(q, q, q)), p))
+			n += 1
+	flame_mm.visible_instance_count = n
+
 # ---------------------------------------------------------------- Wo trifft es?
 
 ## Schleim und Rollmops zeigen ihre Bahn, alle anderen stehen in angriff.gd.
@@ -99,7 +120,7 @@ func _angriff(u: Sim.Unit) -> void:
 
 ## Vor dem Losrollen füllt sich die Bahn, danach liegt sie voll vor ihm. Als Kugel zeigt er, wie weit es gleich spritzt.
 func _rollbahn(u: Sim.Unit, c: Color) -> void:
-	var breit := 1.45 if not bruch.kipp else bruch.kugel_r(0)
+	var breit := 1.45 if not bruch.raging(Sim.MOPS) else bruch.kugel_r(0)
 	if u.hold <= 0.0:
 		if u.cd > 1.0:
 			bahnen.erase(u.id)
@@ -112,7 +133,7 @@ func _rollbahn(u: Sim.Unit, c: Color) -> void:
 			bahnen[u.id] = z.pos
 		var d: Vector2 = bahnen[u.id] - u.pos
 		flaechen.zeig(u.id, Flaechen.BAHN, u.pos, breit, 1.0 - u.cd, c, 5.0, d.normalized(), d.length() + 3.0)
-	elif not bruch.kipp:
+	elif not bruch.raging(Sim.MOPS):
 		flaechen.zeig(u.id, Flaechen.BAHN, u.pos, breit, 1.0, c, 5.0, u.vel.normalized(), maxf(1.5, u.hold * u.vel.length()))
 	elif u.hold < 1.6 and bruch.geklebt(u).size() > 3:
 		flaechen.zeig(-u.id, Flaechen.KREIS, u.pos, bruch.kugel_r(0) + 4.5, 1.0 - u.hold / 1.6, c, 6.0)
@@ -124,7 +145,8 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 	var s: Show = shows[u.id]
 	if enemy:
 		if u.an != null:
-			_klebt(s, u, delta)
+			if not rausch.gepackt(s, u, delta):
+				_klebt(s, u, delta)
 		elif u.air > 0.0:
 			_play(s.f, "ko" if s.f.gang.has(&"ko") else "getroffen") # alle viere von sich
 			s.f.speed_scale = 1.6
@@ -133,16 +155,18 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 			var zug := 1.0 + 0.22 * cos(clampf(1.0 - u.air / u.air_t, 0.0, 1.0) * TAU) # beim Abheben und Landen lang, oben rund
 			s.f.x *= k / zug
 			s.f.y *= k * zug
-	elif u.kind == Sim.MOPS and bruch.kipp and u.dead <= 0.0:
+	elif u.kind == Sim.MOPS and bruch.raging(Sim.MOPS) and u.dead <= 0.0:
 		_kugel(s, u, delta, alpha)
 	elif u.kind < Sim.KINDS and u.dead <= 0.0: # mit jeder Karte wächst die ganze Bande
 		s.f.x *= bande
 		s.f.y *= bande
+		if bruch.rast(u):
+			rausch.truppe(s, u)
 
 ## Der Roller im Rausch: riesig, und solange er rollt, dreht er sich wirklich.
 func _kugel(s: Show, u: Sim.Unit, delta: float, alpha: float) -> void:
 	var n := bruch.geklebt(u).size() if u.hold > 0.0 else 0
-	var g := REST * (2.6 + 0.05 * n) * (1.0 + 0.16 * bruch.ausbau)
+	var g := REST * (2.6 + 0.05 * n) * (1.0 + 0.13 * bruch.ausbau[Sim.MOPS])
 	s.size = lerpf(s.size, g, 1.0 - exp(-8.0 * delta))
 	s.gleitet = false
 	if u.hold <= 0.0 or u.air > 0.0:
@@ -185,6 +209,7 @@ func wartet(ev: Dictionary) -> float:
 
 func play(ev: Dictionary) -> void:
 	super(ev)
+	rausch.ereignis(ev)
 	match ev.e:
 		"ende":
 			enden[ev.id] = ev.art

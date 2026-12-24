@@ -357,6 +357,18 @@ class Unit:
 	var umgerissen := 0
 	var an: Unit # klebt an dieser Kugel
 	var platz := 0 # und an welcher Stelle
+	var von := 8 # Art der Truppe, die ihn geworfen hat
+	var bombe := 0 # platzt beim Landen, der wievielte in der Reihe
+	var bes := 0.0 # so lange kämpft er für dich
+	var fackel := 0.0 # so lange rennt er brennend durch die Reihen
+	var r_cd := 1.0 # nur Truppen: bis zum nächsten Ausraster, siehe rausch.gd
+	var r_t := 0.0 # und so lange dauert der laufende noch
+	var r_n := 0
+	var zb := 0 # Zwischenboss, 0 = keiner, siehe zwischenboss.gd
+	# nur Bosse, siehe flucht.gd: was er gerade vorhat, wie lange noch, und wann der nächste große Angriff kommt
+	var akt := 0
+	var akt_t := 0.0
+	var akt_cd := 5.0
 
 class Hit:
 	var t: float
@@ -456,6 +468,14 @@ var drive := 1.0 # Tempo nach Level, siehe schwung.gd: Musik, Gang und alles auf
 var kp := Vector2.ZERO # wo der Kessel steht
 var kp_prev := Vector2.ZERO
 var heading := 0.0
+# Flucht vor Bossen, siehe flucht.gd
+var flucht := 0 # Flucht.GEHT, RENNT, KEUCHT oder SCHNAUFT
+var puste := 1.0 # 0 bis 1
+var flucht_t := 0.0 # so lange keucht er noch
+var tempo := 0.0 # Meter je Spielsekunde
+var schub := Vector2.ZERO # ein Stoß oder Sprung, klingt schnell ab
+var arena := Vector2.ZERO # wo die Jagd begann
+var dreh := 1.0 # in welche Richtung er im Kreis läuft
 var squad := 0
 var pack_size := 4
 var next_kind := RUDEL
@@ -1256,7 +1276,7 @@ func _post(u: Unit) -> Vector2:
 		SKELETT: # Vorhut: die ersten gehen voraus oder an den Ort, die anderen sichern die Seiten und hinten
 			var side := u.slot % 4
 			if side == 0:
-				var d := place - kp
+				var d := (boss.pos if flucht != Flucht.GEHT and boss != null and boss.lit else place) - kp
 				if d.length() < 13.0:
 					return kp + d.normalized().rotated(0.25 * (u.slot / 4)) * maxf(4.0, d.length() - 2.0)
 				return kp + Vector2.from_angle(heading + 0.5 * sin(time * 0.3) + 0.3 * (u.slot / 4)) * 9.0
@@ -1424,6 +1444,7 @@ func _boss_down() -> void:
 	earned += stolen * 0.6 # das meiste kommt zurück
 	_open_chest(boss.pos, 2)
 	boss = null
+	Flucht.ruhe(self)
 	wave_left = 6.0
 	halt = 3.0
 	decision = true
@@ -1445,8 +1466,12 @@ static func _living(list: Array[Unit]) -> Array[Unit]:
 	return out
 
 ## Der Kessel zieht in Schlangenlinien von Ort zu Ort, mal schneller, mal langsamer.
-## Der Weg hängt nur vom Seed ab, nie von den Gegnern.
+## Der Weg hängt nur vom Seed ab, nie von den Gegnern. Einzige Ausnahme: Vor Bossen läuft er weg, siehe flucht.gd.
 func _walk() -> void:
+	if boss == null:
+		Flucht.ruhe(self)
+	elif Flucht.AN and Flucht.lauf(self):
+		return
 	if place_kind < 0:
 		_next_place()
 	if halt > 0.0:
@@ -1470,6 +1495,14 @@ func _walk() -> void:
 		if d < STOP_AT:
 			_arrive_at()
 	kp += Vector2.from_angle(heading) * WALK_SPEED * pace_now * drive * TICK
+
+## Jagt ihn der Boss gerade?
+func _boss_wach() -> bool:
+	return boss.emerge <= 0.0
+
+## Eine Welt darf den Fluchtweg umbiegen.
+func _fluchtweg(d: Vector2) -> Vector2:
+	return d
 
 func _next_place() -> void:
 	var themed := W_PLACE.has(wave_kinds[wave])
@@ -2105,6 +2138,10 @@ func _hurt(e: Unit, dmg: float, src: int) -> void:
 		SCHLEMMER:
 			if e.home > 0.0:
 				dmg *= 1.6
+	if e.akt == Flucht.BENOMMEN:
+		dmg *= Flucht.OFFEN
+	if e == boss:
+		dmg *= Flucht.hitze(self)
 	if src == SRC_KRAEHEN and e.poison_t > 0.0: # Krähen picken Vergiftete härter
 		dmg *= 1.5
 		if duos[Duo.GIFTPOST]:
@@ -3246,6 +3283,9 @@ func _enemy(e: Unit) -> void:
 				b.pos = e.pos + Vector2.from_angle(rng.randf() * TAU) * 1.5
 				b.prev = b.pos
 		return
+	if k == BOSS and Flucht.AN:
+		Flucht.umruehrer(self, e)
+		return
 	if k == DECKEL:
 		_lid(e)
 		return
@@ -3312,20 +3352,26 @@ func _enemy(e: Unit) -> void:
 				return
 			_swing(e, kp)
 			_hurt_kettle(k, _enemy_dmg(e))
-			if k == BOSS: # rührt XP heraus
-				var loot := minf(maxf(0.0, earned - last_at), 5.0 + _gap(player_level) * 0.08)
-				earned -= loot
-				stolen += loot
-				if record_events:
-					events.append({"e": "stir", "n": loot})
+			if k == BOSS:
+				_ruehren()
 			if has(RACHE) and not over:
 				_hurt(e, M_DMG * _dps_grow() * 2.5, SRC_FUND)
+
+## Der Umrührer schlägt XP aus dem Topf.
+func _ruehren() -> void:
+	var loot := minf(maxf(0.0, earned - last_at), 5.0 + _gap(player_level) * 0.08)
+	earned -= loot
+	stolen += loot
+	if record_events:
+		events.append({"e": "stir", "n": loot})
 
 ## Der Deckel springt auf den Kessel und bleibt sitzen, bis die Anführer ihn herunterprügeln.
 func _lid(e: Unit) -> void:
 	if e.air > 0.0:
 		_glide(e)
-		if e.air <= 0.0 and e.look == 1:
+		if e.air <= 0.0 and e.look == 0 and Flucht.AN:
+			Flucht.deckel_landet(self, e)
+		elif e.air <= 0.0 and e.look == 1:
 			e.home = e.hp
 			e.cd = 1.0
 			if record_events:
@@ -3334,7 +3380,9 @@ func _lid(e: Unit) -> void:
 	match e.look:
 		0:
 			var d := e.pos.distance_to(kp)
-			if d > 5.0:
+			if Flucht.AN:
+				Flucht.deckel(self, e)
+			elif d > 5.0:
 				e.pos = e.pos.move_toward(kp, E_SPEED[DECKEL] * TICK)
 			else:
 				e.look = 1
@@ -3343,9 +3391,10 @@ func _lid(e: Unit) -> void:
 			if e.cd <= 0.0:
 				e.cd = E_INTERVAL[DECKEL]
 				_swing(e, kp)
-				_hurt_kettle(DECKEL, _enemy_dmg(e))
+				_hurt_kettle(DECKEL, _enemy_dmg(e) * (Flucht.SITZ_WUCHT if Flucht.AN else 1.0))
 			if e.home - e.hp > e.max_hp * 0.2:
 				e.look = 2
+				flucht_t = 0.0 # befreit, das gibt neuen Schwung
 				e.hold = 7.0
 				_fling(e, kp, kp + Vector2.from_angle(heading + rng.randf_range(-1.2, 1.2)) * 8.5, 0.9)
 				_spots()
@@ -3363,11 +3412,14 @@ func _gourmet(e: Unit) -> void:
 	if e.home > 0.0:
 		e.home -= TICK
 		return
+	if Flucht.AN and Flucht.schlemmer(self, e):
+		return
 	e.hold -= TICK
 	var prey: Unit = null
-	var bd := 260.0
+	var bd := Flucht.HUNGER if Flucht.AN else 260.0
+	var wild := Flucht.hitze(self) > 1.0 # keine Geduld mehr zum Fressen, jetzt will er den Topf
 	for u in troops:
-		if u.dead <= 0.0 and u.air <= 0.0:
+		if not wild and u.dead <= 0.0 and u.air <= 0.0:
 			var d := u.pos.distance_squared_to(e.pos)
 			if d < bd:
 				bd = d
@@ -3397,7 +3449,7 @@ func _gourmet(e: Unit) -> void:
 		var to := (goal - e.pos).normalized()
 		if e.pos.distance_to(kp) < KETTLE_R + 1.6 and to.dot(kp - e.pos) > 0.0:
 			to = to.rotated(1.4)
-		e.pos += to * E_SPEED[SCHLEMMER] * TICK * (0.85 if e.slow_t > 0.0 else 1.0)
+		e.pos += to * E_SPEED[SCHLEMMER] * (1.3 if Flucht.AN and prey == null else 1.0) * TICK * (0.85 if e.slow_t > 0.0 else 1.0)
 	if e.cd <= 0.0:
 		var n := 0
 		for u in minions:
@@ -3442,6 +3494,10 @@ func _swing(e: Unit, to: Vector2) -> void:
 func _hurt_kettle(k: int, dmg: float) -> void:
 	dmg *= (1.0 - K_ARMOR[stage()]) * clampf(0.15 + 0.85 * time / GRACE, 0.0, 1.0) # Schonfrist am Anfang
 	dmg *= _shield()
+	if is_boss(k):
+		dmg *= Flucht.hitze(self)
+	if flucht == Flucht.KEUCHT and not lid_on():
+		dmg *= Flucht.SCHWACH
 	if lid_on() and k != DECKEL: # unter dem Deckel ist der Kessel auch ein wenig geschützt
 		dmg *= 0.5
 	if k != BOSS and k != DECKEL and k != SCHLEMMER:
