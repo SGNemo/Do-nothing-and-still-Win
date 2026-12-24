@@ -211,7 +211,7 @@ static func bauen(hud: Hud, id: String) -> Requisite.Karte:
 	v.offset_right = -v.offset_left
 	v.offset_bottom = -ABRISS - 4.0
 	var words := Hud.card_words(s, id)
-	var name_ := words[0] if id[0] != "t" else Sim.T_NAMES[i]
+	var name_ := words[0] if id[0] != "t" else s.art_name(i)
 	var tl := Ui.title(v, name_, 30, Ui.INK)
 	tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	Requisite.passend(tl, 30, breit)
@@ -341,7 +341,8 @@ static func _truppe(hud: Hud, id: String, mitte: Node, unten: Node, breit: float
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 			l.custom_minimum_size.x = breit - 33.0
 	if voll.size() < 2:
-		var satz := _satz(mitte, Hud.NEW_TEXT[i], breit, gross([Hud.NEW_TEXT[i]], breit, platz, 19))
+		var neu := Hud.new_text(s, i)
+		var satz := _satz(mitte, neu, breit, gross([neu], breit, platz, 19))
 		mitte.move_child(satz, 0)
 	if wo != "":
 		mitte.move_child(_satz(mitte, wo, breit, 17, LEISE), 0)

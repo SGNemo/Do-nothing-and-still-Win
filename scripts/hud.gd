@@ -509,7 +509,7 @@ func _unit(i: int, wahl: bool, signs: bool, combos: bool) -> void:
 	var h := _icons(pc, 6 - 2 * eng)
 	h.add_child(Icon.make(Icon.of(i), [58, 48, 44][eng] if wahl else [54, 44, 42][eng]))
 	if i >= Sim.KINDS:
-		var n := title(h, Sim.T_NAMES[i], 23 if wahl else 19, INK)
+		var n := title(h, sim.art_name(i), 23 if wahl else 19, INK)
 		Requisite.passend(n, 23 if wahl else 19, [110.0, 92.0, 76.0][eng])
 		return
 	if wahl and combos and eng < 2:
@@ -651,19 +651,26 @@ static func card_words(s: Sim, id: String) -> Array[String]:
 			return own
 		"t":
 			if s.count[i] == 0:
-				return [Sim.T_NAMES[i], NEW_TEXT[i]]
-			return ["%s +%d" % [ts.translate(Sim.T_NAMES[i]), Sim.BODIES[i] * s.card_gain(id)], "%d ► %d" % [s.bodies(i, s.count[i]), s.bodies(i, s.count[i] + s.card_gain(id))]]
+				return [s.art_name(i), new_text(s, i)]
+			return ["%s +%d" % [ts.translate(s.art_name(i)), s.figuren(i) * s.card_gain(id)], "%d ► %d" % [s.bodies(i, s.count[i]), s.bodies(i, s.count[i] + s.card_gain(id))]]
 	if s is Dammbruch and s.raging(i):
 		var w: Array[int] = s.wilder(i)
-		return [Sim.T_NAMES[i], ts.translate("Noch wilder! +%d %% Wucht, +%d %% Reichweite") % w]
+		return [s.art_name(i), ts.translate("Noch wilder! +%d %% Wucht, +%d %% Reichweite") % w]
 	if s.level[i] + s.card_gain(id) == Sim.MAX_LEVEL:
-		return [Sim.T_NAMES[i], ts.translate("Rastet aus! %s") % ts.translate(rage_text(s, i))]
+		return [s.art_name(i), ts.translate("Rastet aus! %s") % ts.translate(rage_text(s, i))]
 	if s.level[i] < Skill.GROSS and s.level[i] + s.card_gain(id) >= Skill.GROSS: # der Skill kann jetzt mehr
-		return [Sim.T_NAMES[i], "%s: %s" % [ts.translate(Skill.NAMES[i]), ts.translate(Skill.MEHR[i])]]
-	return [Sim.T_NAMES[i], ts.translate("Stufe %d ► %d") % [s.level[i], s.level[i] + s.card_gain(id)]]
+		return [s.art_name(i), "%s: %s" % [ts.translate(Skill.NAMES[i]), ts.translate(Skill.MEHR[i])]]
+	return [s.art_name(i), ts.translate("Stufe %d ► %d") % [s.level[i], s.level[i] + s.card_gain(id)]]
 
 static func rage_text(s: Sim, i: int) -> String:
-	return Dammbruch.AUSRASTER[i] if s is Dammbruch else RAGE_TEXT[i]
+	if s is Dammbruch:
+		var v: int = (s as Dammbruch).varianten[i]
+		return Variante.von(i, v).rausch if v > 0 else Dammbruch.AUSRASTER[i]
+	return RAGE_TEXT[i]
+
+static func new_text(s: Sim, i: int) -> String:
+	var v: int = (s as Dammbruch).varianten[i] if s is Dammbruch else 0
+	return Variante.von(i, v).text if v > 0 else NEW_TEXT[i]
 
 ## Was die Karte kostet, leer bei allen ohne Haken
 static func card_catch(s: Sim, id: String) -> String:

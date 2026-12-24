@@ -8,6 +8,7 @@ const LINSE_RUHE := Vector2(12.0, 20.0) # Sekunden zwischen zweien, die gegen di
 
 var bruch: Dammbruch
 var rausch := Rauschbild.new(self)
+var variante := Variantenbild.new(self)
 var zwischen := Zwischenbild.new(self) # die kleinen Bosse, siehe zwischenboss.gd
 var flaechen := Flaechen.new()
 var bahnen := {} # id -> [Ort, Richtung, Länge] der nächsten Rollbahn
@@ -25,6 +26,8 @@ func _ready() -> void:
 	add_child(rausch)
 	add_child(zwischen)
 	rausch.bereit()
+	add_child(variante)
+	variante.bereit()
 
 func start(s: Sim) -> void:
 	flaechen.leer()
@@ -39,6 +42,7 @@ func start(s: Sim) -> void:
 	weit = 1.0
 	bande = 1.0
 	super(s)
+	variante.start()
 
 func draw(delta: float, alpha: float, moving: bool) -> void:
 	enge = lerpf(enge, 0.0 if bruch.kipp else bruch.enge, 1.0 - exp(-2.0 * delta))
@@ -69,6 +73,7 @@ func _draw_ground_marks() -> void:
 			_angriff(u)
 	flaechen.zeichne(get_process_delta_time())
 	rausch.laufen(get_process_delta_time())
+	variante.laufen(get_process_delta_time(), not bruch.paused)
 	zwischen.laufen()
 	_fackeln()
 	trick.angriff.schlaege.clear()
@@ -116,10 +121,10 @@ func _angriff(u: Sim.Unit) -> void:
 				flaechen.zeig(u.id, Flaechen.KREIS, u.goal, 2.4, 1.0 - u.air / u.air_t, kind_color(u.kind), 2.5)
 				if u.air <= 0.07:
 					flaechen.trifft(u.id)
-		Sim.MOPS:
+		Sim.MOPS when not bruch.eigen(Sim.MOPS):
 			_rollbahn(u, Color("3fd6c4"))
 		_:
-			if u.kind < Sim.KINDS and u.air <= 0.0:
+			if u.kind < Sim.KINDS and u.air <= 0.0 and not bruch.eigen(u.kind):
 				trick.angriff.flaeche(flaechen, shows[u.id], u)
 
 ## Vor dem Losrollen füllt sich die Bahn, danach liegt sie voll vor ihm. Als Kugel zeigt er, wie weit es gleich spritzt.
@@ -163,7 +168,7 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 		if u.zb > 0:
 			zwischen.stelle(s, u, delta)
 		elif u.an != null:
-			if not rausch.gepackt(s, u, delta):
+			if not variante.gepackt(s, u, delta) and not rausch.gepackt(s, u, delta):
 				_klebt(s, u, delta)
 		elif u.air > 0.0:
 			_play(s.f, "ko" if s.f.gang.has(&"ko") else "getroffen") # alle viere von sich
@@ -176,15 +181,26 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 	elif u.kind == Sim.MOPS and bruch.raging(Sim.MOPS) and u.dead <= 0.0:
 		_kugel(s, u, delta, alpha)
 	elif u.kind < Sim.KINDS and u.dead <= 0.0: # mit jeder Karte wächst die ganze Bande
-		s.f.x *= bande
-		s.f.y *= bande
+		var g: float = bande * Variante.von(u.kind, bruch.varianten[u.kind]).get("gross", 1.0)
+		s.f.x *= g
+		s.f.y *= g
 		if bruch.rast(u):
-			rausch.truppe(s, u)
+			if bruch.varianten[u.kind] > 0:
+				variante.truppe(s, u)
+			else:
+				rausch.truppe(s, u)
+
+## Varianten tragen eine andere Farbe
+func _ton(s: Show, u: Sim.Unit, enemy: bool, c: Color) -> Color:
+	c = super(s, u, enemy, c)
+	return c if enemy or u.kind >= Sim.KINDS or bruch.varianten[u.kind] == 0 else c * Variantenbild.farbe(u.kind, bruch.varianten[u.kind]).lerp(Color.WHITE, 0.4)
 
 ## Der Roller im Rausch: riesig, und solange er rollt, dreht er sich wirklich.
 func _kugel(s: Show, u: Sim.Unit, delta: float, alpha: float) -> void:
 	var n := bruch.geklebt(u).size() if u.hold > 0.0 else 0
 	var g := REST * (2.6 + 0.05 * n) * (1.0 + 0.13 * bruch.ausbau[Sim.MOPS])
+	if bruch.varianten[Sim.MOPS] > 0:
+		g = REST * (1.8 if bruch.varianten[Sim.MOPS] == 1 else 2.4) * bruch.mass(Sim.MOPS)
 	s.size = lerpf(s.size, g, 1.0 - exp(-8.0 * delta))
 	s.gleitet = false
 	if u.hold <= 0.0 or u.air > 0.0:
@@ -228,6 +244,7 @@ func wartet(ev: Dictionary) -> float:
 func play(ev: Dictionary) -> void:
 	super(ev)
 	rausch.ereignis(ev)
+	variante.ereignis(ev)
 	zwischen.ereignis(ev)
 	match ev.e:
 		"ende":

@@ -702,7 +702,6 @@ Ein Platz mehr, und jede Art macht alle 6 % stärker	One more slot, and every ki
 Höchstens zwei Karten je Art	Two cards per kind at most
 Geisterstunde	Witching Hour
 Jeder zweite Besiegte steht für dich auf	Every second defeated enemy rises for you
-Pulverfass	Powder Keg
 Jeder Knall: +130 % Schaden	Every bang: +130% damage
 Alles andere: 30 % weniger	Everything else: 30% less
 Langsam garen	Slow Cooking
@@ -909,7 +908,6 @@ Dafür bekommst du zum Beispiel:	That buys you, for example:
 Dafür bekommst du:	That buys you:
 Als Nächstes:	Up next:
 Noch %d Ruhm	%d Fame to go
-Alle Relikte leuchten!	Every relic is lit!
 %d von %d Relikten gehören dir	You own %d of %d relics
 %d neu	%d new
 Film	Film
@@ -1139,6 +1137,98 @@ Kleine Treffer prallen ab. Hau fest zu.	Small hits bounce off. Hit it hard.
 Wen er erwischt, den gräbt er ein.	Whoever he catches gets buried.
 Es fährt allen davon. Triff schnell oder von weit weg.	It outruns everyone. Hit fast or from far away.
 Das Tablett hält alles von vorn ab. Greif von mehreren Seiten an.	The tray blocks everything in front. Attack from several sides.
+Regie	Directing
+Stammbesetzung	Regular Cast
+Dein erstes Level-up zeigt nur Truppen, zuerst die mit neuer Rolle.	Your first level-up only shows troops, those with a new role first.
+Zweitbesetzung	Understudy
+Rastet eine Truppe aus, steigt die nächste gleich eine Stufe auf.	When a troop goes berserk, the next one levels up right away.
+Doppelt hält besser	Double Bill
+Dieselbe Karte zweimal in Folge zählt doppelt. Dafür liegt eine Karte weniger aus.	The same card twice in a row counts double. In return you see one card less.
+Dominoeffekt	Domino Effect
+Reißt eine Kette viele Gegner mit, geht sie am anderen Ende der Horde von vorn los.	When a chain takes down many enemies, it starts over at the far end of the horde.
+Generalprobe	Dress Rehearsal
+Steht es schlecht, rastet deine beste Truppe kurz zur Probe aus. Einmal je Akt.	When things look bad, your best troop goes berserk for a moment. Once per act.
+Alles gelernt, alles leuchtet!	Everything learned, everything glows!
+Rollen	Roles
+Regie: Hier ändern sich die Regeln	Directing: this is where the rules change
+Braucht vor allem %s, dazu etwas %s.	Mostly needs %s, plus some %s.
+Ausgerastet	Berserk
+Tritt auf	On stage
+Auftreten lassen	Put on stage
+Klick, und sie lernt es	Click to learn it
+Erst die Rolle davor	Learn the previous role first
+Knochenwerfer	Bone Thrower
+Wirft Knochen wie Bumerangs durch die Reihen	Throws bones through the ranks like boomerangs
+Knochen fliegen wie Bumerangs durch alle durch und zurück	Bones fly right through everyone and back again
+Klapperriese	Rattling Giant
+Einer statt drei, dafür riesig. Springt mitten hinein	One instead of three, but huge. Jumps right in
+Springt in den dicksten Haufen, dabei stehen Gefallene für dich auf	Jumps into the thickest crowd, and the fallen rise for you
+Klebeschleim	Sticky Slime
+Saugt erst alle zu sich heran, dann knallt er	Sucks everyone in first, then bursts
+Zieht einen ganzen Haufen zusammen, dann knallt es in der Mitte	Pulls a whole crowd together, then bursts in the middle
+Flummischleim	Bouncy Slime
+Hüpft weiter, statt nur einmal zu platzen	Keeps bouncing instead of bursting just once
+Hüpft von Haufen zu Haufen, jeder Aufprall knallt	Bounces from crowd to crowd, every landing bursts
+Gewitterlicht	Storm Wisp
+Lässt Blitze vom Himmel fallen	Calls lightning down from the sky
+Blitze schlagen überall in die Horde ein	Lightning strikes all over the horde
+Stromzaun	Electric Fence
+Drei Lichter spannen einen Zaun um den Kessel	Three wisps put up a fence around the cauldron
+Der Zaun um den Kessel steht unter Strom. Mehr Lichter, größerer Zaun	The fence around the cauldron is live. More wisps, bigger fence
+Gegnerwerfer	Enemy Thrower
+Packt Gegner und wirft sie auf andere Gegner	Grabs enemies and throws them at other enemies
+Schleudert Gegner in die Horde, wo sie landen, bebt der Boden	Hurls enemies into the horde, the ground shakes where they land
+Kieselbande	Pebble Gang
+Drei kleine statt einem großen, hüpfen im Takt	Three small ones instead of a big one, hopping in time
+Stampfen reihum, und jeder Hopser ist ein kleines Beben	They stomp in turn, and every hop is a little quake
+Sturzflieger	Dive Bombers
+Stürzen sich auf den größten Gegner	Dive at the biggest enemy
+Stürzen auf den Dicksten herab, Bosse trifft das besonders hart	Dive onto the biggest one, which hurts bosses most of all
+Diebesbande	Gang of Thieves
+Klauen Gegner und werfen sie in den Kessel	Steal enemies and drop them into the cauldron
+Werfen Gegner in den Kessel, jeder heilt ihn ein bisschen	Drop enemies into the cauldron, each one heals it a little
+Schreckgespenst	Bogeyman
+Erschreckt alle so, dass sie ineinanderrennen	Scares everyone so much that they run into each other
+Buh! Alle ringsum fliegen vor Schreck in die Reihen hinter ihnen	Boo! Everyone around flies into the ranks behind them
+Seelensammler	Soul Collector
+Sammelt Gefallene und schickt sie zurück	Collects the fallen and sends them back
+Je mehr deine Bande besiegt, desto mehr Seelen jagen los	The more your gang defeats, the more souls go hunting
+Riesenbovist	Giant Puffball
+Ein dicker Pilz, der in alle Richtungen pustet	A fat mushroom that puffs in all directions
+Pustet eine riesige Giftwolke, die alle umwirft	Puffs a huge poison cloud that knocks everyone over
+Hexenring	Fairy Ring
+Pflanzt Pilze im Kreis um den Kessel	Plants mushrooms in a circle around the cauldron
+Rund um den Kessel sprießen Pilze, die jeden hochwerfen	Mushrooms sprout all around the cauldron and toss everyone up
+Feuerspucker	Fire Breather
+Spuckt lange Flammen quer durch die Reihen	Breathes long flames right through the ranks
+Eine Flamme quer durch die ganze Horde	One flame right through the whole horde
+Pulverfass	Powder Keg
+Zündet alle an. Wer brennend fällt, explodiert	Sets everyone on fire. Those who fall burning explode
+Wer brennend fällt, explodiert und steckt die Nächsten an	Those who fall burning explode and light up the next ones
+Flippermops	Pinball Pug
+Prallt von Gegner zu Gegner und wird dabei schneller	Bounces from enemy to enemy, faster each time
+Prallt kreuz und quer durch die Horde, jeder Treffer macht ihn schneller	Bounces all over the horde, every hit makes it faster
+Dampfwalze	Steamroller
+Einer statt zwei. Dreht Runden um den Kessel	One instead of two. Does laps around the cauldron
+Walzt ohne Pause im Kreis um den Kessel alles platt	Rolls around the cauldron nonstop and flattens everything
+Kapellmeister	Bandleader
+Gibt den anderen den Takt vor	Sets the beat for the others
+Jeder Schlag lässt die anderen Ausgerasteten früher loslegen	Every beat makes the other berserk troops strike sooner
+Paukenhase	Kettledrum Bunny
+Drei leise Schläge, dann ein gewaltiger	Three quiet beats, then a mighty one
+Drei leise Schläge, beim vierten fliegt das halbe Feld	Three quiet beats, and the fourth sends half the field flying
+Tintenwerfer	Ink Thrower
+Wirft Tinte, auf der alle ausrutschen	Throws ink that everyone slips on
+Auf jeder Tintenpfütze rutscht die halbe Horde aus	Half the horde slips on every puddle of ink
+Karussell	Carousel
+Packt Gegner und dreht sich mit ihnen im Kreis	Grabs enemies and spins around with them
+Wirbelt einen Haufen im Kreis und mäht damit die anderen um	Whirls a crowd around and mows down the rest with it
+Glucke	Mother Hen
+Ihre Küken bleiben da und bewachen den Kessel	Her chicks stay and guard the cauldron
+Eine Kükenwache rennt im Kreis um den Kessel, mit jeder Karte mehr	A guard of chicks runs around the cauldron, more with every card
+Eierregen	Egg Rain
+Lauter kleine Eier statt einem großen	Lots of little eggs instead of a big one
+Es regnet Eier, und jedes knallt	It rains eggs, and every one bursts
 Ein Zwischenboss	A mini boss
 hat einen Trick und bringt eine Kiste mit	has a trick and brings a chest
 da kommt nur ein starker Aufbau durch	only a strong build gets through

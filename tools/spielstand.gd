@@ -38,6 +38,27 @@ func _initialize() -> void:
 	put("spielstand.json", '{"version": 1, "zahlen": {"runs": 9}}')
 	s = Save.new(D)
 	ok("Wer das Spiel kennt, sieht alles und keine Tipps", Einstieg.im_kino(s, "kessel") and Einstieg.kino_tipp(s) == "" and s.data.gesehen.size() == Einstieg.TEXT.size())
+	# Rollen der Truppen und die Regie
+	wipe()
+	s = Save.new(D)
+	s.data.ruhm = 1700
+	ok("Rolle zu teuer oder Truppe noch zu", s.rolle_zu_haben(Sim.SKELETT) and not s.rolle_zu_haben(Sim.HUHN))
+	ok("Rollen kommen der Reihe nach und spielen gleich", s.lerne_rolle(Sim.SKELETT) and s.lerne_rolle(Sim.SKELETT) and not s.lerne_rolle(Sim.SKELETT) and s.rolle(Sim.SKELETT) == 2 and s.glory_free() == 400)
+	s.waehle_rolle(Sim.SKELETT, 1)
+	s.waehle_rolle(Sim.GOLEM, 1) # nicht gelernt
+	s = Save.new(D)
+	ok("Gewählte Rolle bleibt und geht in den Run", s.load_out().varianten == [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] and s.rollen(Sim.SKELETT) == 2)
+	s.data.ruhm = 1000 # Preise geändert
+	s.data.relikte = ["karten"]
+	s.store()
+	s = Save.new(D)
+	ok("Reicht der Ruhm nicht mehr, kommt alles zurück", s.relics().is_empty() and s.rollen(Sim.SKELETT) == 0 and s.glory_free() == 1000)
+	s.data.varianten = {"skelett": "kaputt", "golem": {"stufe": 9, "wahl": 7}, "quatsch": {"stufe": 1}}
+	s.data.ruhm = 5000
+	s.store()
+	s = Save.new(D)
+	ok("Unsinn bei den Rollen wird geheilt", s.rollen(Sim.GOLEM) == 2 and s.rolle(Sim.GOLEM) == 2 and s.data.varianten.size() == 1)
+	ok("Die Regie hat eigene Preise und eine eigene Wurzel", Meta.cost(Sim.R_STAMM) == 800 and s.toggle_relic(Sim.R_STAMM) and not s.toggle_relic(Sim.R_PROBE))
 	# Fähnchen für Neues
 	wipe()
 	put("spielstand.json", '{"version": 1, "aufgaben": ["premiere", "umruehrer", "feinschmecker"], "stufe_frei": 2, "buch": {"truppen": ["skelett"]}, "zahlen": {"runs": 9, "siege": 2}}')

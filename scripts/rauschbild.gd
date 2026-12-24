@@ -69,12 +69,15 @@ func laufen(delta: float) -> void:
 	var s := w.bruch
 	for r in s.ringe: # Beben: der Boden schlägt eine Welle
 		var k: float = 1.0 - r.r / r.bis
-		var c := World.kind_color(r.k).lerp(CREME, 0.45)
+		var c := (World.kind_color(r.k) if s.varianten[r.k] == 0 else Variantenbild.farbe(r.k, s.varianten[r.k])).lerp(CREME, 0.45)
 		c.a = clampf(k * 2.5, 0.0, 1.0)
 		for i in 5:
 			var a: float = i * TAU / 5.0 + r.pos.x
 			_bogen(World.v3(r.pos, 0.15), r.r, a, a + 0.95, 0.1 + 0.16 * k, c, 0.12)
+	w.variante.striche(self)
 	for u in s.troops:
+		if u.kind >= Sim.KINDS or s.varianten[u.kind] > 0:
+			continue
 		if u.kind == Sim.KRAEHEN and u.r_t > 0.0 and w.shows.has(u.id):
 			_trichter(w.shows[u.id].feet, s.mass(Sim.KRAEHEN), clampf(u.r_t * 3.0, 0.0, 1.0) * clampf((3.6 - u.r_t) * 4.0, 0.0, 1.0))
 		elif u.kind == Sim.KRAKE and u.r_t > 0.0 and w.shows.has(u.id):
