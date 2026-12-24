@@ -58,6 +58,7 @@ func _ready() -> void:
 	pause.setz = einstellen
 	add_child(pause)
 	tasten.bereich = _tasten_bereich
+	tasten.name_ = _tasten_name
 	tasten.anfang = _tasten_anfang
 	tasten.grau = func() -> bool: return not in_kino and hud.farblos and not pause.offen()
 	add_child(tasten)
@@ -252,6 +253,13 @@ func _tasten_bereich() -> Array[Control]:
 	if hud.shop.visible:
 		return [hud.shop, hud.corner]
 	return []
+
+func _tasten_name() -> String:
+	if pause.offen():
+		return "pause:" + pause.seite
+	if in_kino:
+		return "kino:%s%d" % [kino.open_panel, kino.tab]
+	return "ende" if hud.result.visible else "boss" if hud.ask.visible else "karten:%d" % sim.player_level
 
 func _tasten_anfang() -> Control:
 	if pause.offen():

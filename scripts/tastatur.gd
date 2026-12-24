@@ -12,11 +12,12 @@ const TASTEN := {KEY_LEFT: Vector2.LEFT, KEY_RIGHT: Vector2.RIGHT, KEY_UP: Vecto
 static var aktiv := false # gerade wird mit der Tastatur gewählt
 
 var bereich: Callable # liefert die offenen Bereiche als Array[Control], leer: gerade ist nichts zu wählen
+var name_: Callable # Name des Menüs, etwa "kino:relikte". Unter ihm merkt sich die Tastatur die letzte Stelle
 var anfang: Callable # liefert den Knopf, bei dem es losgeht, oder null
 var grau: Callable # true: noch ist keine Farbe im Run, dann auch hier nicht
 var wahl: Control
-var zuletzt := {} # Bereich -> Platz der letzten Wahl, denn viele Menüs bauen sich nach jedem Klick neu auf
-var jetzt: Node # erster offener Bereich
+var zuletzt := {} # Menü -> Platz der letzten Wahl, denn viele Menüs bauen sich nach jedem Klick neu auf
+var jetzt := "" # Name des offenen Menüs
 var rahmen := Rahmen.new()
 
 class Rahmen extends Control:
@@ -79,9 +80,9 @@ func _process(delta: float) -> void:
 	var offen := _offen()
 	if offen.is_empty(): # es läuft eine Blende oder der Kampf
 		_nimm(null)
-		jetzt = null
+		jetzt = ""
 		return
-	if offen[0] != jetzt or not _gilt(wahl, offen):
+	if name_.call() != jetzt or not _gilt(wahl, offen):
 		_finde(offen)
 	rahmen.visible = wahl != null
 	if wahl == null:
@@ -90,7 +91,7 @@ func _process(delta: float) -> void:
 	rahmen.r = platz(wahl)
 	rahmen.farbe = Color("f6ebd2") if grau.is_valid() and grau.call() else Color("ffc93a")
 	rahmen.queue_redraw()
-	zuletzt[jetzt.get_instance_id()] = rahmen.r.get_center()
+	zuletzt[jetzt] = rahmen.r.get_center()
 
 func _offen() -> Array[Control]:
 	var out: Array[Control] = []
@@ -103,8 +104,11 @@ func _aus() -> void:
 	if aktiv:
 		_nimm(null)
 		aktiv = false
+		jetzt = ""
 
 func _nimm(c: Control) -> void:
+	if c == null: # auch, wenn der gewählte Knopf schon gelöscht ist
+		rahmen.hide()
 	if c == wahl:
 		return
 	if is_instance_valid(wahl):
@@ -145,15 +149,22 @@ func _sammle(n: Node, out: Array[Control]) -> void:
 
 ## Wo es losgeht: da, wo man in diesem Bereich zuletzt war, sonst beim vorgesehenen Knopf
 func _finde(offen: Array[Control]) -> void:
-	var neu := offen[0] != jetzt
-	jetzt = offen[0]
+	var neu: String = name_.call()
+	if neu != jetzt:
+		if neu.begins_with("pause") and not jetzt.begins_with("pause"): # frisch geöffnet, wieder von vorn
+			for k: String in zuletzt.keys():
+				if k.begins_with("pause"):
+					zuletzt.erase(k)
+		if neu == "pause:frage": # hier steht die Auswahl immer auf Nein
+			zuletzt.erase(neu)
+	jetzt = neu
 	var liste := alle(offen)
 	if liste.is_empty():
 		_nimm(null)
 		return
 	var start: Control = anfang.call() if anfang.is_valid() else null
-	var hier: Variant = zuletzt.get(jetzt.get_instance_id())
-	if start != null and liste.has(start) and (neu or hier == null):
+	var hier: Variant = zuletzt.get(jetzt)
+	if start != null and liste.has(start) and hier == null:
 		_nimm(start)
 	elif hier == null:
 		_nimm(liste[0])
@@ -166,7 +177,7 @@ func geh_zu(c: Control) -> void:
 	var offen := _offen()
 	if not offen.is_empty():
 		aktiv = true
-		jetzt = offen[0]
+		jetzt = name_.call()
 		_nimm(c)
 
 func _reihum(offen: Array[Control], schritt: int) -> void:
@@ -189,6 +200,8 @@ func _geh(offen: Array[Control], d: Vector2) -> void:
 		if wahl.is_ancestor_of(c) or c.is_ancestor_of(wahl): # die Nadel auf einer Karte: nur nach unten und oben
 			if d.x != 0.0:
 				continue
+		if d.x != 0.0 and _luft(von, r).y > _luft(von, r).x * 1.5: # am Ende einer Reihe nicht schräg nach oben oder unten springen
+			continue
 		var w := _abstand(von, r, d)
 		if w < wert:
 			wert = w
@@ -196,9 +209,12 @@ func _geh(offen: Array[Control], d: Vector2) -> void:
 	if best != null:
 		_nimm(best)
 
+## Lücke zwischen zwei Knöpfen, 0 wenn sie sich überlappen
+static func _luft(a: Rect2, b: Rect2) -> Vector2:
+	return Vector2(maxf(0.0, maxf(b.position.x - a.end.x, a.position.x - b.end.x)), maxf(0.0, maxf(b.position.y - a.end.y, a.position.y - b.end.y)))
+
 ## Weg in Richtung d, seitlich daneben zählt dreifach
 static func _abstand(a: Rect2, b: Rect2, d: Vector2) -> float:
-	var x := maxf(0.0, maxf(b.position.x - a.end.x, a.position.x - b.end.x))
-	var y := maxf(0.0, maxf(b.position.y - a.end.y, a.position.y - b.end.y))
+	var l := _luft(a, b)
 	var m := (b.get_center() - a.get_center()).abs()
-	return x + y * 3.0 + m.y * 0.1 + m.x * 0.02 if d.x != 0.0 else y + x * 3.0 + m.x * 0.1 + m.y * 0.02
+	return l.x + l.y * 3.0 + m.y * 0.1 + m.x * 0.02 if d.x != 0.0 else l.y + l.x * 3.0 + m.x * 0.1 + m.y * 0.02
