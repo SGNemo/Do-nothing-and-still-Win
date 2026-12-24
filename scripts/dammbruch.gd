@@ -667,7 +667,7 @@ func umhauen(e: Unit, k: int, dir: Vector2, weit: float, glied: int, voll := 1.0
 
 ## Bosse fliegen nicht, aber jeder, der gegen sie kracht, tut ihnen weh.
 func _boss_treffer(e: Unit, k: int, teil: float) -> void:
-	_hurt(e, minf(e.max_hp * (0.04 if e.zb > 0 else 0.02), 160.0 * teil * haerte), k + 1)
+	_hurt(e, Rausch.EINZEL[k] * minf(e.max_hp * (0.04 if e.zb > 0 else 0.02), 160.0 * teil * haerte), k + 1)
 
 func kleben(e: Unit, u: Unit, platz: int) -> void:
 	e.an = u
