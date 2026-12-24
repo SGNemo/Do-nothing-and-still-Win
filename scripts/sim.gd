@@ -365,6 +365,10 @@ class Unit:
 	var r_t := 0.0 # und so lange dauert der laufende noch
 	var r_n := 0
 	var zb := 0 # Zwischenboss, 0 = keiner, siehe zwischenboss.gd
+	var zs := 0 # und was er sich merkt: Größe oder Schalen, Uhr, Blickrichtung, der wievielte er ist
+	var zt := 0.0
+	var zw := 0.0
+	var zn := 0
 	# nur Bosse, siehe flucht.gd: was er gerade vorhat, wie lange noch, und wann der nächste große Angriff kommt
 	var akt := 0
 	var akt_t := 0.0
@@ -2331,7 +2335,7 @@ func _status() -> void:
 			_hurt(e, e.poison * dt, poison_src)
 			e.poison_t -= dt
 		if acid > 0.0 and e.slow_t > 0.0 and not e.gone:
-			_hurt(e, e.max_hp * acid * (0.1 if is_boss(e.kind) else 1.0), poison_src)
+			_hurt(e, e.max_hp * acid * (0.1 if is_boss(e.kind) or e.zb > 0 else 1.0), poison_src)
 		in_dot = false
 	nachher = false
 

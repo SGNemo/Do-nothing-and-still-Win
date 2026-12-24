@@ -1,11 +1,12 @@
 extends SceneTree
-## Misst den neuen Kampf: godot --headless --path . -s tools/dammbruch.gd -- runs=8 [from=1] [art=4] [style=nimm|fast|blind|nichts] [verlauf=1]
+## Misst den neuen Kampf: godot --headless --path . -s tools/dammbruch.gd -- runs=8 [from=1] [art=4] [style=nimm|fast|blind|nichts] [zb=0: ohne Zwischenbosse] [verlauf=1]
 ## art: diese Truppe zuerst, art=alle: Seed n nimmt Truppe n
 
 func _init() -> void:
 	var o := {"runs": "8", "style": "nimm", "from": "1", "art": "-1"}
 	for a in OS.get_cmdline_user_args():
 		o[a.get_slice("=", 0)] = a.get_slice("=", 1)
+	Zwischenboss.AN = float(o.get("zb", "1"))
 	for s in range(int(o.from), int(o.from) + int(o.runs)):
 		var sim: Dammbruch = Meta.new_sim(s, false, {"versuch": 1, "troops": range(12), "finds": [], "relics": [], "karten": 0})
 		sim.lieb = (s - 1) % 12 if o.art == "alle" else int(o.art)
@@ -38,6 +39,8 @@ func _init() -> void:
 				best = maxi(best, sim.kills - spur[spur.size() - 23])
 		print("%2d %-13s %s Sturm %2d, %3.0f s, %2d Karten, Leben %s, besiegt %4d, Spitze %3d, Funken %3d, Brüche %s, Ausbau %s, Schritt %.1f/%.0f ms" % [s, Sim.T_NAMES[sim.lieb] if sim.lieb >= 0 else "-", "SIEG" if sim.won else "tot ", sim.wave + 1, sim.time / 1.76, karten, "/".join(tief.slice(0, 3).map(func(x: float) -> String: return str(int(x * 100)))), sim.kills, best, sim.funken,
 			str(sim.brueche.map(func(b: Array) -> String: return "%d:%s" % [b[0], Sim.T_NAMES[b[2]]])), str(sim.ausbau.slice(0, 12).filter(func(x: float) -> bool: return x > 0.0)), summe / sim.time * 0.1, lang])
+		if not sim.zwischen_log.is_empty() or not sim.zwischen.is_empty():
+			print("     Zwischenbosse: ", ", ".join(sim.zwischen_log.map(func(z: Array) -> String: return "%s %.0f s (%d%%)" % [Zwischenboss.NAMEN[z[0]].get_slice(" ", 1), z[2] / 1.76, z[3] * 100])), "" if sim.zwischen.is_empty() else ", offen: %s mit %d%% nach %.0f s" % [Zwischenboss.NAMEN[sim.zwischen_art], Zwischenboss.rest(sim) * 100, (sim.time - sim.zwischen_seit) / 1.76])
 		if o.has("verlauf"):
 			for z in sim.protokoll:
 				print("  ", z)
