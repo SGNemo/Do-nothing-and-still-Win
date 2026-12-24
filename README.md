@@ -338,7 +338,7 @@ Ganzer Run auf dem Friedhof mit neuen Regeln, getrennt vom normalen Spiel. `scri
 - Kauf und Wahl: Kino, Tafel Relikte, Reiter Truppen (`_rollen_page`). Im Spielstand `varianten` (Truppe, gelernte Stufe, Wahl), in der Ausrüstung `varianten` als Liste mit 0, 1 oder 2 je Truppe. Gelerntes bleibt, Relikte lassen sich weiter zurückgeben.
 - Regie, der vierte Relikt-Ast ab `Meta.REGIE`: fünf teure Relikte (`COST_REGIE`), jedes ändert eine Regel. Wirkung in `scripts/regie.gd`, nur im neuen Kampf.
 - Messen: `tools/varianten.sh 1` (`FASSUNG=2 ART=4 RUNS=4`), Regie mit `tools/dammbruch.gd -- relikte=15,16,17,18,19`. Ansehen: `tools/variantenbilder.sh /tmp/bilder was=0:1,3:2`, Startoption `varianten=0,2,1,…`, Kino mit `tools/kinobilder.sh /tmp/bilder was=rollen,rollenkauf,regie,regiekauf stand=voll ruhm=3000`.
-- Stand 24.12.2026: gezielt gespielt gewinnen Originale 24 von 24, die Rollen 22 von 24 und nach dem Ausgleich 10 bis 11 von 12. Wahllos mit Rollen 2 von 10, wahllos mit der ganzen Regie 8 von 24, fast alle Niederlagen an der ersten Mauer.
+- Stand 24.12.2026: gezielt gespielt gewinnen Originale 24 von 24, die ersten Rollen 22 von 24, die zweiten 8 von 12. Danach wurden Stromzaun (jetzt 7 von 8), Karussell (4 von 4), Pulverfass (2 von 2) und Paukenhase (1 von 2) stärker gemacht und nur einzeln nachgemessen. Wahllos mit Rollen 2 von 10, wahllos mit der ganzen Regie 8 von 24, fast alle Niederlagen an der ersten Mauer.
 
 ### Western mit dem neuen Kampf
 `scripts/volldampf.gd` erbt von `Dammbruch`, `scripts/volldampf_welt.gd` von `DammbruchWelt`. Start: `dammbruch=1 welt=western`. Das alte `scripts/western.gd` läuft im normalen Spiel weiter.
