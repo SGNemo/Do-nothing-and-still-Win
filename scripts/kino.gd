@@ -771,16 +771,8 @@ func show_panel(which: String, at_tab := -1) -> void:
 	pc.offset_transform_enabled = true
 	pc.offset_transform_pivot_ratio = Vector2(0.5, 0.0)
 	overlay.add_child(pc)
-	if falls: # fällt aus dem Schnürboden, schlägt kurz durch und pendelt aus
-		pc.offset_transform_position.y = -780.0
-		var tw := pc.create_tween()
-		tw.tween_property(pc, "offset_transform_position:y", 16.0, 0.24).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-		tw.tween_property(pc, "offset_transform_position:y", -11.0, 0.1).set_ease(Tween.EASE_OUT)
-		tw.tween_property(pc, "offset_transform_position:y", 0.0, 0.1).set_ease(Tween.EASE_IN)
-		var sw := pc.create_tween()
-		sw.tween_interval(0.22)
-		for k: float in [0.012, -0.007, 0.003, 0.0]:
-			sw.tween_property(pc, "offset_transform_rotation", k, 0.13).set_trans(Tween.TRANS_SINE)
+	if falls:
+		Kulisse.fallen(pc)
 	var v := Ui.rows(pc, 8)
 	var head := Ui.line(v, 10)
 	var band := PanelContainer.new()
