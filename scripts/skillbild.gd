@@ -161,7 +161,9 @@ func _nennen(ev: Dictionary, wo: Vector3) -> void:
 	l.outline_render_priority = 8
 	add_child(l)
 	var weg := wo + w.trick.by * 3.6 - w.kpos # bleibt im Bild, auch wenn die Truppe am Rand steht
-	l.position = w.kpos + w.trick.bx * clampf(weg.dot(w.trick.bx), -9.0, 9.0) + w.trick.by * clampf(weg.dot(w.trick.by), -4.0, 6.0)
+	var z := w.abstand() # bei jedem Zoom gleich groß und im Bild
+	l.position = w.kpos + w.trick.bx * clampf(weg.dot(w.trick.bx), -9.0 * z, 9.0 * z) + w.trick.by * clampf(weg.dot(w.trick.by), -4.0 * z, 6.0 * z)
+	l.pixel_size *= z
 	l.scale = Vector3.ONE * 0.4
 	var tw := l.create_tween()
 	tw.tween_property(l, "scale", Vector3.ONE * (1.15 if ev.gross else 1.0), 0.25).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)

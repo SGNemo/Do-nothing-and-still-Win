@@ -2,7 +2,7 @@ config_version=5
 
 [application]
 config/name="Brew Another Day"
-config/version="0.28"
+config/version="0.29"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="Kesselspiel"
 run/main_scene="res://main.tscn"
