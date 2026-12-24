@@ -149,7 +149,7 @@ static func gross(texte: Array, breit: float, hoch: float, g: int) -> int:
 
 ## Übersetzt, und Zahl und Prozentzeichen bleiben in einer Zeile
 static func _fest(t: String) -> String:
-	return String(TranslationServer.translate(t)).replace(" %", "\u00a0%")
+	return String(TranslationServer.translate(t)).replace(" %", String.chr(160) + "%")
 
 static func hoehe(texte: Array, breit: float, g: int) -> float:
 	var h := 0.0
@@ -280,7 +280,7 @@ static func bauen(hud: Hud, id: String) -> Requisite.Karte:
 				Erklaerung.an(g, func() -> Dictionary: return Erklaerung.geschmack(i / 2, s.aroma[i / 2], s), Vector2.DOWN)
 				unten.add_child(g)
 				if wer.is_empty():
-					Ui.label(unten, "hilft gerade niemandem", 17, SCHLECHT)
+					Requisite.passend(Ui.label(unten, "hilft gerade niemandem", 17, SCHLECHT), 17, breit - 42.0)
 			_wer(hud, unten, wer)
 		_:
 			_satz(mitte, words[1], breit, gross([words[1]], breit, FELD - 8.0, 19))

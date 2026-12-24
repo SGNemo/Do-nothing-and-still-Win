@@ -54,6 +54,12 @@ static func _oben(c: Control) -> Control:
 		kind = kind.get_parent()
 	return null
 
+## Der Inhalt hat sich geändert, während der Zettel dasteht
+static func frisch() -> void:
+	if is_instance_valid(_einer) and _einer.blatt.visible:
+		_einer.blatt.hide()
+		_einer.warten = 0.0
+
 ## Alles weg, etwa bei einem Szenenwechsel
 static func zu() -> void:
 	if is_instance_valid(_einer):

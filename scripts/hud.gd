@@ -594,14 +594,14 @@ func _build_shop() -> void:
 	redeal_btn.pressed.connect(func() -> void: redeal_pressed.emit())
 	low.add_child(redeal_btn)
 	Erklaerung.an(redeal_btn, func() -> Dictionary: return Erklaerung.neuziehen(sim))
-	var r := Ui.rows(redeal_btn, 0)
+	var r := Ui.rows(redeal_btn, -4)
 	r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	r.alignment = BoxContainer.ALIGNMENT_CENTER
 	title(r, "Andere Karten", 26, INK).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	redeal_rest = _icons(r, 8)
 	root.add_child(trick)
 	trick.neu_legen = func() -> void:
-		if shop.visible:
+		if sim != null and shop.visible:
 			open_shop(true)
 	nag = Requisite.Tafel.new(Vector4(20, 10, 20, 10))
 	nag.rad = 20.0
@@ -703,6 +703,7 @@ func show_pins(ruhig := false) -> void:
 			n.an = an
 			if not ruhig and root.visible:
 				trick.nadel(n, b)
+				Erklaerung.frisch()
 		n.text = "Vorgemerkt: liegt wieder dabei" if an else "Vormerken"
 		n.queue_redraw()
 
