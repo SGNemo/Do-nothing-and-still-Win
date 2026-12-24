@@ -63,6 +63,9 @@ const FLUG_MAX := 60
 const HALTEN := 2 # hält er die Mauer so oft ohne Ausraster, ist er durch. Die nächste ist dicker.
 static var GEDULD := 45.0 # Spielsekunden, danach werden die Gegner eines Schubs wütend, damit kein Kampf hängt
 static var ZORN := 25.0 # und nach so vielen weiteren tut alles doppelt so weh
+static var RAENGE: Array[float] = [10.0, 24.0] # ab so viel Ausbau dreht eine Ausgerastete noch einmal auf
+static var RANG_WUCHT := 0.35 # so viel mehr Wucht je Rang
+static var RANG_TEMPO := 0.25 # und so viel öfter rastet sie aus
 const WILDER := 1.5 # so viel zählt ein Aufstieg nach dem Kipppunkt
 
 enum { SAMMELN, STURMLAUF, LUFT }
@@ -71,6 +74,7 @@ var uhr := 0.0 # Spielsekunden in dieser Lage
 var gross := 0 # so viele waren es im laufenden Sturm
 var kipp := false
 var kipp_t := 0.0
+var ringer := 0 # diese Art hat ihn ausgelöst
 var ring := -1.0 # Radius der Welle beim Dammbruch
 var luftholen := 0.0 # der Augenblick zwischen Karte und Knall
 var ring_ruhe := 6.0
@@ -80,6 +84,7 @@ var notkarten := 0
 var roller: Unit # wer gerade kegelt
 var geworfen := 0
 var mauer := 0 # so oft ist er schon an der Mauer hängen geblieben, sie wird jedes Mal dicker
+var rang: Array[int] = [] # je Art: wie oft sie nach dem Ausrasten noch einmal aufgedreht hat
 var ausbau: Array[float] = [] # je Art: passende Karten nach ihrem Kipppunkt
 var schub_nr := 0 # der wievielte Schub dieses Sturms
 var haerte := 1.0
@@ -141,6 +146,8 @@ func _init(s: int, with_events := false, load_out := {}) -> void:
 	FRUEH = 0.0 # wie stark die ersten Stürme sind, steht in STURM
 	ausbau.resize(ALL_KINDS)
 	ausbau.fill(0.0)
+	rang.resize(ALL_KINDS)
+	rang.fill(0)
 	varianten.resize(ALL_KINDS)
 	varianten.fill(0)
 	var wahl: Array = load_out.get("varianten", [])
@@ -233,6 +240,11 @@ func wave_title(w: int) -> String:
 
 func wave_rat(w: int) -> String:
 	return super(w) if art(w) != ZWISCHENBOSS or nackt else Zwischenboss.TRICK[Zwischenboss.welcher(self, w)]
+
+func headline(ev: Dictionary) -> Array:
+	if ev.e == "aufdrehen":
+		return [tr("%s: jetzt erst recht!" if ev.rang == 1 else "%s: nicht mehr zu bremsen!") % tr(art_name(ev.kind)), "neue-truppe"]
+	return super(ev)
 
 func win_text() -> String:
 	return "Alle weggefegt!" if nackt or bosses >= 3 else super()
@@ -394,10 +406,13 @@ func _learn(sort: String, i: int) -> void:
 		events.append({"e": "staerker", "sort": sort, "i": i})
 	if sort == "l" and raging(i) and not vorher:
 		_kippen(i)
+	for k in KINDS:
+		if not nackt and rang[k] < RAENGE.size() and ausbau[k] >= RAENGE[rang[k]] and super.raging(k):
+			_aufdrehen(k)
 
 ## So hart trifft ihr Ausraster, ohne Deckel
 func wucht(k: int) -> float:
-	return (1.0 + 0.16 * ausbau[k]) * (Rausch.STARK[k] if varianten[k] == 0 else float(Variante.von(k, varianten[k]).stark)) * (1.0 if nackt else Zutaten.wucht(self, k))
+	return (1.0 + 0.16 * ausbau[k]) * (1.0 + RANG_WUCHT * rang[k]) * (Rausch.STARK[k] if varianten[k] == 0 else float(Variante.von(k, varianten[k]).stark)) * (1.0 if nackt else Zutaten.wucht(self, k))
 
 ## Tobt diese Truppe gerade auf die Art ihrer Variante?
 func eigen(k: int) -> bool:
@@ -459,7 +474,7 @@ func wilder(k: int) -> Array[int]:
 
 ## Und so weit reicht er. Wächst langsamer, sonst füllt er bald das ganze Bild.
 func mass(k: int) -> float:
-	return minf(2.4, 1.0 + 0.09 * ausbau[k])
+	return minf(2.4 + 0.3 * rang[k], 1.0 + 0.09 * ausbau[k])
 
 ## Tut diese Figur gerade etwas, das es nur nach dem Kipppunkt gibt?
 func rast(u: Unit) -> bool:
@@ -576,6 +591,9 @@ func step() -> void:
 			elif da <= gross * (0.4 if kipp else 0.12) or uhr > 60.0 and was == NORMAL:
 				if schub_nr < schuebe:
 					_nachschub()
+					if not nackt and was == NORMAL and schub_nr == schuebe / 2 and schuebe > 3: # lange Stürme bringen mittendrin eine Karte
+						_karte()
+						return
 				elif da <= gross * (0.0 if nackt and wave == sturm_zahl() - 1 else 1.0):
 					if was == MAUER and not kipp and mauer < HALTEN - 1: # gehalten, obwohl nichts gekippt ist: Er kommt gleich noch einmal
 						mauer += 1
@@ -641,6 +659,8 @@ func _aufstellen() -> void:
 		gross += 0 if e.gone or riese(e) else 1
 	if schub_nr == 0 and art(wave) == BOSSKAMPF and boss == null:
 		_boss_kommt()
+	if not nackt:
+		s[0] = int(s[0] * (1.0 + Zutaten.SCHUB_MEHR * schub_nr))
 	schub_nr += 1
 	lage = SAMMELN
 	uhr = 0.0
@@ -945,6 +965,7 @@ func _troop(u: Unit) -> void:
 	gerade = u
 	if u.kind < KINDS and raging(u.kind):
 		u.skill = -99.0
+		u.r_cd -= TICK * RANG_TEMPO * rang[u.kind]
 	if not (u.kind < KINDS and u.dead <= 0.0 and u.air <= 0.0 and raging(u.kind) and u.kind != MOPS and Rausch.takt(self, u) or u.kind >= KNOCHEN and u.kind < DIENER and u.dead <= 0.0 and u.air <= 0.0 and Zutaten.mischung(self, u)):
 		super(u)
 	gerade = null
@@ -1158,10 +1179,25 @@ func _kippen(k: int) -> void:
 	drive = _drive()
 	ANLAUF = 6.5
 	luftholen = 1.3
+	ringer = k
 	Regie.nachruecken(self, k)
 	_notiz("KIPPT " + T_NAMES[k], int(hp / max_hp * 100.0))
 	for e in enemies: # alle halten den Atem an, bis die Karten weg sind
 		e.stun = maxf(e.stun, 1.4)
+	probe_los(k)
+
+## Wer lange genug an ihr weiterbaut, erlebt den Dammbruch noch einmal: eine Figur mehr, stärker, öfter, größer.
+func _aufdrehen(k: int) -> void:
+	rang[k] += 1
+	count[k] += 1
+	_add_troop(k)
+	luftholen = 1.3
+	ringer = k
+	_notiz("DREHT AUF " + T_NAMES[k], rang[k])
+	for e in enemies:
+		e.stun = maxf(e.stun, 1.4)
+	if record_events:
+		events.append({"e": "aufdrehen", "kind": k, "rang": rang[k]})
 	probe_los(k)
 
 ## Ab jetzt schlägt sie auf ihre wilde Art zu
@@ -1195,7 +1231,7 @@ func _welle() -> void:
 	for e in enemies:
 		var d := e.pos.distance_to(kp)
 		if d < ring and frei(e) and not riese(e):
-			werfen(e, (e.pos - kp).rotated(rng.randf_range(-0.25, 0.25)), rng.randf_range(6.5, 10.0), d < 6.5, 0, brueche[-1][2])
+			werfen(e, (e.pos - kp).rotated(rng.randf_range(-0.25, 0.25)), rng.randf_range(6.5, 10.0), d < 6.5, 0, ringer)
 	if ring > 11.0:
 		ring = -1.0
 

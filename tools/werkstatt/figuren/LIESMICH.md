@@ -24,6 +24,7 @@ Quelltext aller Figuren. Braucht Python mit pillow, numpy, scipy. Alles selbst g
 | hol | `ausholen` | 4, Truppen 6 | Schleife, zittert bis zum Schlag. Bei den zwölf Truppen (`schwung` in der Eigenart) eine Folge: `weit(u)` sagt, wie weit gespannt ist, Bild 4 und 5 zittern |
 | atk | `angriff` | 10 | Bild 0 ist das Wischbild, Bild 1 der Treffer |
 | hol2, atk2 | `ausholen-wild`, `angriff-wild` | 6, 10 | nur Truppen, ab Stufe 3: dieselbe Zeichnung mit `e['wild']=1`, größere Waffe, weiterer Schwung |
+| hol3, atk3 | `ausholen-pointe`, `angriff-pointe` | 6, 10 | nur Truppen, ab Stufe 2: der große Gag, je Truppe eine Funktion in `pointen.py`. Bild 0 ist das Wischbild |
 | hit, die | `getroffen`, `sterben` | 8, 12 | |
 | flug | `flug` | 4 | freiwillig, solange die Figur in der Luft ist |
 | gag | `faxen` | 28 | freiwillig, selten beim Herumstehen |

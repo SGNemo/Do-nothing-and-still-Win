@@ -181,7 +181,7 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 	elif u.kind == Sim.MOPS and bruch.raging(Sim.MOPS) and u.dead <= 0.0:
 		_kugel(s, u, delta, alpha)
 	elif u.kind < Sim.KINDS and u.dead <= 0.0: # mit jeder Karte wächst die ganze Bande
-		var g: float = bande * Variante.von(u.kind, bruch.varianten[u.kind]).get("gross", 1.0) * trick.angriff.wachsen(s, delta, bande)
+		var g: float = bande * Variante.von(u.kind, bruch.varianten[u.kind]).get("gross", 1.0) * (1.0 + 0.12 * bruch.rang[u.kind]) * trick.angriff.wachsen(s, delta, bande)
 		s.f.x *= g
 		s.f.y *= g
 		if bruch.rast(u):
