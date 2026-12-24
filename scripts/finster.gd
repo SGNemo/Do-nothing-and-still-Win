@@ -227,6 +227,10 @@ func wave_name(k: int) -> String:
 		return "Stromausfall"
 	return super(k) if k == W_GEMISCHT and (not nackt or not zwischen.is_empty()) else STURMNAMEN[falte(wave)]
 
+func wave_tip(k: int) -> String:
+	return {W_BOSS1: "frisst dein Licht, bis sie nicht mehr fliegen kann", W_BOSS2: "verhaftet, wovon du am meisten hast", W_BOSS3: "ist nur im Licht zu treffen",
+		W_KOLOSSE: "Motten fressen Licht", W_ALLES: "da hilft nur eigenes Licht"}.get(k, super(k))
+
 func wave_title(w: int) -> String:
 	return super(w) if art(w) != NORMAL else STURMNAMEN[falte(w)]
 
