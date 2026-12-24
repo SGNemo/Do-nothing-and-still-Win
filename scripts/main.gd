@@ -571,7 +571,7 @@ func chosen(id: String, took := id != "") -> void:
 	waited = 0.0
 	hud.einstieg.genommen(took)
 	_announce()
-	hud.close_shop(tr("%s rastet aus!") % tr(sim.art_name(Sim.num(id))) if id != "" and id[0] == "l" and sim.raging(Sim.num(id)) else "")
+	hud.close_shop(tr("%s rastet aus!") % tr(sim.art_name(Sim.num(id))) if id != "" and id[0] == "l" and sim.raging(Sim.num(id)) and not sim is Dammbruch else "") # im neuen Kampf sagt es das Rauschschild
 	if sim.paused and not sim.decision and not sim.over: # "Anschreiben lassen": gleich die nächste Wahl
 		hud.open_shop()
 
@@ -773,6 +773,13 @@ func _advance(delta: float) -> void:
 				Zwischenschild.zeig(hud, ev.art, speed)
 				ton.spiel("boss-kommt", -4.0)
 				ton.platz(2.5)
+			elif ev.e in ["kippt", "aufdrehen"]:
+				Rauschschild.zeig(hud, ev.kind, ev.rang, speed)
+				ton.spiel("neue-truppe")
+			elif ev.e == "mauer_steht":
+				hud.show_banner("Die Mauer steht noch! Jetzt kommt sie dicker.")
+			elif ev.e == "mauer_faellt":
+				hud.show_banner("Mauer gebrochen!" if (sim as Dammbruch).kipp else "Mauer ausgehalten!")
 			elif ev.e == "lid":
 				hud.show_banner("Deckel drauf!")
 			elif ev.e == "patched":
