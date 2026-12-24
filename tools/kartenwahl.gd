@@ -1,6 +1,6 @@
 extends SceneTree
 ## Bilder vom Level-up, ohne zu spielen. Aufbau und Karten kommen aus den Startoptionen von main.gd:
-## tools/kartenwahl.sh <Bild.png> truppen=0:2,3 hat=g2 karten=t0,l3,s1,t8 [wave=8 lang=en maus=300,300 warte=1.5 klein=1 welt=western topf=1]
+## tools/kartenwahl.sh <Bild.png> truppen=0:2,3 hat=g2 karten=t0,l3,s1,t8 [wave=8 lang=en maus=300,300 warte=1.5 grau=1 klein=1 welt=western topf=1]
 func _initialize() -> void:
 	var opt := {}
 	for a in OS.get_cmdline_user_args():
@@ -19,6 +19,9 @@ func _initialize() -> void:
 	if opt.has("alle"):
 		await _alle(m)
 		return
+	if opt.has("grau"): # wie vor der allerersten Karte
+		m.world.farbe_t = -1.0
+		m.world.color_r = 0.0
 	m.hud.open_shop()
 	await create_timer(1.2).timeout
 	if opt.has("maus"): # erst daneben, dann drauf, sonst merkt der Knopf nichts
