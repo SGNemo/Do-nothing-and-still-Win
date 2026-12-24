@@ -413,9 +413,11 @@ func decide(choice: String) -> void:
 		save.store_run(run)
 	if choice == "neu":
 		waited = 0.0
+		ton.spiel("karte", -6.0)
 		hud.open_shop()
 	elif choice.begins_with("merk:"):
 		hud.show_pins()
+		ton.spiel("karte", -9.0)
 	elif choice == "weiter":
 		waited = 0.0
 	elif choice != "aufhören":

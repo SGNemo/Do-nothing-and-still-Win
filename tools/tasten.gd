@@ -57,6 +57,31 @@ func _run() -> void:
 	ist(m.einstellung("musik") == 35 and m.einstellung("geraeusche") == 15 and not m.einstellung("ton") and m.einstellung("filmlook") == 1 and m.einstellung("klein") == 2, "alte Einstellungen gelten weiter")
 	ist(int(m.save.data.ruhm) == 777 and m.save.data.klein.x == 0.5, "übriger Spielstand unberührt")
 
+	# Mausklick, der wie bei einem Menschen über mehrere Bilder geht. Fast alle Knöpfe lösen erst beim Loslassen aus.
+	var knopf := Button.new()
+	knopf.size = Vector2(60, 60)
+	var layer := CanvasLayer.new()
+	layer.layer = 90
+	root.add_child(layer)
+	layer.add_child(knopf)
+	var gedrueckt := [0]
+	knopf.pressed.connect(func() -> void: gedrueckt[0] += 1)
+	var hin := InputEventMouseMotion.new()
+	hin.position = Vector2(30, 30)
+	root.push_input(hin, true) # ohne Grafik ist das Fenster winzig, deshalb gleich in Bildpunkten des Spiels
+	await warte()
+	for unten: bool in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.pressed = unten
+		e.position = hin.position
+		root.push_input(e, true)
+		await warte(0.12)
+	ist(gedrueckt[0] == 1, "langsamer Mausklick löst aus")
+	ist(root.gui_get_focus_owner() == null, "danach ist nichts ausgewählt")
+	layer.queue_free()
+	await maus(Vector2(640, 400))
+
 	# Kino
 	await tippe(KEY_RIGHT)
 	ist(m.tasten.wahl == m.kino.spots.start, "im Kino geht es beim Startknopf los")
