@@ -117,6 +117,14 @@ func _ende(was: String) -> void:
 			if sim.decision:
 				sim.go_on()
 				continue
+			if sim is Dammbruch and sim.wave > 2: # ohne Ausraster käme er nie an der Mauer vorbei
+				(sim as Dammbruch).lieb = 9
+				var vorher := sim.mixes.size()
+				if not (sim as Dammbruch).nimm():
+					sim.keep()
+				assert(vorher == sim.mixes.size())
+				sim.step()
+				continue
 			var frei: Array = sim.offer.filter(func(id: String) -> bool: return id[0] != "f")
 			frei.sort_custom(func(x: String, y: String) -> bool: return x[0] in ["t", "l"] and not y[0] in ["t", "l"])
 			if frei.is_empty() or sim.player_level % 5 == 0:

@@ -320,16 +320,20 @@ Jede der zwölf Truppen hat einen Skill, der von selbst auslöst, siehe `scripts
 - Gezeichnet werden sie in `scripts/skillbild.gd` aus dem Ereignis `skill` (`k` Art, `gross`). Bilder: `tools/werkstatt/skills.py [Vorschauordner]`, danach `--import`. Beim ersten Mal im Run steht der Name über der Truppe.
 - Ansehen: `tools/aufbau.sh /tmp/x 600 60,90,120 truppen=2:3,4:3 wave=9 nah=0.6`.
 
-## Der neue Kampf (Versuch Dammbruch)
-Ganzer Run auf dem Friedhof mit neuen Regeln, getrennt vom normalen Spiel. `scripts/dammbruch.gd` erbt von `Sim`, `scripts/dammbruch_welt.gd` von `World`, die Ausraster stehen in `scripts/rausch.gd` (Regeln) und `scripts/rauschbild.gd` (Bilder).
-- Start mit `dammbruch=1`, im Export über das Merkmal `dammbruch` (Vorlage "Versuch Dammbruch"). Eigener Spielstand unter `user://versuch`, der echte wird nur für die Einstellungen gelesen.
+## Der neue Kampf
+Seit 0.30 der Kampf im normalen Spiel, in allen drei Welten (`Meta.new_sim`). `scripts/dammbruch.gd` erbt von `Sim`, `scripts/dammbruch_welt.gd` von `World`, die Ausraster stehen in `scripts/rausch.gd` (Regeln) und `scripts/rauschbild.gd` (Bilder).
+- Der Versuch ohne Ausrüstung (`nackt`): Start mit `dammbruch=1`, im Export über das Merkmal `dammbruch` (Vorlage "Versuch Dammbruch"). Eigener Spielstand unter `user://versuch`, der echte wird nur für die Einstellungen gelesen.
 - Drei Akte zu sieben Stürmen, der sechste ist die Mauer, der siebte der Boss. Zahlen in `STURM`, Bossleben in `BOSS_LEBEN`. Andere Welten überschreiben `sturm()`, `sturm_zahl()`, `mauern()`, `bosse()`, `_reihe()`, `_boss_kommt()` und `boss_kinds()`.
 - Kipppunkt: Erreicht eine Truppe Stufe 4 (`raging(k)`), bricht der Damm und ihr Ausraster läuft (`Rausch.takt`). Karten, die zu ihr passen, zählen in `ausbau[k]`. `wucht(k)` gegen `haerte` entscheidet, ob ein Treffer reicht. Beides hat keinen Deckel. Unter `STANDFEST` prallt der Treffer ab. `umhauen()` ist der eine Treffer, den alle Ausraster benutzen.
 - Zwei ausgerastete Truppen lösen sich gegenseitig aus (`Rausch.funke`, Häufigkeit `FUNKE`).
 - `scripts/flaechen.gd` zeigt am Boden, wo ein Angriff trifft. Höchstens 9 zugleich, Rot bleibt den Bossen.
 - Zwischenbosse: je Akt zwei, im dritten und fünften Sturm (`Zwischenboss.nummer`), auch wenn der Run endlos weitergeht. Regeln und Werte in `scripts/zwischenboss.gd`, Bilder in `scripts/zwischenbild.gd`, das Schild in `scripts/zwischenschild.gd`. Wer besiegt ist, lässt eine Kiste da (mindestens selten) und flickt den Kessel um 15 %. Der Sturm endet mit ihm. Nach `GEDULD` Spielsekunden steigt der Schaden beider Seiten, so endet jeder Kampf. Welten ohne sie geben bei `zwischenbosse()` eine leere Liste zurück.
 - Zwischenboss ansehen: `dammbruch=1 zb=<1..6> wave=3|5|10|12|17|19`. Ohne sie messen: `zb=0` bei `tools/dammbruch.gd`. Zeichnen: `PYTHONPATH=tools/werkstatt:tools/werkstatt/figuren python3 tools/werkstatt/zwischenbosse.py packen stil [Name]`, dazu braucht es scipy und imagequant.
-- Messen: `godot --headless --path . -s tools/dammbruch.gd -- runs=12 art=alle [style=nimm|fast|blind|nichts] [verlauf=1]`. `art=alle` legt sich bei Seed n auf Truppe n fest.
+- Messen: `godot --headless --path . -s tools/dammbruch.gd -- runs=12 art=alle [style=nimm|fast|blind|nichts] [verlauf=1]`. `art=alle` legt sich bei Seed n auf Truppe n fest. Mehrere zugleich: `tools/dammbruch.sh`.
+- `scripts/zutaten.gd`: alles, was Kessel, Karten, Fundstücke, Relikte, Mischungen und Vorstellungen am neuen Kampf ändern, Stellwerte oben. Neue Boni müssen dort in `wucht()` ankommen, denn nach dem Kipppunkt zählt Schaden kaum noch. Gegner je Sturm kommen aus `zeile()` (mit Endlosrunde, Vorstellung, Relikten), Bosse aus `boss_mal()`.
+- Jeder Kessel belohnt etwas anderes: Alt = ein Geschmack, Druck = Knaller, Suppe = wenige Arten, Fondue = viele Arten. Messen: `tools/dammbruch.sh "runs=2 ausr=frei endlos=1 topf=0 style=geschmack art=3" …` mit den Stilen `geschmack`, `knall`, `wenige`, `viele`. Zeile KESSEL: So viel stärker macht der Kessel die Ausgerasteten. Zeile WEIT: So weit kam der Run. `ausr=start|frei|voll` stellt die Ausrüstung ein, `set=Zutaten/NAME:Wert` einen Stellwert.
+- Kein Patt an der Mauer: Nach `GEDULD` überstandenen Anläufen ohne Ausraster wächst sie je Anlauf um `ZORN`.
+- Speichern: Geänderte Kampfregeln brauchen eine neue `config/version`. `tools/fortsetzen.gd -- runs=2 welt=krimi` prüft, ob ein nachgespielter Run gleich endet, `tools/aufgaben.gd`, ob jede Aufgabe zu schaffen ist.
 - Ansehen: `dammbruch=1 rausch=4,9 wave=10` startet mit fertigen Ausrastern, `art=4` legt den Automaten auf eine Truppe fest.
 
 ### Krimi mit dem neuen Kampf
@@ -351,7 +355,7 @@ Ganzer Run auf dem Friedhof mit neuen Regeln, getrennt vom normalen Spiel. `scri
 - Stand 24.12.2026: gezielt gespielt gewinnen Originale 24 von 24, die ersten Rollen 22 von 24, die zweiten 8 von 12. Danach wurden Stromzaun (jetzt 7 von 8), Karussell (4 von 4), Pulverfass (2 von 2) und Paukenhase (1 von 2) stärker gemacht und nur einzeln nachgemessen. Wahllos mit Rollen 2 von 10, wahllos mit der ganzen Regie 8 von 24, fast alle Niederlagen an der ersten Mauer.
 
 ### Western mit dem neuen Kampf
-`scripts/volldampf.gd` erbt von `Dammbruch`, `scripts/volldampf_welt.gd` von `DammbruchWelt`. Start: `dammbruch=1 welt=western`. Das alte `scripts/western.gd` läuft im normalen Spiel weiter.
+`scripts/volldampf.gd` erbt von `Dammbruch`, `scripts/volldampf_welt.gd` von `DammbruchWelt`. Start: `dammbruch=1 welt=western`. `scripts/western.gd` und `scripts/krimi.gd` laufen nicht mehr, liefern aber noch Namen und Werte.
 - Oben und nebenher: Arten in `OBEN` stehen auf dem Wagen und brauchen einen Platz (`SEATS`), Schläger kommen nicht an sie heran. Alle anderen laufen neben dem Zug, `FLIEGT` fliegt. Auf der ersten Karte steht, wo eine Art kämpft (`Sim.wo`).
 - Wer oben steht, schießt zusätzlich zu seiner Kunst auf alles, was sie nicht erreicht (`_dachschuss`, `SCHUSS…`): erst Fässer, dann Boss, dann Revolver. Ohne das kommen Pilz, Hase und Krake an keinen Boss heran.
 - Was die Welt anders gewichtet: `WIND` (Wucht je Art, unter 1 holt der Ausraster auch langsamer Luft) und `ZUENDER` (Schaden an Pulverfässern je Art).
