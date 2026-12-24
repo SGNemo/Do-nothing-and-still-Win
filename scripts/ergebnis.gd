@@ -4,7 +4,6 @@ extends PanelContainer
 ## Alle übrigen Zahlen liegen hinter dem Knopf „Alle Zahlen“. Balken, Strecke und Build teilt sich die Tafel mit rueckblick.gd.
 
 signal kino_pressed
-signal vergleich_pressed(gemischt: bool) # nur im Versuch
 signal merken_pressed
 signal again_pressed(same: bool)
 signal klang(n: String, db: float)
@@ -73,15 +72,14 @@ func open(sim: Sim, news: Dictionary) -> void:
 		Ui.button(foot, "Dieselben Wellen nochmal", 20, func() -> void: again_pressed.emit(true)).custom_minimum_size.x = 290
 	if not versuch:
 		Ui.button(foot, "Gleich nochmal", 22, func() -> void: again_pressed.emit(false)).custom_minimum_size.x = 250
-	var g := versuch and (sim as Dammbruch).gemischt
-	if versuch: # beide Aufbauten nacheinander, der jeweils andere ist der große Knopf
-		Ui.button(foot, "Denselben nochmal", 22, func() -> void: vergleich_pressed.emit(g)).custom_minimum_size.x = 260
-	var k := Ui.button(foot, "Ins Kino" if not versuch else "Mit passendem Aufbau" if g else "Mit zusammengewürfeltem Aufbau", 28, func() -> void:
+	if versuch:
+		Ui.button(foot, "Dieselben Stürme nochmal", 20, func() -> void: again_pressed.emit(true)).custom_minimum_size.x = 290
+	var k := Ui.button(foot, "Ins Kino" if not versuch else "Neuer Run", 28, func() -> void:
 		if versuch:
-			vergleich_pressed.emit(not g)
+			again_pressed.emit(false)
 		else:
 			kino_pressed.emit())
-	k.custom_minimum_size.x = 300 if not versuch else 460
+	k.custom_minimum_size.x = 300
 	var ticket := Ui.box(Ui.GOLD, Ui.INK, 12, 7, "ticket")
 	ticket.dick = 4.0
 	Ui.look(k, ticket, Color("ffe27a"))
@@ -138,7 +136,6 @@ func _kopf(sim: Sim, lauf: Dictionary, beste: int) -> float:
 	Requisite.passend(kopf, 38, 660.0)
 	var weg := Rueckblick.Weg.new(lauf, 760.0, beste if beste > lauf.welle else 0)
 	mitte.add_child(weg)
-	weg.modulate.a = 0.0 if sim is Dammbruch else 1.0 # Bosse gibt es dort nicht
 	var rechts := Ui.rows(top, -2)
 	rechts.custom_minimum_size.x = 210
 	rechts.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -244,8 +241,7 @@ func _star(sim: Sim, lauf: Dictionary, at: float) -> Control:
 		_held(v, grund(sim, lauf))
 		_strich(v)
 	var g := Ui.rows(v, 6 if sim.won else 14)
-	if not sim is Dammbruch:
-		_posten(g, "@z-haken", tr("Bosse besiegt: %d") % sim.bosses)
+	_posten(g, "@z-haken", tr("Bosse besiegt: %d") % sim.bosses)
 	_posten(g, "s0", tr("Gegner besiegt: %d") % sim.kills)
 	if sim.hp > 0.0:
 		_posten(g, "@topf-" + lauf.topf, tr("Kessel noch zu %d %% heil") % maxi(1, roundi(100.0 * sim.hp / sim.max_hp)))
