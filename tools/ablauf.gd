@@ -19,7 +19,8 @@ func klick(wo: Vector2) -> void:
 		m.position = wo
 		m.global_position = wo
 		root.push_input(m, true)
-		await process_frame
+		for i in 8: # gehalten wie von einer echten Hand
+			await process_frame
 
 func verborgen(n: Node) -> int:
 	var x := 0

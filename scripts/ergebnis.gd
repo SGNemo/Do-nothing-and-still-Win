@@ -11,12 +11,14 @@ signal klang(n: String, db: float)
 const BREIT := 372.0 # ein Zettel
 const INNEN := 340.0
 const HOCH := 398.0
+const STRAHLEN := {Rueckblick.ROT: Color("c9584a"), Rueckblick.GRUEN: Color("6fa05a")} # hinter dem Bild auf dem ersten Zettel
 
 var body: VBoxContainer
 var total: Label
 var ab: Ablauf # lässt alles nacheinander kommen
 var blick: HBoxContainer # die drei Zettel
 var zahlen: PanelContainer
+var topf: Icon
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_CENTER)
@@ -43,10 +45,9 @@ static func headline(sim: Sim) -> String:
 func open(sim: Sim, news: Dictionary) -> void:
 	Ui.clear(body)
 	var erster: bool = news.get("erster", false)
-	var card := Ui.box(Color("3b2731"), Ui.INK, 20, 22, "karte")
+	var card := Ui.box(Color("4a2230"), Ui.INK, 14, 24)
 	card.dick = 5.0
-	card.zier = 2
-	card.zier_farbe = Color("e6c987")
+	card.tiefe = 7.0
 	card.wurf = Vector2(7, 9)
 	add_theme_stylebox_override("panel", card)
 	var lauf := Save.lauf_von(sim, news.ruhm)
@@ -56,7 +57,7 @@ func open(sim: Sim, news: Dictionary) -> void:
 	var an := _kopf(sim, lauf, int(news.get("beste", 0))) - 0.2 # angekommen, jetzt die Zettel
 	blick = Ui.line(body, 14)
 	blick.alignment = BoxContainer.ALIGNMENT_CENTER
-	ab.wirf(_woran(sim, lauf), an, -0.09)
+	ab.wirf(_woran(sim, lauf, an + 0.4), an, -0.09)
 	ab.wirf(_gewirkt(sim, lauf, news, an + 0.5), an + 0.26, 0.07)
 	ab.wirf(_beute(news, an + 0.75), an + 0.52, -0.06)
 	_zahlen(sim, news)
@@ -79,7 +80,19 @@ func open(sim: Sim, news: Dictionary) -> void:
 	reset_size()
 	ab.los(news, is_visible_in_tree())
 	if ab.laeuft:
-		Kulisse.plopp(self, 0.0, 0.5)
+		Kulisse.fallen(self)
+	else:
+		offset_transform_position = Vector2.ZERO
+		offset_transform_rotation = 0.0
+
+## Hängt wie die Tafeln im Kino an zwei Seilen, dahinter Samt
+func _draw() -> void:
+	Kulisse.seile(self)
+	Kulisse.samt(self, Rect2(Vector2(13, 13), size - Vector2(26, 26)), Color("5b2b3a"), Color("4a2130"))
+
+## Hier schließt sich die Blende, wenn es weitergeht
+func topf_mitte() -> Vector2:
+	return topf.get_global_rect().get_center()
 
 func _umblaettern() -> void:
 	if blick.visible: # gleich hoch, damit die Knöpfe nicht springen
@@ -95,6 +108,7 @@ func _kopf(sim: Sim, lauf: Dictionary, beste: int) -> float:
 	top.alignment = BoxContainer.ALIGNMENT_CENTER
 	var pot := Icon.make("@topf-" + Meta.POTS[sim.pot].id, 96)
 	top.add_child(pot)
+	topf = pot
 	var f := Feder.an(pot, 0.06)
 	if sim.hp <= 0.0 and not sim.won: # liegt schief und wackelt nach
 		f.haengt(0.42)
@@ -104,9 +118,13 @@ func _kopf(sim: Sim, lauf: Dictionary, beste: int) -> float:
 	else:
 		f.atmen()
 	var mitte := Ui.rows(top, -4)
-	var kopf := Ui.shadow(Ui.title(mitte, headline(sim), 42, Ui.GOLD if sim.won else Color("ff8a70")), 9)
-	Requisite.passend(kopf, 42, 760.0)
-	kopf.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mitte.add_theme_constant_override("separation", 4)
+	var band := PanelContainer.new() # rotes Band wie über jeder Tafel im Kino
+	band.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	band.add_theme_stylebox_override("panel", Ui.box(Ui.RED if sim.won else Color("8c2f38"), Ui.INK, 0, 0, "band").rand_innen(40, 0))
+	mitte.add_child(band)
+	var kopf := Ui.shadow(Ui.title(band, headline(sim), 38, Color("ffe08a") if sim.won else Color("fff3d6")), 8)
+	Requisite.passend(kopf, 38, 660.0)
 	var weg := Rueckblick.Weg.new(lauf, 760.0, beste if beste > lauf.welle else 0)
 	mitte.add_child(weg)
 	var rechts := Ui.rows(top, -2)
@@ -132,6 +150,7 @@ func _zettel(titel: String) -> VBoxContainer:
 	var pc := PanelContainer.new()
 	pc.custom_minimum_size = Vector2(BREIT, HOCH)
 	pc.add_theme_stylebox_override("panel", Ui.box(Ui.PAPER, Ui.INK, 6, 14))
+	pc.draw.connect(func() -> void: Kulisse.nagel(pc, Vector2(pc.size.x * 0.5, 7)))
 	blick.add_child(pc)
 	var v := Ui.rows(pc, 7)
 	Ui.title(v, titel, 28, Rueckblick.BRAUN).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -154,7 +173,7 @@ static func grund(sim: Sim, lauf: Dictionary) -> Array:
 ## Bild links, daneben eine kleine und eine große Zeile
 func _held(v: Node, g: Array) -> void:
 	var h := Ui.line(v, 10)
-	h.add_child(Icon.make(g[0], 104))
+	h.add_child(Kulisse.Strahlenbild.neu(g[0], 104, 104, 92, STRAHLEN[g[4]]))
 	var w := Ui.rows(h, -1)
 	w.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if g[1] != "":
@@ -167,9 +186,9 @@ func _strich(v: Node) -> void:
 	s.custom_minimum_size = Vector2(INNEN, 8)
 	v.add_child(s)
 
-func _woran(sim: Sim, lauf: Dictionary) -> Control:
+func _woran(sim: Sim, lauf: Dictionary, at: float) -> Control:
 	if sim.won or sim.hp > 0.0:
-		return _star(sim, lauf)
+		return _star(sim, lauf, at)
 	var v := _zettel("Woran lag es?")
 	var r := sim.defeat_reason()
 	_held(v, grund(sim, lauf))
@@ -204,13 +223,13 @@ func _woran(sim: Sim, lauf: Dictionary) -> Control:
 	return v.get_parent()
 
 ## Nach einem Sieg gibt es keinen Schuldigen, sondern einen Star. Endlos kann der Kessel trotzdem noch zerbrochen sein.
-func _star(sim: Sim, lauf: Dictionary) -> Control:
+func _star(sim: Sim, lauf: Dictionary, at: float) -> Control:
 	var v := _zettel("Star des Abends" if sim.won else "So lief es")
 	var da: Array = lauf.anteile.filter(func(a: Array) -> bool: return a[0].length() > 1)
 	if not da.is_empty():
 		_held(v, grund(sim, lauf))
 		_strich(v)
-	var g := Ui.rows(v, 14)
+	var g := Ui.rows(v, 6 if sim.won else 14)
 	_posten(g, "@z-haken", tr("Bosse besiegt: %d") % sim.bosses)
 	_posten(g, "s0", tr("Gegner besiegt: %d") % sim.kills)
 	if sim.hp > 0.0:
@@ -223,6 +242,9 @@ func _star(sim: Sim, lauf: Dictionary) -> Control:
 	elif not sim.won:
 		_strich(v)
 		Ui.block(v, "Abgebrochen. Den Ruhm bis hierher nimmst du mit.", 16, Ui.INK, INNEN)
+	else: # Applaus für alle
+		Ui.push(v)
+		_ensemble(v, sim, at, 96.0)
 	return v.get_parent()
 
 func _posten(v: Node, bild: String, text: String) -> void:
@@ -254,20 +276,45 @@ func _gewirkt(sim: Sim, lauf: Dictionary, news: Dictionary, at: float) -> Contro
 		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		Ui.label(h, "+%d %%" % maxi(1, roundi(100.0 * sim.duo_dmg[i] / sum)), 16, Rueckblick.GRUEN).size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	Ui.push(v)
-	if not news.get("erster", false) and not lauf.karten.is_empty() and sim.wave >= 5: # was gut war, will man wiederholen
+	if news.get("erster", false) or lauf.karten.is_empty() or sim.wave < 5: # kurzer Run: hier ist Platz für alle, die dabei waren
+		_ensemble(v, sim, at + 0.35, 132.0)
+	else: # was gut war, will man wiederholen
 		Rueckblick.build(v, lauf.karten.filter(func(id: String) -> bool: return id[0] != "t"), lauf.werte, INNEN, 40.0)
 		Rueckblick.merk_knopf(v, news.get("gemerkt", false), news.get("raus", ""), func() -> void: merken_pressed.emit())
 	return v.get_parent()
 
+## Die eigenen Truppen verbeugen sich auf einer kleinen Bühne
+func _ensemble(v: Node, sim: Sim, at: float, hoch: float) -> void:
+	var da: Array = range(Sim.KINDS).filter(func(k: int) -> bool: return sim.count[k] > 0)
+	if da.is_empty():
+		return
+	var b := Kulisse.Strahlenbild.neu("", INNEN, hoch, 0, Color("b0596b"))
+	b.bretter = 30.0
+	v.add_child(b)
+	da = da.slice(0, 6)
+	var platz := (INNEN - 16.0) / da.size()
+	var gross := minf(hoch - 40.0, minf(76.0, platz + 6.0))
+	for i in da.size():
+		var ic := Icon.make("t%d" % da[i], gross)
+		ic.size = Vector2(gross, gross)
+		ic.position = Vector2(8.0 + platz * (i + 0.5) - gross * 0.5, hoch - 20.0 - gross)
+		b.add_child(ic)
+		Erklaerung.an(ic, Rueckblick.erklaert.bind("t%d" % da[i]))
+		ab.plopp(ic, at + i * 0.08)
+
 func _beute(news: Dictionary, at: float) -> Control:
 	var v := _zettel("Das gibt es dafür")
-	var sum := Ui.line(v, 10)
+	var glanz := Kulisse.Strahlenbild.neu("", INNEN, 72, 0, Color("e2a53c"))
+	v.add_child(glanz)
+	var sum := Ui.line(glanz, 10)
+	sum.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	sum.alignment = BoxContainer.ALIGNMENT_CENTER
 	var star := Icon.make("@z-ruhm", 58)
 	sum.add_child(star)
 	var spin := Feder.an(star, 0.08)
-	total = Ui.shadow(Ui.title(sum, "+0", 46, Ui.GOLD), 9)
-	Ui.title(sum, "Ruhm", 26, Rueckblick.BRAUN).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	star.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	total = Ui.shadow(Ui.title(sum, "+0", 46, Color("fff3d6")), 10)
+	Ui.shadow(Ui.title(sum, "Ruhm", 26, Color("fff3d6")), 7).size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	ab.zaehle(total, at, 0.6, float(news.ruhm), func(x: int) -> String: return "+%d" % x)
 	ab.dann(at + 0.6, func() -> void:
 		if not ab.still:
@@ -313,7 +360,24 @@ func _beute(news: Dictionary, at: float) -> Control:
 			at += minf(0.05, 0.6 / bilder.size())
 	if liste.is_empty() and news.book.is_empty():
 		ab.plopp(Ui.block(v, news.get("text", "Diesmal nichts Neues. Im Kino hängen Vorschläge, was du ausprobieren kannst."), 17, Ui.INK, INNEN), at, 0.8)
+	if liste.size() + (1 if not news.book.is_empty() else 0) <= 1 and not news.get("ziel", []).is_empty(): # noch Platz: etwas zum Vornehmen
+		_ziel(v, Meta.task(news.ziel[0]), at + 0.2)
 	return v.get_parent()
+
+## Die nächste Aufgabe als kleines Plakat, dasselbe hängt auch im Kino
+func _ziel(v: Node, task: Dictionary, at: float) -> void:
+	Ui.push(v)
+	var k := Ui.rows(v, 5)
+	Ui.title(k, "Nächste Aufgabe", 22, Rueckblick.BRAUN).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var h := Ui.line(k, 10)
+	h.add_child(Kulisse.Strahlenbild.neu(Ui.reward_pic(task.lohn), 74, 74, 56, Kulisse.ART_FARBE[task.art]))
+	var w := Ui.rows(h, -1)
+	w.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var breit := INNEN - 84.0
+	Requisite.passend(Ui.title(w, task.name, 21, Ui.INK), 21, breit)
+	Ui.block(w, Ui.task_text(task), 14, Ui.INK, breit, false).add_theme_constant_override("line_spacing", -3)
+	Requisite.passend(Ui.label(w, Ui.reward_text(task.lohn), 14, Rueckblick.GRUEN), 14, breit)
+	ab.plopp(k, at, 0.7)
 
 ## Eine Neuigkeit springt mit einem kleinen Knall ins Bild. Gibt zurück, wann die nächste dran ist.
 func _entry(g: Node, bild: String, was: String, lohn: String, at: float) -> float:
