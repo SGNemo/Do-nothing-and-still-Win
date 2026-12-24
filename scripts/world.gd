@@ -33,6 +33,7 @@ enum { P_FIELD = -5, P_SHADOW = -4, P_RING = -3, P_SCENE = -2, P_FIGURE = 0, P_D
 class Show: # was zu einer Figur auf dem Bildschirm gehört
 	var f: Statist
 	var id := 0
+	var tr := -1 # welche deiner zwölf Truppen, siehe angriff.gd
 	var art := -1 # daran erkennt _place schnell, ob es noch dieselbe Zeichnung ist
 	var name: String:
 		set(n):
@@ -885,6 +886,8 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 	elif u.air > 0.0 and fr.has_animation("flug"):
 		_play(f, "flug")
 		f.speed_scale = 1.0
+	elif (s.z.holt or s.z.schlag_in > 0.0) and s.tr >= 0:
+		trick.angriff.hol_bild(s)
 	elif (s.z.holt or s.z.schlag_in > 0.0) and fr.has_animation("ausholen"): # zittert vor Spannung, bis der Schlag kommt
 		_play(f, "ausholen")
 		f.speed_scale = sqrt(pace) if moving else 0.6
@@ -895,6 +898,8 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 	elif walking or not _faxen(s, delta):
 		_play(f, &"laufen" if walking else &"warten")
 		trick.bild(f, u.id, walking, s.z.eigen)
+	if s.tr >= 0:
+		trick.angriff.spur(s, delta)
 	# Treffer und Zustände
 	s.flash = maxf(0.0, s.flash - delta)
 	var c := Color.WHITE
@@ -990,7 +995,7 @@ func _act(s: Show, anim: String, dur: float) -> void:
 	var fr := s.f.sprite_frames
 	var neu := anim == "angriff" and fr.has_animation("ausholen") # beginnt mit dem Wischbild, das Ausholen lief schon
 	s.act = maxf(dur, fr.get_frame_count(anim) / fr.get_animation_speed(anim) / 1.4 / sqrt(maxf(pace, 1.0))) if neu else dur
-	s.f.play(anim)
+	s.f.play(trick.angriff.bild(s, anim))
 	s.f.frame = 6 if anim == "angriff" and not neu else 0
 
 ## Wer eine Weile herumsteht, macht ab und zu Faxen. Reine Darstellung, deshalb eigener Zufall. true: spielt gerade

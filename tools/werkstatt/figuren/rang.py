@@ -139,8 +139,9 @@ def anker(a):
     # Kopfstellen eines Bildes: [x, y, Neigung] in Bildpunkten ab dem Fuss, y nach oben
     n,an,i=a; f,gr,_,e=FIG[n]; m=dict(liste(n))[an]; h=[]
     def z(c,x,u): f(c,x,u,e); h.extend(c.kopf)
+    if an in WILD: an=WILD[an]; e=dict(e,wild=1)
     bild(z,gr,an,i,m,e); h=[[round(x*2,1),round(y*2,1),round(r,2)] for x,y,r in h]
-    return [h[1],h[0],h[2]] if n=='kraehen' and len(h)==3 else h   # der oberste Vogel fuehrt
+    return [h[1],h[0],h[2]] if n=='kraehen' and len(h)>=3 else h   # der oberste Vogel fuehrt
 def zeige(ziel,an,stufen=(1,2,3,4)):
     ix={'idle':0,'move':3,'atk':1,'hol':1}.get(an,1); W=300; h_=330; o=Image.new('RGB',(W*6,h_*2*len(stufen)),(196,190,170))
     for j,n in enumerate(NAMEN12):

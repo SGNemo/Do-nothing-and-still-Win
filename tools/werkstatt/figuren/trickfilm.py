@@ -67,6 +67,7 @@ class F(T):
         for i in range(n): z=(i-(n-1)/2)*ab; q=l*(.6+.5*s._b[i+20]); o=6*s._b[i+30]; s.line([(x+cos(r)*o-sin(r)*z,y+sin(r)*o+cos(r)*z),(x+cos(r)*(o+q)-sin(r)*z,y+sin(r)*(o+q)+cos(r)*z)],w)
     def schweiss(s,x,y,u,n=2,c=H('bfeaff')):
         for i in range(n): v=(u+i/n)%1; s.push(x-6*v-3*i,y+9*v-8*v*v,.6+.5*i); s.shape(cat([(0,3.2),(-1.5,0),(0,-1.4),(1.5,0)],5),c,s.ink*.6); s.pop()
+def weit(u): return ease(u/.62) if u<.62 else 1+.05*sin((u-.62)*50)   # Ausholen als Folge: so weit ist der Koerper gespannt, die letzten zwei Bilder zittern
 class Gang:
     # Bewegung einer Figur. Liefert dieselben Werte wie toon.G (y sx sy lean f k eye w arm), alte Zeichnungen laufen damit unveraendert.
     # Bewegungen: move idle hol atk hit die flug gag. u laeuft von 0 bis 1.
@@ -82,6 +83,9 @@ class Gang:
         if an=='hol': g.k=-1.12-.07*sin(w*2); g.sy=.86+.02*sin(w*2)
         if an=='atk':
             g.k=key(u,(0,.55),(.111,1.3),(.24,1.2),(.45,.82),(.62,.95),(1,.12)); g.sy=key(u,(0,1.16),(.111,.9),(.24,.94),(.45,1.06),(.7,.98),(1,1))
+        if e.get('schwung'): # Truppen: Das Ausholen laeuft auf den Schlag zu, der Einschlag quetscht haerter und schwingt laenger nach
+            if an=='hol': v=weit(u); g.k=-.5-.85*v; g.sy=1.05-.27*v
+            if an=='atk': g.sy=key(u,(0,1.3),(.111,.72),(.24,.8),(.42,1.16),(.62,.93),(.82,1.04),(1,1))
         if g.k: g.lean=-.24*g.k*e.get('lehn',1)
         if an=='hit':
             g.sy=key(u,(0,.5),(.14,.58),(.4,1.2),(.62,.92),(.82,1.05),(1,1)); g.eye='kreuz' if u<.6 else 'auf'; g.lean=.32*(1-ease(u))
@@ -103,19 +107,23 @@ def haltung(c,an,u,e):
     if an=='move': st=e.get('stolz',0.); c.bieg=lambda h:(st+B*.13*sin(2*(w-2*pi*lag*h)-.9))*h**1.6
     elif an=='idle': c.bieg=lambda h:B*.07*sin(w-2*pi*lag*1.6*h)*h**1.5
     elif an=='hol': c.bieg=lambda h:-B*(.34+.02*sin(w*2))*h**1.7
-    elif an=='atk':
+    elif an=='atk' and e.get('schwung'): c.bieg=lambda h:B*key(max(0,u-lag*.6*h),(0,-.25),(.111,.66),(.26,.5),(.46,-.24),(.66,.14),(.85,-.05),(1,0))*h**1.6
+    if an=='hol' and e.get('schwung'): v=weit(u); c.bieg=lambda h:-B*(.12+.42*v)*h**1.7
+    if an=='atk' and e.get('schwung') and u<.05 and any(e.get('wisch',(20,0))): c.wisch=(*e.get('wisch',(20,0)),(6,c.hoch*.45))
+    if an=='atk' and not e.get('schwung'):
         c.bieg=lambda h:B*key(max(0,u-lag*.5*h),(0,-.05),(.111,.42),(.3,.34),(.5,-.10),(.72,.07),(1,0))*h**1.6
         if u<.05:
             dx,dy=e.get('wisch',(20,0))
             if dx or dy: c.wisch=(dx,dy,(6,c.hoch*.45))
-    elif an=='hit': c.bieg=lambda h:-B*key(max(0,u-lag*.6*h),(0,.5),(.25,.3),(.5,-.22),(.75,.1),(1,0))*h**1.5
-    elif an=='flug': c.bieg=lambda h:B*.10*sin(w-5*h)*h
+    if an=='hit': c.bieg=lambda h:-B*key(max(0,u-lag*.6*h),(0,.5),(.25,.3),(.5,-.22),(.75,.1),(1,0))*h**1.5
+    if an=='flug': c.bieg=lambda h:B*.10*sin(w-5*h)*h
 # ---- Rendern und Packen. e (Eigenart): alle Werte fuer Gang und haltung, dazu "bilder" zum Aendern der Anzahl
 BILDER={'move':24,'idle':16,'hol':4,'atk':10,'hit':8,'die':12,'flug':4,'gag':28}
 NAMEN=[('move','laufen',24,True),('idle','warten',16,True),('hol','ausholen',10,True),('atk','angriff',14,False),('hit','getroffen',28,False),('die','sterben',18,False),('flug','flug',14,True),('gag','faxen',20,False)]
+WILD={'hol2':'hol','atk2':'atk'} # uebertriebene Fassung ab Stufe 3, dieselbe Zeichnung mit e['wild']=1
 SCHLEIFE={'move','idle','hol','flug'}
 def bild(f,gr,an,i,n,e,ink=1.25):
-    w,h,ox,oy=gr; c=F(w,h,ox,oy,e.get('ink',ink),i+97*list(BILDER).index(an),e.get('hoch',56)); u=i/n if an in SCHLEIFE else i/max(1,n-1)
+    w,h,ox,oy=gr; c=F(w,h,ox,oy,e.get('ink',ink),i+97*list(BILDER).index(an),e.get('hoch',56)); u=i/n if an in SCHLEIFE and not(an=='hol' and e.get('schwung')) else i/max(1,n-1)
     if not(an=='die' and u>.3): haltung(c,an,u,e)
     f(c,an,u); return c.out()
 def folge(f,gr,an,e): n=e.get('bilder',{}).get(an,BILDER[an]); return [bild(f,gr,an,i,n,e) for i in range(n)]

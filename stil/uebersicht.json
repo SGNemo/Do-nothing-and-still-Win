@@ -57,112 +57,112 @@
  },
  "figuren/skelett": {
   "bild": [
-   300,
-   248
+   432,
+   340
   ],
   "fuss": [
-   116,
-   208
+   176,
+   280
   ],
-  "speicher_kb": 6764,
+  "speicher_kb": 8835,
   "faktor": 1.04,
   "breit": 216,
   "hoch": 160
  },
  "figuren/bombenschleim": {
   "bild": [
-   280,
-   224
+   360,
+   240
   ],
   "fuss": [
-   132,
-   188
+   180,
+   200
   ],
-  "speicher_kb": 5328,
+  "speicher_kb": 6438,
   "faktor": 1,
   "breit": 260,
   "hoch": 144
  },
  "figuren/golem": {
   "bild": [
-   332,
-   248
+   440,
+   356
   ],
   "fuss": [
-   144,
-   224
+   192,
+   300
   ],
-  "speicher_kb": 10608,
+  "speicher_kb": 12538,
   "faktor": 1,
   "breit": 284,
   "hoch": 172
  },
  "figuren/kraehen": {
   "bild": [
-   360,
-   252
+   460,
+   300
   ],
   "fuss": [
-   172,
-   196
+   220,
+   224
   ],
-  "speicher_kb": 10660,
+  "speicher_kb": 13687,
   "faktor": 1,
   "breit": 312,
   "hoch": 172
  },
  "figuren/geist": {
   "bild": [
-   280,
-   212
+   400,
+   300
   ],
   "fuss": [
-   112,
-   192
+   152,
+   260
   ],
-  "speicher_kb": 7460,
+  "speicher_kb": 8694,
   "faktor": 1,
   "breit": 240,
   "hoch": 160
  },
  "figuren/feuerteufel": {
   "bild": [
-   300,
-   228
+   420,
+   300
   ],
   "fuss": [
-   124,
-   204
+   184,
+   260
   ],
-  "speicher_kb": 7417,
+  "speicher_kb": 9024,
   "faktor": 1,
   "breit": 224,
   "hoch": 156
  },
  "figuren/pilz": {
   "bild": [
-   252,
-   184
+   360,
+   264
   ],
   "fuss": [
-   120,
-   160
+   172,
+   224
   ],
-  "speicher_kb": 5587,
+  "speicher_kb": 6950,
   "faktor": 1,
   "breit": 208,
   "hoch": 124
  },
  "figuren/irrlicht": {
   "bild": [
-   216,
-   184
+   340,
+   280
   ],
   "fuss": [
-   84,
-   156
+   152,
+   228
   ],
-  "speicher_kb": 4290,
+  "speicher_kb": 5474,
   "faktor": 1,
   "breit": 128,
   "hoch": 136
@@ -922,56 +922,56 @@
  },
  "figuren/rollmops": {
   "bild": [
-   292,
-   176
+   380,
+   220
   ],
   "fuss": [
-   140,
-   148
+   200,
+   180
   ],
-  "speicher_kb": 5130,
+  "speicher_kb": 5833,
   "faktor": 1.1,
   "breit": 212,
   "hoch": 132
  },
  "figuren/trommelhase": {
   "bild": [
-   240,
-   228
+   360,
+   300
   ],
   "fuss": [
-   104,
-   204
+   168,
+   260
   ],
-  "speicher_kb": 7965,
+  "speicher_kb": 9702,
   "faktor": 1.08,
   "breit": 192,
   "hoch": 164
  },
  "figuren/krake": {
   "bild": [
-   332,
-   204
+   480,
+   260
   ],
   "fuss": [
-   144,
-   180
+   220,
+   220
   ],
-  "speicher_kb": 8930,
+  "speicher_kb": 10608,
   "faktor": 1.08,
   "breit": 292,
   "hoch": 152
  },
  "figuren/suppenhuhn": {
   "bild": [
-   272,
-   184
+   380,
+   240
   ],
   "fuss": [
-   136,
-   160
+   220,
+   200
   ],
-  "speicher_kb": 6642,
+  "speicher_kb": 7810,
   "faktor": 1.1,
   "breit": 224,
   "hoch": 128
