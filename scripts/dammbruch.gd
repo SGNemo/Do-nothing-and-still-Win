@@ -264,6 +264,23 @@ func nimm() -> bool:
 			best = id
 	return best != "" and take(best)
 
+## Zum Ansehen: Diese Truppen sind schon ausgerastet, es geht mit Sturm w weiter.
+func zeig_rausch(arten: Array, w: int) -> void:
+	for a: String in arten:
+		var k := int(a)
+		for i in 2:
+			count[k] += 1
+			_add_troop(k)
+		level[k] = MAX_LEVEL
+		ausbau[k] = maxf(0.0, w - 6)
+		_kippen(k)
+	lieb = int(arten[0])
+	taken = w + 3
+	wave = w
+	while player_level < w + 3:
+		player_level += 1
+	luftholen = 0.0
+
 func _learn(sort: String, i: int) -> void:
 	var vorher := raging(i) if sort in ["l", "t"] else false
 	if sort == "l" and vorher: # noch wilder

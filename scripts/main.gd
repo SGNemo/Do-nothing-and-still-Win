@@ -508,7 +508,11 @@ func new_run(s: int) -> void:
 	if opt.has("hat"): # zum Ansehen: diese Karten schon genommen
 		for id: String in opt.hat.split(","):
 			sim._learn(id[0], Sim.num(id))
-	if opt.has("wave"): # zum Ansehen: später einsteigen
+	if sim is Dammbruch and opt.has("art"): # Automat legt sich auf diese Truppe fest
+		(sim as Dammbruch).lieb = int(opt.art)
+	if sim is Dammbruch and opt.has("rausch"): # zum Ansehen: diese Truppen sind schon ausgerastet, "4,9"
+		(sim as Dammbruch).zeig_rausch(opt.rausch.split(","), int(opt.get("wave", 9)) - 1)
+	if opt.has("wave") and not sim is Dammbruch: # zum Ansehen: später einsteigen
 		sim.wave = int(opt.wave) - 1
 		sim.bosses = sim.wave / Sim.SECTION if not sim is Krimi else 0
 		while sim.wave_kinds.size() <= sim.wave + 1:

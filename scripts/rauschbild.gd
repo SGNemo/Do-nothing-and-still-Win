@@ -72,7 +72,7 @@ func laufen(delta: float) -> void:
 		var c := World.kind_color(r.k).lerp(CREME, 0.45)
 		c.a = clampf(k * 2.5, 0.0, 1.0)
 		for i in 5:
-			var a := i * TAU / 5.0 + r.pos.x
+			var a: float = i * TAU / 5.0 + r.pos.x
 			_bogen(World.v3(r.pos, 0.15), r.r, a, a + 0.95, 0.1 + 0.16 * k, c, 0.12)
 	for u in s.troops:
 		if u.kind == Sim.KRAEHEN and u.r_t > 0.0 and w.shows.has(u.id):
