@@ -330,9 +330,11 @@ static func _truppe(hud: Hud, id: String, mitte: Node, unten: Node, breit: float
 	var voll := Hud.combo_hits(s, taste)
 	var regeln := voll.map(func(g: int) -> String: return TranslationServer.translate(Geschmack.REGEL[g][Geschmack.stufe(s.aroma[g] + 1) - 1]))
 	var wo := s.wo(i)
-	var platz := FELD - (24.0 if wo != "" else 0.0) # zuerst die Regeln, der Satz zur Truppe nimmt, was übrig bleibt
+	var wo_gross := gross([wo], breit, 24.0, 17) if wo != "" else 0 # eine Zeile
+	var frei := FELD - (hoehe([wo], breit, wo_gross) + 2.0 if wo != "" else 0.0)
+	var platz := frei # zuerst die Regeln, der Satz zur Truppe nimmt, was übrig bleibt
 	if not voll.is_empty():
-		var g := gross(regeln, breit - 33.0, FELD - (44.0 if voll.size() < 2 else 2.0), 18)
+		var g := gross(regeln, breit - 33.0, frei - (44.0 if voll.size() < 2 else 2.0), 18)
 		platz -= hoehe(regeln, breit - 33.0, g) + 2.0
 		for n in voll.size(): # diese Karte macht eine Combo voll: sagen, was dann gilt
 			var h := _zeile(mitte, 5)
@@ -345,7 +347,7 @@ static func _truppe(hud: Hud, id: String, mitte: Node, unten: Node, breit: float
 		var satz := _satz(mitte, neu, breit, gross([neu], breit, platz, 19))
 		mitte.move_child(satz, 0)
 	if wo != "":
-		mitte.move_child(_satz(mitte, wo, breit, 17, LEISE), 0)
+		mitte.move_child(_satz(mitte, wo, breit, wo_gross, LEISE), 0)
 	if taste.is_empty():
 		if zeichen:
 			hud._fehlt(unten, i, 26)
