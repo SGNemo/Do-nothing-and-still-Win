@@ -14,12 +14,12 @@ static var MISCH_WUCHT := 0.06 # je Karte, die in einer Mischung steckt
 static var MISCH_TEMPO := 0.55 # so lange braucht sie bis zum nächsten Ausraster
 static var GEWUERZ_AUSBAU := 1.0
 # Jeder Kessel belohnt etwas anderes
-static var ALT_WUCHT := 0.1 # je Stufe seines stärksten Geschmacks, für alle Truppen, die ihn haben
+static var ALT_WUCHT := 0.25 # je Stufe seines stärksten Geschmacks, für alle Truppen, die ihn haben
 static var ALT_WURF := Vector2(3.0, 1.2) # so weit fliegt, wen er tritt, dazu je Stufe
-static var DRUCK_WUCHT := 0.13 # je Druck, für alles, was knallt
+static var DRUCK_WUCHT := 0.2 # je Druck, für alles, was knallt
 static var DRUCK_TEMPO := 0.06 # je Druck sind alle schneller
 static var DAMPF_WUCHT := 1.5 # Knaller gegen Verbrühte
-static var SUPPE_WUCHT := 0.1 # so viel von Omas Nachschlag wird Wucht, zu zweit also ein Drittel mehr
+static var SUPPE_WUCHT := 0.13 # so viel von Omas Nachschlag wird Wucht
 static var FONDUE_WUCHT := 0.14 # je Art über dreien
 static var FONDUE_NEU := 1.6 # so viel öfter liegt dort eine neue Truppe aus
 static var FADEN_VOLL := Vector2(0.25, 0.09) # so hart trifft es die anderen am Käsefaden, dazu je Art

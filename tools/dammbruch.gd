@@ -15,6 +15,8 @@ func _init() -> void:
 	var siege := 0
 	var kipps := []
 	var weit := []
+	var bonus := 0.0
+	var proben := 0
 	Zwischenboss.AN = float(o.get("zb", "1"))
 	for s in range(int(o.from), int(o.from) + int(o.runs)):
 		var sim: Dammbruch = Meta.new_sim(s, false, {"versuch": 1, "troops": range(12), "finds": [], "relics": [], "karten": 0} if not o.has("ausr") else {
@@ -62,6 +64,15 @@ func _init() -> void:
 			summe += (Time.get_ticks_usec() - uhr) / 1000.0
 			tief[mini(3, sim.wave / 7)] = minf(tief[mini(3, sim.wave / 7)], sim.hp / sim.max_hp)
 			spur.append(sim.kills)
+			if sim.kipp and sim.wave < sim.sturm_zahl() and runden % 5 == 0: # was der Kessel gerade beiträgt, je ausgerasteter Truppe
+				var pot := sim.pot
+				for k in Sim.KINDS:
+					if sim.count[k] > 0 and sim.raging(k):
+						var mit := Zutaten.wucht(sim, k) * sim._haste()
+						sim.pot = -1
+						bonus += mit / (Zutaten.wucht(sim, k) * sim._haste())
+						sim.pot = pot
+						proben += 1
 			if spur.size() > 22:
 				best = maxi(best, sim.kills - spur[spur.size() - 23])
 		print("%2d %-13s %s Sturm %2d, %3.0f s, %2d Karten, Leben %s, Bosse %s s, besiegt %4d, Spitze %3d, Funken %3d, Brüche %s, Ausbau %s, Schritt %.1f/%.0f ms" % [s, Sim.T_NAMES[sim.lieb] if sim.lieb >= 0 else "-", "SIEG" if sim.won else "tot ", sim.wave + 1, sim.time / 1.76, karten, "/".join(tief.slice(0, 3).map(func(x: float) -> String: return str(int(x * 100)))), sim.protokoll.filter(func(z: Array) -> bool: return z[1] == "Boss weg").map(func(z: Array) -> int: return int(z[2] / 1.76)), sim.kills, best, sim.funken,
@@ -78,6 +89,7 @@ func _init() -> void:
 	kipps.sort()
 	print("SUMME %s: %d von %d gewonnen, erster Kipppunkt im Mittel in Sturm %s" % [OS.get_cmdline_user_args(), siege, int(o.runs), kipps[kipps.size() / 2]])
 	print("WEIT %s: %s im Mittel Sturm %.1f" % [OS.get_cmdline_user_args(), weit, weit.reduce(func(a: int, b: int) -> int: return a + b) / float(weit.size())])
+	print("KESSEL %s: ausgerastete Truppen sind durch ihn im Mittel x%.2f" % [OS.get_cmdline_user_args(), bonus / maxi(1, proben)])
 	quit()
 
 func baue(s: Dammbruch, stil: String) -> bool:
