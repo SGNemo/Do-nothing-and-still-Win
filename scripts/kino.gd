@@ -1129,10 +1129,10 @@ class Buehne extends Control:
 		draw_polyline(p, Ui.INK, 5.0, true)
 
 ## Die Figur wartet auf der Bühne. Zum Einstand und auf jeden Klick zeigt sie ihren Angriff.
-func _auftritt(b: Control, figur: String) -> void:
-	var s := _sprite(figur, b, Vector2(220, b.custom_minimum_size.y - 24), 1.0, "warten")
+static func _auftritt(b: Control, figur: String) -> void:
+	var s := _sprite(figur, b, Vector2(b.custom_minimum_size.x * 0.5, b.custom_minimum_size.y - 24), 1.0, "warten")
 	var m: Dictionary = sizes[figur]
-	var zoom := minf((b.custom_minimum_size.y - 40.0) / m.hoch, 330.0 / m.breit)
+	var zoom := minf((b.custom_minimum_size.y - 40.0) / m.hoch, (b.custom_minimum_size.x - 110.0) / m.breit)
 	s.scale = Vector2.ONE * zoom
 	var los := func() -> void:
 		s.play("angriff")
