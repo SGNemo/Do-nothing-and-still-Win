@@ -13,7 +13,7 @@ Prototyp eines Idle-Roguelites. Der Kessel beschwört alle Einheiten, du entsche
 - `scripts/world.gd`, `scripts/hud.gd`, `scripts/main.gd`: Darstellung, Anzeige, Spielschleife. Ändern nie das Ergebnis eines Runs.
 
 ## Kampf 
-Der Kessel wandert von Ort zu Ort und spuckt Diener aus. Weg und Orte: `_walk`, `_next_place`, `_arrive_at`. Begegnungen: `_encounter`. Der Weg darf nie auf Gegner reagieren.
+Der Kessel wandert von Ort zu Ort und spuckt Diener aus. Weg und Orte: `_walk`, `_next_place`, `_arrive_at`. Begegnungen: `_encounter`. Der Weg reagiert nie auf gewöhnliche Gegner, nur auf Bosse, siehe Flucht.
 - Seit Version 8 kommt alles aus dem Kessel: Karten sind neue Arten, mehr davon (`BODIES`), Stufen oder Werte. Gefallene spuckt er der Reihe nach wieder aus (`_kettle`, `SUMMON_EVERY`).
 - Nichts nehmen (`keep`) gibt bis zum Ende des Runs mehr XP (`SKIP_XP`, `SKIP_UP`).
 - Geheime Mischungen: `MIX`, `_fuse`. Zwei ausgerastete Truppen werden zu einer neuen Figur.
@@ -21,6 +21,21 @@ Der Kessel wandert von Ort zu Ort und spuckt Diener aus. Weg und Orte: `_walk`, 
 - Gegner schieben und ziehen: `_shove`, benommen machen: `stun`. Bosse und Nester rührt beides nicht. Wer eine Trommel hört (`boost`), schlägt schneller zu (`_rhythm`).
 - Neue Arten laufen im Western von allein mit. Wer sich lange einen Platz merkt (`hold`), gehört dort in die Liste in `_troop`, sonst fährt ihm der Zug davon.
 - Bosse: Umrührer, `_lid`, `_gourmet`. Danach `go_on()` oder `stop()`, ab dem dritten endlos.
+
+### Flucht vor Bossen
+Alles in `scripts/flucht.gd`, Zahlen oben. `sim.flucht` sagt, was der Kessel tut, `sim.puste` (0 bis 1), wie viel Luft er noch hat:
+- `RENNT`: Der Boss kommt näher als `NAH`. Er läuft im Bogen um die Stelle, an der die Jagd begann, die Truppen kommen mit.
+- `KEUCHT`: Puste leer. Er steht, kann nicht ausweichen, und alles tut ihm `SCHWACH`-mal so weh.
+- `SCHNAUFT`: Abstand gewonnen. Er steht und sammelt Puste.
+- Der Kessel hüpft Angriffen aus dem Weg, solange er Puste für `HOPP` hat.
+
+Jeder große Angriff kündigt sich an und trifft eine Stelle, keinen Verfolgten. Wer danebenhaut, ist benommen und nimmt `OFFEN`-mal so viel Schaden. Was ein Boss gerade tut, steht in `Unit.akt`.
+- Umrührer: Sturmlauf. Deckel: Sprünge, nach dem dritten Fehlsprung liegt er. Feinschmecker: saugt alles an, auch den Kessel.
+- Western: Der Zug fährt vor Gegenzug und Abkuppler weg (`gleis`), der Duellant zielt auf eine Stelle (`visier`). Krimi: Der Kessel rennt zu brennenden Laternen.
+- Kein Kampf ohne Ende: Nach `GEDULD` Spielsekunden steigen Schaden auf beiden Seiten und Anstrengung stetig, und der Feinschmecker frisst und heilt sich dann nicht mehr.
+- Anzeige: Balken `puste_bar` in der Tafel am Kessel (`hud.gd`, klein über dem Kessel in `klein.gd`), nur solange `sim.flucht` nicht `GEHT` ist.
+- Messen: `BERICHT="python3 tools/jagd.py" tools/schnell.sh 24 jagd=1 styles=schlau` zeigt je Boss Dauer, Zustände, Treffer und Schaden. `set=Flucht/AN:0` schaltet auf die alten Bosse zurück.
+- Bilder: `scripts/jagdbild.gd` (Warnzeichen am Boden, Staub, Sterne), Bewegungen in `kesselwesen.gd` (`flieht`, `keucht`, `schnauft`), je Kessel anders. Ansehen ohne Spiel: `tools/werkstatt/kesselprobe.gd` mit der Folge `jagd`.
 
 ## Fragen der Wellen
 `scripts/fragen.gd`: Schwarm, Gepanzerte, Fernkämpfer, Schnelle. `sim.fragen[welle]` nennt die Frage je Welle (-1 = keine), `sim.leitfrage()` die des Abschnitts. Die Leitfrage prägt Welle 4, den Höhepunkt und den Boss samt Gefolge und steht ab Beginn des Abschnitts im Programmstreifen (`scripts/programm.gd`).
@@ -289,10 +304,10 @@ Alles nur im Bild, die Orte in `sim.gd` bleiben gleich.
 ## Rangfolge und Wucht
 `scripts/wucht.gd` sorgt dafür, dass der eigene Aufbau auffällt und Alltägliches zurücktritt. Reine Darstellung, `sim.gd` weiß nichts davon.
 - Jeder Treffer gehört zu einem `grund`: Geschmack, Skill, Truppe mit Knall oder `KEINER` (Diener des Kessels, gewöhnlicher Hieb). Nur wer einen Grund hat, lässt Gegner aufblitzen, stößt sie zurück und färbt sie beim Umfallen in seiner Farbe (`_platzt` in `world.gd`). Neue Schadensquelle: in `_grund` prüfen, ob sie richtig zugeordnet wird.
-- Fallen mehrere dicht hintereinander, zählt ein Schild mit ("Knallig ×9"), höchstens `SCHILDER` zugleich. Die Schilder liegen über dem Kinofilter und bleiben auch im Grauen bunt.
+- Fallen mehrere dicht hintereinander am selben Fleck, ist das eine Kette. Zählschilder und gezeichnete Geräuschwörter gab es, die Person wollte beides nicht.
 - Ab der Latte entlädt sich die Kette: Scheinwerfer (`Film.scheinwerfer`, darin ist auch im Grauen alles bunt), Druckwelle, Einschlagbild. Die Latte steigt mit jeder Entladung und sinkt langsam, dazwischen liegen mindestens `RUHE` Sekunden. Neue große Momente bitte ebenso bremsen, nie mehr Effekte auf alles.
 - Treffer auf den Kessel sammelt `topf()` und zeigt sie aus der Richtung des Schlags: Er taumelt (`Kessel.hieb`), leuchtet auf, die Suppe schwappt über. Auch hier gibt es eine Latte, im Gedränge ist nur jeder große Schlag groß. Bosse gehen vor.
-- Im kleinen Fenster und im Zeitraffer gibt es keine Schilder und Entladungen, mit "Bild wackelt: Weniger" keinen Scheinwerfer.
+- Im kleinen Fenster und im Zeitraffer gibt es keine Entladungen, mit "Bild wackelt: Weniger" keinen Scheinwerfer.
 
 ## Skills der Truppen
 Jede der zwölf Truppen hat einen Skill, der von selbst auslöst, siehe `scripts/skill.gd` (Namen, Texte, Zahlen, Wirkung). `sim.gd` ruft ihn nur aus der Funktion der Truppe auf. Ab Stufe 3 (`GROSS`) kann er spürbar mehr, auf Stufe 4 rastet die Truppe zusätzlich aus wie bisher. Mischungen haben keinen.

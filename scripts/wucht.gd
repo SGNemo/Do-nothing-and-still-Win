@@ -4,7 +4,7 @@ extends Node3D
 ## Reine Darstellung. Liest aus Sim und den Ereignissen, ändert dort nichts und benutzt auch nicht dessen Zufall.
 ##
 ## Jeder Besiegte wird dem Teil des Aufbaus zugeschrieben, der ihn gefällt hat (grund): Geschmack, Skill oder Truppe.
-## Fallen mehrere dicht hintereinander am selben Fleck, ist das eine Kette. Sie zählt sichtbar mit ("Knallig ×9").
+## Fallen mehrere dicht hintereinander am selben Fleck, ist das eine Kette.
 ## Ragt eine Kette über das Übliche hinaus (latte), entlädt sie sich: Das Licht fällt auf sie, eine Druckwelle, ein Stoß.
 ## Die Latte steigt mit jeder Entladung und sinkt langsam wieder. So bleibt der Rhythmus gleich, egal wie stark der Aufbau ist.
 
@@ -16,8 +16,6 @@ const PAUSE := 0.75 # so lange wartet sie auf den Nächsten
 const LATTE := 6.0 # so viele braucht die erste Entladung
 const BODEN := 4.0 # tiefer sinkt die Latte nie
 const RUHE := 6.0 # Sekunden zwischen zwei Entladungen
-const SCHILDER := 2 # so viele Ketten zählen zugleich sichtbar mit
-const SCHRIFT := 40
 const TOPF_TAKT := 0.3 # Treffer auf den Kessel werden so lange gesammelt
 
 class Kette:
@@ -26,13 +24,9 @@ class Kette:
 	var ort: Vector3
 	var offen := 0.0 # so lange darf der Nächste noch auf sich warten lassen
 	var entladen := false
-	var schild: Label
-	var gross := 1.0
-	var hoch := 0.0 # so weit ist das Schild schon gestiegen, Meter
 
 var w: World
 var ketten: Array[Kette] = []
-var schilder: Array[Label] = [] # freie
 var latte := LATTE
 var ruhe := 0.0
 var licht := 0.0 # Scheinwerfer, läuft von 1 auf 0
@@ -49,21 +43,7 @@ var topf_latte := 0.0 # im Gedränge zählt nur jeder große Schlag groß, auch 
 func _init(world: World) -> void:
 	w = world
 
-func bereit() -> void:
-	for i in SCHILDER: # liegen über dem Filmfilter, bleiben also auch im Grauen bunt und im Scheinwerfer hell
-		var l := Label.new()
-		l.label_settings = LabelSettings.new()
-		l.label_settings.font = load("res://stil/lobster.ttf")
-		l.label_settings.font_size = SCHRIFT
-		l.label_settings.outline_size = 14
-		l.label_settings.outline_color = World.INK
-		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		l.visible = false
-		schilder.append(l)
-
 func start() -> void:
-	for k in ketten:
-		_frei(k)
 	ketten.clear()
 	opfer_grund.clear()
 	latte = LATTE
@@ -71,9 +51,6 @@ func start() -> void:
 	licht = 0.0
 	topf_dmg = 0.0
 	w.film.scheinwerfer(Vector2.ZERO, Vector2.ZERO, 1.0, 1.0, 0.0)
-	for l in schilder:
-		if l.get_parent() == null:
-			w.film_layer.add_child(l)
 
 # ---------------------------------------------------------------- Wer war das?
 
@@ -102,11 +79,6 @@ func farbe(grund: int) -> Color:
 	if grund >= SKILL:
 		return World.kind_color(grund - SKILL)
 	return Geschmack.COLOR[grund] if grund >= 0 else w.brew
-
-func _name(grund: int) -> String:
-	if grund >= TRUPPE:
-		return tr(Sim.T_NAMES[grund - TRUPPE - 1]) if grund - TRUPPE - 1 < Sim.KINDS else ""
-	return tr(Skill.NAMES[grund - SKILL] if grund >= SKILL else Geschmack.NAMES[grund])
 
 ## Hat der Aufbau diesen Gegner gerade getroffen, oder war es Alltag? Gilt bis der Treffer zu sehen ist.
 func gebaut(id: int) -> bool:
@@ -145,8 +117,6 @@ func _zaehlt(grund: int, p: Vector3) -> void:
 	k.n += 1
 	k.ort = k.ort.lerp(p, 1.0 / k.n)
 	k.offen = PAUSE
-	if k.n >= maxf(4.0, latte * 0.6):
-		_schild(k)
 	if k.n >= latte and ruhe <= 0.0 and not k.entladen and _im_bild(k.ort):
 		_entladung(k)
 
@@ -154,56 +124,6 @@ func _zaehlt(grund: int, p: Vector3) -> void:
 func _im_bild(p: Vector3) -> bool:
 	var q := w.cam.unproject_position(p + w.trick.by) / Vector2(w.get_viewport().get_visible_rect().size)
 	return q.x > 0.1 and q.x < 0.9 and q.y > 0.16 and q.y < 0.76
-
-func _schild(k: Kette) -> void:
-	var name_ := _name(k.grund)
-	if name_ == "" or k.schild == null and w.skills.ruhe > 0.4: # da steht gerade der Name eines Skills, zwei Schriften liegen sonst übereinander
-		return
-	if k.schild == null:
-		if schilder.is_empty(): # eine größere Kette verdrängt eine kleinere
-			for o in ketten:
-				if o.schild != null and o.n < k.n:
-					_frei(o)
-					break
-		if schilder.is_empty():
-			return
-		k.schild = schilder.pop_back()
-		var c := farbe(k.grund)
-		k.schild.label_settings.font_color = c.lightened(clampf(0.72 - c.get_luminance(), 0.0, 0.5)) # auf Tusche muss auch Braun leuchten
-		k.schild.visible = true
-		k.gross = 0.3
-	k.schild.text = "%s ×%d" % [name_, k.n]
-	k.gross = maxf(k.gross, _gross(k) * 1.4) # hüpft bei jedem, der dazukommt
-
-func _gross(k: Kette) -> float:
-	return clampf(0.75 + 0.04 * k.n, 0.85, 1.5)
-
-## Über der Kette, aber nie vor dem Gesicht des Kessels, unter den Anzeigen oder auf einem anderen Schild
-func _haengen(k: Kette) -> void:
-	var l := k.schild
-	var full := Vector2(w.get_viewport().get_visible_rect().size)
-	var halb := l.get_minimum_size() * 0.5
-	var p := w.cam.unproject_position(k.ort + w.trick.by * (4.4 + k.hoch))
-	var topf_ := w.cam.unproject_position(w.kpos + w.trick.by * 3.6 * w.shown_scale)
-	var r := absf(w.cam.unproject_position(w.kpos + w.trick.by * 3.6 * w.shown_scale + w.trick.bx * 2.4 * w.shown_scale).x - topf_.x)
-	if absf(p.y - topf_.y) < r + halb.y and absf(p.x - topf_.x) < r + halb.x:
-		p.x = topf_.x + (r + halb.x) * (1.0 if p.x >= topf_.x else -1.0)
-	p = p.clamp(Vector2(full.x * 0.04 + halb.x, full.y * 0.27), Vector2(full.x * 0.96 - halb.x, full.y * 0.74))
-	for o in ketten:
-		if o == k:
-			break
-		if o.schild != null and absf(o.schild.position.y + halb.y - p.y) < halb.y * 2.2 and absf(o.schild.position.x + halb.x - p.x) < halb.x * 2.2:
-			p.y += halb.y * 2.2
-	l.pivot_offset = halb
-	l.position = p - halb
-	l.scale = Vector2.ONE * k.gross
-	l.rotation = -0.05
-
-func _frei(k: Kette) -> void:
-	if k.schild != null:
-		k.schild.visible = false
-		schilder.append(k.schild)
-		k.schild = null
 
 ## Der Aufbau hat gerade richtig abgeräumt.
 func _entladung(k: Kette) -> void:
@@ -324,15 +244,7 @@ func laufen(delta: float, moving: bool) -> void:
 	for i in range(ketten.size() - 1, -1, -1):
 		var k := ketten[i]
 		k.offen -= delta
-		if k.schild != null:
-			var ziel := _gross(k)
-			if k.offen < -0.35: # zieht sich weg, halb durchsichtig wäre er nur Matsch
-				ziel = 0.01
-			k.gross = lerpf(k.gross, ziel, 1.0 - exp(-14.0 * delta))
-			k.hoch += delta * 0.7
-			_haengen(k)
-		if k.offen < (-0.6 if k.schild != null else 0.0):
-			_frei(k)
+		if k.offen < 0.0:
 			ketten.remove_at(i)
 	if licht > 0.0:
 		licht = maxf(0.0, licht - delta / 0.9)
