@@ -112,6 +112,7 @@ var regung := Regung.new(self) # was die Anzeigen bewegt
 var klein := Klein.new() # Anzeige für das kleine Fenster
 var pause_btn: Button
 var small_btn: Button
+var zoom_ziel := 1.0 # so weit ist die Kamera gerade weg, setzt main.gd
 var zoom_btn: Array[Button] = [] # weiter weg, näher
 var einstieg := Einstieg.new(self) # Tipps und was der erste Run noch versteckt
 var news := {} # Auswertung des letzten Runs
@@ -1109,6 +1110,8 @@ func draw(delta: float) -> void:
 	danger.modulate.a = clampf((0.45 - life) / 0.25, 0.0, 1.0) * (0.8 + 0.2 * sin(t * 4.0))
 	mid.visible = (not sim.paused or szene) and not sim.over # neben den Karten steht schon, was als Nächstes kommt
 	left.visible = not sim.paused and not sim.over and not titel.haelt
+	zoom_btn[0].modulate.a = 0.4 if zoom_ziel >= World.ZOOM_WEIT else 1.0 # weiter geht es nicht
+	zoom_btn[1].modulate.a = 0.4 if zoom_ziel <= World.ZOOM_NAH else 1.0
 	for b in zoom_btn: # bei der Kartenwahl steht der Kampf, da gibt es nichts zu zoomen
 		b.visible = small_btn.visible and not sim.paused and not sim.over
 	unten.visible = not schluss.visible and not result.visible

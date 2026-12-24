@@ -101,6 +101,7 @@ func _ready() -> void:
 		hud.speed_btn.text = tr("Tempo x%d") % int(speed))
 	hud.sound_pressed.connect(ton.umschalten)
 	hud.small_pressed.connect(toggle_small)
+	hud.zoom_pressed.connect(zoomen)
 	hud.klein.big_pressed.connect(toggle_small)
 	hud.klein.size_pressed.connect(func() -> void:
 		fenster.next_size()
@@ -559,6 +560,7 @@ func _process(delta: float) -> void:
 		perf[1] += used
 		perf[2] = maxf(perf[2], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
 	before = Time.get_ticks_usec()
+	hud.zoom_ziel = world.zoom_ziel
 	hud.draw(delta)
 	if fenster.on:
 		if fenster.update(delta):
