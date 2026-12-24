@@ -19,7 +19,7 @@ static var KEUCHZEIT := 5.0 # so lange steht er danach da
 static var ERHOLT := 10.0 # so lange dauert freiwilliges Durchschnaufen von leer bis voll
 static var NAH := 8.5 # kommt ein Boss so nahe, rennt er los
 static var WEIT := 12.5 # so weit weg fühlt er sich sicher
-static var SCHWACH := 1.5 # so viel mehr tut alles weh, solange er keucht
+static var SCHWACH := 1.35 # so viel mehr tut alles weh, solange er keucht
 static var ARENA := 10.0 # weiter läuft er nicht von der Stelle weg, an der die Jagd begann
 static var HOPP := 0.18 # so viel Puste kostet ein Sprung zur Seite
 static var OFFEN := 1.4 # so viel mehr nimmt ein benommener Boss
@@ -31,9 +31,9 @@ static var HITZE := 60.0 # je so viele Sekunden danach kommt noch einmal der vol
 static var STURM_ALLE := 7.0
 static var STURM_ZIEL := 1.3 # so lange holt er aus, der Weg ist dann schon zu sehen
 static var STURM_TEMPO := 10.0
-static var STURM_WUCHT := 2.6
+static var STURM_WUCHT := 1.7
 static var STURM_REST := 4.0 # benommen, wenn er ins Leere rennt
-static var HAU_WUCHT := 1.5 # gewöhnlicher Schlag im Stehen
+static var HAU_WUCHT := 1.0 # gewöhnlicher Schlag im Stehen
 # Deckel: springt auf ihn drauf
 static var SPRUNG_ALLE := 3.0
 static var SPRUNG_WEIT := 8.0
@@ -47,7 +47,7 @@ static var SOG_ALLE := 9.0
 static var SOG_ZEIT := 5.0
 static var SOG := 2.9
 static var SOG_WEIT := 11.0
-static var BISS_WUCHT := 2.4
+static var BISS_WUCHT := 2.0
 static var HUNGER := 64.0 # Truppen in diesem Umkreis (zum Quadrat) frisst er lieber
 # Western
 static var GLEIS := 2.0 # so schnell rennt er mit dem Zug am Haken
@@ -57,7 +57,7 @@ static var SCHUSS_ZIEL := 1.1
 static var SCHUESSE := 3
 # Krimi
 static var SCHATTEN_TEMPO := 2.5
-static var SCHATTEN_WUCHT := 1.8
+static var SCHATTEN_WUCHT := 1.5
 
 # ---------------------------------------------------------------- Der Kessel
 
