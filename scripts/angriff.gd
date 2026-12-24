@@ -38,6 +38,7 @@ class Stand:
 	var dauer := 0.0 # so lange lädt sie zurzeit nach, in Spielsekunden
 	var wild := false
 	var stufe := 1
+	var rast := false
 	var dir := Vector2.RIGHT # wohin es geht
 	var nah := false
 	var ziel: Sim.Unit
@@ -92,7 +93,7 @@ func hol_bild(s: World.Show) -> void:
 ## Ein Schlag aus den Regeln. false: Der letzte ist noch zu sehen, dieser bleibt ohne Bild.
 func will(s: World.Show) -> bool:
 	var st := stand(s)
-	return st.her >= _pause(st, s) * 0.8
+	return not st.rast and st.her >= _pause(st, s) * 0.8
 
 func _pause(st: Stand, s: World.Show) -> float:
 	return ART[s.tr].pause * (1.12 - 0.08 * st.stufe) / trick._tempo()
@@ -108,6 +109,13 @@ func fuehre(s: World.Show, u: Sim.Unit, delta: float, moving: bool) -> float:
 	if not moving:
 		return st.k
 	st.her += delta
+	st.rast = w.sim.has_method("rast") and w.sim.rast(u)
+	if st.rast: # ausgerastet, das zeichnet rauschbild.gd
+		st.k = 0.0
+		st.rest = 0
+		st.cd = u.cd
+		s.z.schlag_in = -1.0
+		return 0.0
 	var neu := u.cd > st.cd + 0.05
 	st.cd = u.cd
 	if neu:
@@ -261,7 +269,7 @@ func flaeche(fl: Flaechen, s: World.Show, u: Sim.Unit) -> void:
 			if st.ziel != null and not st.ziel.gone:
 				fl.zeig(u.id, Flaechen.KREIS, st.ziel.pos, 1.0, k, c, 0.8)
 		Sim.PILZ:
-			fl.zeig(u.id, Flaechen.KREIS, p, u.home, k, c, 0.4)
+			fl.zeig(u.id, Flaechen.KREIS, p, u.home, k, Color("c25fd8"), 0.4) # violett wie die Sporen, Rot gehört den Bossen
 		Sim.FEUER:
 			fl.zeig(u.id, Flaechen.KREIS, p, 1.3, k, c, 0.3)
 		Sim.HASE:
