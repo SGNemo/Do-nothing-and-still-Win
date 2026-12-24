@@ -38,7 +38,7 @@ class Show: # was zu einer Figur auf dem Bildschirm gehört
 	var name: String:
 		set(n):
 			name = n
-			boss = n.begins_with("figuren/boss-")
+			boss = n.begins_with("figuren/boss-") or n.begins_with("figuren/zwischen-")
 	var boss := false
 	var size := 0.1
 	var left := false
@@ -857,7 +857,7 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 		y = 0.5 + sin(t * 2.5 + u.id) * 0.2
 	if enemy and u.fall > 0.0: # aus den Krallen der Krähen
 		y = sin(clampf(1.0 - (u.fall - alpha * Sim.TICK) / Skill.FALL_ZEIT, 0.0, 1.0) * PI) * 4.5
-	if u.emerge > 0.0: # steigt aus dem Boden
+	if u.emerge > 0.0 and u.zb == 0: # steigt aus dem Boden
 		squash = clampf(1.0 - u.emerge / 0.9, 0.05, 1.0)
 		s.z.q = 1.25 # schießt dann über und federt zurück
 		s.z.wach = true

@@ -548,10 +548,11 @@ def packe(name,ziel):
     print(name,len(A),'Bilder',o.size,os.path.getsize(f'{ziel}/figuren/{name}.png')//1024,'KB'); return W,Hh,b['ox']*PX,b['oy']*PX,o.size[0]*o.size[1]*4//1024
 # So breit und hoch ist die Figur selbst (Bildpunkte), der Rahmen ist wegen der Wischbilder viel groesser
 KERN={'boss-umruehrer':(300,320,1.2),'boss-deckel':(300,240,1),'boss-deckel-sitz':(300,150,1),'boss-deckel-benommen':(300,170,1),'boss-feinschmecker':(300,330,1.02),'boss-western-duellant':(210,390,1.1),'boss-western-abkuppler':(320,300,1.1),'boss-western-gegenzug':(420,300,1.12),'boss-krimi-schattenmann':(330,310,1.12)}
-if __name__=='__main__':
+def haupt(): # auch von zwischenbosse.py benutzt
     if sys.argv[1]=='packen': # python3 bosse.py packen <Ordner stil> [Namen]
         ziel=sys.argv[2]; U=json.load(open(ziel+'/uebersicht.json'))
         for n in sys.argv[3:] or list(BOSSE):
             if n not in('boss-deckel-sitz','boss-deckel-benommen'): portraet(n,ziel)
-            W,Hh,ox,oy,kb=packe(n,ziel); e=U['figuren/'+n]; e.update(bild=[W,Hh],fuss=[ox,oy],speicher_kb=kb,breit=int(KERN[n][0]*PX/2),hoch=int(KERN[n][1]*PX/2),faktor=round(KERN[n][2]*2/PX,4)); json.dump(U,open(ziel+'/uebersicht.json','w'),indent=1,ensure_ascii=False)
+            W,Hh,ox,oy,kb=packe(n,ziel); e=U.setdefault('figuren/'+n,{}); e.update(bild=[W,Hh],fuss=[ox,oy],speicher_kb=kb,breit=int(KERN[n][0]*PX/2),hoch=int(KERN[n][1]*PX/2),faktor=round(KERN[n][2]*2/PX,4)); json.dump(U,open(ziel+'/uebersicht.json','w'),indent=1,ensure_ascii=False)
     if sys.argv[1]=='bogen': bogen(sys.argv[2],sys.argv[3],sys.argv[4].split(',') if len(sys.argv)>4 and sys.argv[4] else None,int(sys.argv[5]) if len(sys.argv)>5 else None)
+if __name__=='__main__': haupt()
