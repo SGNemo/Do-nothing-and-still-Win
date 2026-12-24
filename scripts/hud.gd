@@ -546,7 +546,7 @@ func _fehlt(p: Node, i: int, gross: int) -> void:
 	h.alignment = BoxContainer.ALIGNMENT_BEGIN
 	var miss := sim.missing(i)
 	if miss.max() == 0:
-		title(h, "ausgerastet!" if sim.raging(i) else "bereit", gross - 2, Color("b0301c"))
+		title(h, ["ausgerastet!", "dreht auf!", "nicht zu bremsen!"][(sim as Dammbruch).rang[i] if sim is Dammbruch else 0] if sim.raging(i) else "bereit", gross - 2, Color("b0301c"))
 		return
 	for k in 3:
 		if miss[k] > 0:

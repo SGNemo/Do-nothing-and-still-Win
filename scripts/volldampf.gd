@@ -314,7 +314,7 @@ func headline(ev: Dictionary) -> Array:
 			return ["Abgekuppelt!", "kessel-getroffen"]
 		"unhook":
 			return ["Waggon gerettet!", "neue-truppe"]
-	return []
+	return super(ev)
 
 func enemy_name(k: int) -> String:
 	return ["Kakteen und Reiter", "Revolver", "Pulverfässer", "Der Gegenzug", "", "Der Abkuppler", "Der Duellant"][k]
@@ -355,6 +355,9 @@ func _aufstellen() -> void:
 		gross += 0 if e.gone or riese(e) else 1
 	if schub_nr == 0 and art(wave) == BOSSKAMPF and boss == null:
 		_boss_kommt()
+	if not nackt:
+		for i in 3:
+			s[i] = int(s[i] * (1.0 + Zutaten.SCHUB_MEHR * schub_nr))
 	schub_nr += 1
 	lage = SAMMELN
 	uhr = 0.0
