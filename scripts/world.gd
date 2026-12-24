@@ -4,7 +4,9 @@ extends Node3D
 ## Eigene Truppen sind bunt, Gegner schwarz-weiß. Ein Run beginnt ganz grau, der Kessel färbt mit jedem Level mehr ein (farbfleck).
 
 const STAGE_COLOR: Array[Color] = [Color("5d8f5a"), Color("79d24e"), Color("d8ec3e"), Color("fff6b0")]
-const STAGE_SCALE: Array[float] = [0.86, 0.95, 1.06, 1.18]
+const TOPF := 1.3 # Kessel gegenüber der Zeichnung, nur im Bild
+const REST := 0.82 # Truppen, Gegner und Knalle gegenüber der Zeichnung, nur im Bild
+const STAGE_SCALE: Array[float] = [0.86 * TOPF, 0.95 * TOPF, 1.06 * TOPF, 1.18 * TOPF]
 const TROOP_COLOR: Array[Color] = [Color("fff0b4"), Color("cdee2e"), Color("24e0f0"), Color("f09a44"), Color("3f6bff"), Color("ffbfe0"), Color("f0402c"), Color("ffd21e"),
 	Color("1b8296"), Color("a9d8ff"), Color("ff4fa8"), Color("b8703a")]
 const RARE_COLOR: Array[Color] = [Color("e9e5df"), Color("24c0f0"), Color("ff5fae"), Color("ffc21e")]
@@ -215,6 +217,8 @@ func _ready() -> void:
 	schein.sorting_offset = 0.9 # gleich hinter dem Kessel
 	add_child(schein)
 	summoner = schar.neu("figuren/beschwoerer", self)
+	summoner.x *= REST
+	summoner.y *= REST
 	helfer = Beschwoerer.new(self, summoner)
 	var layer := CanvasLayer.new() # Filmrand und Korn, liegt unter der Anzeige
 	layer.layer = 0
@@ -381,7 +385,7 @@ func _akt_folgen(delta: float, moving: bool) -> void:
 
 ## Wohin die Kamera vom Kessel aus blickt.
 func _ahead() -> Vector3:
-	return v3(Vector2.from_angle(sim.heading)) * 2.5
+	return v3(Vector2.from_angle(sim.heading)) * 2.5 + Vector3(0, 0, -1.6) # etwas darüber, sonst steckt sein Kopf hinter den Meldungen
 
 # ---------------------------------------------------------------- Ablauf
 
@@ -699,7 +703,7 @@ func _gleiten(u: Sim.Unit, s: Show, delta: float, alpha: float) -> void:
 	s.ruht = true
 	s.rueck += delta
 	var p := s.feet + s.weit
-	_shadow(p, 1.1 if s.wide < 1.3 else s.wide * minf(s.size, 1.2))
+	_shadow(p, 1.1 * REST if s.wide < 1.3 else s.wide * minf(s.size, 1.2))
 	if s.hut > 0:
 		_hut(s.hut, Vector3(p.x, p.y + s.huthoch, p.z), s, s.hutstauch)
 	elif s.freund and u.kind >= Sim.PILZ and u.kind < Sim.ALL_KINDS:
@@ -747,7 +751,7 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 		elif enemy and Sim.is_boss(u.kind):
 			s.z.art = Trick.BOSS_KOMMT.get(n.get_file(), "fall")
 			s.z.seit = 9.0
-			s.size = 1.0
+			s.size = REST
 		elif not enemy and u.kind >= Sim.KINDS and u.kind < Sim.ALL_KINDS and u.air > 0.0:
 			s.z.art = "mischung"
 		s.z.held = heroes.erase(u.id)
@@ -767,7 +771,7 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 		trick.starr(s, delta)
 		s.gleitet = false
 		_marks(u, s.feet, not enemy and u.kind < Sim.ALL_KINDS)
-		_shadow(s.feet, 1.1 if s.wide < 1.3 else s.wide * minf(s.size, 1.2))
+		_shadow(s.feet, 1.1 * REST if s.wide < 1.3 else s.wide * minf(s.size, 1.2))
 		return
 	var schub := s.trieb * minf(delta - s.rueck, 0.05)
 	s.platz += schub
@@ -794,6 +798,7 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 		goal = 0.74
 	elif enemy and u.kind == Sim.SCHLEMMER:
 		goal = 1.0 + minf(0.6, 0.06 * u.look)
+	goal *= TOPF if enemy and u.kind == Sim.DECKEL and u.look == 1 else REST # der Deckel sitzt auf dem Kessel und muss passen
 	s.size = lerpf(s.size, goal, minf(1.0, delta * 9.0))
 	var step := Vector3(p.x - s.feet.x - s.schub.x, p.y - s.feet.y, p.z - s.feet.z - s.schub.y) # Ausweichen allein dreht niemanden um
 	s.feet = p
@@ -831,7 +836,7 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 	elif not da: # wartet noch auf seinen Auftritt
 		pass
 	elif s.wide < 1.3:
-		_shadow(p, 1.1)
+		_shadow(p, 1.1 * REST)
 	else:
 		_shadow(p, s.wide * minf(s.size, 1.2))
 	if s.rea != null:
@@ -1411,7 +1416,7 @@ func _fx(n: String, pos: Vector3, size: float) -> void:
 	if fx_root.get_child_count() >= MAX_FX:
 		return
 	var f := _figure("effekte/" + n)
-	f.basis = cam.basis.scaled(Vector3.ONE * size)
+	f.basis = cam.basis.scaled(Vector3.ONE * size * REST)
 	f.sorting_offset = _vorn(pos, size, n)
 	f.flip_h = randf() < 0.5 # sonst sieht jeder Knall gleich aus
 	f.speed_scale = sqrt(pace)
@@ -1448,7 +1453,7 @@ func _splat(pos: Vector3, c: Color, far: float, size: float) -> void:
 	_drop(pos, to, c, size * randf_range(0.7, 1.3), randf_range(0.9, 1.5), randf_range(0.8, 1.8) * sqrt(far))
 
 ## Ausrufezeichen: Diese Gruppe hat genug gesehen und greift an.
-func _shout(pos: Vector3, pixel := 0.014) -> void:
+func _shout(pos: Vector3, pixel := 0.012) -> void:
 	var l := Label3D.new()
 	l.text = "!"
 	l.font = load("res://stil/lobster.ttf")

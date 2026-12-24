@@ -185,6 +185,7 @@ Nach einem frischen Klon einmal `godot --headless --path . --import` ausführen.
 
 ## Getümmel lesbar halten
 Alles nur im Bild, die Orte in `sim.gd` bleiben gleich.
+- `TOPF` und `REST` oben in `world.gd` sind die Größe des Kessels und die von allem anderen (Truppen, Gegner, Bosse, Beschwörer, Knalle, Zeichen) gegenüber der Zeichnung. Kulisse, Wagen und Kreise am Boden bleiben, sie hängen an den Regeln. Der Deckel wächst mit dem Kessel, solange er darauf sitzt.
 - `scripts/platz.gd` rückt Figuren im Gedränge auseinander (`WEIT`), Freund und Feind etwas mehr (`FRONT`), und hält den Platz vor und hinter dem Kessel frei (`TOPF_WEIT`). Hohe Hüte zählen mit. Der Kessel wird über alle gezeichnet, die dicht davor stehen, außer ein Boss ist in der Nähe. Der Versatz steht in `Show.platz`, `Show.feet` enthält ihn schon. Wer nicht rücken darf (Bosse, Nester, Pilz, Strudel, Sitzplätze im Zug), steht in `sitzt_fest`.
 - Gewöhnliche Gegner sind matter als gezeichnet (`matt` in `_feindkleid`, gerechnet in `figuren.gdshader`), die roten Augen leuchten weiter. In Grau hebt `truppen` in `grau.gdshaderinc` kräftige Farben an, also deine Truppen.
 - Kessel und Bosse haben einen hellen Hof (`_schein`, Farbe `HOF`), im Krimi beim Boss nur im Licht.
