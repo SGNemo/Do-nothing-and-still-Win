@@ -54,8 +54,8 @@ void fragment() {
 		float innen = smoothstep(weit, weit - 0.05, abs(w)) * smoothstep(was.z * 0.5 * 1.98, was.z * 0.5 * 1.3, r) * smoothstep(1.2, 2.2, r);
 		float welle = abs(fract(r / 2.6 + TIME * 1.5 + 0.05 * sin(w * 14.0 + ruckt)) - 0.5) * 2.6;
 		float luecke = smoothstep(0.25, 0.45, abs(sin(w * 8.0 + floor(r / 2.6 + TIME * 1.5) * 2.1)));
-		float bogen = strich(welle, 0.15) * luecke;
-		float saum = strich(welle, 0.27) * luecke;
+		float bogen = strich(welle, 0.24) * luecke;
+		float saum = strich(welle, 0.42) * luecke;
 		c = mix(mix(c, tusche, saum), creme, bogen);
 		a = innen * max(0.16, max(saum * 0.8, bogen * 0.95)) * q;
 	} else { // Fadenkreuz: zieht sich zusammen
