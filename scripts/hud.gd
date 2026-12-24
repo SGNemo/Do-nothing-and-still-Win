@@ -297,7 +297,7 @@ func _build_finds() -> void:
 	find_sign.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	find_sign.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	find_sign.offset_right = -26
-	find_sign.offset_top = 72
+	find_sign.offset_top = 80
 	find_sign.hide()
 	root.add_child(find_sign)
 	find_box = GridContainer.new()
@@ -789,18 +789,19 @@ func _build_corner() -> void:
 	h.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	h.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	h.offset_right = -24
-	h.offset_top = 22
-	h.add_theme_constant_override("separation", 5)
+	h.offset_top = 16
+	h.add_theme_constant_override("separation", 7)
 	root.add_child(h)
-	speed_btn = _small(h, tr("Tempo x%d") % 1, "tempo", speed_pressed.emit, "Nur zum Testen")
-	small_btn = _small(h, "Klein", "klein", small_pressed.emit, "F9")
-	pause_btn = _small(h, "Pause", "pause", pause_pressed.emit, "Esc")
+	speed_btn = _small(h, tr("Tempo x%d") % 1, "tempo", speed_pressed.emit, "Nur zum Testen", 46.0)
+	small_btn = _small(h, "Klein", "klein", small_pressed.emit, "F9", 46.0)
+	pause_btn = _small(h, "Pause", "pause", pause_pressed.emit, "Esc", 56.0) # der wichtigste, deshalb am größten
 
 ## Runder Knopf mit Zeichen, der Text erscheint unter der Maus
 func _small(p: Node, text: String, zeichen: String, f: Callable, taste := "", size := 42.0) -> Button:
 	var b := Requisite.Knopf.new(zeichen, size)
 	b.text = text
 	b.tooltip_text = taste
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER # bleibt rund, auch neben einem größeren
 	b.pressed.connect(f)
 	p.add_child(b)
 	return b
