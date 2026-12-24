@@ -220,7 +220,7 @@ Kann alles ein bisschen. Vor allem laufen und treten: Wer ihm zu nahe kommt, fli
 Schnellkochtopf	Pressure Cooker
 Jede Karte macht Druck: Er spuckt schneller und verbrüht Gegner, die dann jeder Knall härter trifft. Die vierte Karte kostet ihn ein Fünftel Leben. Nichts nehmen lässt Dampf ab.	Every card builds pressure: it spits faster and scalds enemies, who then take more from every bang. The fourth card costs a fifth of its life. Taking nothing lets off steam.
 Omas Suppentopf	Grandma's Soup Pot
-Einmal nichts nehmen: Die nächste Karte zählt doppelt, zweimal: vierfach. Nur drei Karten, kaum XP. Oma füttert deine Truppen stark, am besten wenige Arten.	Skip once and the next card counts double, skip twice: fourfold. Only three cards, hardly any XP. Grandma feeds your troops strong, and few kinds get the most.
+Einmal nichts nehmen: Die nächste Karte zählt doppelt, zweimal: vierfach. Nur drei Karten, weniger XP. Oma füttert deine Truppen stark, am besten wenige Arten.	Skip once and the next card counts double, skip twice: fourfold. Only three cards, less XP. Grandma feeds your troops strong, and few kinds get the most.
 Fonduetopf	Fondue Pot
 Platz für sieben Arten, aber jede höchstens zweimal. Erst sind alle schwächer, ab der vierten Art stärker. Käsefäden verbinden Gegner: Ein Schlag trifft alle daran mit.	Room for seven kinds, but each only twice. Everyone starts out weaker, stronger from the fourth kind on. Cheese strands tie enemies together: one blow hurts all of them.
 Noch zu wenig Vielfalt: alle %d %% schwächer	Too little variety: everyone %d %% weaker
@@ -375,6 +375,7 @@ Zusammenstoß!	Collision!
 Ton	Sound
 Musik	Music
 Geräusche	Effects
+Filmklang	Film sound
 Rollmops	Pugball
 Trommelhase	Drum Bunny
 Krake	Octopus

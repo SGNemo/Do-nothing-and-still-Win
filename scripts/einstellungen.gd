@@ -17,6 +17,7 @@ func _init(l: Callable, s: Callable) -> void:
 	_schalter("ton", "Ton", ["An", "Aus"], [true, false])
 	_regler("musik", "Musik")
 	_regler("geraeusche", "Geräusche")
+	_regler("filmklang", "Filmklang")
 	add_child(Strich.new())
 	_schalter("filmlook", "Alter Film", ["Aus", "Leicht", "Mittel", "Stark"], [0, 1, 2, 3])
 	_schalter("ruhig", "Bild wackelt", ["Normal", "Weniger"], [false, true])
