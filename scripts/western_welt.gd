@@ -37,10 +37,7 @@ func _kulisse() -> String:
 	return "western"
 
 func _ahead() -> Vector3: # je länger der Zug, desto weiter nach hinten, beim Gegenzug wieder nach vorn
-	var tail := -3.0 * west.wagons.size() + 1.0
-	if west.boss == null:
-		return Vector3(tail, 0, 0)
-	return Vector3(minf(tail, (west.boss.pos.x - west.kp.x) * 0.52) if west.boss.kind == Sim.DECKEL else (3.0 if west.boss.kind == Sim.BOSS else tail * 0.4 + 2.0), 0, 0)
+	return super() * Vector3(minf(1.0, zoom * zoom), 1, 1) # ganz nah bleibt der Kessel im Bild, nicht die Waggons
 
 func start(s: Sim) -> void:
 	west = s

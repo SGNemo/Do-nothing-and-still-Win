@@ -287,6 +287,15 @@ func _next_place() -> void:
 		c.max_hp *= 7.0
 		c.hp = c.max_hp
 		prize = c
+		_kommt(p, true)
+
+func _bildmitte() -> Vector2: # einen Meter darüber, damit die Häuserzeile unter der Wellentafel hervorschaut
+	return Vector2(kp.x + 2.5, kp.y * 0.4 - 1.0)
+
+## Auf dieser Straße kommt man nur von links oder rechts.
+func _am_rand(p: Vector2) -> Vector2:
+	var m := _bildmitte()
+	return Vector2(m.x + remap(p.y - m.y, BILD[0], -BILD[1], BILD[2], BILD[3]) * (1.0 if p.x > kp.x else -1.0), p.y)
 
 func _lamp_ahead(far: float) -> Laterne:
 	for l in laternen:
@@ -310,17 +319,20 @@ func _encounter(w: int) -> void:
 		p.attack = true
 		for i in 1 + pack_size / 3 + helle / 3:
 			_spawn(KOLOSS, p.pos, p)
+		_kommt(p)
 	elif r < m + parts[1]:
 		var p := _new_pack(_spot(), rng.randi_range(0, 1))
 		p.patience = rng.randf_range(1.0, 6.0)
 		for i in pack_size - 1:
 			_spawn(WERFER, p.pos, p)
+		_kommt(p)
 	elif r < m + parts[1] + parts[2] and time > 60.0:
 		_gully(pack_size + 2)
 	else:
 		var p := _new_pack(_spot(), rng.randi_range(0, 2))
 		for i in pack_size + 1:
 			_spawn(SCHLAEGER, p.pos, p)
+		_kommt(p)
 
 ## Sie klettern rings um den Kessel aus den Gullys.
 func _gully(n: int) -> void:
@@ -374,7 +386,7 @@ func _klaut(e: Unit) -> void:
 		events.append({"e": "klau", "pos": e.pos, "n": loot})
 
 func _enemy(e: Unit) -> void:
-	if e.emerge > 0.0 or e.shove_t > 0.0 or e.stun > 0.0 or frozen > 0.0 and e.kind != BOSS:
+	if e.emerge > 0.0 or e.anlauf > 0.0 or e.shove_t > 0.0 or e.stun > 0.0 or frozen > 0.0 and e.kind != BOSS:
 		super(e)
 		return
 	match e.kind:
