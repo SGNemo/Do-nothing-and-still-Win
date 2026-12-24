@@ -231,23 +231,23 @@ func _initialize() -> void:
 	s.set_world(1)
 	s = Save.new(D)
 	ok("Western nach dem ersten Boss offen und gemerkt", s.world() == 1 and s.load_out().welt == "western")
+	for i in 3:
+		Volldampf.BOSS_ZUG[i] *= 0.05
+		Finster.BOSS_NACHT[i] *= 0.05
 	var ride := []
-	for versuch in range(21, 41): # dieser Spieler wählt stur, gebraucht wird ein Run mit mindestens einem Boss
-		ride = _run({"troops": range(Sim.KINDS), "finds": range(Sim.FINDS.size()), "relics": range(15), "pot": 0, "welt": "western"}, 9999, versuch)
+	for versuch in range(21, 41): # gebraucht wird ein Run mit mindestens einem Boss
+		ride = _run({"troops": range(Sim.KINDS), "finds": range(Sim.FINDS.size()), "relics": range(15), "pot": 0, "welt": "western"}, 9999, versuch, 1)
 		if ride[0].bosses > 0:
 			break
 	s.finish(ride[0], "c-1")
 	ok("Western-Bosse zählen nur im Western (%d besiegt)" % ride[0].bosses, ride[0].bosses > 0 and s.done("duellant") and not s.done("deckel") and s.data.buch.bosse[0] == "duellant" and s.data.zahlen.western == 1)
-	# Dritte Welt: Ein Sieg in der Probevorstellung zählt nicht als ganzer Film
+	# Dritte Welt: hat jetzt auch drei Akte und zählt als ganzer Film
 	s.set_world(2)
 	ok("Krimi wählbar und als neu gemeldet", s.load_out().welt == "krimi" and s.fresh_film() == 2)
 	var wins := int(s.data.zahlen.siege)
-	Krimi.BOSS_LIFE *= 0.05
-	Krimi.HARM *= 0.2
-	Sim.difficulty = 1.0
-	var case := _run({"troops": range(Sim.KINDS), "finds": range(Sim.FINDS.size()), "relics": range(15), "pot": 0, "welt": "krimi"}, 9999)
+	var case := _run({"troops": range(Sim.KINDS), "finds": range(Sim.FINDS.size()), "relics": range(15), "pot": 0, "welt": "krimi"}, 9999, 22, 3)
 	s.finish(case[0], "d-1")
-	ok("Krimi-Sieg zählt nur im Krimi", case[0].won and s.data.zahlen.siege_krimi == 1 and s.data.zahlen.siege == wins and s.data.buch.bosse.has("schattenmann") and not s.done("deckel") and s.fresh_film() == -1)
+	ok("Krimi-Sieg zählt, seine Bosse nur im Krimi", case[0].bosses == 3 and s.data.zahlen.siege_krimi == 1 and s.data.zahlen.siege == wins + 1 and s.data.buch.bosse.has("schattenmann") and not s.done("deckel") and s.fresh_film() == -1)
 	s.store_run({"id": "b-1", "spiel": Save.game_version(), "seed": 21, "load": s.load_out(), "wahl": [], "ruhm": 33})
 	var old := s.open_run()
 	old.spiel = "0.1"
@@ -277,12 +277,20 @@ func _pick(sim: Sim) -> String:
 	sim.take(id)
 	return id
 
-func _run(load_out: Dictionary, n: int, seed_ := 21) -> Array:
+## bosse: gezielt spielen und nach so vielen Bossen aufhören
+func _run(load_out: Dictionary, n: int, seed_ := 21, bosse := 99) -> Array:
 	var sim := Meta.new_sim(seed_, true, load_out)
 	var log_: Array = []
 	while not sim.over and log_.size() < n and sim.time < 2500.0:
+		if sim.decision and sim.bosses >= bosse:
+			sim.stop()
+			break
 		if sim.paused:
-			log_.append(_pick(sim))
+			if bosse < 99 and not sim.decision:
+				if not (sim as Dammbruch).nimm():
+					sim.keep()
+			else:
+				log_.append(_pick(sim))
 		sim.step()
 		sim.events.clear()
 	return [sim, log_]

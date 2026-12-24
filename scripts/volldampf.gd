@@ -340,8 +340,8 @@ func _aufstellen() -> void:
 	var s := Zutaten.zeile(self, wave)
 	if art(wave) == MAUER and not kipp:
 		for i in 4:
-			s[i] = int(s[i] * (1.0 + 0.5 * mauer))
-		s[4] *= 1.0 + 0.4 * mauer
+			s[i] = int(s[i] * (1.0 + 0.5 * (mauer if nackt else mini(mauer, 4))))
+		s[4] *= (1.0 + 0.4 * mauer) * zorn()
 	haerte = s[6]
 	if art(wave) == ZWISCHENBOSS: # er bringt nur ein kleines Gefolge mit
 		for i in 3:

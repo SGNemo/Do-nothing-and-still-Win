@@ -60,6 +60,8 @@ const SCHLAG_WEIT := 2.0 # so nah muss einer vorbeifliegen, damit ihn deine Leut
 const SCHLAG_PAUSE := 1.3 # Spielsekunden, je Figur
 const FURCHT := 5.5 # so weit um eine große Kugel rennen alle davon
 const FLUG_MAX := 60
+const GEDULD := 2.0 # so oft darf er die Mauer ohne Ausraster überstehen, bis sie wütend wird
+const ZORN := 1.5 # und so viel stärker ist sie danach bei jedem weiteren Anlauf
 const WILDER := 1.5 # so viel zählt ein Aufstieg nach dem Kipppunkt
 
 enum { SAMMELN, STURMLAUF, LUFT }
@@ -555,9 +557,9 @@ func _notiz(was: String, n := 0) -> void:
 func _aufstellen() -> void:
 	var s := Zutaten.zeile(self, wave)
 	if art(wave) == MAUER and not kipp:
-		s[0] = int(s[0] * (1.0 + 0.5 * mauer))
-		s[1] *= 1.0 + 0.4 * mauer
-		s[3] += 3 * mauer
+		s[0] = int(s[0] * (1.0 + 0.5 * (mauer if nackt else mini(mauer, 4))))
+		s[1] *= (1.0 + 0.4 * mauer) * zorn()
+		s[3] += 3 * (mauer if nackt else mini(mauer, 4))
 	haerte = s[6]
 	if art(wave) == ZWISCHENBOSS: # er bringt nur ein kleines Gefolge mit
 		s[0] = int(s[0] * Zwischenboss.GEFOLGE)
@@ -699,6 +701,13 @@ func _walk() -> void:
 	super()
 	kp = kp_prev.lerp(kp, 1.0 - enge)
 
+## Kein Patt: Wer die Mauer immer wieder nur aushält, geht irgendwann unter.
+func zorn() -> float:
+	return 1.0 if nackt or kipp or art(wave) != MAUER else pow(ZORN, maxf(0.0, mauer - GEDULD))
+
+func _enemy_dmg(e: Unit) -> float:
+	return super(e) * zorn()
+
 func _hurt_kettle(k: int, dmg: float) -> void:
 	dmg *= HAUT / minf(1.0, SCHON + (1.0 - SCHON) * time / GRACE) # keine Schonfrist
 	var l := hp / max_hp
@@ -712,7 +721,7 @@ func _hurt_kettle(k: int, dmg: float) -> void:
 	elif art(wave) != MAUER and (wave < 3 or zwischen.is_empty()): # die ersten Stürme tun weh, beenden aber keinen Versuch
 		dmg *= 0.6 * clampf((l - 0.25) / 0.4, 0.0, 1.0)
 	else: # solange noch eine Karte aus der Not kommen kann, geht es knapp aus
-		dmg *= 1.9 * (clampf((l - 0.1) / 0.25, 0.0, 1.0) if notkarten < 4 else 1.0)
+		dmg *= 1.9 * (clampf((l - 0.1) / 0.25, 0.0, 1.0) if notkarten < 4 and zorn() <= 1.0 else 1.0)
 	super(k, dmg)
 
 # ---------------------------------------------------------------- Wucht: wer getroffen wird, fliegt
