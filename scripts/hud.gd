@@ -525,6 +525,9 @@ func _unit(i: int, wahl: bool, signs: bool, combos: bool) -> void:
 	_papierrand(up.get_child(-1))
 	if _brewing(i) and not sim.nackt: # kleiner Hinweis: Da lässt sich etwas mischen
 		title(up, "?", 24, RED)
+	if sim is Dammbruch and sim.level[i] >= Sim.MAX_LEVEL: # die vier Sterne sagen nichts mehr, ab hier zählt die Wucht
+		two.add_child(Kraftprobe.Messer.new(sim, i, [82.0, 74.0, 62.0][eng]))
+		return
 	var stars := Requisite.Sterne.new(sim.level[i], Sim.MAX_LEVEL, 17.0 if not wahl else [17.0, 16.0, 13.0][eng])
 	if not wahl or not signs:
 		two.add_child(stars)
@@ -654,8 +657,10 @@ static func card_words(s: Sim, id: String) -> Array[String]:
 				return [s.art_name(i), new_text(s, i)]
 			return ["%s +%d" % [ts.translate(s.art_name(i)), s.figuren(i) * s.card_gain(id)], "%d ► %d" % [s.bodies(i, s.count[i]), s.bodies(i, s.count[i] + s.card_gain(id))]]
 	if s is Dammbruch and s.raging(i):
-		var w: Array[int] = s.wilder(i)
-		return [s.art_name(i), ts.translate("Noch wilder! +%d %% Wucht, +%d %% Reichweite") % w]
+		var w := Kraftprobe.mit_karte(s, id, i)
+		if w.is_empty():
+			w = [Kraftprobe.zahl(s.wucht(i)), Kraftprobe.zahl(s.wucht(i))]
+		return [s.art_name(i), ts.translate("Noch wilder! Wucht %d ► %d") % w]
 	if s.level[i] + s.card_gain(id) == Sim.MAX_LEVEL:
 		return [s.art_name(i), ts.translate("Rastet aus! %s") % ts.translate(rage_text(s, i))]
 	if s.level[i] < Skill.GROSS and s.level[i] + s.card_gain(id) >= Skill.GROSS: # der Skill kann jetzt mehr
@@ -1137,9 +1142,9 @@ func draw(delta: float) -> void:
 	regung.laufen(delta)
 	einstieg.draw(delta)
 	einstieg.modulate.a = 0.0 if titel.haelt or schluss.visible else 1.0
-	toast.visible = not sim.paused and not sim.over and not titel.haelt and toast.modulate.a > 0.0 # im Level-up warten und danach weiterzeigen
+	toast.visible = not sim.paused and not sim.over and not titel.haelt and toast.modulate.a > 0.0 and not Zwischenschild.haengt() # im Level-up warten und danach weiterzeigen
 	if toast_tween != null and toast_tween.is_valid():
-		if sim.paused:
+		if sim.paused or Zwischenschild.haengt():
 			toast_tween.pause()
 		elif not toast_tween.is_running():
 			toast_tween.play()

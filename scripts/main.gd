@@ -773,6 +773,10 @@ func _advance(delta: float) -> void:
 				Zwischenschild.zeig(hud, ev.art, speed)
 				ton.spiel("boss-kommt", -4.0)
 				ton.platz(2.5)
+			elif ev.e == "mauer_steht":
+				hud.show_banner("Die Mauer steht noch! Jetzt kommt sie dicker.")
+			elif ev.e == "mauer_faellt":
+				hud.show_banner("Mauer gebrochen!" if (sim as Dammbruch).kipp else "Mauer ausgehalten!")
 			elif ev.e == "lid":
 				hud.show_banner("Deckel drauf!")
 			elif ev.e == "patched":

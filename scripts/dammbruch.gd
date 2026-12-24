@@ -579,6 +579,8 @@ func step() -> void:
 				elif da <= gross * (0.0 if nackt and wave == sturm_zahl() - 1 else 1.0):
 					if was == MAUER and not kipp and mauer < HALTEN - 1: # gehalten, obwohl nichts gekippt ist: Er kommt gleich noch einmal
 						mauer += 1
+						if record_events:
+							events.append({"e": "mauer_steht"})
 						schub_nr = 0
 						_nachschub()
 						_karte()
@@ -600,6 +602,8 @@ func _geschafft() -> void:
 	_notiz("geschafft", int(hp / max_hp * 100.0))
 	if art(wave) == MAUER:
 		hp = minf(max_hp, hp + max_hp * AUFATMEN)
+		if record_events:
+			events.append({"e": "mauer_faellt"})
 	mauer = 0
 	if nackt and wave >= sturm_zahl() - 1:
 		over = true

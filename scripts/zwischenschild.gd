@@ -3,6 +3,11 @@ extends Control
 ## Kurzes Schild am unteren Rand: wer da kommt und woran man ihn packt. Hält nichts an, der Auftritt läuft dahinter weiter.
 
 const DAUER := 2.6
+static var da: Zwischenschild
+
+## Solange es hängt, warten die übrigen Meldungen, sonst liegen sie darunter.
+static func haengt() -> bool:
+	return is_instance_valid(da) and not da.is_queued_for_deletion()
 
 static func zeig(hud: Hud, art: int, tempo := 1.0) -> void:
 	for c in hud.get_children():
@@ -11,6 +16,7 @@ static func zeig(hud: Hud, art: int, tempo := 1.0) -> void:
 	var z := Zwischenschild.new()
 	z.theme = hud.titel.theme if hud.titel.theme != null else Ui.theme()
 	hud.add_child(z)
+	da = z
 	z._auf(art, tempo)
 
 func _auf(art: int, tempo: float) -> void:
@@ -38,7 +44,7 @@ func _auf(art: int, tempo: float) -> void:
 	Ui.label(v, Zwischenboss.TRICK[art], 20, Color("e6c987"))
 	t.reset_size()
 	t.scale = Vector2.ONE * k
-	var ziel := Vector2((size.x - t.size.x * k) * 0.5, size.y * 0.7)
+	var ziel := Vector2((size.x - t.size.x * k) * 0.5, size.y * 0.775 - t.size.y * k)
 	t.position = Vector2(ziel.x, size.y + 20.0)
 	t.pivot_offset = Vector2.ZERO
 	var tw := create_tween()
