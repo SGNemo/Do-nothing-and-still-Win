@@ -16,6 +16,10 @@ static var GRACE := 1000.0 # so lange trifft den Kessel am Anfang weniger Schade
 ## So viele Spielsekunden vergehen bei Tempo x1 in einer echten Sekunde. Alle Zeiten hier sind Spielsekunden.
 const PACE := 2.2
 const MAX_ENEMIES := 58
+## Was man ganz herausgezoomt am Boden sieht, gemessen ab Bildmitte und mit Rand: nach vorn, nach hinten, seitlich vorn und hinten.
+## Gilt immer, egal wie weit gerade herausgezoomt ist. Der Zoom darf nie ändern, wie ein Run ausgeht. Gehört zu World.ZOOM_WEIT.
+const BILD: Array[float] = [29.0, 46.0, 40.0, 66.0]
+static var ANLAUF := 9.0 # so lange läuft ein Trupp vom Bildrand bis dahin, wo er sich sammelt
 const KETTLE_R := 1.9
 const STOP_AT := 5.5 # so weit vor einem Ort bleibt der Kessel stehen
 const WALK_SPEED := 1.25
@@ -258,6 +262,8 @@ class Pack:
 	var spin := 1.0
 	var patience := 0.0
 	var attack := false
+	var kommt := 0.0 # Restzeit, bis er vom Bildrand da ist
+	var fest := false # und dann an einem festen Ort steht, statt mit dem Kessel zu wandern
 	var n := 0
 	var size := 0
 	var lost := 0
@@ -310,6 +316,8 @@ class Unit:
 	var air := 0.0 # Restzeit im Flug
 	var air_t := 1.0
 	var emerge := 0.0 # Restzeit beim Aufstehen aus dem Boden
+	var anlauf := 0.0 # Restzeit, bis er vom Bildrand bei `wo` ist
+	var wo := Vector2.ZERO
 	var hold := 0.0
 	var home := 0.0 # Pilz: Größe des Giftfelds
 	var ttl := 0.0 # Diener: Restzeit
@@ -1470,7 +1478,7 @@ func _next_place() -> void:
 		ORT_NEST:
 			prize = _spawn(NEST, place)
 			prize.cd = 8.0
-			_guards(4)
+			_kommt(_guards(4), true)
 		ORT_GOLD:
 			var p := _guards(5 + int(_tier()))
 			p.kind = LAGER
@@ -1480,6 +1488,7 @@ func _next_place() -> void:
 			c.max_hp *= 7.0
 			c.hp = c.max_hp
 			prize = c
+			_kommt(p, true)
 			if record_events:
 				events.append({"e": "camp", "pos": place})
 		ORT_FRIEDHOF:
@@ -1529,6 +1538,7 @@ func _from_sides(sides: int) -> void:
 		p.patience = 2.0 + i * 3.0
 		for j in 3 + int(_tier() * 0.4):
 			_spawn(SCHLAEGER if j % 4 != 3 else WERFER, p.pos, p)
+		_kommt(p)
 
 ## Härte der Welle, 0 am Anfang bis 5 beim Boss.
 func _tier() -> float:
@@ -1649,15 +1659,67 @@ func _encounter(w: int) -> void:
 		if kind != RUDEL:
 			e.pos = p.pos + e.off
 			e.prev = e.pos
-	if record_events:
-		if kind == HINTERHALT:
-			events.append({"e": "alarm", "pos": p.pos})
-		elif kind == LAGER:
-			events.append({"e": "camp", "pos": p.pos})
+	if kind != HINTERHALT:
+		_kommt(p)
+	elif record_events:
+		events.append({"e": "alarm", "pos": p.pos})
 
 ## Wo etwas Neues auftaucht: die Hälfte voraus, der Rest irgendwo ringsum.
 func _spot() -> Vector2:
 	return kp + Vector2.from_angle(heading + rng.randf_range(-1.2, 1.2) + (0.0 if rng.randf() < 0.5 else rng.randf_range(1.2, TAU - 1.2))) * rng.randf_range(14.0, 24.0)
+
+## Die Mitte des Bildes, wie sie die Kamera der Welt wählt.
+func _bildmitte() -> Vector2:
+	return kp + Vector2.from_angle(heading) * 2.5 + Vector2(0, -1.6) # etwas darüber, sonst steckt der Kopf des Kessels hinter den Meldungen
+
+## Liegt der Ort auch ganz herausgezoomt außerhalb des Bildes?
+func _draussen(p: Vector2) -> bool:
+	var d := p - _bildmitte()
+	return d.y > BILD[0] or d.y < -BILD[1] or absf(d.x) > remap(d.y, BILD[0], -BILD[1], BILD[2], BILD[3])
+
+## Der Punkt am Rand des weitesten Bildes, vom Kessel aus in Richtung p.
+func _am_rand(p: Vector2) -> Vector2:
+	var o := kp - _bildmitte()
+	var d := (p - kp).normalized() if p.distance_squared_to(kp) > 0.01 else Vector2.RIGHT
+	var weit := 200.0
+	if d.y > 0.0:
+		weit = (BILD[0] - o.y) / d.y
+	elif d.y < 0.0:
+		weit = (BILD[1] + o.y) / -d.y
+	var schraeg := (BILD[3] - BILD[2]) / (BILD[0] + BILD[1]) # je Meter nach hinten sieht man seitlich so viel mehr
+	for seite: float in [-1.0, 1.0]:
+		var zu := d.x * seite + d.y * schraeg
+		if zu > 0.0:
+			weit = minf(weit, (BILD[2] + schraeg * (BILD[0] - o.y) - o.x * seite) / zu)
+	return kp + d * maxf(weit, 0.0)
+
+## Der Trupp steht schon da, wo er sich sammeln soll. Hier wird er vor den Bildrand gesetzt und läuft von dort herein.
+func _kommt(p: Pack, fest := false) -> void:
+	var weg := _am_rand(p.pos) - p.pos
+	var alle_da: Array[Unit] = enemies.filter(func(e: Unit) -> bool: return e.pack == p)
+	for i in 30: # weiter hinaus, bis auch der Letzte der Reihe draußen steht
+		if alle_da.all(func(e: Unit) -> bool: return _draussen(e.pos + weg)):
+			break
+		weg += weg.normalized()
+	p.kommt = ANLAUF
+	var ids := {}
+	p.fest = fest
+	for e in alle_da:
+		ids[e.id] = true
+		e.wo = e.pos
+		e.anlauf = ANLAUF
+		e.pos += weg
+		e.prev = e.pos
+		e.emerge = minf(e.emerge, 0.1) # aus dem Boden muss er dort nicht
+	if record_events:
+		events = events.filter(func(ev: Dictionary) -> bool: return ev.e != "emerge" or not ids.has(ev.id))
+
+func _laeuft_an(e: Unit) -> void:
+	if e.pack == null or not e.pack.fest:
+		e.wo += kp - kp_prev
+	var zeit := TICK * (0.6 if e.slow_t > 0.0 else 1.0)
+	e.pos += (e.wo - e.pos) * minf(1.0, zeit / e.anlauf)
+	e.anlauf -= zeit
 
 func _new_pack(at: Vector2, style: int) -> Pack:
 	var p := Pack.new()
@@ -1672,6 +1734,16 @@ func _new_pack(at: Vector2, style: int) -> Pack:
 
 func _packs() -> void:
 	for p in packs:
+		if p.kommt > 0.0:
+			p.kommt -= TICK
+			if not p.fest:
+				var mit := kp - kp_prev
+				p.pos += mit
+				p.start += mit
+				p.goal += mit
+			if p.kommt <= 0.0 and p.kind == LAGER and not p.fest and p.n > 0 and record_events:
+				events.append({"e": "camp", "pos": p.pos})
+			continue
 		if p.attack:
 			continue
 		var d := p.pos.distance_to(kp)
@@ -1688,7 +1760,7 @@ func _packs() -> void:
 		packs = packs.filter(func(p: Pack) -> bool: return p.n > 0)
 		graves = graves.filter(func(g: Grave) -> bool: return g.pos.distance_squared_to(kp) < 2500.0)
 		for e in enemies: # Was weit zurückliegt, bleibt zurück
-			if not is_boss(e.kind) and e != prize and e.pos.distance_squared_to(kp) > 44.0 * 44.0:
+			if not is_boss(e.kind) and e != prize and e.anlauf <= 0.0 and e.pos.distance_squared_to(kp) > 44.0 * 44.0 and _draussen(e.pos):
 				e.gone = true
 				if e.pack != null:
 					e.pack.n -= 1
@@ -1716,7 +1788,7 @@ func _spawn(k: int, at: Vector2, p: Pack = null) -> Unit:
 		e.frage = fragen[wave]
 	enemies.append(e)
 	if record_events:
-		events.append({"e": "emerge", "pos": e.pos, "kind": k})
+		events.append({"e": "emerge", "pos": e.pos, "kind": k, "id": e.id})
 	return e
 
 func _nearest(p: Vector2, r: float) -> Unit:
@@ -3150,6 +3222,9 @@ func _enemy(e: Unit) -> void:
 		if record_events:
 			events.append({"e": "slip", "pos": e.pos})
 		_hurt(e, M_DMG * _dps_grow() * 2.0, SRC_FUND)
+		return
+	if e.anlauf > 0.0:
+		_laeuft_an(e)
 		return
 	var slow := e.slow_t > 0.0
 	e.cd -= TICK * (0.65 if slow else 1.0)

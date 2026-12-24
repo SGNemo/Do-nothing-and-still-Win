@@ -867,7 +867,7 @@ func _verhuellen(auf: Control, r: Rect2, id: String, i := 0, laut := true) -> vo
 			enthuellt.append(id)
 		if laut:
 			jubel = 1.2
-			klang.emit("kiste", -6.0)
+			klang.emit("kino-papier", -2.0)
 	auf.add_child(h)
 
 ## Der Haken wird aufgestempelt
@@ -878,7 +878,7 @@ func _stempeln(haken: Control, auf: Control, i: int) -> void:
 	Kulisse.plopp(haken, w, 2.6)
 	haken.create_tween().tween_callback(func() -> void:
 		Kulisse.Knall.bei(auf, haken.position + haken.size * 0.5, 24.0, Color("a9dc6a"))
-		klang.emit("kiste", -12.0)).set_delay(w + 0.12)
+		klang.emit("kino-stempel", -6.0)).set_delay(w + 0.12)
 
 ## Offene Aufgaben groß, erledigte nur noch als Bild in der Leiste darunter
 func _task_page(p: Node) -> void:
@@ -1219,7 +1219,7 @@ func _waehlen(was: Callable) -> void:
 	was.call()
 	gewaehlt = true
 	geaendert = true
-	klang.emit("kiste", -8.0)
+	klang.emit("kino-stempel", -4.0)
 	refresh()
 	gewaehlt = false
 
@@ -1341,6 +1341,7 @@ class Vorzeichen extends Control:
 var vorher: Array[int] = [] # Relikte vor dem letzten Klick, daraus ergibt sich, was sich gerade bewegt
 var umbau := false
 var fuss: HBoxContainer
+const AST_FARBE: Array[Color] = [Color("a8497a"), Color("4f74b8"), Color("3f8f86")] # damit es auch ganz am Anfang nicht grau ist
 
 ## Ein Relikt kaufen oder zurückgeben, mit allem, was dazugehört
 func relikt(i: int) -> void:
@@ -1386,15 +1387,16 @@ func _relic_page(head: Node, p: Node) -> void:
 		pc.position = Vector2(27 + k * 353, 0)
 		var oben := Ui.line(pc)
 		oben.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-		_passt(Ui.title(oben, Meta.BRANCHES[k], 26, Ui.PAPER_DIM), 118)
+		_passt(Ui.title(oben, Meta.BRANCHES[k], 26, AST_FARBE[k].darkened(0.15)), 118)
 		Ui.push(oben)
-		Ui.title(oben, "%d/5" % have.filter(func(i: int) -> bool: return i / 5 == k).size(), 24, Ui.PAPER_DIM)
+		Ui.title(oben, "%d/5" % have.filter(func(i: int) -> bool: return i / 5 == k).size(), 24, AST_FARBE[k].darkened(0.15))
 	var where := func(i: int) -> Vector2:
 		return Vector2((i / 5) * 353 + 30, 0) + _node_at(i) * Vector2(340, 402) + Vector2(0, 4)
 	var linien := _tree_lines(area, have, where, 5.0, rein)
 	if not rein.is_empty(): # das Gold läuft mit den Sternen zum neuen Relikt
 		linien.weit = 0.0
 		linien.create_tween().tween_property(linien, "weit", 1.0, FLUG)
+	var winker := []
 	for i in Meta.RELICS.size():
 		var mine := have.has(i)
 		var near := Meta.reachable(i, have)
@@ -1405,11 +1407,10 @@ func _relic_page(head: Node, p: Node) -> void:
 		var faerben := func(c: Color) -> void:
 			for st: String in ["normal", "hover", "pressed"]:
 				b.add_theme_stylebox_override(st, Ui.box(c if st == "normal" else c.lightened(0.4), Ui.INK if st == "normal" else Color("c8413e"), 36, 4))
-		faerben.call(Color("cdee9a") if can and not mine or rein.has(i) else Ui.GOLD if mine else Color("cfc0a0"))
+		faerben.call(Color("cdee9a") if can and not mine or rein.has(i) else Ui.GOLD if mine else AST_FARBE[i / 5].lerp(Color("fff4dc"), 0.45 if near else 0.62))
 		var ic := Icon.make(Ui.RELIC_PIC[i], 50)
 		ic.position = Vector2(11, 11)
 		ic.size = Vector2(50, 50)
-		ic.modulate = Color.WHITE if mine or near else Color(1, 1, 1, 0.45)
 		b.add_child(ic)
 		b.mouse_entered.connect(func() -> void: _explain(i))
 		b.focus_entered.connect(func() -> void: _explain(i))
@@ -1417,37 +1418,49 @@ func _relic_page(head: Node, p: Node) -> void:
 		area.add_child(b)
 		if not mine:
 			_preisschild(b, Meta.cost(i), can)
-		var f := Feder.an(b, 0.04)
+		var f := Feder.an(b, 0.0)
 		b.pressed.connect(func() -> void:
 			if have.has(i) or can:
 				relikt(i)
 			else: # geht nicht: schüttelt den Kopf, unten steht warum
-				f.stoss(0.0, 7.0)
+				Relikttanz.los(b, ic, Ui.RELIC_PIC[i], "nein")
 			_explain(i))
-		if can and not mine: # bezahlbar: macht auf sich aufmerksam
-			f.atmen()
+		if can and not mine: # bezahlbar: winkt ab und zu
+			winker.append([b, ic, Ui.RELIC_PIC[i]])
 		if rein.has(i):
 			var zeit := FLUG
 			Kulisse.Flug.los(overlay, stern, b, clampi(Meta.cost(i) / 25, 4, 9), zeit)
 			f.stoss(1.5)
 			b.create_tween().tween_callback(func() -> void:
 				faerben.call(Ui.GOLD)
-				f.stoss(-6.0, 1.2)
+				Relikttanz.los(b, ic, Ui.RELIC_PIC[i], "kauf")
 				Kulisse.Knall.bei(area, where.call(i), 58.0)
-				klang.emit("level-up", -5.0)
+				klang.emit("kino-kauf", -9.0)
 				jubel = 1.6
 				hop()).set_delay(zeit)
 		elif raus.has(i):
 			Kulisse.Flug.los(overlay, b, stern, 4, FLUG)
-			f.stoss(-3.5)
+			Relikttanz.los(b, ic, Ui.RELIC_PIC[i], "weg")
 		elif near and not mine and umbau and not Meta.reachable(i, vorher): # ab jetzt zu haben
 			b.create_tween().tween_callback(func() -> void:
-				f.stoss(-5.0, 1.0)
+				if can:
+					Relikttanz.los(b, ic, Ui.RELIC_PIC[i], "winken")
 				Kulisse.Knall.bei(area, where.call(i), 40.0, Color("cdee9a") if can else Color("e4d8b8"))).set_delay(FLUG + 0.22)
+	if not winker.is_empty(): # reihum, nie mehrere zugleich
+		var uhr := Timer.new()
+		uhr.wait_time = 2.2
+		area.add_child(uhr)
+		uhr.start()
+		var dran := [randi() % winker.size()]
+		uhr.timeout.connect(func() -> void:
+			dran[0] = (dran[0] + 1) % winker.size()
+			var w: Array = winker[dran[0]]
+			if (w[1] as Control).visible and not Film.ruhig:
+				Relikttanz.los(w[0], w[1], w[2], "winken"))
 	if not raus.is_empty(): # kommt am Zähler an
 		stern.create_tween().tween_callback(func() -> void:
 			Kulisse.plopp(stern, 0.0, 1.6)
-			klang.emit("kiste", -8.0)).set_delay(FLUG)
+			klang.emit("kino-stempel", -6.0)).set_delay(FLUG)
 	var side := MarginContainer.new()
 	side.add_theme_constant_override("margin_left", 27)
 	side.add_theme_constant_override("margin_right", 27)

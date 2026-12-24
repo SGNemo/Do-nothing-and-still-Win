@@ -95,6 +95,13 @@ var fx_root := Node3D.new()
 var rig := Node3D.new() # Kamera und Boden wandern mit dem Kessel
 var dolly := Node3D.new() # für das Heranfahren in großen Momenten, siehe Trick.fahrt
 const CAM := Vector3(0, 38, 28)
+## Zoom: 1 ist normal, kleiner ist näher. Reine Ansicht. Wer weiter hinaus will, muss Sim.BILD mitziehen, sonst erscheinen Gegner im Bild.
+const ZOOM_NAH := 0.6
+const ZOOM_WEIT := 1.4
+const KLEIN := 0.68 # im kleinen Fenster geht die Kamera näher heran, damit man den Kessel erkennt
+var zoom_ziel := 1.0
+var zoom := 1.0
+var nah := 1.0 # Startoption für Clips
 var cam := Camera3D.new()
 var kettle := Kessel.new()
 var summoner: Statist
@@ -376,7 +383,7 @@ func _akt_folgen(delta: float, moving: bool) -> void:
 		kulisse.verlauf = ansicht.y
 		if kulisse.akt != int(ansicht.x):
 			neuer_akt(int(ansicht.x))
-		color_r = GANZ_BUNT if ansicht.y > 0.0 else color_r
+		color_r = GANZ_BUNT * ZOOM_WEIT if ansicht.y > 0.0 else color_r
 		return
 	kulisse.verlauf = clampf(_akt_verlauf(), 0.0, 1.0)
 	akt_t = akt_t + delta if moving and kulisse.akt != _akt() else 0.0
@@ -385,7 +392,7 @@ func _akt_folgen(delta: float, moving: bool) -> void:
 
 ## Wohin die Kamera vom Kessel aus blickt.
 func _ahead() -> Vector3:
-	return v3(Vector2.from_angle(sim.heading)) * 2.5 + Vector3(0, 0, -1.6) # etwas darüber, sonst steckt sein Kopf hinter den Meldungen
+	return v3(sim._bildmitte() - sim.kp)
 
 # ---------------------------------------------------------------- Ablauf
 
@@ -495,7 +502,8 @@ func draw(delta: float, alpha: float, moving: bool) -> void:
 	rings = 0
 	fields = 0
 	kpos = v3(sim.kp_prev.lerp(sim.kp, alpha))
-	var ahead := _ahead()
+	var ahead := _ahead() + Vector3(0, 0, -6.0 * maxf(0.0, 1.0 - zoom)) # ganz nah rückt der Kessel tiefer, sonst steckt sein Kopf hinter der Wellentafel
+	_zoomen(delta)
 	rig.position = rig.position.lerp(kpos + ahead, 1.0 if rig.position.distance_to(kpos + ahead) > 30.0 else minf(1.0, delta * 3.0))
 	var uhr := Time.get_ticks_usec()
 	_draw_sites()
@@ -573,8 +581,8 @@ func draw(delta: float, alpha: float, moving: bool) -> void:
 	film.lauf(delta)
 	Messung.teil("Sonst", uhr)
 	shake = 0.0 if Film.ruhig else maxf(0.0, shake - delta * 1.6)
-	cam.h_offset = sin(t * 47.0) * shake * shake * 0.35 + trick.ruck.x + film.wackeln.x * 35.0
-	cam.v_offset = cos(t * 39.0) * shake * shake * 0.35 + trick.ruck.y + film.wackeln.y * 35.0
+	cam.h_offset = (sin(t * 47.0) * shake * shake * 0.35 + trick.ruck.x + film.wackeln.x * 35.0) * zoom
+	cam.v_offset = (cos(t * 39.0) * shake * shake * 0.35 + trick.ruck.y + film.wackeln.y * 35.0) * zoom
 	uhr = Time.get_ticks_usec()
 	schar.zeichne(delta)
 	Messung.teil("Zeichnen", uhr)
@@ -616,7 +624,7 @@ func _drop_pos() -> Vector3:
 	var q := clampf(farbe_t / DROP_T, 0.0, 1.0)
 	return kpos + Vector3(0, lerpf(24.0, 3.6 * shown_scale, q * q), 0)
 
-const GANZ_BUNT := 46.0 # Radius, ab dem kein Grau mehr im Bild ist
+const GANZ_BUNT := 46.0 # Radius, ab dem kein Grau mehr im Bild ist, bei normalem Zoom
 
 ## Alles noch schwarz-weiß?
 func farblos() -> bool:
@@ -624,7 +632,7 @@ func farblos() -> bool:
 
 ## Ist schon das ganze Bild bunt?
 func ganz_bunt() -> bool:
-	return color_r >= GANZ_BUNT
+	return color_r >= GANZ_BUNT * maxf(1.0, abstand())
 
 ## Sagt dem Graufilter (scripts/grau.gdshaderinc), wo der Farbfleck liegt.
 func farbfleck(m: ShaderMaterial) -> void:
@@ -649,10 +657,22 @@ func farbfleck(m: ShaderMaterial) -> void:
 func dahinter(_feld: Rect2) -> bool:
 	return false
 
-## Im kleinen Fenster geht die Kamera näher heran, damit man den Kessel erkennt.
-func near(on: bool) -> void:
-	cam.position = CAM * (0.68 if on else 1.0)
+## So weit steht die Kamera gerade weg, 1 ist normal. Sehr breite Monitore sehen seitlich mehr, dort endet der Zoom früher.
+func abstand() -> float:
+	var full := get_viewport().get_visible_rect().size
+	return minf(zoom * (KLEIN if trick.klein else 1.0), maxf(1.0, ZOOM_WEIT * (16.0 / 9.0) / maxf(0.1, full.x / full.y))) * nah
+
+func _zoomen(delta: float) -> void:
+	zoom = zoom_ziel if absf(zoom - zoom_ziel) < 0.001 else lerpf(zoom, zoom_ziel, 1.0 - exp(-9.0 * delta))
+	cam.position = CAM * abstand()
+	kulisse.set("zoom", abstand()) # die Umrisse vorn bleiben so an ihrer Stelle im Bild
+
+## Kleines Fenster an oder aus. ziel: die Stufe, die dort zuletzt eingestellt war.
+func near(on: bool, ziel := 1.0) -> void:
+	zoom_ziel = clampf(ziel, ZOOM_NAH, ZOOM_WEIT)
+	zoom = zoom_ziel
 	trick.klein = on
+	_zoomen(0.0)
 	film.klein = on
 	kulisse.klein(on)
 
@@ -1020,7 +1040,7 @@ func _draw_sites() -> void:
 			_site(g.id, "orte/ort-friedhof", v3(g.pos))
 	for k: Variant in sites.keys():
 		var n: Node3D = sites[k]
-		if n.position.distance_to(kpos) > 52.0:
+		if n.position.distance_to(kpos) > 52.0 * ZOOM_WEIT:
 			n.queue_free()
 			sites.erase(k)
 		else:
