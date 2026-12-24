@@ -36,7 +36,7 @@ func _init() -> void:
 			spur.append(sim.kills)
 			if spur.size() > 22:
 				best = maxi(best, sim.kills - spur[spur.size() - 23])
-		print("%2d %-13s %s Sturm %2d, %3.0f s, %2d Karten, Leben %s, besiegt %4d, Spitze %3d, Funken %3d, Brüche %s, Ausbau %s, Schritt %.1f/%.0f ms" % [s, Sim.T_NAMES[sim.lieb] if sim.lieb >= 0 else "-", "SIEG" if sim.won else "tot ", sim.wave + 1, sim.time / 1.76, karten, "/".join(tief.slice(0, 3).map(func(x: float) -> String: return str(int(x * 100)))), sim.kills, best, sim.funken,
+		print("%2d %-13s %s Sturm %2d, %3.0f s, %2d Karten, Leben %s, Bosse %s s, besiegt %4d, Spitze %3d, Funken %3d, Brüche %s, Ausbau %s, Schritt %.1f/%.0f ms" % [s, Sim.T_NAMES[sim.lieb] if sim.lieb >= 0 else "-", "SIEG" if sim.won else "tot ", sim.wave + 1, sim.time / 1.76, karten, "/".join(tief.slice(0, 3).map(func(x: float) -> String: return str(int(x * 100)))), sim.protokoll.filter(func(z: Array) -> bool: return z[1] == "Boss weg").map(func(z: Array) -> int: return int(z[2] / 1.76)), sim.kills, best, sim.funken,
 			str(sim.brueche.map(func(b: Array) -> String: return "%d:%s" % [b[0], Sim.T_NAMES[b[2]]])), str(sim.ausbau.slice(0, 12).filter(func(x: float) -> bool: return x > 0.0)), summe / sim.time * 0.1, lang])
 		if o.has("verlauf"):
 			for z in sim.protokoll:

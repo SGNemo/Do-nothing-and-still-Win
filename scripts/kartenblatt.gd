@@ -92,6 +92,8 @@ static func sorte(s: Sim, id: String) -> Array:
 		"t":
 			return ["Neue Truppe", Color("9fdc7a")] if s.count[i] == 0 else ["Mehr davon", Color("f6ebd2")]
 		"l":
+			if s is Dammbruch and s.raging(i):
+				return ["Noch wilder!", Color("ff9c86")]
 			return ["Rastet aus!", Color("ff9c86")] if s.level[i] + s.card_gain(id) >= Sim.MAX_LEVEL else ["Aufstieg", Ui.GOLD]
 		"s":
 			return ["Wert", Icon.farbe(id).lightened(0.35)]
@@ -225,6 +227,14 @@ static func bauen(hud: Hud, id: String) -> Requisite.Karte:
 	match id[0]:
 		"t":
 			_truppe(hud, id, mitte, unten, breit, zeichen)
+		"l" when s is Dammbruch and s.raging(i):
+			var w: Array[int] = s.wilder(i)
+			for z: Array in [["Wucht", w[0]], ["Reichweite", w[1]]]:
+				var z1 := Ui.label(mitte, "+%d %% %s" % [z[1], ts.translate(z[0])], 25, GUT)
+				z1.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				Requisite.passend(z1, 25, breit)
+			_wer(hud, unten, [i])
+			Ui.label(unten, "x%d" % s.bodies(i, s.count[i]), 21, LEISE)
 		"l":
 			var bis := mini(s.level[i] + s.card_gain(id), Sim.MAX_LEVEL)
 			var h := _zeile(mitte, 7)
@@ -235,7 +245,7 @@ static func bauen(hud: Hud, id: String) -> Requisite.Karte:
 			mehr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			Requisite.passend(mehr, 18, breit)
 			if bis >= Sim.MAX_LEVEL:
-				_satz(mitte, Hud.RAGE_TEXT[i], breit, gross([Hud.RAGE_TEXT[i]], breit, FELD - 54.0, 18))
+				_satz(mitte, Hud.rage_text(s, i), breit, gross([Hud.rage_text(s, i)], breit, FELD - 54.0, 18))
 			elif s.level[i] < Skill.GROSS and bis >= Skill.GROSS:
 				_satz(mitte, Skill.MEHR[i], breit, gross([Skill.MEHR[i]], breit, FELD - 54.0, 18))
 			_wer(hud, unten, [i])
