@@ -84,10 +84,6 @@ Wolke voller Blitze	A cloud full of lightning
 Reitet durch, Tote folgen ihm	Rides through, the dead follow
 Lässt Giftwolken stehen	Leaves clouds of poison
 Speit Feuer von oben	Breathes fire from above
-Alle: +20 % Schaden	Everyone: +20% damage
-Alle: +15 % Tempo	Everyone: +15% speed
-Alle: +25 % Leben	Everyone: +25% health
-Nachschub kommt 35 % schneller	Reinforcements come 35% faster
 viele auf einmal	lots at once
 sie werfen von weitem	they throw from afar
 wenige, aber dicke	few, but big
@@ -106,7 +102,6 @@ Rastet aus! %s	Goes berserk! %s
 Stufe %d ► %d	Rank %d ► %d
 Aufstieg:	Rank-up:
 NEU	NEW
-GEHEIME MISCHUNG	SECRET MIX
 %s ist besiegt!	%s is defeated!
 Als nächster Boss kommt: %s.\nWer jetzt aufhört, bekommt die Hälfte Ruhm obendrauf. Zerbricht der Kessel später, fehlt nur dieser Bonus.	Next boss: %s.\nStop now and you get half your Fame again on top. If the cauldron breaks later, you only miss that bonus.
 Weiter	Carry on
@@ -124,8 +119,6 @@ Film aus	Film off
 Vollbild	Fullscreen
 Ins Kino	To the cinema
 Level %d	Level %d
-Nichts nehmen: +%d %% XP bis zum Ende des Runs	Take nothing: +%d%% XP until the end of the run
-Bisher: +%d %%	So far: +%d%%
 %s ist da!	%s is here!
 Als Nächstes: %s	Up next: %s
 Kessel %s	Cauldron %s
@@ -544,9 +537,7 @@ Druck: %d von %d	Pressure: %d of %d
 Es köchelt: Die nächste Karte zählt %d-fach	Simmering: the next card counts %d times
 Vielfalt: alle %d %% stärker	Variety: everyone %d%% stronger
 Nächste Karte x%d, +%d %% XP	Next card x%d, +%d%% XP
-Köcheln lassen: Die nächste Karte zählt %d-fach, +%d %% XP	Let it simmer: the next card counts %d times, +%d%% XP
 Dampf ablassen, +%d %% XP	Let off steam, +%d%% XP
-Nichts nehmen: Dampf ablassen und +%d %% XP bis zum Ende des Runs	Take nothing: let off steam and +%d%% XP until the end of the run
 KNALL!	BANG!
 +%d %% Ruhm	+%d%% Fame
 Schwierigkeit wählen	Choose difficulty
@@ -668,9 +659,6 @@ Spritzige treffen gleich zwei	Zesty hits strike two foes
 COMBO	COMBO
 Combo!	Combo!
 Jede Art hat zwei Geschmäcker. Ab zwei Arten mit demselben gibt es eine Combo, mit drei und vier wird sie besser.	Every kind has two flavours. Two kinds sharing one make a combo, three and four make it better.
-GEWÜRZ	SPICE
-TAUSCH	TRADE
-MEISTERKARTE	MASTER CARD
 hilft gerade niemandem	helps nobody right now
 Vormerken	Save for later
 Vorgemerkt: liegt wieder dabei	Saved: it will be here next time
@@ -936,3 +924,65 @@ Zwölf Ohrfeigen, auch für den Nebenmann	Twelve slaps, the neighbour gets some 
 Das Riesenei ist voller kleiner Eier	The giant egg is full of little eggs
 ► Stufe	► Rank
 Ab Stufe	From rank
+# Kartenwahl und Erklärungen unter der Maus
+%s: +%d %% ► +%d %%	%s: +%d%% ► +%d%%
+Köcheln lassen: Die nächste Karte zählt %d-fach	Let it simmer: the next card counts x%d
+Lässt Dampf ab	Lets off steam
+Mehr XP bis zum Ende des Runs	More XP until the end of the run
+Geheime Mischung	Secret mix
+Schmeckt:	Tastes:
+Stufe %d von %d	Rank %d of %d
+Truppe	Troop
+Bereit: Die Karte zum Aufstieg kann jetzt kommen	Ready: the rank-up card can show up now
+Zum Aufstieg fehlt:	Still needed to rank up:
+Ab %d Arten: %s	From %d kinds: %s
+Im Topf:	In the pot:
+Geschmack	Flavour
+Je Punkt schlagen alle Truppen und der Kessel 20 % härter zu.	Each point makes all troops and the cauldron hit 20% harder.
+Je Punkt handeln alle Truppen 15 % schneller.	Each point makes all troops act 15% faster.
+Je Punkt haben alle Truppen 25 % mehr Leben.	Each point gives all troops 25% more health.
+Je Punkt kommt Nachschub 35 % schneller, und der Kessel schlägt 15 % schneller zu.	Each point brings reinforcements 35% faster, and the cauldron strikes 15% faster.
+Zum Aufstieg brauchen das:	Need it to rank up:
+Zum Aufstieg braucht das gerade niemand.	Nobody needs it to rank up right now.
+Wert	Stat
+Dagegen hast du:	Your answer:
+Dagegen hast du noch keine Truppe.	You have no troop against this yet.
+Kommt auf dich zu	Coming your way
+Eine neue Art belegt einen Platz. Dieselbe Karte noch einmal bringt mehr Figuren.	A new kind takes up a slot. The same card again brings more figures.
+Aufstieg	Rank-up
+Liegt aus, sobald eine Truppe alle Werte dafür hat. Auf Stufe 4 rastet sie aus.	Shows up once a troop has all the stats for it. At rank 4 it goes berserk.
+Wirkt auf alle Truppen und macht den Weg zum Aufstieg frei.	Works on all troops and clears the way to rank up.
+Gewürz	Spice
+Ändert eine Regel bis zum Ende des Runs. Jedes gibt es einmal.	Changes one rule until the end of the run. Each exists once.
+Tausch	Trade
+Starker Gewinn, aber der rote Satz gilt bis zum Ende.	A strong gain, but the red line holds until the end.
+Meisterkarte	Master card
+Nur eine im ganzen Run. Sie bestimmt, wie du weiter spielst.	Only one per run. It decides how you play from here.
+Zwei ausgerastete Truppen werden zu einer.	Two berserk troops become one.
+Waggon	Wagon
+Mehr Platz für Truppen.	More room for troops.
+Licht	Light
+Der Lichtkreis wächst.	The circle of light grows.
+Entdecktes Zusammenspiel	Discovered teamwork
+Hilft:	Helps:
+Im Moment hilft es keiner deiner Truppen.	Right now it helps none of your troops.
+Du bekommst jetzt nichts, dafür füllt sich die goldene Leiste bis zum Ende des Runs schneller. Ab und zu lohnt sich das, ständig nicht.	You get nothing now, but the golden bar fills faster until the end of the run. Worth it now and then, not all the time.
+Bisher: %+d %%	So far: %+d%%
+Tauscht alle Karten aus. Die vorgemerkte bleibt liegen.	Swaps all cards. The saved one stays.
+schon vorbei	already over
+läuft gerade	running now
+Neue Truppe	New troop
+Mehr davon	More of them
+Rastet aus!	Goes berserk!
+Ausbau	Upgrade
+Kesselleben	cauldron health
++%d %% Schaden und Leben	+%d%% damage and health
+Figuren	figures
+Figur	figure
+Vorgemerkt	Saved for later
+Diese Karte liegt beim nächsten Mal wieder dabei. Noch ein Klick lässt sie los.	This card will be there again next time. Click once more to let go.
+Dann liegt diese Karte beim nächsten Mal wieder dabei. Sie nimmt dort einer neuen den Platz weg.	This card will then be there again next time. It takes the place of a new one.
+Schaden aller Truppen	Damage of all troops
+Tempo aller Truppen	Speed of all troops
+Leben aller Truppen	Health of all troops
+Tempo beim Nachschub	Reinforcement speed

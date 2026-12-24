@@ -158,6 +158,11 @@ Welche Welt läuft, steht im Spielstand unter `welt` und in der Ausrüstung des 
 - Neues Zeichen für einen runden Knopf: ein Fall in `Knopf._draw`. Neue Welt: ihre Bosse in `Ui.BOSS_PIC` eintragen, das Bild an der Bossleiste kommt von dort.
 - Zum Ansehen: `relikte=1` (alle Relikte), `ab=600 leben=0.25` (Kessel fast zerbrochen).
 
+### Kartenwahl und Erklärungen
+- `scripts/kartenblatt.gd` baut eine Level-up-Karte. Alle sind gleich aufgeteilt: Bild, Schild mit der Sorte, Name, was sich ändert (vorher und nachher), unten der eigene Aufbau. Neue Kartenart: ein Fall in `sorte` und `bauen`, dazu `Erklaerung.SORTE`. Kopfzeile, Auslassen und Neuziehen stehen in `Hud._build_shop` und `open_shop`.
+- `scripts/erklaerung.gd` ist der gemeinsame Zettel unter der Maus: `Erklaerung.an(teil, func() -> Dictionary: return Erklaerung.truppe(sim, k))`, als dritte Angabe die Seite, auf der er am liebsten steht (`Vector2.UP`). Fertige Inhalte: `truppe`, `geschmack`, `wert`, `frage`, `welle`, `duo`, `karte`, `sorte`. Eigene: `Erklaerung.zettel(kopf, [Erklaerung.zeile(text, bild, "gut")], bild, unterzeile, farbe)`. Zusammenspiele nur zeigen, wenn `save.in_book(4, i)` gilt.
+- Ansehen: `tools/kartenwahl.sh /tmp/bild.png lang=de truppen=0:2,3:3 stat=2,1,3,0 karten=t8,s0,t3,g0 maus=310,260`. Passt der Text auf allen Karten: `tools/kartenwahl.sh alle lang=en` (auch `welt=western`, `welt=krimi`).
+
 ## Werkzeuge (Godot 4.7.2 als `godot` im Pfad)
 - Simulation auf allen Kernen: `tools/schnell.sh 24 "styles=zufällig,Golem" "keep=nie auslassen,jedes 4."` (Runs je Feld). Dazu `ausr=start` oder `ausr=voll`, `endlos=1` und `set=POWER:1.3,T_DMG.3:60` zum Ausprobieren von Werten. Etwa 35 Runs je Minute, unter 200 Runs ist die Streuung groß.
 - Spielweisen zum Vergleichen: `blind` (irgendeine Karte), `erste Karte`, `ein Favorit` (einfacher Plan) und `schlau`, dazu `schlau Scharf` und je ein Plan für jeden Geschmack. Die schlauen stehen in `scripts/schlau.gd`, nutzen nur, was auf dem Bildschirm steht, und lassen selbst aus. Neue Kartenart: ein Fall in `Schlau.wert`.
