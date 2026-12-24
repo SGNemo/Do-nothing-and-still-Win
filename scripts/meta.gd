@@ -242,10 +242,14 @@ static func supported(have: Array[int]) -> Array[int]:
 # ---------------------------------------------------------------- Kessel
 
 const POTS: Array[Dictionary] = [ # Reihenfolge wie Sim.K_...
-	{"id": "alt", "name": "Der alte Kessel", "text": "Kann alles ein bisschen. Vor allem laufen und treten: Wer ihm zu nahe kommt, fliegt. Der Tritt wirkt wie dein stärkster Geschmack.", "bild": "kessel"},
-	{"id": "druck", "name": "Schnellkochtopf", "text": "Jede Karte macht Druck: Er spuckt schneller und verbrüht Gegner, die dann jeder Knall härter trifft. Die vierte Karte kostet ihn ein Fünftel Leben. Nichts nehmen lässt Dampf ab.", "bild": "kessel-druck"},
-	{"id": "suppe", "name": "Omas Suppentopf", "text": "Einmal nichts nehmen: Die nächste Karte zählt doppelt, zweimal: vierfach. Nur drei Karten, weniger XP. Oma füttert deine Truppen stark, am besten wenige Arten.", "bild": "kessel-suppe"},
-	{"id": "fondue", "name": "Fonduetopf", "text": "Platz für sieben Arten, aber jede höchstens zweimal. Erst sind alle schwächer, ab der vierten Art stärker. Käsefäden verbinden Gegner: Ein Schlag trifft alle daran mit.", "bild": "kessel-fondue"}]
+	{"id": "alt", "name": "Der alte Kessel", "text": "Kann alles ein bisschen. Vor allem laufen und treten: Wer ihm zu nahe kommt, fliegt. Der Tritt wirkt wie dein stärkster Geschmack.", "bild": "kessel", "farbe": "7d6bb0",
+		"fuer": "Für den Anfang", "gut": ["Tritt weg, was ihm zu nahe kommt", "Der Tritt hat deinen stärksten Geschmack"], "schlecht": []},
+	{"id": "druck", "name": "Schnellkochtopf", "text": "Jede Karte macht Druck: Er spuckt schneller und verbrüht Gegner, die dann jeder Knall härter trifft. Die vierte Karte kostet ihn ein Fünftel Leben. Nichts nehmen lässt Dampf ab.", "bild": "kessel-druck", "farbe": "d98a3a",
+		"fuer": "Für viele Knalle", "gut": ["Jede Karte macht ihn schneller", "Verbrüht Gegner, dann trifft jeder Knall härter"], "schlecht": ["Vier Karten am Stück kosten ein Fünftel Leben"]},
+	{"id": "suppe", "name": "Omas Suppentopf", "text": "Einmal nichts nehmen: Die nächste Karte zählt doppelt, zweimal: vierfach. Nur drei Karten, weniger XP. Oma füttert deine Truppen stark, am besten wenige Arten.", "bild": "kessel-suppe", "farbe": "4f9a8f",
+		"fuer": "Für Geduldige", "gut": ["Nichts nehmen, und die nächste Karte zählt doppelt", "Macht wenige Arten besonders stark"], "schlecht": ["Nur drei Karten, weniger XP"]},
+	{"id": "fondue", "name": "Fonduetopf", "text": "Platz für sieben Arten, aber jede höchstens zweimal. Erst sind alle schwächer, ab der vierten Art stärker. Käsefäden verbinden Gegner: Ein Schlag trifft alle daran mit.", "bild": "kessel-fondue", "farbe": "5f7fc0",
+		"fuer": "Für bunte Truppen", "gut": ["Platz für sieben Arten, ab der vierten stärker", "Käsefäden: Ein Schlag trifft alle daran"], "schlecht": ["Jede Art nur zweimal, anfangs schwächer"]}]
 
 # ---------------------------------------------------------------- Vorstellungen
 
