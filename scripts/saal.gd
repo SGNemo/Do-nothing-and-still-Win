@@ -13,6 +13,7 @@ const AUS: Array[String] = ["Das war's. Der Abspann ist auch schön."] # der Run
 var topf: Kinokessel
 var hops := Vector2.ZERO # Stauchung und Tempo
 var blase: PanelContainer
+var teile: Array[Array] = [] # was hereinfährt, und von wo
 
 func _init(sim: Sim, faehrt: bool) -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
@@ -69,8 +70,12 @@ func _init(sim: Sim, faehrt: bool) -> void:
 	blase.add_theme_stylebox_override("panel", luft)
 	reihe.add_child(blase)
 	sagt(SPRUECHE if not sim.over else AUS)
+	teile = [[links, Vector2(-190, 0)], [rechts, Vector2(-190, 0)], [oben, Vector2(0, -80)], [reihe, Vector2(0, 170)]]
 	if faehrt:
-		_fahrt.call_deferred(links, rechts, oben, reihe)
+		for t in teile: # vom ersten Bild an draußen, sonst blitzt der Saal kurz auf
+			t[0].offset_transform_enabled = true
+			t[0].offset_transform_position = t[1]
+		_fahrt.call_deferred()
 
 func sagt(was: Array[String]) -> void:
 	var alt: String = blase.get_child(0).text if blase.get_child_count() > 0 else ""
@@ -81,12 +86,19 @@ func sagt(was: Array[String]) -> void:
 	Ui.block(blase, wahl[randi() % wahl.size()], 16, Ui.INK, 206).vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 
 ## Vorhang von den Seiten, Sitze von unten. Hält nichts auf, die Tafel ist sofort bedienbar.
-func _fahrt(links: Control, rechts: Control, oben: Control, reihe: Control) -> void:
-	for t: Array in [[links, Vector2(-190, 0)], [rechts, Vector2(-190, 0)], [oben, Vector2(0, -80)], [reihe, Vector2(0, 170)]]:
-		var c: Control = t[0]
-		c.offset_transform_enabled = true
-		c.offset_transform_position = t[1]
-		create_tween().tween_property(c, "offset_transform_position", Vector2.ZERO, 0.32).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+func _fahrt() -> void:
+	for t in teile:
+		create_tween().tween_property(t[0], "offset_transform_position", Vector2.ZERO, 0.32).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+
+## Und wieder hinaus, wenn der Film weiterläuft
+func raus() -> void:
+	for t in teile:
+		t[0].offset_transform_enabled = true
+		create_tween().tween_property(t[0], "offset_transform_position", t[1] * 1.15, 0.24).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+
+## Hierum schließt sich die Blende auf dem Weg ins Kino
+func topf_mitte() -> Vector2:
+	return topf.get_global_transform_with_canvas() * Vector2(0, -60)
 
 func _process(delta: float) -> void:
 	var d := minf(delta, 0.033)

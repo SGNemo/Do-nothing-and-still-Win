@@ -52,7 +52,12 @@ static func samt(c: Control, r: Rect2, hell: Color, dunkel: Color) -> void:
 	c.draw_polyline(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y), r.position]), Color(Ui.INK, 0.85), 2.2, true)
 
 ## Fällt aus dem Schnürboden, schlägt kurz durch und pendelt aus
+const SCHLEIER := 0.16 # so lange blendet alles, was nur kommt oder geht: Schleier, Titelkarten, Kopfzeilen
+
 static func fallen(pc: Control) -> void:
+	if Film.ruhig: # "Weniger Bewegung": nur einblenden
+		sanft(pc, true)
+		return
 	pc.offset_transform_enabled = true
 	pc.offset_transform_pivot_ratio = Vector2(0.5, 0.0)
 	pc.offset_transform_position.y = -780.0
@@ -64,6 +69,39 @@ static func fallen(pc: Control) -> void:
 	sw.tween_interval(0.22)
 	for k: float in [0.012, -0.007, 0.003, 0.0]:
 		sw.tween_property(pc, "offset_transform_rotation", k, 0.13).set_trans(Tween.TRANS_SINE)
+
+## Der Rückweg: Die Tafel holt kurz Schwung und fährt nach oben aus dem Bild. Klicks gehen ab sofort durch sie hindurch.
+static func hoch(pc: Control, danach := Callable()) -> Tween:
+	tot(pc)
+	if Film.ruhig:
+		return sanft(pc, false, danach)
+	pc.offset_transform_enabled = true
+	var tw := pc.create_tween()
+	tw.tween_property(pc, "offset_transform_position:y", 20.0, 0.06).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tw.tween_property(pc, "offset_transform_position:y", -820.0, 0.22).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	if danach.is_valid():
+		tw.tween_callback(danach)
+	return tw
+
+## Weich ein- oder ausblenden, nie hart an und aus
+static func sanft(c: CanvasItem, da: bool, danach := Callable()) -> Tween:
+	if da:
+		c.modulate.a = 0.0
+	var tw := c.create_tween()
+	tw.tween_property(c, "modulate:a", 1.0 if da else 0.0, SCHLEIER)
+	if danach.is_valid():
+		tw.tween_callback(danach)
+	return tw
+
+## Dasselbe für Teile, die jedes Bild neu gefragt werden, ob sie da sein sollen
+static func blendet(c: CanvasItem, da: bool, delta: float) -> void:
+	c.modulate.a = move_toward(c.modulate.a if c.visible else 0.0, 1.0 if da else 0.0, delta / SCHLEIER)
+	c.visible = c.modulate.a > 0.0
+
+## Nur noch Bild: nimmt samt Inhalt weder Maus noch Tastatur an
+static func tot(c: Control, ja := true) -> void:
+	c.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED if ja else Control.MOUSE_BEHAVIOR_INHERITED
+	c.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED if ja else Control.FOCUS_BEHAVIOR_INHERITED
 
 static func nagel(c: Control, p: Vector2) -> void:
 	c.draw_circle(p + Vector2(1.5, 2), 5.5, Color(Ui.INK, 0.4), true, -1.0, true)

@@ -1061,11 +1061,10 @@ func kessel_getroffen(dmg: float) -> void:
 		w.kettle.jolt(clampf(dmg * 0.02, 0.15, 0.8))
 		w.kettle.weh(clampf(0.3 + dmg * 0.01, 0.35, 0.9))
 
-## Schlussbild. Gewonnen: Alle hüpfen, Konfetti, die Blende schließt sich um den Kessel. Verloren: Er läuft aus und das Licht geht aus.
+## Schlussbild. Gewonnen: Alle hüpfen, Konfetti. Verloren: Er läuft aus. Danach schließt sich die Blende um den Kessel (main.gd).
 func finale(gewonnen: bool) -> void:
 	w.kettle.sorting_offset = 60.0 # der Star steht vorn
 	var oben_ := func() -> Vector3: return w.kpos + Vector3(0, 4.0 * w.shown_scale, 0)
-	var guckloch := func() -> Vector2: return w.cam.unproject_position(oben_.call() - Vector3(0, 1.6, 0))
 	if gewonnen:
 		w.schau = 2.6
 		w.kettle.freu(9.0)
@@ -1077,7 +1076,6 @@ func finale(gewonnen: bool) -> void:
 				w.kettle.jolt(1.3)
 				for j in 9:
 					w._splat(oben_.call(), World.DROPS[j % 5], 7.0, 0.8))
-		w.film.zu(guckloch, 0.3, 1.0, 1.1)
 		return
 	w.schau = 1.9
 	w.kettle.aus = true
@@ -1097,4 +1095,3 @@ func finale(gewonnen: bool) -> void:
 			s.z.qv = -9.0
 		else:
 			s.z.hv = randf_range(5.0, 9.0)
-	w.film.zu(guckloch, 0.2, 0.9, 0.7)

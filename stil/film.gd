@@ -25,9 +25,6 @@ var voll := 0.0 # 0: leeres Bild, 1: volle Horde
 var klein := false # kleines Fenster
 var marken := 0 # Überblendzeichen oben rechts, noch so viele Filmbilder
 var wackeln := Vector2.ZERO # so weit springt das Filmbild gerade, in Bildhöhen
-var iris := 9.0
-var blende: Tween
-var zieht_mit := Callable() # wo das Guckloch gerade hingehört, solange es sich schließt
 var mat := ShaderMaterial.new()
 var glas := ColorRect.new()
 var takt := 0.0
@@ -50,44 +47,6 @@ func _init() -> void:
 	glas.material = mat
 	add_child(glas)
 
-## Irisblende geht auf, wie am Anfang alter Trickfilme.
-func auf(mitte: Vector2) -> void:
-	zieht_mit = Callable()
-	if staerke == 0:
-		return
-	mat.set_shader_parameter("iris_mitte", mitte / size)
-	if blende != null:
-		blende.kill()
-	iris = 0.0
-	mat.set_shader_parameter("iris", 0.0)
-	blende = create_tween()
-	blende.tween_property(self, "iris", 0.2, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	blende.tween_interval(0.35)
-	blende.tween_property(self, "iris", 1.3, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	blende.tween_property(self, "iris", 9.0, 0.0)
-
-## Irisblende schließt sich bis auf ein Guckloch, wie am Schluss alter Trickfilme, und bleibt so stehen. `mitte` gibt die Stelle im Bild, das Guckloch bleibt ihr auf den Fersen, auch wenn die Kamera noch fährt.
-func zu(mitte: Callable, rest: float, warten: float, dauer: float) -> void:
-	if staerke == 0:
-		return
-	zieht_mit = mitte
-	if blende != null:
-		blende.kill()
-	iris = 1.3
-	blende = create_tween()
-	blende.tween_interval(warten)
-	blende.tween_property(self, "iris", rest * 0.85, dauer * 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
-	blende.tween_property(self, "iris", rest, dauer * 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-
-## Blende sofort ganz öffnen, weil es losgeht.
-func offen() -> void:
-	zieht_mit = Callable()
-	if blende != null and blende.is_valid():
-		blende.kill()
-		blende = create_tween()
-		blende.tween_property(self, "iris", 1.3, 0.35)
-		blende.tween_property(self, "iris", 9.0, 0.0)
-
 ## Zwei kurze Punkte oben rechts (zwischen Tafel und Knöpfen, sonst liegen sie unter den Fundstücken), wie sie dem Vorführer den Rollenwechsel ankündigen. Hier heißt das: Gleich kommt ein Boss.
 func rollenwechsel() -> void:
 	marken = 28
@@ -107,10 +66,6 @@ func lauf(delta: float) -> void:
 			kratzer = 0.0
 			queue_redraw()
 		return
-	if zieht_mit.is_valid():
-		mat.set_shader_parameter("iris_mitte", zieht_mit.call() / size)
-	if blende != null and blende.is_valid():
-		mat.set_shader_parameter("iris", iris)
 	takt += delta
 	pause -= delta
 	kratzer -= delta

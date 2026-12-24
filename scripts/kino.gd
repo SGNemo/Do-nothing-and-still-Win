@@ -701,16 +701,14 @@ func close() -> void:
 	var was := open_panel
 	open_panel = ""
 	if was != "" and board != null and is_instance_valid(board): # die alte Tafel fährt nach oben weg
-		var old := board
+		for alt: Control in [veil, board]: # der Schleier geht mit
+			overlay.remove_child(alt)
+			root.add_child(alt)
+			root.move_child(alt, overlay.get_index())
+			Kulisse.tot(alt)
+		Kulisse.sanft(veil, false, veil.queue_free)
+		Kulisse.hoch(board, board.queue_free)
 		board = null
-		overlay.remove_child(old)
-		root.add_child(old)
-		root.move_child(old, overlay.get_index() + 1)
-		old.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var out := old.create_tween()
-		out.tween_property(old, "offset_transform_position:y", 26.0, 0.07)
-		out.tween_property(old, "offset_transform_position:y", -820.0, 0.2).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-		out.tween_callback(old.queue_free)
 	Ui.clear(overlay)
 	if geaendert and spots.has(was): # hier steht jetzt, was du ausgesucht hast
 		var b: Button = spots[was]
@@ -729,12 +727,14 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 var board: Kulisse.Tafel
+var veil: Button # dunkelt das Kino hinter der Tafel ab
 var falling := false
 var fresh := false # Tafel oder Seite wurde gerade aufgeschlagen
 
 ## Ohne Reiter schlägt die Tafel dort auf, wo es etwas Neues oder noch etwas zu tun gibt.
 func show_panel(which: String, at_tab := -1) -> void:
 	var falls := open_panel != which
+	var neu := open_panel == ""
 	if at_tab < 0:
 		at_tab = _reiter(which)
 	falling = falls
@@ -752,7 +752,7 @@ func show_panel(which: String, at_tab := -1) -> void:
 		_tipp_done()
 		hand.zeig(null)
 	Ui.clear(overlay)
-	var veil := Button.new() # Klick daneben schließt
+	veil = Button.new() # Klick daneben schließt
 	veil.set_anchors_preset(Control.PRESET_FULL_RECT)
 	for st: String in ["normal", "hover", "pressed"]:
 		var s := StyleBoxFlat.new()
@@ -760,6 +760,8 @@ func show_panel(which: String, at_tab := -1) -> void:
 		veil.add_theme_stylebox_override(st, s)
 	veil.pressed.connect(close)
 	overlay.add_child(veil)
+	if neu:
+		Kulisse.sanft(veil, true)
 	var pc := Kulisse.Tafel.new()
 	pc.sorte = which
 	board = pc

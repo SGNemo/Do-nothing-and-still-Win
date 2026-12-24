@@ -212,6 +212,14 @@ Welche Welt läuft, steht im Spielstand unter `welt` und in der Ausrüstung des 
 
 Nach einem frischen Klon einmal `godot --headless --path . --import` ausführen.
 
+## Übergänge
+Überall dieselbe Sprache, nichts springt hart an oder aus:
+- Szenenwechsel: eine einzige Irisblende (`scripts/blende.gd`), 0,46 s zu und 0,46 s auf in derselben Bewegung, immer um den Kessel. Ein anderes Ziel zum Öffnen setzt `blende.auf`, im Dunkeln oder in `oeffnet`. Titelkarten blenden im Schwarzen. Keine zweite Blende im Filter oder in der Welt bauen.
+- Tafeln kommen von oben (`Kulisse.fallen`) und gehen nach oben (`Kulisse.hoch`). Beim Abgang sind sie nur noch Bild (`Kulisse.tot`), darunter lässt sich sofort weiterspielen.
+- Schleier, Lampenrahmen und Kopfzeilen blenden in 0,16 s (`Kulisse.sanft`, je Bild gefragt `Kulisse.blendet`).
+- "Weniger Bewegung" ersetzt Fallen und Hochfahren durch Blenden.
+- Ansehen: `tools/uebergaenge.sh <Ordner> [teil=kino,start,karten,pause,boss,akt,ende] [klein=1] [ruhig=1] [lang=en]` filmt jeden Wechsel und legt Bögen mit Einzelbildern daneben.
+
 ## Filmszenen im Run
 - `scripts/titel.gd`: Zwischentitel (Tafel an zwei Seilen, der Kampf läuft weiter) und Bossvorstellung (`boss`). Solange `haelt` gilt, macht die Sim keine Schritte, Musik und Prüfwert bleiben davon unberührt. Beim ersten Mal in einer Sitzung ausführlich, danach kurz, Bosse aus dem Rezeptbuch immer kurz.
 - Texte: `SPRUCH` und `BILD` je Welt und Wellenart, `ROLLE` je Boss (Reihenfolge wie `Ui.BOSS_PIC`), `AKT` je Welt. Neuer Boss: Posen in `tools/werkstatt/bossplakate.py` eintragen, das schreibt `stil/titel/`.
@@ -236,7 +244,7 @@ Alles nur im Bild, die Orte in `sim.gd` bleiben gleich.
 - Last ohne das Ausmalen messen: `GALLIUM_NOOP=1 FPS=144 tools/messen.sh 1170 3`. `zufall=1` macht die Darstellung wiederholbar.
 
 ## Kinofilter
-`stil/film.gd` und `stil/shader/film.gdshader`: Lichtschimmer, Farbsäume am Rand, Farbgebung, Korn, Kratzer, wanderndes Filmbild, Irisblende und das Entfärben des Spielfelds in einem Durchgang. Er liegt unter den Anzeigen, die bleiben scharf.
+`stil/film.gd` und `stil/shader/film.gdshader`: Lichtschimmer, Farbsäume am Rand, Farbgebung, Korn, Kratzer, wanderndes Filmbild und das Entfärben des Spielfelds in einem Durchgang. Er liegt unter den Anzeigen, die bleiben scharf.
 - Vier Stellungen (`Film.staerke`, im Spielstand `filmlook`, Startoption `film=0` bis `film=3`). Alle Werte stehen als Tabellen oben in `film.gd`, je Stellung einer.
 - `voll` (volle Horde) und `klein` (kleines Fenster) nehmen Korn, Kratzer, Wackeln und Zittern zurück. Im Kino laufen Schimmer, Säume und Farbgebung nicht, dort stehen Texte unter dem Filter.
 - Es schimmert nur, was heller ist als seine Umgebung. Sonst glüht der ganze Wüstenboden im Western, also nach Änderungen immer auch `welt=western` ansehen. Tusche und Gegner bleiben schwarz.

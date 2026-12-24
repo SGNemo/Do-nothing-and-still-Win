@@ -80,8 +80,10 @@ func _ready() -> void:
 	hud.pause_pressed.connect(pause_an)
 	pause.weiter.connect(pause_aus)
 	pause.kino.connect(func() -> void:
-		pause_aus()
-		_szene(to_kino))
+		_szene(func() -> void: # die Blende schließt sich über der Pause, erst im Dunkeln wird aufgeräumt
+			pause.zu(true)
+			get_tree().paused = false
+			to_kino()))
 	pause.beenden.connect(func() -> void:
 		pause_aus()
 		sim.give_up())
@@ -100,6 +102,13 @@ func _ready() -> void:
 		fenster.next_size()
 		save.store())
 	hud.klein.fenster = fenster
+	blende.oeffnet.connect(func() -> void:
+		if not in_kino and not hud.schluss.visible:
+			blende.auf = hud.topf
+		# die ersten Karten werden ausgeteilt, wenn man es sehen kann
+		if sim != null and not in_kino and hud.shop.visible and sim.paused:
+			hud.trick.fertig()
+			hud.trick.austeilen(hud.card_row.get_children(), hud.topf, 0.2))
 	kino.start_pressed.connect(func() -> void: _vorhang(randi() % 1000000))
 	kino.resume_pressed.connect(func() -> void: # steht der Run noch da, geht es mit der Blende hinüber, sonst erst nach dem Vorspulen
 		if sim != null and not sim.over and not run.is_empty():
@@ -267,7 +276,7 @@ func _tasten_bereich() -> Array[Control]:
 		return [hud.result]
 	if hud.ask.visible:
 		return [hud.ask, hud.corner]
-	if hud.shop.visible:
+	if hud.shop.visible and sim.paused:
 		return [hud.shop, hud.corner]
 	return []
 
@@ -300,7 +309,7 @@ func _szene(danach: Callable, titel := "", unter := "") -> void:
 		danach.call()
 		return
 	# nach dem Run schließt sich das Bild um den Kessel, und im Kino steht er wieder da
-	var mitte := kino.focus() if in_kino else hud.result.topf_mitte() if hud.result.is_visible_in_tree() else get_viewport().get_visible_rect().size * 0.5
+	var mitte := kino.focus() if in_kino else pause.saal.topf_mitte() if pause.saal != null else hud.result.topf_mitte() if hud.result.is_visible_in_tree() else get_viewport().get_visible_rect().size * 0.5
 	blende.wechsel(mitte, danach, titel, unter)
 
 ## Nach einem Boss weiterspielen: Akt-Karte in der Blende, im Dunkeln wechselt die Umgebung.
@@ -308,6 +317,7 @@ func _naechster_akt() -> void:
 	if blende.laeuft or not sim.decision:
 		return
 	var text := Titel.akt_text(sim)
+	hud.ask_weg()
 	blende.wechsel(hud.topf, func() -> void:
 		decide("weiter")
 		world.neuer_akt(sim.bosses), text[0], text[1], Titel.schatten(sim))
@@ -598,9 +608,16 @@ func _advance(delta: float) -> void:
 				hud.szene = true
 			return
 		if not end_shown and hud.szene and world.schau <= 0.0:
-			if not hud.schluss.visible:
-				hud.schluss.open(world)
-				world.hide()
+			if not hud.schluss.visible: # dieselbe Blende wie überall, um den Kessel zu und um ihn wieder auf
+				var buehne := func() -> void:
+					hud.schluss.open(world)
+					world.hide()
+					blende.auf = hud.schluss.topf_mitte()
+				if opt.has("auto"):
+					buehne.call()
+				else:
+					blende.wechsel(hud.topf, buehne)
+					return
 			if not hud.schluss.fertig():
 				return
 			if opt.has("auto"):

@@ -425,7 +425,6 @@ func start(s: Sim) -> void:
 	farb_schwapp = 0.0
 	farbe_t = -1.0
 	film.kraft = 1.0
-	film.auf.call_deferred(film.size * Vector2(0.5, 0.45))
 	warm = 3
 	_warm_up()
 
@@ -591,7 +590,6 @@ func bring_colour(sofort := false) -> void:
 		farbe_t = 99.0 if sofort else 0.0
 		if not sofort:
 			trick.fahrt(kpos + Vector3(0, 3.0, 0), 0.12, DROP_T + 0.9)
-		film.offen()
 
 func _draw_colour(delta: float) -> void:
 	if farbe_t < 0.0 or farbe_t > 90.0:
