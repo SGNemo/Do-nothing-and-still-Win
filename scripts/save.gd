@@ -455,9 +455,9 @@ func finish(sim: Sim, run_id := "") -> Dictionary:
 	if sim.welt() == "western":
 		z.western = int(z.western) + 1
 		z.siege_western = int(z.siege_western) + (1 if sim.bosses >= 3 else 0)
-	elif sim is Krimi:
+	elif sim.welt() == "krimi":
 		z.krimi = int(z.krimi) + 1
-		z.siege_krimi = int(z.siege_krimi) + (1 if sim.won else 0)
+		z.siege_krimi = int(z.siege_krimi) + (1 if sim.won or sim.bosses >= 3 else 0)
 	z.gegner = int(z.gegner) + sim.kills
 	z.welle = maxi(int(z.welle), sim.wave + 1)
 	if sim.bosses >= 3:
