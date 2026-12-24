@@ -42,7 +42,7 @@ func _ready() -> void:
 	Texte.setup()
 	save = Save.new(opt.get("save", "user://auto" if opt.has("auto") else "user://"))
 	set_language(opt.get("lang", save.data.sprache))
-	ton.setzen(save.data.ton, int(save.data.musik), int(save.data.geraeusche))
+	ton.setzen(save.data.ton, int(save.data.musik), int(save.data.geraeusche), int(save.data.filmklang))
 	Film.staerke = clampi(int(opt.get("film", save.data.filmlook)), 0, 3) # Startoption film=0 bis 3
 	add_child(world)
 	add_child(hud)
@@ -160,6 +160,7 @@ func _ton_changed() -> void:
 	save.data.ton = ton.an
 	save.data.musik = ton.musik
 	save.data.geraeusche = ton.geraeusche
+	save.data.filmklang = ton.film.staerke
 	save.store()
 	hud.sound_btn.text = ton.knopf()
 	if in_kino:
@@ -365,6 +366,7 @@ func _begin() -> void:
 	hud.schluss.zu()
 	_stage()
 	world.start(sim)
+	ton.film.anlaufen()
 	if opt.has("akt"): # zum Ansehen: Umgebung eines späteren Akts, dahinter wie weit er ist (über 0 gleich ganz bunt), etwa akt=2,0.5
 		world.ansicht = Vector2(float(opt.akt.split(",")[0]), float((opt.akt + ",0.5").split(",")[1]))
 	if run.wahl.any(func(w: String) -> bool: return not w in ["nichts", "neu", "weiter", "aufhören"] and not w.begins_with("merk:")) or opt.has("karten"):

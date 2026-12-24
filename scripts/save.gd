@@ -16,7 +16,7 @@ static func fresh() -> Dictionary:
 		"buch": {"truppen": [], "mischungen": [], "fundstuecke": [], "bosse": [], "zusammenspiele": []},
 		"stufe": 0, "stufe_frei": 0, # Schwierigkeit: gewählt und höchste offene, siehe Meta.STUFEN
 		"zahlen": {"runs": 0, "siege": 0, "gegner": 0, "welle": 0, "western": 0, "siege_western": 0, "krimi": 0, "siege_krimi": 0, "stempel": {}},
-		"sprache": "", "ton": true, "musik": 60, "geraeusche": 80, "filmlook": 2, # Kinofilter: 0 aus bis 3 stark
+		"sprache": "", "ton": true, "musik": 60, "geraeusche": 80, "filmklang": 80, "filmlook": 2, # Kinofilter: 0 aus bis 3 stark
 		"klein": {"groesse": 0, "schirm": -1, "x": 1.0, "y": 1.0}, # kleines Fenster, siehe fenster.gd
 		"gesehen": [], # Tipps für neue Spieler, siehe einstieg.gd
 		"zettel": [], "zettel_an": -1, # Merkzettel: bis zu drei Builds aus früheren Runs, siehe merken()
