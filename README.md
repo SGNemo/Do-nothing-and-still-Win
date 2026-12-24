@@ -56,6 +56,8 @@ Der Kessel wandert von Ort zu Ort und spuckt Diener aus. Weg und Orte: `_walk`, 
 - `scripts/meta.gd`: Aufgaben, Relikte mit Preisen, Kesselarten, Rezeptbuch. Reine Daten und Regeln.
 - `scripts/save.gd`: Spielstand mit Sicherung, Übernahme älterer Stände. Ein offener Run wird als Seed und Entscheidungen gespeichert und beim Weiterspielen nachgespielt.
 - `scripts/kino.gd`, `scripts/ergebnis.gd`: das Kino und die Auswertung nach dem Run.
+- Schlusstafel (`ergebnis.gd`): oben der Weg durch den Run, darunter drei Zettel (woran es lag oder Star des Abends, was gewirkt hat, was es dafür gibt). Alles Übrige steht hinter „Alle Zahlen“. Neues gehört auf einen der drei Zettel, nicht daneben.
+- Rückblick (`rueckblick.gd`): die letzten acht Runs, zweiter Reiter der Tafel `zettel`, `kino.show_panel("zettel", 1)`. Einträge schreibt `Save.lauf_von` nach `laeufe`, `_lauf_heil` wirft beim Laden Unbrauchbares weg. Balken, Strecke, Build und „Build merken“ nutzt auch die Schlusstafel. Ansehen: `tools/kinobilder.sh /tmp/bilder was=laeufe,aus,sieg,viel,zahlen,abbruch,erster`.
 - `Sim.new(seed, events, load_out)`: Ohne `load_out` ist alles frei und kein Relikt aktiv, so misst die Simulation. Ruhm: `glory_parts`.
 - Texte: Deutsch steht im Code, Englisch in `texte/en.tsv`. Neue Texte dort eintragen, `python3 tools/texte.py` findet Lücken.
 

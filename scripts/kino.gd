@@ -633,7 +633,7 @@ func show_panel(which: String, at_tab := 0) -> void:
 	var band := PanelContainer.new()
 	band.add_theme_stylebox_override("panel", Ui.box(Ui.RED, Ui.INK, 0, 0, "band").rand_innen(34, 1))
 	head.add_child(band)
-	Ui.shadow(Ui.title(band, {"aufgaben": "Aufgaben", "buch": "Rezeptbuch", "relikte": "Relikte", "kessel": "Welcher Kessel läuft los?", "filme": "Was läuft heute?", "zettel": "Merkzettel"}[which], 36, Color("fff3d6")), 7)
+	Ui.shadow(Ui.title(band, {"aufgaben": "Aufgaben", "buch": "Rezeptbuch", "relikte": "Relikte", "kessel": "Welcher Kessel läuft los?", "filme": "Was läuft heute?", "zettel": "Merkzettel" if at_tab == 0 else "Letzte Runs"}[which], 36, Color("fff3d6")), 7)
 	Ui.push(head)
 	match which:
 		"aufgaben":
@@ -649,7 +649,11 @@ func show_panel(which: String, at_tab := 0) -> void:
 		"filme":
 			_film_page(v)
 		"zettel":
-			_zettel_page(v)
+			_tabs(head, ["Merkzettel", "Letzte Runs"])
+			if tab == 0:
+				_zettel_page(v)
+			else:
+				Rueckblick.seite(self, v)
 	var x := Ui.button(head, "Zurück", 18, close)
 	x.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	Ui.paint(x, Color("e58a80"), Color("ffb3a6"))
