@@ -183,7 +183,7 @@ func extra_line() -> String:
 					return "Er zieht den Waggon weg! Prügelt ihn los"
 				return "Er ist benommen, drauf!" if boss.look == 2 else "Er will den letzten Waggon"
 	if seats_taken() >= seats() and wagons.size() < MAX_WAGONS:
-		return tr("Alle %d Plätze besetzt.\nMehr Truppen brauchen einen Waggon") % seats()
+		return "Zug voll! Ein Waggon schafft Platz"
 	return tr("Plätze: %d von %d besetzt") % [seats_taken(), seats()]
 
 ## Meldungen, die es nur hier gibt: Text und Ton.
@@ -846,3 +846,6 @@ func defeat_reason() -> Dictionary:
 
 func fingerprint() -> String:
 	return (super() + str(wagons.map(func(w: Wagon) -> float: return w.hp), benches)).md5_text()
+
+func relikt_haerte() -> float:
+	return 0.0

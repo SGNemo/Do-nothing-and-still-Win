@@ -18,6 +18,8 @@ var t := 0.0
 var fight := Control.new()
 var sign_: Requisite.Tafel
 var wave: Label
+var danach: Icon # Hut der nächsten Welle oder der Boss, der gleich kommt
+var pfeil: Label
 var boss: Requisite.Rohr
 var life: Requisite.Topf
 var xp: Requisite.Rohr
@@ -49,7 +51,11 @@ func _ready() -> void:
 	sign_.wurf = 2.0
 	sign_.position = Vector2(PAD, 12)
 	fight.add_child(sign_)
-	wave = hud.title(sign_, "", 20, Hud.INK)
+	var zeile := hud._icons(sign_, 5)
+	wave = hud.title(zeile, "", 20, Hud.INK)
+	pfeil = hud.label(zeile, "►", 12, Color("7a675c"))
+	danach = Icon.make("q0", 25)
+	zeile.add_child(danach)
 	boss = hud.bar(fight, Hud.RED, Vector2(210, 15))
 	boss.position = Vector2(PAD + 2, 48)
 	life = Requisite.Topf.new(78.0)
@@ -118,6 +124,7 @@ func _build_toast() -> void:
 	toast_title = hud.title(v, "", 18, Hud.INK)
 	toast_text = hud.label(v, "", 13, Hud.INK)
 	toast_text.custom_minimum_size.x = 170
+	toast_text.add_theme_constant_override("line_spacing", -4)
 	toast_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 ## Nur zu sehen, wenn die Maus über dem Fenster ist
@@ -177,7 +184,6 @@ func draw(delta: float) -> void:
 		hint.visible = not over
 		if hud.nag.visible:
 			hint.text = hud.nag_label.text
-	sound_btn.text = hud.sound_btn.text
 	fight.visible = (not sim.paused or hud.szene) and not sim.over
 	veil.visible = not fight.visible and not hud.szene
 	if fight.visible:
@@ -195,7 +201,19 @@ func _fight(sim: Sim, over: bool) -> void:
 	else:
 		var n := "%d/%d" % [sim.wave + 1, sim.last_wave()] if sim.wave < sim.last_wave() else "%d" % (sim.wave + 1)
 		wave.text = "%s  %s" % [n, tr(sim.wave_name(sim.wave_kinds[sim.wave]))]
-	if wave.text != had:
+	var k: int = sim.wave_kinds[sim.wave + 1]
+	var bild := ""
+	if not there and not sim.is_boss_wave() and hud.einstieg.zeigt("wellen"):
+		if k >= Sim.W_BOSS1 and k <= Sim.W_BOSS3:
+			bild = Ui.BOSS_PIC[Programm.boss_bild(sim, k - Sim.W_BOSS1)]
+		elif sim.fragen[sim.wave + 1] >= 0:
+			bild = "q%d" % sim.fragen[sim.wave + 1]
+	var neu := danach.visible != (bild != "")
+	danach.visible = bild != ""
+	pfeil.visible = danach.visible
+	if bild != "":
+		hud._bild(danach, bild)
+	if wave.text != had or neu:
 		sign_.reset_size()
 	xp.value = hud.xp_bar.value
 	level.text = hud.xp_label.text
@@ -258,7 +276,7 @@ func _head(text: String, side: String) -> HBoxContainer:
 
 func _cards() -> void:
 	var sim := hud.sim
-	_head(tr("Level %d") % sim.player_level, hud._wave_hint(true))
+	_head(tr("Level %d") % sim.player_level, hud._wave_hint())
 	var g := GridContainer.new()
 	g.columns = 2
 	g.mouse_filter = MOUSE_FILTER_IGNORE
@@ -286,7 +304,7 @@ func _cards() -> void:
 		var again := _choice(last, hud.redeal_pressed.emit, Hud.PAPER)
 		again.size_flags_stretch_ratio = 0.6
 		again.tooltip_text = Hud.redeal_words(sim)
-		var w := _words(again, "Neue Karten", "" if tight else Hud.redeal_words(sim))
+		var w := _words(again, "Andere Karten", "" if tight else Hud.redeal_words(sim))
 		_centered(w)
 		if tight:
 			var l: Label = w.get_child(0)
@@ -398,7 +416,7 @@ func _card(g: Node, id: String) -> void:
 			neu.position = Vector2(-5, -5)
 		var taste := sim.new_taste(id) if hud.einstieg.zeigt("combo") else []
 		if taste.is_empty():
-			hud._needs(_corner(b), i, 16, true)
+			hud._fehlt(_corner(b), i, 16)
 		else:
 			var h := _corner(b)
 			var full := Hud.combo_hits(sim, taste)

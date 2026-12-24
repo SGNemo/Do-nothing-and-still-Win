@@ -61,12 +61,6 @@ static var ZUGABE_KRACH := 1.5
 static var PFEIFE_MAL := 0.7
 static var EI_MAL := 1.8
 
-## Für den Hinweis unter der Maus an der Truppenleiste
-static func erklaert(k: int, stufe: int) -> String:
-	var ts := TranslationServer
-	return "\n".join(["%s: %s" % [ts.translate(Sim.T_NAMES[k]), ts.translate(NAMES[k])], ts.translate(TEXT[k]),
-		"%s %d: %s" % [ts.translate("► Stufe" if stufe >= GROSS else "Ab Stufe"), GROSS, ts.translate(MEHR[k])]])
-
 static func gross(s: Sim, k: int) -> bool:
 	return s.level[k] >= GROSS
 

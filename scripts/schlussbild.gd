@@ -109,7 +109,11 @@ func zu() -> void:
 	feld = Control.new()
 
 func _gui_input(e: InputEvent) -> void:
-	if e is InputEventMouseButton and e.pressed and t > 0.4:
+	if e is InputEventMouseButton and e.pressed:
+		kurz()
+
+func kurz() -> void:
+	if visible and t > 0.4:
 		rest = 0.0
 
 func _process(delta: float) -> void:

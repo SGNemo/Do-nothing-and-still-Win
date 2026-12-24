@@ -17,9 +17,12 @@ static func fresh() -> Dictionary:
 		"stufe": 0, "stufe_frei": 0, # Schwierigkeit: gewählt und höchste offene, siehe Meta.STUFEN
 		"zahlen": {"runs": 0, "siege": 0, "gegner": 0, "welle": 0, "western": 0, "siege_western": 0, "krimi": 0, "siege_krimi": 0, "stempel": {}},
 		"sprache": "", "ton": true, "musik": 60, "geraeusche": 80, "filmklang": 80, "filmlook": 2, # Kinofilter: 0 aus bis 3 stark
+		"ruhig": false, "vollbild": false, # weniger Wackeln, Vollbild
 		"klein": {"groesse": 0, "schirm": -1, "x": 1.0, "y": 1.0}, # kleines Fenster, siehe fenster.gd
 		"gesehen": [], # Tipps für neue Spieler, siehe einstieg.gd
 		"zettel": [], "zettel_an": -1, # Merkzettel: bis zu drei Builds aus früheren Runs, siehe merken()
+		"angesehen": {"aufgaben": [], "buch": [], "kessel": [], "filme": [], "stufe": []}, # was im Kino nicht mehr als neu gilt, siehe neu()
+		"laeufe": [], # die letzten Runs, der neueste zuerst, siehe lauf_von()
 		"letzter_lauf": ""}
 
 func _init(where := "user://") -> void:
@@ -69,6 +72,7 @@ func _upgrade(d: Dictionary, _from: int) -> void:
 ## Füllt fehlende Felder auf und wirft weg, was es nicht mehr gibt. Unbekannte Felder bleiben erhalten.
 func _clean(d: Dictionary) -> Dictionary:
 	var base := fresh()
+	var kennt_neu := d.has("angesehen") # ältere Stände: alles gilt als gesehen, sonst wehen überall Fähnchen
 	if not d.has("gesehen") and d.get("zahlen") is Dictionary and int(d.zahlen.get("runs", 0)) >= 3: # kennt das Spiel schon
 		d.gesehen = Einstieg.TEXT.keys()
 	if not d.has("filmlook") and d.get("film") is bool and not d.film: # früher gab es nur an und aus
@@ -94,10 +98,14 @@ func _clean(d: Dictionary) -> Dictionary:
 	d.stufe = clampi(int(d.stufe), 0, d.stufe_frei)
 	d.zettel = d.zettel.filter(_zettel_heil).slice(0, ZETTEL)
 	d.zettel_an = clampi(int(d.zettel_an), -1, d.zettel.size() - 1)
+	d.laeufe = d.laeufe.filter(_lauf_heil).slice(0, LAEUFE)
 	if not pot_open(pot()):
 		d.kessel = "alt"
 	if not world_open(world()):
 		d.welt = Meta.WORLDS[0].id
+	if not kennt_neu:
+		for was: String in base.angesehen:
+			d.angesehen[was] = stand(was)
 	return d
 
 static func _same_kind(a: Variant, b: Variant) -> bool:
@@ -282,12 +290,31 @@ static func zettel_von(sim: Sim) -> Dictionary:
 	return {"karten": karten, "werte": sim.stat.duplicate(), "welle": sim.wave + 1, "sieg": sim.won and sim.bosses >= 3}
 
 ## Hebt einen Zettel auf und nimmt ihn gleich für den nächsten Run. Sind alle Plätze voll, geht der älteste, der gerade nicht gilt.
+## Steht derselbe Build schon drauf, gilt er einfach wieder.
 func merken(z: Dictionary) -> void:
+	for i in data.zettel.size():
+		if _gleich(data.zettel[i].karten, z.karten):
+			data.zettel_an = i
+			store()
+			return
 	if data.zettel.size() >= ZETTEL:
-		zettel_weg(1 if int(data.zettel_an) == 0 else 0)
+		zettel_weg(_opfer())
 	data.zettel.append(z)
 	data.zettel_an = data.zettel.size() - 1
 	store()
+
+func _opfer() -> int:
+	return 1 if int(data.zettel_an) == 0 else 0
+
+## Name des Zettels, der für den nächsten Platz macht. Leer: es ist noch Platz.
+func fliegt_raus() -> String:
+	return Kino.zettel_name(data.zettel[_opfer()]) if data.zettel.size() >= ZETTEL else ""
+
+static func _gleich(a: Array, b: Array) -> bool:
+	return a.size() == b.size() and a.all(func(id: String) -> bool: return b.has(id))
+
+func steht_drauf(karten: Array) -> bool:
+	return data.zettel.any(func(z: Dictionary) -> bool: return _gleich(z.karten, karten))
 
 func zettel_weg(i: int) -> void:
 	data.zettel.remove_at(i)
@@ -301,6 +328,79 @@ func zettel_an(i: int) -> void:
 
 func rezept() -> Array:
 	return data.zettel[int(data.zettel_an)].karten.duplicate() if int(data.zettel_an) >= 0 else []
+
+# ---------------------------------------------------------------- Neues im Kino
+
+## Alles, was es hinter dieser Tafel gerade gibt, als Kürzel. Was von Anfang an da ist, fehlt.
+func stand(was: String) -> Array[String]:
+	var out: Array[String] = []
+	match was:
+		"aufgaben":
+			out.assign(data.aufgaben)
+		"buch":
+			for k in Meta.BOOK_KEYS.size():
+				for i in Meta.BOOK_SIZE[k]:
+					if in_book(k, i):
+						out.append("%d-%d" % [k, i])
+		"kessel":
+			for i in range(1, Meta.POTS.size()):
+				if pot_open(i):
+					out.append(Meta.POTS[i].id)
+		"filme":
+			for i in range(1, Meta.WORLDS.size()):
+				if world_open(i):
+					out.append(Meta.WORLDS[i].id)
+		"stufe":
+			for i in range(1, int(data.stufe_frei) + 1):
+				out.append(str(i))
+	return out
+
+func neu(was: String) -> Array[String]:
+	return stand(was).filter(func(id: String) -> bool: return not data.angesehen.get(was, []).has(id))
+
+func angesehen(was: String) -> void:
+	if not neu(was).is_empty():
+		data.angesehen[was] = stand(was)
+		store()
+
+# ---------------------------------------------------------------- Rückblick
+## Ein Lauf ist reine Erinnerung fürs Kino (rueckblick.gd), kein Run wird daraus nachgespielt.
+
+const LAEUFE := 8
+enum { SIEG, ZERBROCHEN, AUFGEHOERT, ABGEBROCHEN } # nie umsortieren, steht im Spielstand
+
+static func lauf_von(sim: Sim, ruhm: int) -> Dictionary:
+	var z := zettel_von(sim)
+	var ende := SIEG if sim.won and not sim.stopped or sim.bosses >= 3 else AUFGEHOERT if sim.stopped else ZERBROCHEN if sim.hp <= 0.0 else ABGEBROCHEN
+	var l := {"welt": sim.welt(), "topf": Meta.POTS[sim.pot].id, "stufe": sim.stufe, "welle": sim.wave + 1, "wellen": sim.last_wave(), "bosse": sim.bosses,
+		"ende": ende, "von": "", "kind": 0, "ruhm": ruhm, "zeit": sim.time / Sim.PACE, "karten": z.karten, "werte": z.werte, "anteile": Rueckblick.anteile(sim).slice(0, 6)}
+	if sim.hp <= 0.0:
+		l.kind = sim.defeat_reason().kind
+		l.von = sim.enemy_name(l.kind)
+	return l
+
+static func _lauf_heil(l: Variant) -> bool:
+	if not l is Dictionary:
+		return false
+	for k: String in ["stufe", "welle", "wellen", "bosse", "ende", "kind", "ruhm", "zeit"]:
+		if not (l.get(k) is float or l.get(k) is int):
+			return false
+	return l.get("welt") is String and l.get("topf") is String and l.get("von") is String and int(l.stufe) in range(Meta.STUFEN.size()) \
+		and int(l.kind) in range(Sim.E_NAMES.size()) and Meta.POTS.any(func(p: Dictionary) -> bool: return p.id == l.topf) \
+		and l.get("karten") is Array and l.get("werte") is Array and l.werte.size() == 4 and (l.karten.is_empty() or _zettel_heil(l)) \
+		and l.get("anteile") is Array and l.anteile.all(func(a: Variant) -> bool: return a is Array and a.size() == 2 and a[0] is String and a[1] is float and _quelle_heil(a[0]))
+
+static func _quelle_heil(id: String) -> bool:
+	return id in ["w", "u", "f"] or id.substr(1).is_valid_int() and (id[0] == "t" and Sim.num(id) in range(Sim.KINDS) or id[0] == "f" and Sim.num(id) in range(Sim.MIX.size()))
+
+## Das günstigste Relikt, das als Nächstes zu haben ist: [Nummer, fehlender Ruhm]. Leer: alle da.
+func naechstes_relikt() -> Array:
+	var have := relics()
+	var best := -1
+	for i in Meta.RELICS.size():
+		if not have.has(i) and Meta.reachable(i, have) and (best < 0 or Meta.cost(i) < Meta.cost(best)):
+			best = i
+	return [] if best < 0 else [best, maxi(0, Meta.cost(best) - glory_free())]
 
 func in_book(chapter: int, i: int) -> bool:
 	return data.buch[Meta.BOOK_KEYS[chapter]].has(Meta.BOOK_IDS[chapter][i])
@@ -335,7 +435,10 @@ func share() -> float:
 
 ## Run zu Ende: alles auf einmal verbuchen und sichern. Gibt zurück, was neu ist.
 func finish(sim: Sim, run_id := "") -> Dictionary:
-	var news := {"parts": sim.glory_parts(sim.stopped), "ruhm": sim.glory(sim.stopped), "tasks": [], "book": [], "erster": Einstieg.erster_run(self)}
+	var news := {"parts": sim.glory_parts(sim.stopped), "ruhm": sim.glory(sim.stopped), "tasks": [], "book": [], "erster": Einstieg.erster_run(self), "beste": int(data.zahlen.welle)}
+	var karten: Array = zettel_von(sim).karten
+	news.gemerkt = steht_drauf(karten)
+	news.raus = fliegt_raus()
 	if run_id != "" and data.letzter_lauf == run_id: # schon verbucht
 		return news
 	news.tasks = fulfilled(sim)
@@ -363,6 +466,8 @@ func finish(sim: Sim, run_id := "") -> Dictionary:
 			data.stufe_frei = sim.stufe + 1
 			news.stufe = data.stufe_frei
 	data.letzter_lauf = run_id
+	data.laeufe = [lauf_von(sim, news.ruhm)] + data.laeufe.slice(0, LAEUFE - 1)
+	news.relikt = naechstes_relikt()
 	store()
 	drop_run()
 	return news

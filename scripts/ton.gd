@@ -67,8 +67,7 @@ var _pegel := 0.0 # 0 still, 1 normal
 var _dauer := 1.0
 var _spielt := 0.0 # Sekunden im laufenden Durchgang
 var _ruhe := 0.0
-var _tafel := PanelContainer.new()
-var _an_btn: Button
+var _probe := 0.0
 var film := Filmklang.new()
 var _verzug := 0.0 # so spät kommt der Ton aus dem Lautsprecher
 
@@ -98,7 +97,6 @@ func _ready() -> void:
 		_stimmen.append(p)
 	add_child(film)
 	_verzug = AudioServer.get_output_latency()
-	_bauen()
 	_stellen()
 
 ## Ausgesuchte Fassungen ohne geklärte Rechte, nicht im Repo
@@ -413,14 +411,15 @@ func setzen(ton: bool, m: int, g: int, f: int) -> void:
 	musik = clampi(m, 0, 100)
 	geraeusche = clampi(g, 0, 100)
 	film.staerke = clampi(f, 0, 100)
+	if is_node_ready():
+		_stellen()
+		film.stellen()
 
 func _stellen() -> void:
 	for e: Array in [["Musik", musik], ["Geraeusche", geraeusche]]:
 		var i := AudioServer.get_bus_index(e[0])
 		AudioServer.set_bus_volume_db(i, linear_to_db(maxf(pow(e[1] / 100.0, 2.0), 0.0001)))
 		AudioServer.set_bus_mute(i, not an or e[1] == 0)
-	if _an_btn != null:
-		_an_btn.text = knopf()
 
 func knopf() -> String:
 	return "Ton an" if an else "Ton aus"
@@ -430,47 +429,8 @@ func umschalten() -> void:
 	_stellen()
 	changed.emit()
 
-func auf_zu() -> void:
-	_tafel.visible = not _tafel.visible
-
-func zu() -> void:
-	_tafel.hide()
-
-func _bauen() -> void:
-	_tafel.theme = Ui.theme()
-	add_child(_tafel)
-	_tafel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	_tafel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_tafel.offset_right = -16
-	_tafel.offset_top = 62
-	_tafel.hide()
-	var v := Ui.rows(_tafel, 8)
-	Ui.title(v, "Ton", 28)
-	_regler(v, "Musik", musik, func(x: float) -> void: musik = int(x))
-	_regler(v, "Geräusche", geraeusche, func(x: float) -> void: geraeusche = int(x)).drag_ended.connect(func(_c: bool) -> void: spiel("neue-truppe", 8.0))
-	_regler(v, "Filmklang", film.staerke, func(x: float) -> void:
-		film.staerke = int(x)
-		film.stellen())
-	var h := Ui.line(v, 8)
-	_an_btn = Ui.button(h, knopf(), 16, umschalten)
-	Ui.push(h)
-	Ui.button(h, "Fertig", 16, zu)
-
-func _regler(p: Node, text: String, wert: int, f: Callable) -> HSlider:
-	var h := Ui.line(p, 12)
-	Ui.label(h, text, 18).custom_minimum_size.x = 110
-	var s := HSlider.new()
-	s.custom_minimum_size = Vector2(220, 34)
-	s.max_value = 100
-	s.step = 5
-	s.value = wert
-	s.focus_mode = Control.FOCUS_NONE
-	s.add_theme_stylebox_override("slider", Ui.box(Ui.INK, Ui.PAPER, 8, 5))
-	s.add_theme_stylebox_override("grabber_area", Ui.box(Ui.GOLD, Ui.INK, 8, 5))
-	s.add_theme_stylebox_override("grabber_area_highlight", Ui.box(Ui.GOLD, Ui.INK, 8, 5))
-	h.add_child(s)
-	s.value_changed.connect(func(x: float) -> void:
-		f.call(x)
-		_stellen())
-	s.drag_ended.connect(func(_c: bool) -> void: changed.emit())
-	return s
+## Kurzes Beispiel, während am Regler für Geräusche gedreht wird
+func probe() -> void:
+	if _uhr > _probe:
+		_probe = _uhr + 0.25
+		spiel("neue-truppe", 8.0)

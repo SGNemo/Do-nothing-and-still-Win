@@ -35,7 +35,7 @@ const TEXT := {
 	"k-relikte": "Dein erster Ruhm! Auf der Leinwand gibt es dafür Relikte. Die helfen in jedem Run.",
 	"k-aufgaben": "Die Plakate sind Aufgaben. Dafür gibt es neue Truppen und mehr.",
 	"k-buch": "Das Rezeptbuch merkt sich, wen du getroffen hast.",
-	"k-kessel": "Im Regal steht ein neuer Kessel! Der hat eigene Regeln.",
+	"k-kessel": "Ein neuer Kessel ist da! Rechts kannst du ihn aussuchen. Er hat eigene Regeln.",
 	"k-stufe": "Gewonnen! Jetzt gibt es eine härtere Vorstellung, mit mehr Ruhm."}
 
 var hud: Hud
@@ -199,15 +199,17 @@ func karten() -> void:
 	elif _neu("leiste") and l >= 2:
 		_zeig("leiste", hud.xp_bar, Vector2.UP, 0.12)
 	elif _neu("combo") and l >= AB.combo and _karte(_macht_combo) != null:
-		_zeig("combo", _karte(_macht_combo), Vector2.UP)
+		var k := _karte(_macht_combo)
+		var seite := Vector2.LEFT if k.get_index() == 0 else Vector2.RIGHT if k.get_index() == hud.card_row.get_child_count() - 1 else Vector2.DOWN
+		_zeig("combo", k, seite, 0.5 if seite == Vector2.DOWN else 0.92) # auf die Geschmäcker am unteren Rand, möglichst neben den Knöpfen
 	elif _neu("auslassen") and l >= AB.auslassen:
 		_zeig("auslassen", hud.keep_btn)
 	elif _neu("gold") and _karte(func(id: String) -> bool: return id[0] == "l") != null:
 		_zeig("gold", _karte(func(id: String) -> bool: return id[0] == "l"), Vector2.UP)
 	elif _neu("zeichen") and l >= AB.zeichen and _karte(_hat_zeichen) != null:
-		_zeig("zeichen", _karte(_hat_zeichen), Vector2.UP)
+		_zeig("zeichen", hud.unit_row) # dort stehen sie auch, und die Hand verdeckt nichts
 	elif _neu("fragen") and l >= AB.wellen + 1 and _karte(_hat_hut) != null:
-		_zeig("fragen", hud.programm, Vector2.LEFT)
+		_zeig("fragen", hud.programm, Vector2.DOWN)
 	elif _neu("meister") and _sorte("m") != null:
 		_zeig("meister", _sorte("m"), Vector2.UP)
 	elif _neu("handel") and _sorte("p") != null:
@@ -217,7 +219,7 @@ func karten() -> void:
 	elif _neu("neuziehen") and l >= AB.neuziehen:
 		_zeig("neuziehen", hud.redeal_btn, Vector2.RIGHT)
 	elif _neu("merken") and l >= AB.merken:
-		_zeig("merken", hud.card_row.get_child(0), Vector2.DOWN)
+		_zeig("merken", hud.card_row.get_child(-1).get_node("Nadel"), Vector2.RIGHT)
 	elif _neu("klein") and l >= AB.klein:
 		_zeig("klein", hud.small_btn, Vector2.DOWN)
 

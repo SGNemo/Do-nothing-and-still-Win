@@ -38,6 +38,19 @@ func _initialize() -> void:
 	put("spielstand.json", '{"version": 1, "zahlen": {"runs": 9}}')
 	s = Save.new(D)
 	ok("Wer das Spiel kennt, sieht alles und keine Tipps", Einstieg.im_kino(s, "kessel") and Einstieg.kino_tipp(s) == "" and s.data.gesehen.size() == Einstieg.TEXT.size())
+	# Fähnchen für Neues
+	wipe()
+	put("spielstand.json", '{"version": 1, "aufgaben": ["premiere", "umruehrer", "feinschmecker"], "stufe_frei": 2, "buch": {"truppen": ["skelett"]}, "zahlen": {"runs": 9, "siege": 2}}')
+	s = Save.new(D)
+	ok("Alter Stand: nichts gilt als neu", s.data.angesehen.keys().all(func(w: String) -> bool: return s.neu(w).is_empty()) and s.stand("kessel") == ["druck"])
+	s.data.aufgaben.append("diaet")
+	s.data.buch.truppen.append("golem")
+	s.store()
+	s = Save.new(D)
+	ok("Neues bleibt neu, bis man nachsieht", s.neu("kessel") == ["suppe"] and s.neu("aufgaben") == ["diaet"] and s.neu("buch") == ["0-3"] and s.neu("stufe").is_empty())
+	s.angesehen("kessel")
+	s = Save.new(D)
+	ok("Nachgesehen gilt nur für diese Tafel", s.neu("kessel").is_empty() and s.neu("aufgaben") == ["diaet"])
 	wipe()
 	s = Save.new(D)
 	s.data.ruhm = 500
@@ -135,6 +148,33 @@ func _initialize() -> void:
 	put("spielstand.json", '{"version": 1, "zettel": [{"karten": ["t99"], "werte": [0,0,0,0]}, {"karten": ["quatsch"]}, 7], "zettel_an": 2}')
 	s = Save.new(D)
 	ok("Kaputte Zettel fliegen raus", s.data.zettel.is_empty() and s.rezept().is_empty())
+	s = Save.new(D)
+	s.merken({"karten": ["t1", "t2"], "werte": [0, 0, 0, 0], "welle": 5, "sieg": false})
+	s.zettel_an(0)
+	s.merken({"karten": ["t2", "t1"], "werte": [1, 0, 0, 0], "welle": 9, "sieg": false})
+	ok("Derselbe Build kommt nicht doppelt auf den Merkzettel, gilt aber wieder", s.data.zettel.size() == 1 and s.data.zettel_an == 0 and s.steht_drauf(["t2", "t1"]))
+	# Rückblick
+	wipe()
+	put("spielstand.json", '{"version": 1, "ruhm": 5, "zahlen": {"runs": 9}}')
+	s = Save.new(D)
+	ok("Alter Stand ohne Rückblick lädt mit leerer Liste", s.data.laeufe.is_empty() and s.glory_total() == 5)
+	for i in Save.LAEUFE + 2:
+		topf.wave = i
+		topf.hp = 0.0
+		s.finish(topf, "l-%d" % i)
+	s.finish(topf, "l-%d" % (Save.LAEUFE + 1))
+	s = Save.new(D)
+	ok("Rückblick hält die letzten Runs über den Neustart, der neueste zuerst, keinen doppelt", s.data.laeufe.size() == Save.LAEUFE and int(s.data.laeufe[0].welle) == Save.LAEUFE + 2 and int(s.data.laeufe[1].welle) == Save.LAEUFE + 1)
+	s.merken({"karten": s.data.laeufe[3].karten, "werte": s.data.laeufe[3].werte, "welle": 3, "sieg": false})
+	s = Save.new(D)
+	ok("Build aus dem Rückblick gemerkt", s.rezept().has("t10") and s.rezept().has("g2"))
+	var heil: Dictionary = s.data.laeufe[0]
+	var krumm: Array = [heil, 7, {"welle": 3}]
+	for wechsel: Dictionary in [{"karten": ["t99"]}, {"topf": "eimer"}, {"kind": 40}, {"anteile": [["t77", 3.0]]}, {"anteile": [["", 3.0]]}, {"karten": null}, {"stufe": 60}]:
+		krumm.append(heil.merged(wechsel, true))
+	put("spielstand.json", JSON.stringify({"version": 1, "laeufe": krumm}))
+	s = Save.new(D)
+	ok("Kaputte Einträge im Rückblick fliegen raus", s.data.laeufe.size() == 1)
 	# Kesselregeln
 	var gear := {"troops": range(Sim.KINDS), "finds": [], "relics": [], "pot": Sim.K_DRUCK}
 	var k := Sim.new(5, false, gear)
