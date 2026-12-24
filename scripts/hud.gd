@@ -144,17 +144,20 @@ func _ready() -> void:
 
 
 
-func label(p: Node, text := "", size := 18, c := PALE) -> Label:
+func label(p: Node, text := "", size := 18, c := PALE, fest := false) -> Label:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_size_override("font_size", size)
+	if fest: # das kleine Fenster hat seine eigene Schrift
+		l.add_theme_font_size_override("font_size", size)
+	else:
+		Ui.schrift(l, size)
 	l.add_theme_color_override("font_color", c)
 	p.add_child(l)
 	return l
 
 ## Überschrift in geschwungener Schrift
-func title(p: Node, text := "", size := 34, c := PALE) -> Label:
-	var l := label(p, text, size, c)
+func title(p: Node, text := "", size := 34, c := PALE, fest := false) -> Label:
+	var l := label(p, text, size, c, fest)
 	l.add_theme_font_override("font", LOBSTER)
 	return l
 
