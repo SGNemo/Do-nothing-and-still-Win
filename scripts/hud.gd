@@ -1092,7 +1092,7 @@ func draw(delta: float) -> void:
 	danger.modulate.a = clampf((0.45 - life) / 0.25, 0.0, 1.0) * (0.8 + 0.2 * sin(t * 4.0))
 	mid.visible = (not sim.paused or szene) and not sim.over # neben den Karten steht schon, was als Nächstes kommt
 	left.visible = not sim.paused and not sim.over and not titel.haelt
-	unten.visible = not schluss.visible
+	unten.visible = not schluss.visible and not result.visible
 	wave_sign.modulate.a = 0.0 if titel.besetzt() else 1.0
 	corner.visible = (not schluss.visible or schluss.fertig()) and not result.visible # sonst lägen die Knöpfe auf der Schlusstafel
 	find_sign.modulate.a = 0.0 if schluss.visible else 1.0
