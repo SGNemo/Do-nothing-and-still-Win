@@ -28,7 +28,8 @@ const NEW_TEXT: Array[String] = ["Geht als Vorhut und wirft seinen Kopf", "Sprin
 	"Kegelt Gruppen um, am Ende kracht es", "Trommelt alle schneller und macht Skills bereit", "Zieht Gegner heran und ohrfeigt sie", "Legt Eier, jedes fünfte ist ein Riesenei"]
 const MIX_TEXT: Array[String] = ["Mauer, die Skelette abwirft", "Springt und hinterlässt Feuer", "Wolke voller Blitze", "Reitet durch, Tote folgen ihm", "Lässt Giftwolken stehen", "Speit Feuer von oben",
 	"Hört nie auf zu rollen", "Lärm schubst alle weg", "Saugt alle an und vergiftet sie", "Wirft brennende Eier ab", "Wer sie sieht, muss tanzen", "Feuert nach beiden Seiten"]
-const S_TEXT: Array[String] = ["Alle: +20 % Schaden", "Alle: +15 % Tempo", "Alle: +25 % Leben", "Nachschub kommt 35 % schneller"]
+const WERT_WAS: Array[String] = ["Schaden aller Truppen", "Tempo aller Truppen", "Leben aller Truppen", "Tempo beim Nachschub"]
+const WERT_JE: Array[int] = [20, 15, 25, 35] # Prozent je Punkt, wie in sim.gd
 const W_TEXT: Array[String] = ["", "viele auf einmal", "sie werfen von weitem", "wenige, aber dicke", "rührt XP aus dem Kessel", "blockiert den Kessel", "frisst Truppen, Nachschub hilft",
 	"leicht, viele Kisten", "die Toten helfen dir", "Nester am Weg", "Gegner von allen Seiten", "alles gleichzeitig", "der Kessel erholt sich", ""]
 const NAGS: Array[String] = [
@@ -64,11 +65,15 @@ var veil: ColorRect
 var glow: Requisite.Lampen
 var shop: VBoxContainer
 var shop_title: Label
-var shop_wave: Label
+var shop_wave: Label # was als Nächstes kommt
+var shop_tipp: Label # und was dagegen hilft
+var shop_topf: Label # was der Kessel gerade treibt
 var card_row: HBoxContainer
 var keep_btn: Requisite.Karte
 var keep_icon: Icon
 var keep_label: Label
+var keep_xp: HBoxContainer # XP vorher und nachher
+var redeal_rest: HBoxContainer
 var xp_bar: Requisite.Rohr
 var leiste: Array[Control] = [] # Truppen, Werte und Level am unteren Rand, jedes scheint für sich durch
 var durch: Array[float] = [0.0, 0.0, 0.0] # so lange noch
@@ -513,29 +518,39 @@ func _brewing(i: int) -> bool:
 				return true
 	return false
 
+## Level-up: oben Level und was kommt, in der Mitte die Karten (kartenblatt.gd), darunter Auslassen und Neuziehen
 func _build_shop() -> void:
 	shop = VBoxContainer.new()
 	_center(shop)
-	shop.offset_top = -58 # darunter bleiben die Combos zu sehen
-	shop.offset_bottom = -58
-	shop.add_theme_constant_override("separation", 12)
-	shop_title = title(shop, "", 46, PALE)
+	shop.offset_top = -64 # darunter bleiben Geschmäcker und Werte zu sehen (dazu)
+	shop.offset_bottom = -64
+	shop.add_theme_constant_override("separation", 14)
+	var kopf := _icons(shop, 26)
+	shop_title = title(kopf, "", 44, PALE)
+	shop_title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_shadow(shop_title)
 	shop_title.add_child(Requisite.Band.new())
-	shop_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	shop_wave = label(shop, "", 19)
+	var luft := Control.new() # hier hängt das Ende der Banderole
+	luft.custom_minimum_size.x = 6
+	kopf.add_child(luft)
+	programm.visibility_changed.connect(func() -> void: luft.visible = programm.visible)
+	kopf.add_child(programm)
+	programm.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var kommt := Ui.rows(kopf, -4)
+	kommt.alignment = BoxContainer.ALIGNMENT_CENTER
+	shop_wave = title(kommt, "", 23, PALE)
 	_shadow(shop_wave)
-	shop_wave.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	card_row = _icons(shop, 18)
-	programm.position = Vector2(24, 26)
-	programm.hide()
-	root.add_child(programm)
-	shop.visibility_changed.connect(func() -> void: programm.visible = shop.visible and shop_wave.visible)
+	shop_tipp = label(kommt, "", 16)
+	_shadow(shop_tipp)
+	shop_tipp.add_theme_constant_override("line_spacing", -4)
+	shop_topf = label(kommt, "", 16, GOLD)
+	_shadow(shop_topf)
+	card_row = _icons(shop, 16)
 	keep_btn = Requisite.Karte.new()
 	keep_btn.kerben = true
 	keep_btn.stolz = 1.02
 	keep_btn.neigung = 0.0
-	keep_btn.custom_minimum_size = Vector2(0, 60)
+	keep_btn.custom_minimum_size = Vector2(0, 62)
 	keep_btn.pressed.connect(func() -> void: keep_pressed.emit())
 	keep_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var low := Ui.line(shop, 14)
@@ -544,12 +559,23 @@ func _build_shop() -> void:
 	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	keep_icon = Icon.make("@topf-alt", 52)
 	h.add_child(keep_icon)
-	keep_label = label(h, "", 24, INK)
+	var w := Ui.rows(h, -4)
+	w.alignment = BoxContainer.ALIGNMENT_CENTER
+	title(w, "Nichts nehmen", 25, INK)
+	keep_label = label(w, "", 15, Color("4a3a34"))
+	keep_xp = _icons(h, 8)
+	Erklaerung.an(keep_btn, func() -> Dictionary: return Erklaerung.auslassen(sim))
 	redeal_btn = Requisite.Karte.new()
-	redeal_btn.custom_minimum_size = Vector2(210, 60)
+	redeal_btn.custom_minimum_size = Vector2(230, 62)
 	redeal_btn.kerben = true
 	redeal_btn.pressed.connect(func() -> void: redeal_pressed.emit())
 	low.add_child(redeal_btn)
+	Erklaerung.an(redeal_btn, func() -> Dictionary: return Erklaerung.neuziehen(sim))
+	var r := Ui.rows(redeal_btn, 0)
+	r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	r.alignment = BoxContainer.ALIGNMENT_CENTER
+	title(r, "Andere Karten", 23, INK).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	redeal_rest = _icons(r, 8)
 	nag = Requisite.Tafel.new(Vector4(20, 10, 20, 10))
 	nag.rad = 20.0
 	nag.set_anchors_preset(Control.PRESET_CENTER_TOP)
@@ -568,7 +594,7 @@ static func card_words(s: Sim, id: String) -> Array[String]:
 		"f":
 			return [Sim.T_NAMES[Sim.KNOCHEN + i], MIX_TEXT[i]]
 		"s":
-			return [Sim.S_NAMES[i], S_TEXT[i]]
+			return [Sim.S_NAMES[i], "%s: +%d %% ► +%d %%" % [ts.translate(WERT_WAS[i]), WERT_JE[i] * s.stat[i], WERT_JE[i] * (s.stat[i] + s.card_gain(id))]]
 		"w", "h":
 			var own: Array[String] = []
 			own.assign(s.extra_card(id))
@@ -586,17 +612,6 @@ static func card_words(s: Sim, id: String) -> Array[String]:
 ## Was die Karte kostet, leer bei allen ohne Haken
 static func card_catch(s: Sim, id: String) -> String:
 	return Karten.texte(s, id)[2] if Karten.eigen(id) else ""
-
-## Sorte einer Karte für den Aufkleber: [Text, Farbe] oder leer
-static func card_sort(id: String) -> Array:
-	match id[0]:
-		"g":
-			return ["GEWÜRZ", Icon.farbe(id).lightened(0.35)]
-		"p":
-			return ["TAUSCH", Color("ff9c86")]
-		"m":
-			return ["MEISTERKARTE", Color("cbb8ff")]
-	return []
 
 static func card_paper(id: String) -> Color:
 	return {"f": GOLD, "l": Color("ffdf8a"), "p": Color("f7d3c4"), "m": Color("d9ccff")}.get(id[0], PAPER)
@@ -621,16 +636,16 @@ static func pot_words(s: Sim) -> String:
 			return ts.translate("Vielfalt: alle %d %% stärker" if v >= 0 else "Noch zu wenig Vielfalt: alle %d %% schwächer") % absi(v)
 	return ""
 
-## Aufschrift für "Nichts nehmen", in drei Längen
+## Was "Nichts nehmen" bringt. Lang steht es neben den XP der großen Anzeige, kurz allein im kleinen Fenster.
 static func keep_words(s: Sim, brief := false) -> String:
 	var ts := TranslationServer
 	var gain := roundi(s.skip_gain() * 100.0)
 	if s.pot == Sim.K_SUPPE and s.sud < Sim.SUD.size() - 1:
 		var next: int = Sim.SUD[s.sud + 1]
-		return ts.translate("Nächste Karte x%d, +%d %% XP") % [next, gain] if brief else ts.translate("Köcheln lassen: Die nächste Karte zählt %d-fach, +%d %% XP") % [next, gain]
+		return ts.translate("Nächste Karte x%d, +%d %% XP") % [next, gain] if brief else ts.translate("Köcheln lassen: Die nächste Karte zählt %d-fach") % next
 	if s.pot == Sim.K_DRUCK and s.druck > 0:
-		return ts.translate("Dampf ablassen, +%d %% XP") % gain if brief else ts.translate("Nichts nehmen: Dampf ablassen und +%d %% XP bis zum Ende des Runs") % gain
-	return ts.translate("+%d %% XP bis zum Ende") % gain if brief else ts.translate("Nichts nehmen: +%d %% XP bis zum Ende des Runs") % gain
+		return ts.translate("Dampf ablassen, +%d %% XP") % gain if brief else "Lässt Dampf ab"
+	return ts.translate("+%d %% XP bis zum Ende") % gain if brief else "Mehr XP bis zum Ende des Runs"
 
 ## Schild an einer Karte: zählt mehrfach oder lässt den Topf knallen. [Text, Farbe] oder leer
 static func card_mark(s: Sim, id: String) -> Array:
@@ -643,154 +658,13 @@ static func card_mark(s: Sim, id: String) -> Array:
 	return []
 
 func _add_card(id: String) -> void:
-	var i := Sim.num(id)
-	var own := card_own(id)
-	var c := Icon.farbe(own)
-	var b := Requisite.Karte.new()
-	b.custom_minimum_size = Vector2(218 if sim.offer.size() < 5 else 200, 288)
-	b.farbe = card_paper(id)
-	b.bildfarbe = c
-	b.szene = Szenen.bild(Szenen.kuerzel(sim, id))
-	b.abriss = 46.0
-	b.disabled = not sim.can_take(id)
+	var b := Kartenblatt.bauen(self, id)
 	b.pressed.connect(func() -> void:
 		if root.visible:
 			b.reparent(root)
 			b.hinein(topf)
 		take_pressed.emit(id))
 	card_row.add_child(b)
-	var v := VBoxContainer.new()
-	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	v.offset_top = 15
-	v.offset_left = 13
-	v.offset_right = -13
-	v.offset_bottom = -b.abriss
-	v.add_theme_constant_override("separation", 2)
-	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(v)
-	var face := Icon.make(own, 122 if own[0] != "s" else 96)
-	face.visible = b.szene == null
-	var hold := CenterContainer.new()
-	hold.custom_minimum_size.y = 124
-	hold.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hold.add_child(face)
-	v.add_child(hold)
-	var words := card_words(sim, id)
-	var tl := title(v, words[0], 26, INK)
-	tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	Requisite.passend(tl, 26, b.custom_minimum_size.x - 28.0)
-	var x := label(v, words[1], 17, INK)
-	if Ui.TEXT.get_multiline_string_size(tr(words[1]), HORIZONTAL_ALIGNMENT_CENTER, b.custom_minimum_size.x - 28.0, 17).y > Ui.TEXT.get_height(17) * 2.5: # drei Zeilen: kleineres Bild
-		x.add_theme_font_size_override("font_size", 15)
-		x.add_theme_constant_override("line_spacing", -2)
-		b.bildhoch = 110.0
-		hold.custom_minimum_size.y = 102
-		face.custom_minimum_size = Vector2.ONE * 98.0
-	x.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	x.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	if id[0] in ["t", "l"]:
-		b.tooltip_text = Skill.erklaert(i, sim.level[i])
-	var taste := sim.new_taste(id) if einstieg.zeigt("combo") else []
-	var hits := combo_hits(sim, taste)
-	var rules := hits.map(func(g: int) -> String: return tr(Geschmack.REGEL[g][Geschmack.stufe(sim.aroma[g] + 1) - 1]))
-	var tall := 0.0
-	for s: String in rules:
-		tall += Ui.TEXT.get_multiline_string_size(s, HORIZONTAL_ALIGNMENT_CENTER, b.custom_minimum_size.x - 28.0, 15).y
-	if tall > 48.0: # viel zu sagen: kleineres Bild
-		b.bildhoch = 104.0
-		hold.custom_minimum_size.y = 96
-		face.custom_minimum_size = Vector2.ONE * 92.0
-	for n in rules.size(): # diese Karte macht eine Combo voll: sagen, was dann gilt
-		if rules.size() > 1 or tall > 48.0: # sonst passt beides: was die Truppe kann und was die Combo bringt
-			x.hide()
-		else:
-			x.add_theme_font_size_override("font_size", 14)
-			x.add_theme_constant_override("line_spacing", -3)
-			b.bildhoch = 92.0
-			hold.custom_minimum_size.y = 84
-			face.custom_minimum_size = Vector2.ONE * 82.0
-		var r := label(v, rules[n], 13 if tall > 85.0 else 15, Geschmack.COLOR[hits[n]].darkened(0.5))
-		r.add_theme_constant_override("line_spacing", -3)
-		r.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		r.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	if id[0] == "l" and x.text.length() > 34: # der Skill kann mehr
-		x.add_theme_font_size_override("font_size", 15)
-		x.add_theme_constant_override("line_spacing", -2)
-	if card_catch(sim, id) != "": # Tauschgeschäft oder Meisterkarte: rot darunter, was es kostet
-		x.add_theme_font_size_override("font_size", 15)
-		x.add_theme_constant_override("line_spacing", -2)
-		b.bildhoch = 92.0
-		hold.custom_minimum_size.y = 84
-		face.custom_minimum_size = Vector2.ONE * 82.0
-		var y := label(v, card_catch(sim, id), 15, Color("b3261a"))
-		y.add_theme_constant_override("line_spacing", -2)
-		y.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		y.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var stub := _icons(b, 5) # Abschnitt unten
-	stub.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	stub.offset_top = -b.abriss + 3.0
-	stub.offset_bottom = -5.0
-	var signs := einstieg.zeigt("zeichen")
-	if signs and id[0] == "s" and i < 3: # Wem fehlt dieser Wert für den Aufstieg?
-		for k in Sim.KINDS:
-			if sim.count[k] > 0 and sim.missing(k)[i] > 0:
-				if stub.get_child_count() == 0:
-					label(stub, "Aufstieg:", 15, PAPER_DIM)
-				stub.add_child(Icon.make("t%d" % k, 34))
-	elif not taste.is_empty():
-		stub.add_theme_constant_override("separation", 12)
-		for g: int in taste:
-			stub.add_child(Requisite.Combo.new(g, sim.aroma[g], 1, 30.0))
-	elif signs and id[0] == "t":
-		_needs(stub, i, 24, true)
-	elif id[0] == "l":
-		stub.add_child(Requisite.Sterne.new(mini(sim.level[i] + sim.card_gain(id), Sim.MAX_LEVEL), Sim.MAX_LEVEL, 24.0))
-	elif Karten.eigen(id): # wem hilft das?
-		var wer := Karten.wer(sim, id)
-		if id[0] == "g": # erst der Geschmack, dann wer ihn hat
-			stub.add_child(Icon.make("a%d" % (i / 2), 28, not wer.is_empty()))
-		for k in wer:
-			stub.add_child(Icon.make(Icon.of(k), 34))
-		if wer.is_empty() and id[0] == "g":
-			label(stub, "hilft gerade niemandem", 14, PAPER_DIM)
-	if stub.get_child_count() == 0: # Aufdruck, damit der Abschnitt nicht leer ist
-		stub.add_child(Requisite.Schnoerkel.new())
-	if id[0] == "t" and sim.count[i] == 0:
-		_sticker(b, "NEU", c.lightened(0.2), 17, 0.0)
-	if shop_wave.visible: # Diese Karte hilft gegen das, was kommt
-		var hilfe := HBoxContainer.new()
-		hilfe.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		hilfe.add_theme_constant_override("separation", -4)
-		for q in Fragen.offen(sim):
-			if Fragen.hilft(sim, id, q) > 0.0:
-				hilfe.add_child(Icon.make("q%d" % q, 42))
-		b.add_child(hilfe)
-		hilfe.position = Vector2(12.0, 99.0)
-	var duos := bekannte_duos(id)
-	for n in duos.size(): # ein Zusammenspiel, das man schon entdeckt hat, erkennt man wieder: der Partner steht oben links
-		var paar: Array = Duo.PAARE[duos[n]]
-		var ic := Icon.make("t%d" % (paar[0] if paar[1] == i else paar[1]), 44)
-		ic.disc = GOLD
-		ic.tooltip_text = tr(Duo.TEXT[duos[n]])
-		b.add_child(ic)
-		ic.position = Vector2(12.0, 30.0 + 40.0 * n)
-	var mark := card_mark(sim, id)
-	if mark.is_empty() and not combo_hits(sim, taste).is_empty():
-		mark = ["COMBO", Geschmack.COLOR[combo_hits(sim, taste)[0]].lightened(0.25)]
-	if not mark.is_empty():
-		_sticker(b, mark[0], mark[1], 21, 1.0)
-	if id[0] == "f":
-		_sticker(b, "GEHEIME MISCHUNG", PAPER, 16, 0.5)
-	var sort := card_sort(id)
-	if not sort.is_empty():
-		_sticker(b, sort[0], sort[1], 15, 0.5 if mark.is_empty() else 0.0)
-	var nadel := Requisite.Knopf.new("nadel", 38.0) # vormerken
-	nadel.name = "Nadel"
-	nadel.greif = 10.0 # knapp daneben soll nicht gleich die Karte nehmen
-	nadel.text = "Vormerken"
-	b.add_child(nadel)
-	nadel.position = Vector2(b.custom_minimum_size.x - 45.0, b.bildhoch - 22.0) # unten rechts am Bild
-	nadel.pressed.connect(func() -> void: pin_pressed.emit(id))
 
 ## Zeigt, welche Karte vorgemerkt ist
 func show_pins() -> void:
@@ -945,23 +819,37 @@ func open_shop() -> void:
 		_add_card(id)
 	show_pins()
 	redeal_btn.visible = sim.can_redeal() and einstieg.zeigt("neuziehen")
-	redeal_btn.text = tr("Andere Karten") + "\n" + redeal_words(sim)
+	Ui.clear(redeal_rest)
+	redeal_rest.add_child(Kartenblatt.Punkte.new(sim.redeals, 0, maxi(sim.redeals, Sim.REDEALS), GOLD, 15.0))
+	label(redeal_rest, redeal_words(sim), 15, Color("4a3a34"))
 	keep_btn.visible = einstieg.zeigt("auslassen")
-	shop_wave.visible = einstieg.zeigt("wellen")
-	programm.visible = shop_wave.visible
+	programm.visible = einstieg.zeigt("wellen")
+	shop_wave.visible = programm.visible
+	shop_tipp.visible = programm.visible
 	if programm.visible:
 		programm.zeig(sim)
+	var kommt := _wave_parts()
+	shop_wave.text = kommt[0]
+	shop_tipp.text = kommt[1]
+	shop_tipp.visible = shop_tipp.visible and kommt[1] != ""
+	var lang := Ui.TEXT.get_string_size(kommt[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	shop_tipp.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if lang > 400.0 else TextServer.AUTOWRAP_OFF
+	shop_tipp.custom_minimum_size.x = lang * 0.6 if lang > 400.0 else 0.0
+	shop_topf.text = pot_words(sim)
+	shop_topf.visible = shop_topf.text != ""
 	small_btn.visible = einstieg.zeigt("klein")
 	speed_btn.visible = not Einstieg.erster_run(einstieg.save)
 	keep_btn.farbe = Color("b9b5ae") if farblos else Color("cdee9a") # am Anfang ist alles grau
 	shop_title.text = tr("Level %d") % sim.player_level
-	shop_wave.text = _wave_hint() + ("\n" + pot_words(sim) if pot_words(sim) != "" else "")
 	keep_icon.kind = "@topf-" + Meta.POTS[sim.pot].id
 	keep_icon.queue_redraw()
 	keep_label.text = keep_words(sim)
-	if sim.xp_bonus > 0.0:
-		keep_label.text += "\n" + tr("Bisher: +%d %%") % roundi(sim.xp_bonus * 100.0)
-	keep_label.add_theme_font_size_override("font_size", 20)
+	keep_label.visible = keep_label.text != ""
+	Ui.clear(keep_xp)
+	title(keep_xp, "%+d %%" % roundi(sim.xp_bonus * 100.0), 24, PAPER_DIM)
+	keep_xp.add_child(Kartenblatt.Pfeil.new())
+	title(keep_xp, "%+d %%" % roundi((sim.xp_bonus + sim.skip_gain()) * 100.0), 30, INK)
+	label(keep_xp, "XP", 17, INK)
 	Requisite.plopp(shop_title, Vector2(0.5, 1.4))
 	for i in card_row.get_child_count(): # austeilen
 		(card_row.get_child(i) as Requisite.Karte).geben(0.07 * i)
@@ -972,7 +860,7 @@ func neue_sprache() -> void:
 	if sim == null:
 		return
 	unit_state = ""
-	find_box.set_meta("karten", -1)
+	find_state = ""
 	if result.visible:
 		show_end(news)
 	elif ask.visible:
@@ -986,17 +874,21 @@ func close_shop(extra := "") -> void:
 	if extra != "":
 		show_banner(extra)
 
-func _wave_hint(kurz := false) -> String:
+## Was als Nächstes kommt: [Name, was dagegen hilft]
+func _wave_parts() -> Array[String]:
 	if sim.boss != null:
-		return tr("%s ist da!") % tr(sim.enemy_name(sim.boss.kind))
+		return [tr("%s ist da!") % tr(sim.enemy_name(sim.boss.kind)), ""]
 	var k := sim.wave_kinds[sim.wave + 1]
 	var q := sim.fragen[sim.wave + 1]
 	var tip := sim.wave_tip(k) if sim.wave_tip(k) != "" else W_TEXT[k]
-	if q >= 0:
-		tip = tr(Fragen.TEXT[q]).trim_suffix(".")
-		if kurz: # kleines Fenster: nur der Rat, was hilft
-			return "%s: %s" % [tr(sim.wave_name(k)), tip.get_slice(". ", 1)]
-	return tr("Als Nächstes: %s") % tr(sim.wave_name(k)) + (" (%s)" % tr(tip) if tip != "" else "")
+	return [tr("Als Nächstes: %s") % tr(sim.wave_name(k)), tr(Fragen.TEXT[q]) if q >= 0 else tr(tip)]
+
+## Dasselbe in einer Zeile für das kleine Fenster, dort nur der Rat, was hilft
+func _wave_hint() -> String:
+	var teile := _wave_parts()
+	if sim.boss == null and sim.fragen[sim.wave + 1] >= 0:
+		return "%s: %s" % [tr(sim.wave_name(sim.wave_kinds[sim.wave + 1])), teile[1].get_slice(". ", 1)]
+	return teile[0] + (" (%s)" % teile[1] if teile[1] != "" else "")
 
 func show_banner(text: String) -> void:
 	banner.text = text

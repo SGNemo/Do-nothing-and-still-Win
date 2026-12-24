@@ -178,6 +178,7 @@ func _ton_changed() -> void:
 func pause_an() -> void:
 	if in_kino or sim == null or fenster.on or blende.laeuft or busy or pause.offen():
 		return
+	Erklaerung.zu()
 	get_tree().paused = true
 	pause.pause(sim)
 
