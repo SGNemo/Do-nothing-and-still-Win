@@ -568,6 +568,9 @@ func chosen(id: String, took := id != "") -> void:
 		hud.open_shop()
 
 func _process(delta: float) -> void:
+	if opt.has("ohneleiste"): # für Clips, die keine Truppen verraten sollen
+		for c in hud.leiste:
+			c.hide()
 	if mess.active():
 		mess.frame(delta)
 	if opt.has("woerter") and Engine.get_process_frames() % 15 == 0:

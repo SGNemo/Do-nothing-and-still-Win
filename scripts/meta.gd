@@ -86,7 +86,7 @@ static func progress(id: String, sim: Sim, zahlen: Dictionary) -> Array[int]:
 			"topfgucker":
 				return [zahlen.get("stempel", {}).size(), POTS.size()]
 		return [0, 1]
-	var west := sim as Western
+	var west: Variant = sim # Western oder Volldampf, beide zählen unter denselben Namen
 	if sim.welt() != ("western" if task(id).art == 3 else "suppe" if ONLY_SOUP.has(id) else sim.welt()):
 		return [0, 1]
 	match id:
