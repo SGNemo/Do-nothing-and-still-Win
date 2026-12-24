@@ -50,8 +50,6 @@ func zeig(id: int, form: int, p: Vector2, r: float, k: float, c: Color, vorrang:
 	if f == null:
 		f = Feld.new()
 		felder[id] = f
-	elif k < f.k - 0.35 and f.k > 0.55: # hat zugeschlagen
-		_schlag(f)
 	f.form = form
 	f.p = p
 	f.dir = dir
@@ -61,6 +59,12 @@ func zeig(id: int, form: int, p: Vector2, r: float, k: float, c: Color, vorrang:
 	f.c = c
 	f.vorrang = vorrang
 	f.gesehen = bild
+
+## Der Einschlag, im selben Bild wie das Wischbild der Figur
+func trifft(id: int) -> void:
+	if felder.has(id):
+		_schlag(felder[id])
+		felder.erase(id)
 
 func _schlag(f: Feld) -> void:
 	if nach.size() >= MAX:
@@ -81,8 +85,6 @@ func zeichne(delta: float) -> void:
 	for id: int in felder.keys():
 		var f: Feld = felder[id]
 		if f.gesehen != bild:
-			if f.k > 0.8:
-				_schlag(f)
 			felder.erase(id)
 		else:
 			da.append(f)
