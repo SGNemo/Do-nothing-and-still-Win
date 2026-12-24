@@ -324,7 +324,7 @@ static func karte(s: Sim, id: String, save: Save = null) -> Dictionary:
 
 ## Nichts nehmen
 static func auslassen(s: Sim) -> Dictionary:
-	var z := [zeile("Du bekommst jetzt nichts, dafür füllt sich die goldene Leiste bis zum Ende des Runs schneller. Ab und zu lohnt sich das, ständig nicht.")]
+	var z := [zeile("Du bekommst jetzt nichts, dafür sammelst du bis zum Ende des Runs mehr XP. Nach jeder Welle wird angespart, bei 100 % gibt es eine Karte extra.")]
 	if s.xp_bonus != 0.0:
 		z.append(zeile(_t("Bisher: %+d %%") % roundi(s.xp_bonus * 100.0), "", "leise"))
 	return zettel("Nichts nehmen", z)

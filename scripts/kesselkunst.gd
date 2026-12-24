@@ -129,6 +129,7 @@ static func _tritt(s: Sim) -> bool:
 					continue
 		s._shove(e, e.pos - s.kp, TRITT_STOSS)
 		s._hurt(e, d * TRITT_DMG * maxf(1.0, st), Sim.SRC_KESSEL)
+		Zutaten.tritt(s, e, stufe)
 	if g == Geschmack.KNALLIG:
 		s._blast(tg.pos, 2.2 + 0.4 * stufe, d * TRITT_KNALL * st, Sim.SRC_KESSEL)
 	elif g == Geschmack.SPRITZIG:

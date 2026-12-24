@@ -148,11 +148,13 @@ static func knall(s: Dammbruch, p: Vector2, nr: int) -> void:
 	var r := (2.7 if nr == 0 else 1.7) * g
 	var weiter: bool = nr < 2 + int(s.ausbau[Sim.SCHLEIM] * 0.4)
 	var n := 0
+	var vorher := s.kills
 	for e in nahe(s, p, r):
 		s.umhauen(e, Sim.SCHLEIM, e.pos - p + Vector2.from_angle(s.rng.randf() * TAU) * 0.3, s.rng.randf_range(4.0, 6.5), nr)
 		if weiter and e.air > 0.0 and n < 3 and s.rng.randf() < 0.45:
 			n += 1
 			e.bombe = nr + 1
+	s.blast_best = maxi(s.blast_best, s.kills - vorher)
 	if s.record_events:
 		s.events.append({"e": "knall", "pos": p, "r": r, "nr": nr})
 

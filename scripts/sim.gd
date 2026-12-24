@@ -364,6 +364,7 @@ class Unit:
 	var r_cd := 1.0 # nur Truppen: bis zum nächsten Ausraster, siehe rausch.gd
 	var r_t := 0.0 # und so lange dauert der laufende noch
 	var r_n := 0
+	var r_teil := 0 # Mischung: welche Zutat als Nächstes ausrastet
 	var zb := 0 # Zwischenboss, 0 = keiner, siehe zwischenboss.gd
 	# nur Bosse, siehe flucht.gd: was er gerade vorhat, wie lange noch, und wann der nächste große Angriff kommt
 	var akt := 0
@@ -489,6 +490,7 @@ var spawn_acc := 0.0
 var next_id := 1
 var events: Array = []
 var record_events := false
+var nackt := false # der Kampf ohne Kino und ohne alles, was daran hängt, siehe dammbruch.gd
 # Statistik
 var hurt_by: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 var recent_hurt: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]

@@ -54,12 +54,12 @@ func open(sim: Sim, news: Dictionary) -> void:
 	ab = Ablauf.new()
 	ab.klang.connect(klang.emit)
 	body.add_child(ab)
-	var an := _kopf(sim, lauf, int(news.get("beste", 0)) if not sim is Dammbruch else 0) - 0.2 # angekommen, jetzt die Zettel
+	var an := _kopf(sim, lauf, int(news.get("beste", 0)) if not sim.nackt else 0) - 0.2 # angekommen, jetzt die Zettel
 	blick = Ui.line(body, 14)
 	blick.alignment = BoxContainer.ALIGNMENT_CENTER
 	ab.wirf(_woran(sim, lauf, an + 0.4), an, -0.09)
 	ab.wirf(_gewirkt(sim, lauf, news, an + 0.5), an + 0.26, 0.07)
-	var versuch := sim is Dammbruch # kein Ruhm, kein Kino
+	var versuch := sim.nackt # kein Ruhm, kein Kino
 	if not versuch:
 		ab.wirf(_beute(news, an + 0.75), an + 0.52, -0.06)
 	_zahlen(sim, news)
@@ -225,7 +225,7 @@ func _woran(sim: Sim, lauf: Dictionary, at: float) -> Control:
 	else: # wie knapp es war
 		Ui.push(v)
 		_strich(v)
-		if sim is Dammbruch:
+		if sim.nackt:
 			_posten(v, "s0", tr("Sturm %d von %d") % [sim.wave + 1, sim.last_wave()])
 		elif sim.boss == null and sim.bosses < Rueckblick.bosse(lauf.welt).size():
 			var noch: int = sim.boss_wave() - sim.wave
@@ -287,7 +287,7 @@ func _gewirkt(sim: Sim, lauf: Dictionary, news: Dictionary, at: float) -> Contro
 		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		Ui.label(h, "+%d %%" % maxi(1, roundi(100.0 * sim.duo_dmg[i] / sum)), 16, Rueckblick.GRUEN).size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	Ui.push(v)
-	if news.get("erster", false) or lauf.karten.is_empty() or sim.wave < 5 or sim is Dammbruch: # kurzer Run: hier ist Platz für alle, die dabei waren
+	if news.get("erster", false) or lauf.karten.is_empty() or sim.wave < 5 or sim.nackt: # kurzer Run: hier ist Platz für alle, die dabei waren
 		_ensemble(v, sim, at + 0.35, 132.0)
 	else: # was gut war, will man wiederholen
 		Rueckblick.build(v, lauf.karten.filter(func(id: String) -> bool: return id[0] != "t"), lauf.werte, INNEN, 40.0)

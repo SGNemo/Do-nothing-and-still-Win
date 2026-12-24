@@ -24,7 +24,8 @@ static func fresh() -> Dictionary:
 		"zettel": [], "zettel_an": -1, # Merkzettel: bis zu drei Builds aus früheren Runs, siehe merken()
 		"angesehen": {"aufgaben": [], "buch": [], "kessel": [], "filme": [], "stufe": []}, # was im Kino nicht mehr als neu gilt, siehe neu()
 		"laeufe": [], # die letzten Runs, der neueste zuerst, siehe lauf_von()
-		"letzter_lauf": ""}
+		"letzter_lauf": "",
+		"kampf": 2} # seit 0.30 der neue Kampf. Fehlt das, kommt der Stand von früher, siehe _load()
 
 func _init(where := "user://") -> void:
 	dir = where if where.ends_with("/") else where + "/"
@@ -64,6 +65,8 @@ func _load() -> void:
 		note = "Dieser Spielstand kommt aus einer neueren Version. Eine Kopie ist aufgehoben."
 	elif v < VERSION:
 		_upgrade(found, v)
+	if any and not found.is_empty() and not found.has("kampf"): # Stand aus der Zeit vor dem neuen Kampf: gilt weiter, eine Kopie bleibt liegen
+		write(dir + "spielstand-vor-0.30.json", found)
 	data = _clean(found)
 
 func _upgrade(d: Dictionary, _from: int) -> void:
@@ -452,10 +455,10 @@ func finish(sim: Sim, run_id := "") -> Dictionary:
 	var z: Dictionary = data.zahlen
 	z.runs = int(z.runs) + 1
 	z.siege = int(z.siege) + (1 if sim.bosses >= 3 else 0)
-	if sim is Western:
+	if sim.welt() == "western":
 		z.western = int(z.western) + 1
 		z.siege_western = int(z.siege_western) + (1 if sim.bosses >= 3 else 0)
-	elif sim is Krimi:
+	elif sim.welt() == "krimi":
 		z.krimi = int(z.krimi) + 1
 		z.siege_krimi = int(z.siege_krimi) + (1 if sim.won else 0)
 	z.gegner = int(z.gegner) + sim.kills

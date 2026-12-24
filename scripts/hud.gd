@@ -523,7 +523,7 @@ func _unit(i: int, wahl: bool, signs: bool, combos: bool) -> void:
 	up.alignment = BoxContainer.ALIGNMENT_BEGIN
 	title(up, "x%d" % sim.bodies(i, sim.count[i]), 26 if not wahl else [26, 25, 21][eng], INK)
 	_papierrand(up.get_child(-1))
-	if _brewing(i) and not sim is Dammbruch: # kleiner Hinweis: Da lässt sich etwas mischen
+	if _brewing(i) and not sim.nackt: # kleiner Hinweis: Da lässt sich etwas mischen
 		title(up, "?", 24, RED)
 	var stars := Requisite.Sterne.new(sim.level[i], Sim.MAX_LEVEL, 17.0 if not wahl else [17.0, 16.0, 13.0][eng])
 	if not wahl or not signs:
@@ -1138,7 +1138,7 @@ func draw(delta: float) -> void:
 			toast_tween.play()
 	boss_box.visible = sim.boss != null
 	if sim.boss != null:
-		var face := Ui.BOSS_PIC[clampi((3 if sim is Western else 6 if sim is Krimi else 0) + sim.boss_kinds().find(sim.boss.kind), 0, Ui.BOSS_PIC.size() - 1)]
+		var face := Ui.BOSS_PIC[clampi((3 if sim.welt() == "western" else 6 if sim.welt() == "krimi" else 0) + sim.boss_kinds().find(sim.boss.kind), 0, Ui.BOSS_PIC.size() - 1)]
 		_bild(boss_face, face)
 		boss_bar.value = sim.boss.hp / sim.boss.max_hp
 		boss_bar.nachlauf(delta)

@@ -22,7 +22,7 @@ const TASKS: Array[Dictionary] = [
 	{"id": "gluehen", "art": 0, "name": "Bis zum Rand", "text": "Bring den Kessel zum Glühen.", "lohn": ["truppe", Sim.GEIST]},
 	{"id": "deckel", "art": 0, "name": "Topf sucht Deckel", "text": "Besiege den Deckel.", "lohn": ["truppe", Sim.FEUER]},
 	{"id": "feinschmecker", "art": 0, "name": "Nachtisch", "text": "Besiege den Feinschmecker.", "lohn": ["kessel", Sim.K_DRUCK]},
-	{"id": "masse", "art": 0, "name": "Massenszene", "text": "Besiege insgesamt 10.000 Gegner.", "lohn": ["fund", Sim.UEBERKOCHEN]},
+	{"id": "masse", "art": 0, "name": "Massenszene", "text": "Besiege insgesamt 30.000 Gegner.", "lohn": ["fund", Sim.UEBERKOCHEN]},
 	{"id": "happyend", "art": 0, "name": "Happy End", "text": "Gewinne drei Runs.", "lohn": ["ruhm", 300]},
 	{"id": "ueberlaenge", "art": 0, "name": "Überlänge", "text": "Spiel nach dem dritten Boss noch %d Wellen weiter.", "ziel": 3, "lohn": ["fund", Sim.NACHBEBEN]},
 	{"id": "stammkunde", "art": 0, "name": "Stammplatz", "text": "Beende zehn Runs.", "lohn": ["fund", Sim.RABATT]},
@@ -78,7 +78,7 @@ static func progress(id: String, sim: Sim, zahlen: Dictionary) -> Array[int]:
 	if sim == null: # im Kino: nur was über mehrere Runs zählt
 		match id:
 			"masse":
-				return [mini(10000, int(zahlen.get("gegner", 0))), 10000]
+				return [mini(30000, int(zahlen.get("gegner", 0))), 30000]
 			"happyend":
 				return [mini(3, int(zahlen.get("siege", 0))), 3]
 			"stammkunde":
@@ -86,7 +86,7 @@ static func progress(id: String, sim: Sim, zahlen: Dictionary) -> Array[int]:
 			"topfgucker":
 				return [zahlen.get("stempel", {}).size(), POTS.size()]
 		return [0, 1]
-	var west := sim as Western
+	var west: Variant = sim # die Zähler aus dem Western, siehe unten
 	if sim.welt() != ("western" if task(id).art == 3 else "suppe" if ONLY_SOUP.has(id) else sim.welt()):
 		return [0, 1]
 	match id:
@@ -134,7 +134,7 @@ static func progress(id: String, sim: Sim, zahlen: Dictionary) -> Array[int]:
 		"buffet":
 			return [mini(7, sim.kinds_max) if sim.pot == Sim.K_FONDUE else 0, 7]
 		"masse":
-			return [mini(10000, int(zahlen.get("gegner", 0)) + sim.kills), 10000]
+			return [mini(30000, int(zahlen.get("gegner", 0)) + sim.kills), 30000]
 		"happyend":
 			return [mini(3, int(zahlen.get("siege", 0)) + (1 if sim.bosses >= 3 else 0)), 3]
 		"ueberlaenge":
@@ -166,7 +166,7 @@ static func progress(id: String, sim: Sim, zahlen: Dictionary) -> Array[int]:
 		"hosentasche":
 			return [mini(5, sim.skip_best), 5]
 		"muskel":
-			return [sim.stat[Sim.KRAFT], Sim.MAX_STAT]
+			return [mini(Sim.MAX_STAT, sim.stat[Sim.KRAFT]), Sim.MAX_STAT]
 		"geburtstag":
 			return [mini(24, sim.mini_max), 24]
 		"klassentreffen":
@@ -352,14 +352,12 @@ const WORLDS: Array[Dictionary] = [
 
 ## Jede Welt hat eigene Regeln. Welche läuft, steht in der Ausrüstung des Runs ("welt").
 static func new_sim(s: int, with_events := false, load_out := {}) -> Sim:
-	if load_out.has("versuch"):
-		return Dammbruch.new(s, with_events, load_out)
 	match load_out.get("welt", ""):
 		"western":
 			return Western.new(s, with_events, load_out)
 		"krimi":
 			return Krimi.new(s, with_events, load_out)
-	return Sim.new(s, with_events, load_out)
+	return Dammbruch.new(s, with_events, load_out)
 
 static func world_index(id: String) -> int:
 	for i in WORLDS.size():
@@ -396,5 +394,5 @@ static func met(sim: Sim) -> Array:
 		if sim.duo_dmg[i] > 0.0:
 			out.append([4, i])
 	for b in mini(3, sim.bosses):
-		out.append([3, b + (3 if sim is Western else 6 if sim is Krimi else 0)])
+		out.append([3, b + (3 if sim.welt() == "western" else 6 if sim.welt() == "krimi" else 0)])
 	return out

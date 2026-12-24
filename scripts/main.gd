@@ -512,7 +512,7 @@ func new_run(s: int) -> void:
 		(sim as Dammbruch).lieb = int(opt.art)
 	if sim is Dammbruch and opt.has("rausch"): # zum Ansehen: diese Truppen sind schon ausgerastet, "4,9"
 		(sim as Dammbruch).zeig_rausch(opt.rausch.split(","), int(opt.get("wave", 9)) - 1)
-	if opt.has("wave") and not sim is Dammbruch: # zum Ansehen: später einsteigen
+	elif opt.has("wave"): # zum Ansehen: später einsteigen
 		sim.wave = int(opt.wave) - 1
 		sim.bosses = sim.wave / Sim.SECTION if not sim is Krimi else 0
 		while sim.wave_kinds.size() <= sim.wave + 1:
@@ -524,6 +524,8 @@ func new_run(s: int) -> void:
 		for i in Sim.BOSS_HP.size():
 			Sim.BOSS_HP[i] *= float(opt.bossleben)
 			Western.BOSS_LIFE[i] *= float(opt.bossleben)
+		for i in Dammbruch.BOSS_LEBEN.size():
+			Dammbruch.BOSS_LEBEN[i] *= float(opt.bossleben)
 		Krimi.BOSS_LIFE *= float(opt.bossleben)
 	auto_rng.seed = s * 7919 + 13
 	leave_kino()

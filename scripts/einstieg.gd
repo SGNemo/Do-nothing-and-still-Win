@@ -13,11 +13,11 @@ const PAUSE := 4.0 # und so lange ist danach Ruhe
 const TEXT := {
 	# Bei den Karten
 	"karte": "Such dir eine Zutat aus. Sie wirkt bis zum Ende. Kämpfen tun wir dann ganz allein.",
-	"leiste": "Besiegte Gegner füllen die goldene Leiste. Ist sie voll, darfst du wieder wählen.",
-	"auslassen": "Nichts dabei? Dann nimm nichts. Ab jetzt füllt sich die Leiste dafür schneller. Ab und zu lohnt sich das, ständig nicht.",
+	"leiste": "Besiegte Gegner füllen die goldene Leiste. Ist die Welle geschafft, darfst du wieder wählen.",
+	"auslassen": "Nichts dabei? Dann nimm nichts. Ab jetzt sammelst du mehr XP, dafür gibt es bald eine Karte extra. Ab und zu lohnt sich das, ständig nicht.",
 	"zeichen": "Die kleinen Zeichen verraten, welche Werte eine Art noch braucht, um aufzusteigen.",
 	"combo": "Jede Art hat zwei Geschmäcker. Ab zwei Arten mit demselben gibt es eine Combo, mit drei und vier wird sie besser.",
-	"gold": "Eine gelbe Karte! Damit steigt eine Art auf. Auf Stufe 4 rastet sie aus.",
+	"gold": "Eine gelbe Karte! Damit steigt eine Art auf. Auf Stufe 4 rastet sie aus, und dann bricht der Damm.",
 	"fragen": "Oben siehst du, was kommt. Trägt eine Karte denselben Hut, trifft sie genau diese Gegner doppelt.",
 	"gewuerz": "Ein Gewürz! Es hilft nur bestimmten Truppen. Wem, siehst du unten auf der Karte.",
 	"handel": "Ein Tauschgeschäft. Oben steht, was du bekommst, rot darunter, was es kostet.",
@@ -141,7 +141,7 @@ static func merken(s: Save, id: String) -> void:
 
 ## Ist das im laufenden Run schon zu sehen? Gilt auch für das kleine Fenster.
 func zeigt(was: String) -> bool:
-	if hud.sim is Dammbruch: # im Versuch zählt nur der Kampf
+	if hud.sim.nackt: # im Versuch zählt nur der Kampf
 		return was in ["neuziehen", "klein"] or was == "auslassen" and not hud.sim.offer.any(hud.sim.can_take)
 	if not erster_run(save) or hud.sim == null or hud.sim.player_level >= AB[was]:
 		return true
