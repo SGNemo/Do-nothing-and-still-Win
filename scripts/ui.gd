@@ -149,7 +149,7 @@ static func reward_text(lohn: Array) -> String:
 	var ts := TranslationServer
 	match lohn[0]:
 		"truppe":
-			return ts.translate("Neue Art: %s") % ts.translate(Sim.T_NAMES[lohn[1]])
+			return ts.translate("Neue Truppe: %s") % ts.translate(Sim.T_NAMES[lohn[1]])
 		"fund":
 			return ts.translate("Neues Fundstück: %s") % ts.translate(Sim.FINDS[lohn[1]][0])
 		"kessel":

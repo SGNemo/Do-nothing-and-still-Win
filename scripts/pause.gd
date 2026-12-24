@@ -133,7 +133,7 @@ func _knopf(p: Node, text: String, c: Color, f: Callable) -> Button:
 func _pause() -> void:
 	var stand := tr("Welle %d von %d, Level %d") % [sim.wave + 1, sim.last_wave(), sim.player_level] if sim.wave < sim.last_wave() else tr("Endlos, Welle %d, Level %d") % [sim.wave + 1, sim.player_level]
 	var v := _schild("Pause", stand + "\n" + tr("%s Minuten gespielt") % Hud.clock(sim.time / Sim.PACE))
-	erster = _knopf(v, "Weiter", Color("cdee9a"), weiter.emit)
+	erster = _knopf(v, "Weiterspielen", Color("cdee9a"), weiter.emit)
 	_knopf(v, "Einstellungen", Ui.PAPER, _zeig.bind("einstellungen"))
 	_knopf(v, "Ins Kino, der Run wartet", Ui.PAPER, kino.emit)
 	if not sim.over:

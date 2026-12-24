@@ -24,6 +24,12 @@ func _ready() -> void:
 	theme = Ui.theme()
 	body = Ui.rows(self, 10)
 	hide()
+	visibility_changed.connect(_mitte, CONNECT_DEFERRED)
+
+## Ist der Run im kleinen Fenster zu Ende gegangen, steht die Größe erst beim Vergrößern fest
+func _mitte() -> void:
+	if is_visible_in_tree():
+		set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 
 static func headline(sim: Sim) -> String:
 	if sim.won:
