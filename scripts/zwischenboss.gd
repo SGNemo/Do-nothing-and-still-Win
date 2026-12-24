@@ -3,8 +3,8 @@ extends RefCounted
 ## Sechs kleine Bosse zwischen den drei großen. Jeder hat einen Trick, den man sieht, und verlangt etwas anderes vom Aufbau.
 ## Im Spiel ist jeder eine Unit mit kind KOLOSS und zb > 0, geführt in Dammbruch.zwischen. Bilder: zwischenbild.gd.
 ##
-## Je Akt kommen zwei, im dritten und im fünften Sturm. In einem Run sieht man alle sechs, jeden einmal.
-## Danach gibt es sicher eine zweite Karte, und der Kessel flickt sich ein Stück.
+## Je Akt kommen zwei, im dritten und im fünften Sturm. In drei Akten sieht man alle sechs, jeden einmal. Geht der Run weiter, geht es von vorn los.
+## Danach gibt es sicher eine Kiste (mindestens selten), und der Kessel flickt sich ein Stück.
 ## Neue: Namen, Zeile in LEBEN_MAL, takt() und treffer() ergänzen, Bild in tools/werkstatt/zwischenbosse.py.
 
 enum { KEINER, PUDDING, ZWIEBEL, NUSS, GRAEBER, RADIESCHEN, OBER }
@@ -19,6 +19,7 @@ const SPAET: Array[int] = [NUSS, GRAEBER, OBER]
 static var AN := 1.0 # 0 schaltet sie ab, zum Vergleichen
 ## Leben je Auftritt, dazu was der Trick ausmacht
 static var LEBEN: Array[float] = [2600.0, 7500.0, 21000.0, 38000.0, 88000.0, 135000.0]
+const ENDLOS := 1.45 # Leben je weiterem Zwischenboss nach dem letzten Akt
 static var LEBEN_MAL: Array[float] = [0.0, 1.0, 0.85, 0.75, 1.0, 0.8, 0.65]
 static var WUCHT: Array[float] = [0.8, 1.1, 1.3, 1.5, 1.7, 2.0] # so hart schlägt er zu, gemessen am Koloss
 static var GEFOLGE := 0.75 # so viel vom üblichen Sturm kommt mit
@@ -59,11 +60,19 @@ static func folge(samen: int) -> Array[int]:
 	out.assign([f[0], f[1], s[0], f[2], s[1], s[2]])
 	return out
 
+## Der wievielte Zwischenboss kommt in diesem Sturm? -1: keiner. Zwei je Akt, auch wenn der Run endlos weitergeht.
+static func nummer(w: int) -> int:
+	return w / 7 * 2 + (0 if w % 7 == 2 else 1) if w % 7 == 2 or w % 7 == 4 else -1
+
+static func leben(s: Dammbruch, nr: int, art: int) -> float:
+	var l := LEBEN.size() - 1
+	return LEBEN[mini(nr, l)] * pow(ENDLOS, maxi(0, nr - l)) * LEBEN_MAL[art] * (s.boss_mul() if s.stufe >= Sim.V_WACHEN else 1.0)
+
 static func neu(s: Dammbruch, art: int, nr: int, at: Vector2) -> Sim.Unit:
 	var e := s._spawn(Sim.KOLOSS, at)
 	e.zb = art
 	e.frage = -1
-	e.max_hp = LEBEN[mini(nr, LEBEN.size() - 1)] * LEBEN_MAL[art]
+	e.max_hp = leben(s, nr, art)
 	e.hp = e.max_hp
 	e.emerge = AUFTRITT
 	e.cd = 2.0
@@ -80,14 +89,14 @@ static func neu(s: Dammbruch, art: int, nr: int, at: Vector2) -> Sim.Unit:
 	return e
 
 static func kommt(s: Dammbruch) -> void:
-	var nr := maxi(0, s.zwischenbosse().find(s.wave))
+	var nr := maxi(0, nummer(s.wave))
 	var art := s.zwischen_folge[nr % s.zwischen_folge.size()]
 	if s.zeig_zb > 0:
 		art = s.zeig_zb
 	s.zwischen_nr = nr + 1
 	s.zwischen_seit = s.time
 	s.zwischen_art = art
-	var at := s.kp + Vector2.from_angle(s.heading + 0.35 * (1 if nr % 2 else -1)) * 9.5
+	var at := s.kp + Vector2.from_angle(s.heading + 0.35 * (1 if nr % 2 else -1)) * 14.0
 	var e := neu(s, art, nr, at)
 	s._notiz("Zwischenboss " + NAMEN[art], nr)
 	if s.record_events:
@@ -96,7 +105,7 @@ static func kommt(s: Dammbruch) -> void:
 ## Rest seines Lebens, alle Stücke zusammen
 static func rest(s: Dammbruch) -> float:
 	var h := 0.0
-	var voll: float = LEBEN[mini(maxi(0, s.zwischen_nr - 1), LEBEN.size() - 1)] * LEBEN_MAL[s.zwischen_art]
+	var voll: float = leben(s, maxi(0, s.zwischen_nr - 1), s.zwischen_art)
 	for e in s.zwischen:
 		h += e.hp
 		if e.zb == PUDDING:
@@ -116,7 +125,7 @@ static func faellt(s: Dammbruch, e: Sim.Unit) -> void:
 	s.zwischen_log.append([e.zb, e.zn, snappedf(dauer, 0.1), snappedf(s.hp / s.max_hp, 0.01)])
 	s._notiz("weg " + NAMEN[e.zb], int(dauer))
 	s.hp = minf(s.max_hp, s.hp + s.max_hp * HEILT)
-	s.extra_picks += 1
+	s._open_chest(e.pos, 1) # die sichere Belohnung
 	for u in s.begraben: # alle Eingegrabenen klettern wieder heraus
 		u.dead = minf(u.dead, 0.3)
 	s.begraben.clear()
@@ -196,7 +205,7 @@ static func woher(s: Dammbruch, e: Sim.Unit, src: int) -> Vector2:
 
 static func _teilen(s: Dammbruch, e: Sim.Unit) -> void:
 	e.zs -= 1
-	var voll := LEBEN[mini(e.zn, LEBEN.size() - 1)] * LEBEN_MAL[PUDDING]
+	var voll := leben(s, e.zn, PUDDING)
 	var o := neu(s, PUDDING, e.zn, e.pos)
 	var quer := (s.kp - e.pos).orthogonal().normalized()
 	for k: Sim.Unit in [e, o]:

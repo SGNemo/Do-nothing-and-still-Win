@@ -157,6 +157,8 @@ func _feindkleid(s: Show, u: Sim.Unit) -> void:
 func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) -> void:
 	super(u, enemy, delta, alpha, moving)
 	var s: Show = shows[u.id]
+	if s.z.eis: # großer Moment: Alles steht, sonst wächst jede Figur mit jedem Filmbild weiter
+		return
 	if enemy:
 		if u.zb > 0:
 			zwischen.stelle(s, u, delta)

@@ -140,8 +140,11 @@ func bosse() -> Array[int]:
 func zwischenbosse() -> Array[int]:
 	return [2, 4, 9, 11, 16, 18]
 
+func hat_zwischenboss(w: int) -> bool: # nach dem letzten Akt geht es im selben Takt weiter
+	return w in zwischenbosse() or w >= sturm_zahl() and Zwischenboss.nummer(w) >= 0 and not zwischenbosse().is_empty()
+
 func art(w: int) -> int:
-	return MAUER if w in mauern() else BOSSKAMPF if w in bosse() else ZWISCHENBOSS if w in zwischenbosse() and Zwischenboss.AN > 0.0 else NORMAL
+	return MAUER if w in mauern() else BOSSKAMPF if w in bosse() else ZWISCHENBOSS if hat_zwischenboss(w) and Zwischenboss.AN > 0.0 else NORMAL
 
 func _plan_waves() -> void:
 	while wave_kinds.size() < sturm_zahl() + 2:

@@ -2,7 +2,7 @@ class_name Zwischenschild
 extends Control
 ## Kurzes Schild am unteren Rand: wer da kommt und woran man ihn packt. Hält nichts an, der Auftritt läuft dahinter weiter.
 
-const DAUER := 3.2
+const DAUER := 2.6
 
 static func zeig(hud: Hud, art: int, tempo := 1.0) -> void:
 	for c in hud.get_children():
@@ -14,7 +14,7 @@ static func zeig(hud: Hud, art: int, tempo := 1.0) -> void:
 	z._auf(art, tempo)
 
 func _auf(art: int, tempo: float) -> void:
-	set_anchors_preset(PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	var k := minf(size.x / 1280.0, size.y / 720.0)
 	var t := Requisite.Tafel.new(Vector4(26, 10, 34, 12))

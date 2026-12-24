@@ -9,6 +9,7 @@ const SCHALE := Color("b7b0b4")
 const KOMMT := {Zwischenboss.PUDDING: "fall", Zwischenboss.NUSS: "fall"}
 const SEITE := {Zwischenboss.ZWIEBEL: 9.0, Zwischenboss.RADIESCHEN: 17.0, Zwischenboss.OBER: 14.0}
 const GEHT := ["", "luftballon", "kreisel", "scheppert", "kreisel", "scheppert", "luftballon"]
+const GROSS := 1.5
 const EINZUG := 0.75 # Sekunden
 
 var w: DammbruchWelt
@@ -34,11 +35,14 @@ func stelle(s: World.Show, u: Sim.Unit, delta: float) -> void:
 			soll = [1.0, 0.5, 0.72, 1.05][u.zs]
 		Zwischenboss.ZWIEBEL:
 			soll = lerpf(0.72, 1.15, float(u.zs) / Zwischenboss.SCHALEN[mini(u.zn, 5)])
-	soll *= 1.0 + 0.05 * u.zn # später kommen sie größer
+	soll *= GROSS * (1.0 + 0.05 * u.zn) # später kommen sie größer
 	var g: float = lerpf(groesse.get(u.id, soll), soll, 1.0 - exp(-9.0 * delta))
 	groesse[u.id] = g
 	if not seit.has(u.id):
 		seit[u.id] = 0.0 if u.emerge > 0.0 else 9.0 # Stücke eines Puddings kommen ohne Auftritt
+		if u.emerge > 0.0 and KOMMT.has(u.zb):
+			s.z.art = KOMMT[u.zb]
+			s.z.seit = 0.0
 	seit[u.id] += delta
 	s.gleitet = false
 	s.f.x *= g
