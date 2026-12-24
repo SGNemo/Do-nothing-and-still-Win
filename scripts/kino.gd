@@ -868,7 +868,7 @@ func _pot_page(p: Node) -> void:
 		var pot: Dictionary = Meta.POTS[i]
 		var open_ := save.pot_open(i)
 		var b := Button.new()
-		b.custom_minimum_size = Vector2(266, 352)
+		b.custom_minimum_size = Vector2(266, 380)
 		b.disabled = not open_
 		var on := save.pot() == i
 		_choice(b, i, on, open_)

@@ -99,6 +99,13 @@ func stoss(_kraft: float) -> void:
 func getroffen() -> void:
 	pass
 
+## Sein Skill löst gerade aus. d: Richtung am Boden, oder null
+func kunst(d: Vector2) -> void: # Alter Kessel: holt mit dem Bein aus
+	k.tritt = 0.0
+	k.tritt_d = d
+	k.hip_y.v += 70.0
+	k.roll.v += signf(d.x) * 2.4 # lehnt sich zurück
+
 func dahinter() -> void: # hinter dem Topf
 	pass
 
@@ -196,6 +203,13 @@ class Druck extends Kesselwesen:
 	func getroffen() -> void:
 		zeiger.v += randf_range(-14.0, 14.0)
 		_paff(2)
+
+	func kunst(d: Vector2) -> void: # der Rückstoß wirft ihn fast um
+		k.hip_y.v -= 90.0
+		k.roll.v += signf(d.x) * 3.2
+		deckel.v += 190.0
+		zeiger.v -= 16.0
+		_paff(4)
 
 	func leben(delta: float) -> void:
 		var zu := _ruhig()
@@ -364,6 +378,12 @@ class Suppe extends Kesselwesen:
 	func getroffen() -> void:
 		kelle.v += 9.0
 
+	func kunst(_d: Vector2) -> void: # schöpft mit Schwung
+		rest = maxf(rest, 0.9)
+		kelle.v += 14.0
+		k.hip_y.v += 60.0
+		k.freu(0.9)
+
 	func leben(delta: float) -> void:
 		rest = maxf(0.0, rest - delta)
 		schmatz = maxf(0.0, schmatz - delta)
@@ -509,6 +529,12 @@ class Fondue extends Kesselwesen:
 	func getroffen() -> void:
 		wack.v += 9.0 * (1.0 if randf() < 0.5 else -1.0)
 		bart.v -= 12.0
+
+	func kunst(_d: Vector2) -> void: # Voilà!
+		wack.v += 16.0
+		bart.v += 14.0
+		feuer = maxf(feuer, 0.7)
+		k.freu(0.8)
 
 	func leben(delta: float) -> void:
 		neu = minf(1.0, neu + delta / 0.7)

@@ -226,13 +226,13 @@ Jeder besiegte Boss heilt den Kessel um ein Viertel.	Every defeated boss heals t
 Überdruck	Overpressure
 Fällt der Kessel zum ersten Mal unter ein Drittel, knallt es gewaltig.	The first time the cauldron drops below a third, there is a mighty bang.
 Der alte Kessel	The Old Cauldron
-Kann alles ein bisschen. Vor allem laufen.	Can do a bit of everything. Mostly walking.
+Kann alles ein bisschen. Vor allem laufen und treten: Wer ihm zu nahe kommt, fliegt. Der Tritt wirkt wie dein stärkster Geschmack.	Can do a bit of everything. Mostly walking and kicking: whoever gets too close goes flying. The kick works like your strongest flavour.
 Schnellkochtopf	Pressure Cooker
-Jede Karte macht Druck, und unter Druck spuckt er schneller. Die vierte knallt und kostet ihn ein Fünftel Leben. Nichts nehmen lässt Dampf ab.	Every card builds pressure, and under pressure it spits faster. The fourth goes bang and costs a fifth of its life. Taking nothing lets off steam.
+Jede Karte macht Druck: Er spuckt schneller und verbrüht Gegner, die dann jeder Knall härter trifft. Die vierte Karte kostet ihn ein Fünftel Leben. Nichts nehmen lässt Dampf ab.	Every card builds pressure: it spits faster and scalds enemies, who then take more from every bang. The fourth card costs a fifth of its life. Taking nothing lets off steam.
 Omas Suppentopf	Grandma's Soup Pot
-Einmal nichts nehmen: Die nächste Karte zählt doppelt. Zweimal: vierfach. Dafür nur drei Karten zur Wahl und kaum XP fürs Auslassen.	Skip once and the next card counts double. Skip twice: fourfold. But only three cards to choose from, and skipping gives hardly any XP.
+Einmal nichts nehmen: Die nächste Karte zählt doppelt, zweimal: vierfach. Nur drei Karten, kaum XP. Oma füttert deine Truppen stark, am besten wenige Arten.	Skip once and the next card counts double, skip twice: fourfold. Only three cards, hardly any XP. Grandma feeds your troops strong, and few kinds get the most.
 Fonduetopf	Fondue Pot
-Platz für sieben Arten, aber jede höchstens zweimal. Alle sind anfangs schwächer, ab der vierten macht jede Art alle stärker.	Room for seven kinds, but each only twice. Everyone starts out weaker, and from the fourth on every kind makes all of them stronger.
+Platz für sieben Arten, aber jede höchstens zweimal. Erst sind alle schwächer, ab der vierten Art stärker. Käsefäden verbinden Gegner: Ein Schlag trifft alle daran mit.	Room for seven kinds, but each only twice. Everyone starts out weaker, stronger from the fourth kind on. Cheese strands tie enemies together: one blow hurts all of them.
 Noch zu wenig Vielfalt: alle %d %% schwächer	Too little variety: everyone %d %% weaker
 Trägt Unterhosen, weil Hosen rutschen.	Wears underpants because trousers fall down.
 Will niemandem wehtun. Kann aber nicht anders.	Doesn't want to hurt anyone. Can't help it.
@@ -545,6 +545,7 @@ Späte Vorstellung	Late showing
 Neue Vorstellung, härter und mit mehr Ruhm	New show, harder and with more fame
 %s ruft Verstärkung!	%s calls for backup!
 Druck: voll! Die nächste Karte knallt	Pressure: full! The next card goes bang
+Alter Tritt: wirkt %s	Old kick: works %s
 Druck: %d von %d	Pressure: %d of %d
 Es köchelt: Die nächste Karte zählt %d-fach	Simmering: the next card counts %d times
 Vielfalt: alle %d %% stärker	Variety: everyone %d%% stronger

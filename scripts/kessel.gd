@@ -91,6 +91,8 @@ var leben := 1.0 # 0 bis 1, setzt world.gd. Davon hängen Blessuren und Müdigke
 var tiefst := 1.0 # so schlecht ging es ihm in diesem Run schon, geheilte Stellen tragen ein Pflaster
 var saft := Color.WHITE # Farbe des Suds, tropft aus den Rissen
 var stage := 0
+var tritt := -1.0 # 0 bis 1: er tritt gerade nach jemandem, nur gezeichnet, der Schritt läuft darunter weiter
+var tritt_d := Vector2.RIGHT
 var nur_topf := false # ohne Arme und Beine und ohne Marotten, für die kleinen Bilder im Regal
 var size := 1.0
 var tint := Color.WHITE
@@ -141,12 +143,17 @@ func reset(bild: String, heading: float) -> void:
 	laune_t = 0.0
 	last = false
 	aus = false
+	tritt = -1.0
 	leben = 1.0
 	tiefst = 1.0
 
 ## Kurze Gefühle, nur im Gesicht. Der Gang bleibt, wie er ist. Schmerz und Schreck unterbrechen die Freude nicht.
 func freu(sek: float) -> void:
 	_fuehl("freu", sek)
+
+## Sein Skill löst aus, siehe kesselkunst.gd
+func kunst(d: Vector2) -> void:
+	wesen.kunst(d)
 
 func schreck(sek: float) -> void:
 	if laune != "freu":
@@ -216,6 +223,9 @@ func update(delta: float, at: Vector3, heading: float, now_stage: int, now_size:
 	pos = p
 	_wehen(delta, v * delta / k, basis_)
 	wesen.leben(delta)
+	if tritt >= 0.0:
+		tritt += delta / 0.5
+		tritt = -1.0 if tritt >= 1.0 else tritt
 	global_transform = Transform3D(basis_.scaled_local(Vector3.ONE * k), at)
 	_build(basis_, k)
 
@@ -542,7 +552,10 @@ func _build(cam: Basis, k: float) -> void:
 	var gone := feet[1].pos - feet[0].pos
 	var order := clampf((gone.x * cam.x.x + gone.y * cam.x.z) / k / 26.0, -1.0, 1.0)
 	for i: int in [1 - near, near]:
-		_leg(feet[i], order * (i * 2 - 1), body, d, side, fs, cam, k)
+		if tritt >= 0.0 and i == near:
+			_kick(feet[i], order * (i * 2 - 1), body, d, side, cam, k)
+		else:
+			_leg(feet[i], order * (i * 2 - 1), body, d, side, fs, cam, k)
 		if i != near:
 			_arm(i, body, d, side)
 	var haut := tint
@@ -603,6 +616,24 @@ func _leg(f: Foot, hang: float, body: Transform2D, d: Vector2, side: Vector2, fs
 	var mid := (a + ankle) * 0.5
 	_hose(_curve(a, mid + (knee - mid) * 1.75, ankle, 11), 6.4)
 	_part("schuh", b, f.toe * signf(fs), Vector2(fs, 1.0) * 1.3 * (1.0 + 0.3 * maxf(0.0, d.y) * clampf(f.up / 50.0, 0.0, 1.0)))
+
+## Das vordere Bein holt aus und tritt zu. Der Fuß selbst bleibt, wo ihn der Gang braucht.
+func _kick(f: Foot, hang: float, body: Transform2D, d: Vector2, side: Vector2, cam: Basis, k: float) -> void:
+	var war := [f.pos, f.up, f.toe, f.stiff, f.swing]
+	var aus_ := smoothstep(0.0, 0.18, tritt) * (1.0 - smoothstep(0.2, 0.36, tritt)) # erst nach hinten
+	var hin := smoothstep(0.2, 0.36, tritt) * (1.0 - smoothstep(0.65, 1.0, tritt))
+	f.pos = f.pos.lerp(pos - tritt_d * 26.0 * k, aus_).lerp(pos + tritt_d * 62.0 * k, hin)
+	f.up = lerpf(lerpf(f.up, 20.0, aus_), 40.0, hin)
+	f.toe = lerpf(lerpf(f.toe, -0.9, aus_), 0.75, hin)
+	f.stiff = maxf(f.stiff * (1.0 - hin), hin)
+	f.swing = 0.5
+	var fs := signf(tritt_d.x if tritt_d.x != 0.0 else 1.0) * maxf(0.5, absf(tritt_d.x))
+	_leg(f, hang, body, d, side, fs, cam, k)
+	f.pos = war[0]
+	f.up = war[1]
+	f.toe = war[2]
+	f.stiff = war[3]
+	f.swing = war[4]
 
 func _arm(i: int, body: Transform2D, d: Vector2, side: Vector2) -> void:
 	if nur_topf:

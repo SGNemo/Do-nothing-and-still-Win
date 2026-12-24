@@ -48,6 +48,33 @@ static func _vorschau(sim: Sim, an: bool) -> void:
 static func _passt(plan: Array, k: int) -> bool:
 	return not plan.is_empty() and Geschmack.VON[k].has(plan[0])
 
+## Was der Skill des Kessels aus dieser Truppe macht, so wie es auf dem Plakat im Kino steht. Siehe kesselkunst.gd
+static func _zum_kessel(sim: Sim, count: Array, level: Array) -> float:
+	var arten := sim.mixes.size()
+	var knallt := 0.0
+	var alle := 0.01
+	var beste := 0.0
+	var geschmack := [0, 0, 0, 0, 0, 0]
+	for k in Sim.KINDS:
+		if count[k] > 0:
+			var x: float = count[k] * (1.0 + Sim.LEVEL_BONUS * (level[k] - 1))
+			arten += 1
+			alle += x
+			beste = maxf(beste, x)
+			knallt += x if Geschmack.VON[k].has(Geschmack.KNALLIG) else 0.0
+			for g: int in Geschmack.VON[k]:
+				geschmack[g] += 1
+	match sim.pot:
+		Sim.K_ALT:
+			return 1.0 + 0.12 * Geschmack.stufe(geschmack.max())
+		Sim.K_DRUCK:
+			return 1.0 + 0.6 * knallt / alle
+		Sim.K_SUPPE:
+			return 1.0 + Kesselkunst.SUPPE_KRAFT / pow(maxi(2, arten), 2.0) * beste / alle
+		Sim.K_FONDUE:
+			return 1.0 + (Sim.FONDUE_UP + 0.08) * maxi(0, arten - Sim.FONDUE_AB)
+	return 1.0
+
 static func stark(sim: Sim, plan: Array, count: Array, level: Array, stat: Array) -> float:
 	var s := 1.5 # der Kessel selbst mit seinen Winzlingen
 	for k in Sim.KINDS:
@@ -55,6 +82,7 @@ static func stark(sim: Sim, plan: Array, count: Array, level: Array, stat: Array
 			s += count[k] * (1.0 + Sim.LEVEL_BONUS * (level[k] - 1)) * _gefragt[k] * (1.2 if level[k] >= Sim.MAX_LEVEL else 1.0) * (VORLIEBE if _passt(plan, k) else 1.0)
 	for m in sim.mixes: # eine fertige Mischung sieht jeder
 		s += 3.0 * sim.power[m]
+	s *= _zum_kessel(sim, count, level)
 	var gut := 1.0
 	for g in Geschmack.ANZAHL:
 		var n: int = sim.prise[g]
