@@ -511,6 +511,13 @@ func _unit(i: int, wahl: bool, signs: bool, combos: bool) -> void:
 	if i >= Sim.KINDS:
 		var n := title(h, sim.art_name(i), 23 if wahl else 19, INK)
 		Requisite.passend(n, 23 if wahl else 19, [110.0, 92.0, 76.0][eng])
+		if sim is Dammbruch and i < Sim.KNOCHEN + Sim.MIX.size(): # die Stärkere der beiden trägt die Mischung
+			var teile: Array = Sim.MIX[i - Sim.KNOCHEN]
+			var stark: int = teile[0] if (sim as Dammbruch).wucht(teile[0]) >= (sim as Dammbruch).wucht(teile[1]) else teile[1]
+			var beide := Ui.rows(h, 0)
+			beide.alignment = BoxContainer.ALIGNMENT_CENTER
+			n.reparent(beide)
+			beide.add_child(Kraftprobe.Messer.new(sim, stark, [82.0, 74.0, 62.0][eng]))
 		return
 	if wahl and combos and eng < 2:
 		var taste := Ui.rows(h, 1)
@@ -1148,6 +1155,11 @@ func draw(delta: float) -> void:
 			toast_tween.pause()
 		elif not toast_tween.is_running():
 			toast_tween.play()
+	if banner_tween != null and banner_tween.is_valid(): # auch die Banderole wartet, sonst läuft sie ungesehen hinter den Karten ab
+		if sim.paused and not szene:
+			banner_tween.pause()
+		elif not banner_tween.is_running():
+			banner_tween.play()
 	boss_box.visible = sim.boss != null
 	if sim.boss != null:
 		var face := Ui.BOSS_PIC[Programm.boss_bild(sim, sim.boss_kinds().find(sim.boss.kind))]

@@ -147,7 +147,7 @@ func welle(sim: Sim, tempo := 1.0) -> void:
 	tafel.modulate.a = 1.0
 	tafel.show()
 	tafel.reset_size()
-	var gross := 1.0 if neu else 0.8
+	var gross := 1.0 if neu and not (sim is Dammbruch and sim.art(sim.wave) == Dammbruch.MAUER) else 0.88 if neu else 0.8
 	if hud.klein.visible:
 		gross *= 1.75
 	tafel.scale = Vector2.ONE * gross

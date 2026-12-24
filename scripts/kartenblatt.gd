@@ -93,7 +93,7 @@ static func sorte(s: Sim, id: String) -> Array:
 			return ["Neue Truppe", Color("9fdc7a")] if s.count[i] == 0 else ["Mehr davon", Color("f6ebd2")]
 		"l":
 			if s is Dammbruch and s.raging(i):
-				return ["Noch wilder!", Color("ff9c86")]
+				return ["Dreht auf!" if Kraftprobe.dreht_auf(s, i, s.card_gain(id)) else "Noch wilder!", Color("ff9c86")]
 			return ["Rastet aus!", Color("ff9c86")] if s.level[i] + s.card_gain(id) >= Sim.MAX_LEVEL else ["Aufstieg", Ui.GOLD]
 		"s":
 			return ["Wert", Icon.farbe(id).lightened(0.35)]

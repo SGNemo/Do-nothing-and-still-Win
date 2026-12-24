@@ -23,12 +23,12 @@ static func haelt(s: Dammbruch, w: int) -> float:
 static func zahl(x: float) -> int:
 	return maxi(1, roundi(x * MAL))
 
-## 0 prallt ab, 1 kommt nur mühsam durch, 2 bricht sie
+## 0 wird sehr schwer, 1 wird knapp, 2 reicht. Eine Ansage, kein Urteil: In echten Runs kam auch eine schwache Bande mal durch.
 static func urteil(wucht: float, haerte: float) -> int:
 	return 2 if zahl(wucht) >= zahl(haerte) else 1 if wucht >= haerte * Dammbruch.STANDFEST else 0
 
 static func ausgerastet(s: Sim) -> Array:
-	return range(Sim.KINDS).filter(func(k: int) -> bool: return s.count[k] > 0 and s.level[k] >= Sim.MAX_LEVEL)
+	return range(Sim.KINDS).filter(func(k: int) -> bool: return s.dabei(k) and s.level[k] >= Sim.MAX_LEVEL) # auch in einer Mischung zählt ihre Wucht
 
 static func staerkste(s: Dammbruch) -> int:
 	var da := ausgerastet(s)
@@ -54,7 +54,7 @@ static func zeilen(s: Dammbruch, w: int) -> Array:
 		out.append(Erklaerung.zeile("Nur Ausgerastete brechen sie", "", "schlecht"))
 	for k: int in da:
 		var u := urteil(s.wucht(k), h)
-		out.append(Erklaerung.zeile("%d: %s" % [zahl(s.wucht(k)), ts.translate(["prallt ab", "kommt mühsam durch", "bricht sie"][u])], "t%d" % k, ["schlecht", "", "gut"][u]))
+		out.append(Erklaerung.zeile("%d: %s" % [zahl(s.wucht(k)), ts.translate(["wird sehr schwer", "wird knapp", "reicht"][u])], "t%d" % k, ["schlecht", "", "gut"][u]))
 	return out
 
 ## Wucht jetzt und mit dieser Karte. Leer, wenn sie dieser Truppe nichts bringt.
@@ -68,12 +68,20 @@ static func mit_karte(s: Dammbruch, id: String, k: int) -> Array[int]:
 			s.ausbau[k] += Dammbruch.WILDER * n if i == k else 0.0
 		"s":
 			s.ausbau[k] += n * (1.0 if i == s.braucht(k)[0] else 0.5 if i == s.braucht(k)[1] else 0.0)
+	var rang := s.rang[k]
+	while s.rang[k] < Dammbruch.RAENGE.size() and s.ausbau[k] >= Dammbruch.RAENGE[s.rang[k]]: # dann dreht sie auf
+		s.rang[k] += 1
 	var neu := zahl(s.wucht(k))
 	s.ausbau[k] = war
+	s.rang[k] = rang
 	var out: Array[int] = []
 	if neu > alt:
 		out = [alt, neu]
 	return out
+
+## Dreht diese Truppe mit der Karte noch einmal auf?
+static func dreht_auf(s: Dammbruch, i: int, n: int) -> bool:
+	return s.rang[i] < Dammbruch.RAENGE.size() and s.ausbau[i] + Dammbruch.WILDER * n >= Dammbruch.RAENGE[s.rang[i]]
 
 ## Balken in der Truppenleiste: füllt sich bis zur nächsten Mauer, rechts stehen ihre Ziegel. Reicht die Wucht, brechen sie.
 class Messer extends Control:

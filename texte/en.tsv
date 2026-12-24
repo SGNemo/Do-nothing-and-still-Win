@@ -1244,12 +1244,14 @@ Hält Wucht %d aus. Nur Ausgerastete brechen sie.	Withstands force %d. Only bers
 Hält Wucht %d aus. %s: %d	Withstands force %d. %s: %d
 Hält Wucht %d aus	Withstands force %d
 Nur Ausgerastete brechen sie	Only berserk troops break it
-prallt ab	bounces off
-kommt mühsam durch	barely gets through
-bricht sie	breaks it
+wird sehr schwer	will be very hard
+wird knapp	will be close
+reicht	is enough
 Wucht %d	Force %d
 Wucht %d, die Mauer in Welle %d hält %d aus	Force %d, the wall in wave %d withstands %d
 Die Mauer steht noch! Jetzt kommt sie dicker.	The wall still stands! Now it comes back thicker.
 Mauer gebrochen!	Wall broken!
 Mauer ausgehalten!	Wall survived!
 da kommt nur ein starker Aufbau durch	only a strong build gets through
+Dreht auf!	Goes wild!
+%s: ausgerastet!	%s: berserk!
