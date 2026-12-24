@@ -324,7 +324,8 @@ Jede der zwölf Truppen hat einen Skill, der von selbst auslöst, siehe `scripts
 Ganzer Run auf dem Friedhof mit neuen Regeln, getrennt vom normalen Spiel. `scripts/dammbruch.gd` erbt von `Sim`, `scripts/dammbruch_welt.gd` von `World`, die Ausraster stehen in `scripts/rausch.gd` (Regeln) und `scripts/rauschbild.gd` (Bilder).
 - Start mit `dammbruch=1`, im Export über das Merkmal `dammbruch` (Vorlage "Versuch Dammbruch"). Eigener Spielstand unter `user://versuch`, der echte wird nur für die Einstellungen gelesen.
 - Drei Akte zu sieben Stürmen, der sechste ist die Mauer, der siebte der Boss. Zahlen in `STURM`, Bossleben in `BOSS_LEBEN`. Andere Welten überschreiben `sturm()`, `sturm_zahl()`, `mauern()`, `bosse()`, `_reihe()`, `_boss_kommt()` und `boss_kinds()`.
-- Kipppunkt: Erreicht eine Truppe Stufe 4 (`raging(k)`), bricht der Damm und ihr Ausraster läuft (`Rausch.takt`). Karten, die zu ihr passen, zählen in `ausbau[k]`. `wucht(k)` gegen `haerte` entscheidet, ob ein Treffer reicht. Beides hat keinen Deckel. `umhauen()` ist der eine Treffer, den alle Ausraster benutzen.
+- Kipppunkt: Erreicht eine Truppe Stufe 4 (`raging(k)`), bricht der Damm und ihr Ausraster läuft (`Rausch.takt`). Karten, die zu ihr passen, zählen in `ausbau[k]`. `wucht(k)` gegen `haerte` entscheidet, ob ein Treffer reicht. Beides hat keinen Deckel. Unter `STANDFEST` prallt der Treffer ab. `umhauen()` ist der eine Treffer, den alle Ausraster benutzen.
 - Zwei ausgerastete Truppen lösen sich gegenseitig aus (`Rausch.funke`, Häufigkeit `FUNKE`).
 - `scripts/flaechen.gd` zeigt am Boden, wo ein Angriff trifft. Höchstens 9 zugleich, Rot bleibt den Bossen.
 - Messen: `godot --headless --path . -s tools/dammbruch.gd -- runs=12 art=alle [style=nimm|fast|blind|nichts] [verlauf=1]`. `art=alle` legt sich bei Seed n auf Truppe n fest.
+- Ansehen: `dammbruch=1 rausch=4,9 wave=10` startet mit fertigen Ausrastern, `art=4` legt den Automaten auf eine Truppe fest.
