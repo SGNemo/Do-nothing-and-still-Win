@@ -3,7 +3,7 @@ extends Node
 ## Für Agenten: -- auto="ein Favorit" keep="jedes 4." seed=3 speed=8 shots=/pfad shotat=5,60 skip=1
 
 const SPEEDS: Array[float] = [1.0, 2.0, 4.0]
-const NAG_AT: Array[float] = [45.0, 180.0]
+const NAG_AT: Array[float] = [75.0, 240.0]
 
 var sim: Sim
 var world := World.new()
@@ -93,6 +93,7 @@ func _ready() -> void:
 	add_child(zoom_ruhe)
 	hud.result.merken_pressed.connect(func() -> void: save.merken(Save.zettel_von(sim)))
 	hud.result.klang.connect(ton.spiel)
+	hud.klopfer.klopft.connect(func() -> void: ton.spiel("kessel-wartet"))
 	hud.result.kino_pressed.connect(_szene.bind(to_kino))
 	hud.result.again_pressed.connect(func(same: bool) -> void: _vorhang(sim.seed_value if same else randi() % 1000000))
 	hud.speed_pressed.connect(func() -> void:
@@ -649,7 +650,7 @@ func _advance(delta: float) -> void:
 		if nags < NAG_AT.size() and waited > NAG_AT[nags]:
 			hud.show_nag(randi())
 			if not fenster.on: # nebenbei bleibt es bei dem einen leisen Ton
-				ton.spiel("kessel-wartet")
+				hud.klopfer.los()
 			nags += 1
 		return
 	if opt.has("skip"): # Für Screenshots: bis kurz vor das nächste Bild ohne Zeichnen vorspulen

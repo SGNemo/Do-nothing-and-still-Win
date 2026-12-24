@@ -316,7 +316,7 @@ func _cards() -> void:
 	last.size_flags_horizontal = SIZE_EXPAND_FILL
 	last.size_flags_vertical = SIZE_EXPAND_FILL
 	last.size_flags_stretch_ratio = 0.5 # neben zwei Reihen Karten eine halbe
-	var skip := _choice(last, hud.keep_pressed.emit, Color("b9b5ae") if hud.farblos else Color("cdee9a"))
+	var skip := _choice(last, hud.keep_pressed.emit, Color("cdee9a"))
 	var tight := neu and last.get_parent() == g # fünf Karten und Neuziehen: wenig Platz
 	_centered(_words(skip, "Nichts nehmen", tr("+%d %% XP") % roundi(sim.skip_gain() * 100.0) if tight and sim.pot != Sim.K_SUPPE else Hud.keep_words(sim, true)))
 	if neu:
