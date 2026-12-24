@@ -96,7 +96,11 @@ static func kommt(s: Dammbruch) -> void:
 	s.zwischen_nr = nr + 1
 	s.zwischen_seit = s.time
 	s.zwischen_art = art
-	var at := s.kp + Vector2.from_angle(s.heading + 0.35 * (1 if nr % 2 else -1)) * 14.0
+	var hin := Vector2.from_angle(s.heading + 0.35 * (1 if nr % 2 else -1))
+	hin.y = -absf(hin.y) # immer hinten im Bild, vorn steht das Schild davor
+	if absf(hin.x) < 0.5:
+		hin = Vector2(0.8 if hin.x >= 0.0 else -0.8, -0.6)
+	var at := s.kp + hin * 14.0
 	var e := neu(s, art, nr, at)
 	s._notiz("Zwischenboss " + NAMEN[art], nr)
 	if s.record_events:
