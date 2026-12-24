@@ -493,27 +493,10 @@ func _boss() -> void:
 		b.add_theme_font_size_override("font_size", 18)
 
 func _end() -> void:
-	var sim := hud.sim
-	_head("", "")
-	var l := _titel(panel, Ergebnis.headline(sim), 28, Hud.GOLD if sim.won else Color("ff8a70"))
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_fit(l, 28, 440)
-	var parts: Array[String] = [tr("+%d Ruhm") % hud.news.ruhm]
-	if hud.news.tasks.size() > 0:
-		parts.append(tr("Erledigte Aufgaben: %d") % hud.news.tasks.size())
-	var y := _text(panel, " · ".join(parts), 17)
-	y.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var why := _text(panel, "", 14, Hud.DIM)
-	why.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	why.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	why.size_flags_vertical = SIZE_EXPAND_FILL
-	if sim.hp <= 0.0:
-		var r := sim.defeat_reason()
-		why.text = tr("Zerstört von: %s (%d %% des Schadens am Ende).") % [tr(sim.enemy_name(r.kind)), r.share]
+	hint = Schlussklein.bau(panel, hud.sim, hud.news, size.x - PAD * 2.0, hud.result.klang.emit)
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 6)
-	h.custom_minimum_size.y = 56
+	h.size_flags_vertical = SIZE_EXPAND_FILL
 	panel.add_child(h)
 	_choice(h, big_pressed.emit, Hud.GOLD).text = "Auswertung ansehen"
 	_choice(h, hud.result.again_pressed.emit.bind(false), Hud.PAPER).text = "Gleich nochmal"

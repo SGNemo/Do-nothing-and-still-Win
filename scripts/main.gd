@@ -57,6 +57,7 @@ func _ready() -> void:
 		add_child(n)
 	pause.lies = einstellung
 	pause.setz = einstellen
+	pause.hud = hud
 	add_child(pause)
 	tasten.bereich = _tasten_bereich
 	tasten.name_ = _tasten_name
@@ -86,6 +87,7 @@ func _ready() -> void:
 		sim.give_up())
 	pause.zugemacht.connect(_sichern)
 	hud.result.merken_pressed.connect(func() -> void: save.merken(Save.zettel_von(sim)))
+	hud.result.klang.connect(ton.spiel)
 	hud.result.kino_pressed.connect(_szene.bind(to_kino))
 	hud.result.again_pressed.connect(func(same: bool) -> void: _vorhang(sim.seed_value if same else randi() % 1000000))
 	hud.speed_pressed.connect(func() -> void:
@@ -108,6 +110,7 @@ func _ready() -> void:
 		quit_after = true
 		resume())
 	kino.settings_pressed.connect(pause.einstellungen)
+	kino.klang.connect(func(n: String, db: float) -> void: ton.spiel(n, db))
 	kino.quit_pressed.connect(func() -> void: get_tree().quit())
 	_near()
 	if opt.has("zufall"): # zum Vergleichen zweier Fassungen: jedes Bild kommt genau gleich wieder

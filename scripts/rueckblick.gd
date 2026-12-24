@@ -47,7 +47,7 @@ static func quelle_name(id: String) -> String:
 	return Sim.T_NAMES[Sim.num(id) + (Sim.KNOCHEN if id[0] == "f" else 0)]
 
 ## Eine Zeile je Quelle: Bild, Name, Balken, Prozent. Der stärkste Balken ist voll.
-static func balken(p: Node, liste: Array, breit: float, hoch := 38.0, warte := -1.0) -> void:
+static func balken(p: Node, liste: Array, breit: float, hoch := 38.0, ab: Ablauf = null, wann := 0.0) -> void:
 	for i in liste.size():
 		var id: String = liste[i][0]
 		var h := Ui.line(p, 8)
@@ -60,14 +60,16 @@ static func balken(p: Node, liste: Array, breit: float, hoch := 38.0, warte := -
 		var oben := Ui.line(v)
 		var n := Ui.label(oben, quelle_name(id), 16, Ui.INK)
 		n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		Ui.label(oben, "%d %%" % liste[i][1], 16, Ui.INK)
+		var zahl := Ui.label(oben, "%d %%" % liste[i][1], 16, Ui.INK)
 		var b := Balken.new()
 		b.voll = float(liste[i][1]) / maxf(1.0, float(liste[0][1]))
 		b.farbe = Color("e0912a") if i == 0 else Color("d3b27a")
 		b.custom_minimum_size = Vector2(breit - hoch - 8.0, 11)
 		v.add_child(b)
-		if warte >= 0.0:
-			b.wachse(warte + i * 0.08)
+		if ab != null: # einer nach dem anderen, die Zahl läuft mit
+			ab.plopp(ic, wann + i * 0.11)
+			ab.dauert(wann + i * 0.11, 0.42, func(x: float) -> void: b.jetzt = Ablauf.weich(x))
+			ab.zaehle(zahl, wann + i * 0.11, 0.42, float(liste[i][1]), func(x: int) -> String: return "%d %%" % x)
 
 ## Truppen und besondere Karten eines Builds in Reihen
 static func build(p: Node, karten: Array, werte: Array, breit: float, gross := 46.0) -> void:
@@ -109,6 +111,7 @@ static func _tr(s: String) -> String:
 ## Gezeichneter Balken
 class Balken extends Control:
 	var voll := 1.0
+	var vorher := 0.0 # so weit war er schon, der Zuwachs ist heller
 	var farbe := Color("e0912a")
 	var jetzt := 1.0:
 		set(x):
@@ -116,26 +119,27 @@ class Balken extends Control:
 			queue_redraw()
 	func _init() -> void:
 		mouse_filter = MOUSE_FILTER_IGNORE
-	func wachse(warte: float) -> void:
-		jetzt = 0.0
-		var tw := create_tween()
-		tw.tween_property(self, "jetzt", 1.0, 0.45).set_delay(warte).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size)
 		Requisite.form(Requisite.eckig(r, size.y * 0.35), Color("dccba4"), 2.0, 1, 0.0)
-		var w := (size.x - 4.0) * voll * jetzt
-		if w > size.y:
-			Requisite.form(Requisite.eckig(Rect2(2, 2, w, size.y - 4.0), size.y * 0.2), farbe, 0.0, 2, 0.14)
+		for teil: Array in [[lerpf(vorher, voll, jetzt), farbe], [vorher, farbe.darkened(0.3)]]:
+			var w: float = (size.x - 4.0) * teil[0]
+			if w > size.y:
+				Requisite.form(Requisite.eckig(Rect2(2, 2, w, size.y - 4.0), size.y * 0.2), teil[1], 0.0, 2, 0.0)
 		Requisite.raus(self)
 
 ## Der ganze Run als Strecke: eine Kerbe je Welle, die Bosse als Haltestellen, der Kessel steht, wo es zu Ende war.
 class Weg extends Control:
+	const DUNKEL := Color(0.32, 0.28, 0.32)
 	var welle := 1
 	var laenge := 21
 	var besiegt := 0
 	var rekord := 0 # Fähnchen, 0: keins
 	var bilder: Array = []
 	var topf: Icon
+	var halte: Array[Icon] = [] # die Bosse
+	var kaputt := false
+	var ab: Ablauf
 	var bis := 0.0:
 		set(x):
 			bis = x
@@ -150,11 +154,13 @@ class Weg extends Control:
 		mouse_filter = MOUSE_FILTER_IGNORE
 		for i in bilder.size():
 			var ic := Icon.make(bilder[i], 44)
-			ic.disc = Color("f0c24a") if i < besiegt else Color("a3978a")
-			ic.modulate = Color.WHITE if i <= besiegt and welle >= _bosswelle(i) else Color(0.32, 0.28, 0.32)
 			ic.size = Vector2(44, 44)
+			ic.pivot_offset = Vector2(22, 22)
 			ic.position = Vector2(_x(_bosswelle(i)) - 22.0, 14)
+			ic.disc = Color("a3978a")
+			ic.modulate = DUNKEL
 			add_child(ic)
+			halte.append(ic)
 			if i < besiegt:
 				var haken := Icon.make("@z-haken", 24)
 				haken.size = Vector2(24, 24)
@@ -163,8 +169,7 @@ class Weg extends Control:
 		topf = Icon.make("@topf-" + lauf.topf, 42)
 		topf.size = Vector2(42, 42)
 		topf.pivot_offset = Vector2(21, 38)
-		if int(lauf.ende) == Save.ZERBROCHEN:
-			topf.rotation = 0.4
+		kaputt = int(lauf.ende) == Save.ZERBROCHEN
 		add_child(topf)
 		bis = 1.0
 	func _bosswelle(i: int) -> int:
@@ -175,15 +180,39 @@ class Weg extends Control:
 		var x := _x(minf(welle, laenge)) * bis + 20.0 * (1.0 - bis)
 		if topf != null:
 			topf.position = Vector2(x - 21.0 - (38.0 if _am_boss() else 0.0), 2)
+			if ab == null or ab.still or bis < 1.0:
+				topf.rotation = 0.4 if kaputt and bis >= 1.0 else 0.0
+			elif kaputt: # angekommen und umgefallen
+				topf.create_tween().tween_property(topf, "rotation", 0.4, 0.3).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+		for i in halte.size(): # wer unterwegs besiegt wurde, bekommt im Vorbeifahren seinen Haken
+			var ic := halte[i]
+			if ic.modulate == Color.WHITE and bis > 0.0:
+				continue
+			var da := i <= besiegt and welle >= _bosswelle(i) and x >= _x(_bosswelle(i)) - 0.5
+			ic.modulate = Color.WHITE if da else DUNKEL
+			ic.disc = Color("f0c24a") if da and i < besiegt else Color("a3978a")
+			ic.queue_redraw()
+			if ic.get_child_count() > 0:
+				ic.get_child(0).visible = da
+			if da and ab != null and not ab.still:
+				Requisite.plopp(ic, Vector2(1.5, 0.6), 0.45)
+				if i < besiegt:
+					ab.jetzt_knall(ic, 26.0)
 		queue_redraw()
 	func _am_boss() -> bool:
 		for i in bilder.size():
 			if absi(mini(welle, laenge) - _bosswelle(i)) < 1:
 				return true
 		return false
-	func fahre(warte: float) -> void:
-		bis = 0.0
-		create_tween().tween_property(self, "bis", 1.0, 0.7).set_delay(warte).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	## Fährt los und gibt zurück, wann er ankommt. `mit` bekommt unterwegs die Welle, an der er gerade steht.
+	func fahre(a: Ablauf, wann: float, mit := Callable()) -> float:
+		ab = a
+		var lang := clampf(0.35 + 0.025 * welle, 0.45, 0.85)
+		ab.dauert(wann, lang, func(x: float) -> void:
+			bis = 1.0 if x >= 1.0 else 1.0 - (1.0 - x) * (1.0 - x)
+			if mit.is_valid():
+				mit.call(maxi(1, roundi(welle * bis))))
+		return wann + lang
 	func _draw() -> void:
 		var y := 40.0
 		var a := _x(0.0)

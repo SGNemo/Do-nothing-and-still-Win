@@ -1,6 +1,6 @@
 extends SceneTree
 ## Stellt Zwischentitel, Bossvorstellungen, Akt-Karten und Schlussbilder nach und fotografiert sie, ohne einen Run zu spielen.
-## tools/szenen.sh <Ordner> [was=titel,boss,akt,schluss] [welt=suppe,western,krimi] [lang=en] [klein=1]
+## tools/szenen.sh <Ordner> [was=titel,boss,akt,schluss] [welt=suppe,western,krimi] [lang=en] [klein=1] [nur=sieg|aus|boss] [truppen=3:4,4:3,7:2,9:1]
 
 var main: Node
 var opt := {}
@@ -25,6 +25,8 @@ func warte(sek: float) -> void:
 func neu(welt: String) -> void:
 	main.opt.welt = welt
 	main.opt.truppen = "0:4,1:2,3:3,4,6:2" if welt != "krimi" else "0:3,2:4,7:2"
+	if opt.has("truppen"): # etwa truppen=3:4,4:3,7:2,9:1, ohne Mischung und Zusammenspiel
+		main.opt.truppen = opt.truppen
 	main.new_run(3)
 	main.world.bring_colour(true)
 	main.sim.player_level = 40 # alles bunt
@@ -78,6 +80,8 @@ func _los() -> void:
 		if "schluss" in was:
 			for sieg: bool in [true, false]:
 				for boss: bool in ([false] if sieg else [false, true]):
+					if opt.get("nur", "") not in ["", "sieg" if sieg else "boss" if boss else "aus"]:
+						continue
 					await neu(welt)
 					sim = main.sim
 					if boss:
@@ -85,6 +89,19 @@ func _los() -> void:
 						sim.recent_hurt.fill(0.0)
 						sim.recent_hurt[sim.boss_kinds()[0]] = 100.0
 					sim.bosses = (1 if sim is Krimi else 3) if sieg else 0
+					while sim.wave_kinds.size() < 24:
+						sim.wave_kinds.append(Sim.W_GEMISCHT)
+						sim.fragen.append(-1)
+					sim.wave = 20 if sieg else 6 if boss else 12 # als wäre wirklich gespielt worden
+					if boss:
+						sim.wave_kinds[sim.wave] = Sim.W_BOSS1
+					elif not sieg:
+						sim.bosses = mini(1, sim.boss_kinds().size())
+						sim.recent_hurt[1] = 60.0
+					sim.time = 594.0
+					sim.kills = 1164
+					for d: Array in [[4, 900.0], [5, 520.0], [8, 380.0], [0, 90.0]]:
+						sim.dealt[d[0]] = d[1]
 					sim.over = true
 					sim.won = sieg
 					if not sieg:
@@ -97,6 +114,6 @@ func _los() -> void:
 					await foto(n)
 					while not main.end_shown:
 						await process_frame
-					await warte(1.5)
+					await warte(3.2)
 					await foto(n + "-tafel")
 	quit()
