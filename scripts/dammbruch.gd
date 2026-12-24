@@ -60,8 +60,9 @@ const SCHLAG_WEIT := 2.0 # so nah muss einer vorbeifliegen, damit ihn deine Leut
 const SCHLAG_PAUSE := 1.3 # Spielsekunden, je Figur
 const FURCHT := 5.5 # so weit um eine große Kugel rennen alle davon
 const FLUG_MAX := 60
-const GEDULD := 2.0 # so oft darf er die Mauer ohne Ausraster überstehen, bis sie wütend wird
-const ZORN := 1.5 # und so viel stärker ist sie danach bei jedem weiteren Anlauf
+const HALTEN := 2 # hält er die Mauer so oft ohne Ausraster, ist er durch. Die nächste ist dicker.
+static var GEDULD := 45.0 # Spielsekunden, danach werden die Gegner eines Schubs wütend, damit kein Kampf hängt
+static var ZORN := 25.0 # und nach so vielen weiteren tut alles doppelt so weh
 const WILDER := 1.5 # so viel zählt ein Aufstieg nach dem Kipppunkt
 
 enum { SAMMELN, STURMLAUF, LUFT }
@@ -576,7 +577,7 @@ func step() -> void:
 				if schub_nr < schuebe:
 					_nachschub()
 				elif da <= gross * (0.0 if nackt and wave == sturm_zahl() - 1 else 1.0):
-					if was == MAUER and not kipp: # gehalten, obwohl nichts gekippt ist: Er kommt gleich noch einmal
+					if was == MAUER and not kipp and mauer < HALTEN - 1: # gehalten, obwohl nichts gekippt ist: Er kommt gleich noch einmal
 						mauer += 1
 						schub_nr = 0
 						_nachschub()
@@ -599,6 +600,7 @@ func _geschafft() -> void:
 	_notiz("geschafft", int(hp / max_hp * 100.0))
 	if art(wave) == MAUER:
 		hp = minf(max_hp, hp + max_hp * AUFATMEN)
+	mauer = 0
 	if nackt and wave >= sturm_zahl() - 1:
 		over = true
 		won = true
@@ -770,7 +772,7 @@ func _walk() -> void:
 
 ## Kein Patt: Wer die Mauer immer wieder nur aushält, geht irgendwann unter.
 func zorn() -> float:
-	return 1.0 if nackt or kipp or art(wave) != MAUER else pow(ZORN, maxf(0.0, mauer - GEDULD))
+	return 1.0 + maxf(0.0, uhr - GEDULD) / ZORN if lage == STURMLAUF and art(wave) in [NORMAL, MAUER] else 1.0
 
 func _enemy_dmg(e: Unit) -> float:
 	return super(e) * zorn()
@@ -785,7 +787,7 @@ func _hurt_kettle(k: int, dmg: float) -> void:
 		return
 	if kipp:
 		dmg *= 0.6 * haerte * (1.0 if notkarten >= 4 or art(wave) != MAUER else clampf((l - 0.05) / 0.2, 0.0, 1.0))
-	elif art(wave) != MAUER and (wave < 3 or zwischen.is_empty()): # die ersten Stürme tun weh, beenden aber keinen Versuch
+	elif wave < mauern()[0] and (wave < 3 or zwischen.is_empty()): # die ersten Stürme tun weh, beenden aber keinen Versuch
 		dmg *= 0.6 * clampf((l - 0.25) / 0.4, 0.0, 1.0)
 	else: # solange noch eine Karte aus der Not kommen kann, geht es knapp aus
 		dmg *= 1.9 * (clampf((l - 0.1) / 0.25, 0.0, 1.0) if notkarten < 4 and zorn() <= 1.0 else 1.0)
