@@ -4,7 +4,7 @@ extends Control
 ## nach einer Niederlage liegt er im Scheinwerfer, und wer ihn erledigt hat, feiert. Danach legt sich die Auswertung darüber.
 ## Nur Darstellung. Der Kessel ist derselbe wie im Spiel (kessel.gd), in einem eigenen kleinen 3D-Bild.
 
-const LANG := Vector2(3.6, 3.0) # Sekunden bis zur Auswertung: Sieg, Niederlage
+const LANG := Vector2(3.8, 3.2) # Sekunden bis zur Auswertung: Sieg, Niederlage
 const NOCHMAL := 0.6 # schon in dieser Sitzung gesehen: so viel davon
 const INK := Color("1a1218")
 const SAMT := Color("b3283a")
@@ -87,13 +87,17 @@ func open(w: World) -> void:
 	kopf.size = Vector2(1000, 100)
 	kopf.modulate.a = 0.0
 	var tw := kopf.create_tween()
-	tw.tween_interval(0.45)
+	tw.tween_interval(0.6) # wenn die Blende offen ist
 	tw.tween_callback(func() -> void:
 		kopf.modulate.a = 1.0
 		Requisite.plopp(kopf, Vector2(1.6, 0.4), 0.7))
 	show()
 	mouse_filter = MOUSE_FILTER_IGNORE if hud.klein.visible else MOUSE_FILTER_STOP
 	set_process(true)
+
+## Um ihn geht die Blende auf
+func topf_mitte() -> Vector2:
+	return feld.get_global_transform_with_canvas() * Vector2(640, 470)
 
 ## Die Auswertung kommt: das Bild bleibt dunkler dahinter stehen.
 func dahinter() -> void:
