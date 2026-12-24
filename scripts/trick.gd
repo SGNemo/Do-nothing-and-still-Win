@@ -264,7 +264,7 @@ func halt(wo: Vector3, sek: float, r := 7.0) -> void:
 
 ## Federnder Stoß in Bildrichtung (x nach rechts, y nach oben), kraft 0 bis 1.
 func stoss(richtung: Vector2, kraft: float) -> void:
-	if frei_tempo or kraft < 0.3 and stoss_ruhe > 0.0:
+	if frei_tempo or Film.ruhig or kraft < 0.3 and stoss_ruhe > 0.0:
 		return
 	stoss_ruhe = 0.6
 	ruck_v += richtung.normalized() * kraft * (9.0 if klein else 17.0)
@@ -272,7 +272,7 @@ func stoss(richtung: Vector2, kraft: float) -> void:
 
 ## Kamera fährt heran und wieder zurück. Der Ort bleibt dabei an seiner Stelle im Bild. nah: 0.1 bis 0.2 der Strecke.
 func fahrt(wo: Vector3, nah: float, sek: float) -> void:
-	if frei_tempo or fahrt_ruhe > 0.0 and nah <= fahrt_nah:
+	if frei_tempo or Film.ruhig or fahrt_ruhe > 0.0 and nah <= fahrt_nah:
 		return
 	if fahrt_dur > 0.0 and fahrt_t < fahrt_dur: # läuft noch eine, geht es von dort weiter
 		fahrt_t = sek * 0.12

@@ -4,7 +4,6 @@ extends Control
 ## Läuft wie ein Projektor mit zwölf Bildern je Sekunde. Alles steckt in einem Durchgang (stil/shader/film.gdshader), im Spielfeld
 ## auch das Entfärben. Je voller das Bild, desto ruhiger der Film (voll), die Anzeigen liegen darüber und bleiben scharf.
 
-const NAMEN: Array[String] = ["Film aus", "Film leicht", "Film mittel", "Film stark"]
 const RAND: Array[float] = [0.0, 0.6, 1.0, 1.3] # Rand, Lampe, Flackern
 const KORNIG: Array[float] = [0.0, 0.55, 0.9, 1.6]
 const SCHIMMER: Array[float] = [0.0, 0.5, 0.95, 1.6]
@@ -14,6 +13,7 @@ const ZITTERN: Array[float] = [0.0, 0.55, 1.0, 1.5]
 const WACKELN: Array[float] = [0.0, 0.5, 1.0, 1.6]
 const ZEICHNUNGEN := 7.5 # so oft je Sekunde werden die Umrisse neu gezeichnet
 static var staerke := 2 # Einstellung, gilt für Spiel und Kino: 0 aus bis 3 stark
+static var ruhig := false # Einstellung: Bild und Umrisse stehen still, die Kamera wackelt nicht
 static var takt_zeit := 0.0
 const KORN := preload("res://stil/film/korn.png")
 const STAUB := preload("res://stil/film/staub.png")
@@ -85,10 +85,6 @@ func offen() -> void:
 		blende.tween_property(self, "iris", 1.3, 0.35)
 		blende.tween_property(self, "iris", 9.0, 0.0)
 
-## Weiter zur nächsten Stärke, nach stark kommt aus.
-static func weiter() -> void:
-	staerke = (staerke + 1) % NAMEN.size()
-
 ## Zwei kurze Punkte oben rechts (zwischen Tafel und Knöpfen, sonst liegen sie unter den Fundstücken), wie sie dem Vorführer den Rollenwechsel ankündigen. Hier heißt das: Gleich kommt ein Boss.
 func rollenwechsel() -> void:
 	marken = 28
@@ -100,7 +96,7 @@ func lauf(delta: float) -> void:
 	takt_zeit = fmod(takt_zeit + delta * ZEICHNUNGEN, 4096.0)
 	if spielfeld and is_visible_in_tree() or not an:
 		RenderingServer.global_shader_parameter_set("film_takt", takt_zeit)
-		RenderingServer.global_shader_parameter_set("film_zittern", ZITTERN[staerke] * (1.0 - 0.5 * voll) * (0.5 if klein else 1.0))
+		RenderingServer.global_shader_parameter_set("film_zittern", (0.0 if ruhig else ZITTERN[staerke]) * (1.0 - 0.5 * voll) * (0.5 if klein else 1.0))
 	if not an:
 		wackeln = Vector2.ZERO
 		if not fusseln.is_empty() or kratzer > 0.0:
@@ -126,11 +122,11 @@ func lauf(delta: float) -> void:
 	marken = maxi(0, marken - 1)
 	schwimmen += 1.0 / 12.0
 	var stand := Vector2(sin(schwimmen * 1.9), sin(schwimmen * 2.7 + 1.0)) * 0.0007 # das Filmbild schwimmt langsam in der Bühne
-	wackeln = ((Vector2(randf_range(-1, 1), randf_range(-1, 1)) * 0.0009 + stand) * kraft * ruhe + Vector2(0, ruck * 0.012)) * WACKELN[staerke]
+	wackeln = ((Vector2(randf_range(-1, 1), randf_range(-1, 1)) * 0.0009 + stand) * kraft * ruhe + Vector2(0, ruck * 0.012)) * (0.0 if ruhig else WACKELN[staerke])
 	mat.set_shader_parameter("bild", size * get_viewport().get_screen_transform().get_scale())
 	mat.set_shader_parameter("sprung", Vector2(randf(), randf()))
 	mat.set_shader_parameter("ruck", wackeln)
-	mat.set_shader_parameter("hell", (randf_range(-1.0, 1.0) + ruck) * ruhe)
+	mat.set_shader_parameter("hell", (randf_range(-1.0, 1.0) + ruck) * ruhe * (0.25 if ruhig else 1.0))
 	mat.set_shader_parameter("kraft", kraft * RAND[staerke])
 	mat.set_shader_parameter("koernig", kraft * KORNIG[staerke] * ruhe)
 	mat.set_shader_parameter("schimmer", SCHIMMER[staerke] * (1.0 - 0.35 * voll) if spielfeld else 0.0)

@@ -239,7 +239,11 @@ func _boss_weg() -> void:
 		c.hide()
 
 func _gui_input(e: InputEvent) -> void:
-	if haelt and star.pose == 1 and e is InputEventMouseButton and e.pressed:
+	if e is InputEventMouseButton and e.pressed:
+		kurz()
+
+func kurz() -> void:
+	if haelt and star.pose == 1:
 		mouse_filter = MOUSE_FILTER_IGNORE
 		_boss_ab()
 

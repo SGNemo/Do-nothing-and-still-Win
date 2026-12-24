@@ -799,6 +799,14 @@ class Knopf extends Button:
 				for i in 5:
 					Requisite.punkt(size * 0.5 + Vector2.from_angle(TAU * i / 5 - PI * 0.5) * g * 0.165, g * 0.062, PAPER)
 				Requisite.punkt(size * 0.5, g * 0.035, PAPER)
+			"pause":
+				for x: float in [0.33, 0.55]:
+					Requisite.flaeche(Requisite.eckig(Rect2(Vector2(x, 0.29) * g, Vector2(0.13, 0.42) * g), g * 0.03), INK)
+			"regler": # Zahnrad
+				for i in 8:
+					Requisite.strecke(size * 0.5, size * 0.5 + Vector2.from_angle(TAU * i / 8.0) * g * 0.3, INK, g * 0.12)
+				Requisite.punkt(size * 0.5, g * 0.22, INK)
+				Requisite.punkt(size * 0.5, g * 0.095, GOLD if drauf or an else PAPER)
 			"voll": # vier Ecken nach außen
 				for a: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 					var e := size * 0.5 + a * g * 0.23
