@@ -180,6 +180,9 @@ Welche Welt läuft, steht im Spielstand unter `welt` und in der Ausrüstung des 
 ### Kartenwahl und Erklärungen
 - `scripts/kartenblatt.gd` baut eine Level-up-Karte. Alle sind gleich aufgeteilt: Bild, Schild mit der Sorte, Name, was sich ändert (vorher und nachher), unten der eigene Aufbau. Neue Kartenart: ein Fall in `sorte` und `bauen`, dazu `Erklaerung.SORTE`. Kopfzeile, Auslassen und Neuziehen stehen in `Hud._build_shop` und `open_shop`.
 - `scripts/erklaerung.gd` ist der gemeinsame Zettel unter der Maus: `Erklaerung.an(teil, func() -> Dictionary: return Erklaerung.truppe(sim, k))`, als dritte Angabe die Seite, auf der er am liebsten steht (`Vector2.UP`). Fertige Inhalte: `truppe`, `geschmack`, `wert`, `frage`, `welle`, `duo`, `karte`, `sorte`. Eigene: `Erklaerung.zettel(kopf, [Erklaerung.zeile(text, bild, "gut")], bild, unterzeile, farbe)`. Zusammenspiele nur zeigen, wenn `save.in_book(4, i)` gilt.
+- Während der Wahl steht der Zettel breit am oberen Rand, damit Karten, "Nichts nehmen" und Truppen frei bleiben: `Erklaerung.oben(bereich)` gilt für alles darin.
+- Texte auf Karten suchen sich mit `Kartenblatt.gross` selbst die größte Schrift, die in ihr Feld passt, auch mit der Einstellung "Schrift: Größer".
+- `scripts/kartentrick.gd`: kleine Szenen für Austeilen, Neuziehen, Wählen, Auslassen und Vormerken. Bewegt wird nur das Bild (`offset_transform`), zu klicken ist alles sofort, ein Klick beim Austeilen legt alle Karten gleich hin. Als Film mit echten Klicks: `tools/kartenfilm.sh /tmp/karten.mp4 lang=de truppen=0:2,3:3 karten=t8,s0,t3,g0`.
 - Ansehen: `tools/kartenwahl.sh /tmp/bild.png lang=de truppen=0:2,3:3 stat=2,1,3,0 karten=t8,s0,t3,g0 maus=310,260`. Passt der Text auf allen Karten: `tools/kartenwahl.sh alle lang=en` (auch `welt=western`, `welt=krimi`).
 
 ## Werkzeuge (Godot 4.7.2 als `godot` im Pfad)
@@ -198,7 +201,7 @@ Welche Welt läuft, steht im Spielstand unter `welt` und in der Ausrüstung des 
 - Spielstand prüfen: `godot --headless --path . --script tools/spielstand.gd`
 - Bestimmte Arten ansehen: Startoption `truppen=8:4,10` (Art 8 auf Stufe 4, Art 10 auf Stufe 1), fertige Mischungen: `mix=0,3`. `auf=8`: alle 8 Spielsekunden steigt jede Art eine Stufe
 - Bildrate und Lasten messen: im Spiel F3 (Anzeige) und F4 (Messlauf, schreibt `Messung.txt` neben das Spiel), ohne Bedienung `tools/messen.sh 5 8 128x72`. Der Messlauf steht in `scripts/messung.gd`, der Bildtakt in `pacing` in `scripts/main.gd`.
-- Spiel mit echter Maus bedienen: `tools/maus.sh /tmp/bilder /tmp/stand "klick 808 575; warte 3; bild start"`
+- Spiel mit echter Maus bedienen: `tools/maus.sh /tmp/bilder /tmp/stand "klick 808 575; warte 3; bild start"`. Die Taste bleibt 0,4 Sekunden unten (`HALT=`), denn ein zu kurzer Klick verdeckt Fehler. Mit `EXE=build/Brew-Another-Day.exe` geht es auch an der gebauten Datei.
 - Inszenierung ansehen: `tools/clip.sh /tmp/boss.mp4 3 "ein Favorit" 600 wave=6 bossleben=0.02 nah=0.75` (Boss nach einer Sekunde, fällt schnell um), `ab=1000` spult zu dieser Spielzeit vor
 - Windows-Datei: `mkdir -p build && godot --headless --path . --export-release Windows build/Brew-Another-Day.exe`
 
