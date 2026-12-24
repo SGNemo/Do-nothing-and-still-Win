@@ -351,7 +351,7 @@ func _posters() -> void:
 	var ids := save.suggested()
 	var all := _tag(Rect2(24, 90, 276, 38), "%s  %d/%d" % [tr("Aufgaben"), save.data.aufgaben.size(), Meta.TASKS.size()], "aufgaben")
 	spots.alle = all
-	_marke(all, "aufgaben", tr("%d geschafft!") % save.neu("aufgaben").size(), -22.0)
+	_marke(all, "aufgaben", tr("%d geschafft!") % save.neu("aufgaben").size(), -24.0)
 	for i in ids.size():
 		var task := Meta.task(ids[i])
 		var b := _poster(Rect2(24, 138 + i * 95, 276, 88), task.art, Kulisse.ART_FARBE[task.art], Ui.PAPER)
@@ -400,6 +400,7 @@ static func _faehnchen(b: Control, text: String, ab := Vector2(8, -13), schrift 
 	pc.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	pc.offset_right = ab.x
 	pc.offset_top = ab.y
+	pc.offset_bottom = ab.y # nur so hoch wie der Text
 	pc.offset_transform_enabled = true
 	pc.offset_transform_pivot_ratio = Vector2(0.5, 0.5)
 	pc.offset_transform_rotation = 0.05
@@ -733,7 +734,7 @@ func show_panel(which: String, at_tab := -1) -> void:
 	var band := PanelContainer.new()
 	band.add_theme_stylebox_override("panel", Ui.box(Ui.RED, Ui.INK, 0, 0, "band").rand_innen(34, 1))
 	head.add_child(band)
-	Ui.shadow(Ui.title(band, {"aufgaben": "Aufgaben", "buch": "Rezeptbuch", "relikte": "Relikte", "kessel": "Welcher Kessel läuft los?", "stufe": "Welche Vorstellung?", "filme": "Was läuft heute?", "zettel": "Merkzettel"}[which], 36, Color("fff3d6")), 7)
+	Ui.shadow(Ui.title(band, {"aufgaben": "Aufgaben", "buch": "Rezeptbuch", "relikte": "Relikte", "kessel": "Welcher Kessel läuft los?", "stufe": "Welche Vorstellung?", "filme": "Was läuft heute?", "zettel": "Merkzettel" if at_tab == 0 else "Letzte Runs"}[which], 36, Color("fff3d6")), 7)
 	Ui.push(head)
 	match which:
 		"aufgaben":
@@ -751,7 +752,11 @@ func show_panel(which: String, at_tab := -1) -> void:
 		"filme":
 			_film_page(v)
 		"zettel":
-			_zettel_page(v)
+			_tabs(head, ["Merkzettel", "Letzte Runs"])
+			if tab == 0:
+				_zettel_page(v)
+			else:
+				Rueckblick.seite(self, v)
 	var x := Ui.button(head, "Zurück", 18, close)
 	x.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	Ui.paint(x, Color("e58a80"), Color("ffb3a6"))
@@ -809,30 +814,38 @@ func _task_page(p: Node) -> void:
 	var offen := hier.filter(func(t: Dictionary) -> bool: return not save.done(t.id))
 	var hot := save.suggested() # Vorschläge zuerst
 	offen = offen.filter(func(t: Dictionary) -> bool: return hot.has(t.id)) + offen.filter(func(t: Dictionary) -> bool: return not hot.has(t.id))
-	var platz := 556.0 - (96.0 if not fertig.is_empty() else 0.0)
+	var platz := 556.0 - (84.0 if not fertig.is_empty() else 0.0)
 	var zeilen := maxi(1, ceili(offen.size() / 3.0))
 	var hoch := minf(168.0, (platz - 14.0 * (zeilen - 1)) / zeilen)
+	var eng := zeilen > 3 # vier Reihen: alles eine Spur kleiner
 	if offen.is_empty():
 		var alles := Ui.block(p, "Alles geschafft!", 44, Color("fff6dd"))
 		alles.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		alles.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		Ui.shadow(alles, 10).add_theme_font_override("font", Ui.LOBSTER)
 	var g := _grid(p, 3, 14)
+	g.visible = not offen.is_empty()
 	g.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	for i in offen.size():
 		var task: Dictionary = offen[i]
 		var pc := _card(g, Vector2(356, hoch), Color("ffe9a6") if hot.has(task.id) else Ui.PAPER)
 		_pop(pc, i, 0.006)
+		if eng:
+			pc.get_theme_stylebox("panel").set_content_margin_all(5)
 		var h := Ui.line(pc, 12)
-		var pic := Icon.make(Ui.reward_pic(task.lohn), 84)
+		var pic := Icon.make(Ui.reward_pic(task.lohn), 74 if eng else 84)
 		pic.disc = Kulisse.ART_FARBE[task.art].lightened(0.2)
 		h.add_child(pic)
-		var v := Ui.rows(h, 1)
+		var v := Ui.rows(h, -2 if eng else 1)
 		v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		_passt(Ui.title(v, task.name, 26, Ui.INK), 236)
-		Ui.block(v, Ui.task_text(task), 17, Ui.INK, 236, false).add_theme_constant_override("line_spacing", -2)
+		var kopf := Ui.line(v, 8)
+		_passt(Ui.title(kopf, task.name, 24 if eng else 26, Ui.INK), 236)
+		Ui.block(v, Ui.task_text(task), 16 if eng else 17, Ui.INK, 244, false).add_theme_constant_override("line_spacing", -2)
 		var pr := Meta.progress(task.id, null, save.data.zahlen)
-		if pr[1] > 1:
+		if pr[1] > 1 and eng: # neben dem Namen ist noch Platz
+			Ui.push(kopf)
+			Ui.label(kopf, "%d/%d" % pr, 16, Color("b0301c"))
+		elif pr[1] > 1:
 			var stand := Ui.line(v, 8)
 			_balken(stand, 110, float(pr[0]) / pr[1], 14).size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			Ui.label(stand, "%d/%d" % pr, 15, Ui.INK)
@@ -842,11 +855,12 @@ func _task_page(p: Node) -> void:
 		pc.add_child(pin)
 	if fertig.is_empty():
 		return
-	Ui.push(p)
-	var leiste := _card(p, Vector2(0, 86), Color("dfe8c2"))
-	var h := Ui.line(leiste, 10)
+	if not offen.is_empty():
+		Ui.push(p)
+	var leiste := _card(p, Vector2(0, 76), Color("dfe8c2"))
+	leiste.get_theme_stylebox("panel").set_content_margin_all(6)
+	var h := Ui.line(leiste, 12)
 	Ui.title(h, "Geschafft", 26, Color("3f7a22"))
-	Ui.push(h)
 	for task: Dictionary in fertig:
 		var b := Button.new()
 		b.custom_minimum_size = Vector2(64, 64)

@@ -325,18 +325,12 @@ Ruhm	Fame
 Wellen	Waves
 Besiegte Gegner	Enemies defeated
 Rechtzeitig aufgehört	Stopped in time
-Neu	New
 Aufgabe „%s“	Task “%s”
 Im Rezeptbuch eingetragen:	Added to the recipe book:
 Diesmal nichts Neues. Im Kino hängen Vorschläge, was du ausprobieren kannst.	Nothing new this time. The posters in the cinema suggest things to try.
 Gleich nochmal	Go again
 Dieselben Wellen nochmal	Same waves again
-Winzlinge %d %%	Tinies %d%%
-Mischungen %d %%	Mixes %d%%
-Fundstücke %d %%	Finds %d%%
 %s %d %%	%s %d%%
-Welle %d, %s Minuten, %d Gegner besiegt, Level %d, %d-mal nichts genommen, Kisten: %d	Wave %d, %s minutes, %d enemies defeated, level %d, took nothing %d times, chests: %d
-Schaden: %s	Damage: %s
 Neue Art: %s	New kind: %s
 Neues Fundstück: %s	New find: %s
 Neuer Kessel: %s	New pot: %s
@@ -535,7 +529,6 @@ Bei jedem Level-up fehlt eine Karte.	One card is missing from every level-up.
 Letzte Vorstellung	Final Show
 Unter halbem Leben schlägt jeder Boss härter zu und ruft Verstärkung.	Below half life every boss hits harder and calls for backup.
 Späte Vorstellung	Late showing
-Neue Vorstellung, härter und mit mehr Ruhm	New show, harder and with more fame
 %s ruft Verstärkung!	%s calls for backup!
 Druck: voll! Die nächste Karte knallt	Pressure: full! The next card goes bang
 Alter Tritt: wirkt %s	Old kick: works %s
@@ -760,7 +753,53 @@ Was auf dem Zettel steht, liegt im nächsten Run öfter aus. Nehmen musst du es 
 Build merken	Note this build
 Gemerkt!	Noted!
 Das hat gewirkt	What did the work
-%s\n+%d %%	%s\n+%d %%
+Letzte Runs	Recent runs
+Alle Zahlen	All numbers
+Welle %d	Wave %d
+%s Minuten	%s minutes
+Neuer Rekord!	New record!
+Rekord: Welle %d	Record: wave %d
+Woran lag es?	What went wrong?
+%d %% des Schadens am Ende	%d%% of the final damage
+Hatte noch %d %% Leben	Had %d%% health left
+Zerstört von	Destroyed by
+Zerstört von: %s	Destroyed by: %s
+Was gefehlt hat	What was missing
+Tipp für das nächste Mal	Tip for next time
+Das hätte geholfen:	These would have helped:
+Der nächste Boss war gleich dran	The next boss was just about to enter
+Noch %d Wellen bis zum nächsten Boss	%d more waves until the next boss
+Dafür war der Run zu kurz.	The run was too short for that.
+Star des Abends	Star of the evening
+So lief es	How it went
+%d %% des ganzen Schadens	%d%% of all damage
+Bosse besiegt: %d	Bosses defeated: %d
+Gegner besiegt: %d	Enemies defeated: %d
+Kessel noch zu %d %% heil	Cauldron still %d%% intact
+Fürs rechtzeitige Aufhören gibt es Ruhm extra.	Stopping in time earns you extra fame.
+Abgebrochen. Den Ruhm bis hierher nimmst du mit.	Called off. You keep the fame earned so far.
+Das gibt es dafür	What you get
+Reicht für ein neues Relikt!	Enough for a new relic!
+Noch %d bis zum nächsten Relikt	%d more until the next relic
+Neue Vorstellung, härter	New show, harder
+Und außerdem:	And also:
+Der Run	The run
+Welle	Wave
+Level	Level
+Nichts genommen	Took nothing
+Kisten	Chests
+Vorstellung	Show
+Zusammen	Total
+Schaden	Damage
+Winzlinge	Tinies
+Aufgehört in Welle %d	Stopped in wave %d
+Hier stehen bald deine letzten Runs.	Your recent runs will show up here.
+%d Runs, %d gewonnen, beste Welle %d	%d runs, %d won, best wave %d
+Dein Build	Your build
+Nichts genommen, was man sich merken könnte.	Nothing taken that is worth noting.
+Steht auf dem Merkzettel	Already on the notepad
+Ersetzt: %s	Replaces: %s
+Liegt dann im nächsten Run öfter aus.	Shows up more often in the next run.
 Alle neune	Strike
 Knochentanz	Bone Dance
 Dicker Haufen	Big Heap
@@ -886,7 +925,6 @@ Ab Stufe	From rank
 # Kino: Startbild und Tafeln
 Wir haben einen neuen Film! Rechts kannst du ihn aussuchen.	We've got a new film! You can pick it on the right.
 Ein neuer Kessel ist da! Rechts kannst du ihn aussuchen. Er hat eigene Regeln.	There's a new cauldron! You can pick it on the right. It has its own rules.
-Letzte Runs	Latest runs
 %d geschafft!	%d done!
 Alles geschafft!	All done!
 Neu!	New!
@@ -899,7 +937,6 @@ Alle Relikte leuchten!	Every relic is lit!
 %d neu	%d new
 Film	Film
 Kessel	Cauldron
-Vorstellung	Showing
 Keiner	None
 Dieser Run wartet	This run is waiting
 Nächster Run	Next Run
