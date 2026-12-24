@@ -74,7 +74,15 @@ func _ready() -> void:
 	xp.offset_right = -PAD - 2
 	xp.offset_top = -PAD - 19
 	xp.offset_bottom = -PAD
-	level = _on_bar(xp, 14)
+	var karte_ := Requisite.Tafel.new(Vector4(12, 0, 12, 1)) # Eintrittskarte wie auf der großen Leiste
+	karte_.hohl = true
+	karte_.rad = 4.0
+	karte_.wurf = 1.0
+	karte_.set_anchors_preset(Control.PRESET_CENTER)
+	karte_.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	karte_.grow_vertical = Control.GROW_DIRECTION_BOTH
+	xp.add_child(karte_)
+	level = hud.title(karte_, "", 14, Ui.INK)
 	banner = _titel(fight, "", 28)
 	hud._shadow(banner)
 	banner.add_child(Requisite.Band.new())
@@ -112,15 +120,6 @@ func _fill(c: Control, p: Node) -> void:
 	c.mouse_filter = MOUSE_FILTER_IGNORE
 	p.add_child(c)
 	c.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-
-func _on_bar(b: Requisite.Rohr, size_: int) -> Label:
-	var l := _titel(b, "", size_, Color.WHITE)
-	l.add_theme_color_override("font_outline_color", Hud.INK)
-	l.add_theme_constant_override("outline_size", 5)
-	l.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	return l
 
 func _build_toast() -> void:
 	toast = Requisite.Tafel.new(Vector4(10, 4, 10, 6))
