@@ -8,11 +8,9 @@ signal go_on_pressed
 signal stop_pressed
 signal redeal_pressed
 signal pin_pressed(id: String)
-signal kino_pressed
+signal pause_pressed
 signal speed_pressed
-signal sound_pressed
-signal fullscreen_pressed
-signal film_pressed
+signal sound_pressed # nur im kleinen Fenster
 signal small_pressed
 
 const GOLD := Color("ffc93a")
@@ -107,12 +105,10 @@ var ask_stop: Button
 var nag: Requisite.Tafel
 var nag_label: Label
 var speed_btn: Button
-var sound_btn: Button
-var film_btn: Button
 var corner: HBoxContainer
 var wave_room := 0.0
 var klein := Klein.new() # Anzeige für das kleine Fenster
-var kino_btn: Button
+var pause_btn: Button
 var small_btn: Button
 var einstieg := Einstieg.new(self) # Tipps und was der erste Run noch versteckt
 var news := {} # Auswertung des letzten Runs
@@ -781,11 +777,8 @@ func _build_corner() -> void:
 	h.add_theme_constant_override("separation", 5)
 	root.add_child(h)
 	speed_btn = _small(h, tr("Tempo x%d") % 1, "tempo", speed_pressed.emit, "Nur zum Testen")
-	sound_btn = _small(h, "Ton an", "ton", sound_pressed.emit)
-	film_btn = _small(h, Film.NAMEN[Film.staerke], "film", film_pressed.emit)
-	_small(h, "Vollbild", "voll", fullscreen_pressed.emit, "F11")
 	small_btn = _small(h, "Klein", "klein", small_pressed.emit, "F9")
-	kino_btn = _small(h, "Ins Kino", "kino", kino_pressed.emit)
+	pause_btn = _small(h, "Pause", "pause", pause_pressed.emit, "Esc")
 
 ## Runder Knopf mit Zeichen, der Text erscheint unter der Maus
 func _small(p: Node, text: String, zeichen: String, f: Callable, taste := "", size := 42.0) -> Button:
@@ -841,7 +834,6 @@ func open_shop() -> void:
 	shop_topf.visible = shop_topf.text != ""
 	small_btn.visible = einstieg.zeigt("klein")
 	speed_btn.visible = not Einstieg.erster_run(einstieg.save)
-	film_btn.visible = speed_btn.visible
 	keep_btn.farbe = Color("b9b5ae") if farblos else Color("cdee9a") # am Anfang ist alles grau
 	shop_title.text = tr("Level %d") % sim.player_level
 	keep_icon.kind = "@topf-" + Meta.POTS[sim.pot].id
@@ -857,6 +849,19 @@ func open_shop() -> void:
 	for i in card_row.get_child_count(): # austeilen
 		(card_row.get_child(i) as Requisite.Karte).geben(0.07 * i)
 	einstieg.karten()
+
+## Nach einem Sprachwechsel alles neu aufbauen, was seinen Text nicht von selbst übersetzt
+func neue_sprache() -> void:
+	if sim == null:
+		return
+	unit_state = ""
+	find_state = ""
+	if result.visible:
+		show_end(news)
+	elif ask.visible:
+		show_decision()
+	elif shop.visible:
+		open_shop()
 
 func close_shop(extra := "") -> void:
 	shop.hide()

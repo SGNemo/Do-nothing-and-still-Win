@@ -112,10 +112,6 @@ Tempo x%d	Speed x%d
 Nur zum Testen	For testing only
 Ton an	Sound on
 Ton aus	Sound off
-Film leicht	Light film
-Film mittel	Medium film
-Film stark	Heavy film
-Film aus	Film off
 Vollbild	Fullscreen
 Ins Kino	To the cinema
 Level %d	Level %d
@@ -385,7 +381,6 @@ Zusammenstoß!	Collision!
 Ton	Sound
 Musik	Music
 Geräusche	Effects
-Fertig	Done
 Rollmops	Pugball
 Trommelhase	Drum Bunny
 Krake	Octopus
@@ -924,6 +919,30 @@ Zwölf Ohrfeigen, auch für den Nebenmann	Twelve slaps, the neighbour gets some 
 Das Riesenei ist voller kleiner Eier	The giant egg is full of little eggs
 ► Stufe	► Rank
 Ab Stufe	From rank
+Pause	Pause
+Einstellungen	Settings
+An	On
+Aus	Off
+Leicht	Light
+Mittel	Medium
+Stark	Strong
+Alter Film	Old film look
+Bild wackelt	Screen shake
+Weniger	Less
+Anzeige	Display
+Fenster	Window
+Kleines Fenster	Small window
+Sprache	Language
+Welle %d von %d, Level %d	Wave %d of %d, level %d
+Endlos, Welle %d, Level %d	Endless, wave %d, level %d
+%s Minuten gespielt	%s minutes played
+Ins Kino, der Run wartet	To the cinema, the run waits
+Run beenden	End run
+Run beenden?	End the run?
+Du nimmst %d Ruhm mit. Diesen Run kannst du danach nicht mehr weiterspielen.	You take %d Fame with you. You can't continue this run afterwards.
+Nein, weiterspielen	No, keep playing
+Ja, Run beenden	Yes, end the run
+Tasten: Pfeile wählen, Enter nimmt, Esc geht zurück, F9 kleines Fenster, F11 Vollbild	Keys: arrows select, Enter confirms, Esc goes back, F9 small window, F11 fullscreen
 # Kartenwahl und Erklärungen unter der Maus
 %s: +%d %% ► +%d %%	%s: +%d%% ► +%d%%
 Köcheln lassen: Die nächste Karte zählt %d-fach	Let it simmer: the next card counts x%d

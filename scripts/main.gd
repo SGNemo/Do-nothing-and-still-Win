@@ -32,6 +32,9 @@ var auto_rng := RandomNumberGenerator.new()
 var shots: Array[float] = []
 var busy := false
 var perf: Array[float] = [0.0, 0.0, 0.0]
+var pause := Pause.new()
+var tasten := Tastatur.new()
+var ungesichert := false # an den Einstellungen wurde gedreht
 var mess := Messung.new() # F3 und F4, siehe messung.gd
 
 func _ready() -> void:
@@ -43,18 +46,28 @@ func _ready() -> void:
 	save = Save.new(opt.get("save", "user://auto" if opt.has("auto") else "user://"))
 	set_language(opt.get("lang", save.data.sprache))
 	ton.setzen(save.data.ton, int(save.data.musik), int(save.data.geraeusche))
+	Film.ruhig = save.data.ruhig
+	if save.data.vollbild and not opt.has("auto"):
+		get_window().mode = Window.MODE_FULLSCREEN
 	Film.staerke = clampi(int(opt.get("film", save.data.filmlook)), 0, 3) # Startoption film=0 bis 3
-	add_child(world)
-	add_child(hud)
-	add_child(kino)
-	add_child(blende)
+	process_mode = Node.PROCESS_MODE_ALWAYS # in der Pause steht der Baum, die Schleife hier und der Ton laufen weiter
+	for n: Node in [world, hud, kino, blende]:
+		n.process_mode = Node.PROCESS_MODE_PAUSABLE
+		add_child(n)
+	pause.lies = einstellung
+	pause.setz = einstellen
+	add_child(pause)
+	tasten.bereich = _tasten_bereich
+	tasten.name_ = _tasten_name
+	tasten.anfang = _tasten_anfang
+	tasten.grau = func() -> bool: return not in_kino and hud.farblos and not pause.offen()
+	add_child(tasten)
 	fenster = Fenster.new(get_window(), save.data.klein)
 	mess.main = self
 	add_child(mess)
 	kino.hide()
-	hud.sound_btn.text = ton.knopf()
-	hud.film_btn.text = Film.NAMEN[Film.staerke]
 	add_child(ton)
+	hud.klein.sound_btn.text = ton.knopf()
 	ton.changed.connect(_ton_changed)
 	hud.take_pressed.connect(decide)
 	hud.keep_pressed.connect(decide.bind("nichts"))
@@ -62,20 +75,22 @@ func _ready() -> void:
 	hud.stop_pressed.connect(decide.bind("aufhören"))
 	hud.redeal_pressed.connect(decide.bind("neu"))
 	hud.pin_pressed.connect(func(id: String) -> void: decide("merk:" + id))
-	hud.kino_pressed.connect(_szene.bind(to_kino))
+	hud.pause_pressed.connect(pause_an)
+	pause.weiter.connect(pause_aus)
+	pause.kino.connect(func() -> void:
+		pause_aus()
+		_szene(to_kino))
+	pause.beenden.connect(func() -> void:
+		pause_aus()
+		sim.give_up())
+	pause.zugemacht.connect(_sichern)
 	hud.result.merken_pressed.connect(func() -> void: save.merken(Save.zettel_von(sim)))
 	hud.result.kino_pressed.connect(_szene.bind(to_kino))
 	hud.result.again_pressed.connect(func(same: bool) -> void: _vorhang(sim.seed_value if same else randi() % 1000000))
 	hud.speed_pressed.connect(func() -> void:
 		speed = SPEEDS[(SPEEDS.find(speed) + 1) % SPEEDS.size()]
 		hud.speed_btn.text = tr("Tempo x%d") % int(speed))
-	hud.sound_pressed.connect(func() -> void: # im kleinen Fenster ist kein Platz für Regler
-		if fenster.on:
-			ton.umschalten()
-		else:
-			ton.auf_zu())
-	hud.film_pressed.connect(toggle_film)
-	hud.fullscreen_pressed.connect(toggle_fullscreen)
+	hud.sound_pressed.connect(ton.umschalten)
 	hud.small_pressed.connect(toggle_small)
 	hud.klein.big_pressed.connect(toggle_small)
 	hud.klein.size_pressed.connect(func() -> void:
@@ -91,14 +106,8 @@ func _ready() -> void:
 	kino.finish_pressed.connect(func() -> void:
 		quit_after = true
 		resume())
-	kino.sound_pressed.connect(ton.auf_zu)
-	kino.film_pressed.connect(toggle_film)
-	kino.fullscreen_pressed.connect(toggle_fullscreen)
+	kino.settings_pressed.connect(pause.einstellungen)
 	kino.quit_pressed.connect(func() -> void: get_tree().quit())
-	kino.language_pressed.connect(func() -> void:
-		set_language("en" if TranslationServer.get_locale() == "de" else "de")
-		save.store()
-		kino.refresh())
 	_near()
 	if opt.has("zufall"): # zum Vergleichen zweier Fassungen: jedes Bild kommt genau gleich wieder
 		seed(int(opt.zufall))
@@ -142,6 +151,7 @@ func _stage() -> void:
 	remove_child(world)
 	world.queue_free()
 	world = want.new()
+	world.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(world)
 	move_child(world, 0)
 	_near()
@@ -161,17 +171,112 @@ func _ton_changed() -> void:
 	save.data.musik = ton.musik
 	save.data.geraeusche = ton.geraeusche
 	save.store()
-	hud.sound_btn.text = ton.knopf()
-	if in_kino:
-		kino.sound_btn.text = ton.knopf()
+	hud.klein.sound_btn.text = ton.knopf()
 
-func toggle_film() -> void:
-	Film.weiter()
-	save.data.filmlook = Film.staerke
-	save.store()
-	hud.film_btn.text = Film.NAMEN[Film.staerke]
+# ---------------------------------------------------------------- Pause, Einstellungen, Tastatur
+
+func pause_an() -> void:
+	if in_kino or sim == null or fenster.on or blende.laeuft or busy or pause.offen():
+		return
+	Erklaerung.zu()
+	get_tree().paused = true
+	pause.pause(sim)
+
+func pause_aus() -> void:
+	pause.zu()
+	get_tree().paused = false
+
+## Werte für das Einstellungsfenster. Neue Einstellung: hier, in einstellen, in Save.fresh und eine Zeile in einstellungen.gd.
+func einstellung(was: String) -> Variant:
+	match was:
+		"filmlook":
+			return Film.staerke
+		"vollbild":
+			return get_window().mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]
+		"klein":
+			return clampi(int(save.data.klein.groesse), 0, 2)
+		"sprache":
+			return TranslationServer.get_locale().left(2)
+		"ton":
+			return bool(save.data.ton)
+		"ruhig":
+			return Film.ruhig
+	return int(save.data[was])
+
+func einstellen(was: String, wert: Variant) -> void:
+	if einstellung(was) == wert:
+		return
+	ungesichert = true
+	match was:
+		"ton", "musik", "geraeusche":
+			save.data[was] = wert
+			ton.setzen(save.data.ton, int(save.data.musik), int(save.data.geraeusche))
+			hud.klein.sound_btn.text = ton.knopf()
+			if was == "geraeusche":
+				ton.probe()
+		"filmlook":
+			Film.staerke = wert
+			save.data.filmlook = wert
+		"ruhig":
+			Film.ruhig = wert
+			save.data.ruhig = wert
+		"vollbild":
+			toggle_fullscreen()
+		"klein":
+			save.data.klein.groesse = wert
+		"sprache":
+			set_language(wert)
+			if in_kino:
+				kino.refresh()
+			else:
+				hud.neue_sprache()
+			pause.neu.call_deferred() # der Knopf, der das ausgelöst hat, muss erst fertig werden
+
+func _sichern() -> void:
+	if ungesichert:
+		ungesichert = false
+		save.store()
+
+## Wo die Tastatur gerade wählen darf, das Wichtigste zuerst
+func _tasten_bereich() -> Array[Control]:
+	if blende.laeuft or fenster.on or replaying:
+		return []
+	if pause.offen():
+		return [pause.tafel]
 	if in_kino:
-		kino.film_btn.text = hud.film_btn.text
+		return [kino.board] if kino.open_panel != "" else [kino.root]
+	if sim == null or hud.schluss.visible and not hud.schluss.fertig():
+		return []
+	if hud.result.visible:
+		return [hud.result]
+	if hud.ask.visible:
+		return [hud.ask, hud.corner]
+	if hud.shop.visible:
+		return [hud.shop, hud.corner]
+	return []
+
+func _tasten_name() -> String:
+	if pause.offen():
+		return "pause:" + pause.seite
+	if in_kino:
+		return "kino:%s%d" % [kino.open_panel, kino.tab]
+	return "ende" if hud.result.visible else "boss" if hud.ask.visible else "karten:%d" % sim.player_level
+
+func _tasten_anfang() -> Control:
+	if pause.offen():
+		return pause.erster
+	if in_kino:
+		if kino.open_panel == "":
+			return kino.spots.get("start")
+		for c in tasten.alle([kino.board] as Array[Control]): # nicht beim Zurück-Knopf in der Kopfzeile anfangen
+			if Tastatur.platz(c).get_center().y > Tastatur.platz(kino.board).position.y + 90.0:
+				return c
+		return null
+	if hud.ask.visible:
+		return hud.ask_go
+	if hud.shop.visible and hud.card_row.get_child_count() > 0:
+		return hud.card_row.get_child(0)
+	return null
 
 ## Szenenwechsel mit der Irisblende. Das Spiel steht, bis sie wieder aufgeht.
 func _szene(danach: Callable, titel := "", unter := "") -> void:
@@ -200,13 +305,11 @@ func to_kino() -> void:
 	if fenster.on:
 		toggle_small()
 	in_kino = true
-	ton.zu()
 	world.hide()
 	hud.hide()
 	kino.open(save, not run.is_empty(), sim != null and sim.over and sim.hp <= 0.0)
 
 func leave_kino() -> void:
-	ton.zu()
 	in_kino = false
 	kino.hide()
 	world.show()
@@ -399,7 +502,11 @@ func _process(delta: float) -> void:
 	if not run.is_empty(): # am Ende eines Runs bleibt die Musik in seiner Welt
 		ton.welt = run.load.get("welt", "suppe")
 	ton.boss = not in_kino and sim != null and sim.boss != null and not sim.over
-	ton.wartet = not in_kino and sim != null and sim.paused
+	ton.wartet = not in_kino and sim != null and sim.paused or get_tree().paused
+	if get_tree().paused: # alles steht, nur der Filter läuft weiter, damit man sieht, was man einstellt
+		world.film.lauf(delta)
+		pacing(false)
+		return
 	if in_kino:
 		if not opt.has("auto"):
 			pacing(false)
@@ -612,11 +719,26 @@ func _notification(what: int) -> void:
 		focused = false
 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
 		focused = true
+	elif what == NOTIFICATION_WM_CLOSE_REQUEST and save != null:
+		_sichern()
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event.is_pressed() or event.is_echo():
 		return
 	match event.keycode:
+		KEY_ESCAPE, KEY_P:
+			if pause.offen():
+				pause.zurueck()
+			elif in_kino and event.keycode == KEY_ESCAPE and not blende.laeuft and not replaying:
+				pause.einstellungen()
+			else:
+				pause_an()
+		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5:
+			_karte_waehlen(event.keycode - KEY_1)
+		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE: # Schlussbild und Bossvorstellung abkürzen, wie mit einem Klick
+			if not in_kino and not get_tree().paused:
+				hud.schluss.kurz()
+				hud.titel.kurz()
 		KEY_F11:
 			toggle_fullscreen()
 		KEY_F9:
@@ -626,9 +748,20 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_F4:
 			mess.run_all(8.0)
 
+## Zahl auf der Tastatur: erst wählen, dieselbe Zahl noch einmal nimmt die Karte
+func _karte_waehlen(i: int) -> void:
+	if not _tasten_bereich().has(hud.shop) or i >= hud.card_row.get_child_count():
+		return
+	var b := hud.card_row.get_child(i) as Button
+	if tasten.aktiv and tasten.wahl == b and not b.disabled:
+		b.pressed.emit()
+	elif not b.disabled:
+		tasten.geh_zu(b)
+
 ## Kleines Fenster in der Ecke und zurück
 func toggle_small() -> void:
-	ton.zu()
+	if get_tree().paused:
+		pause_aus()
 	if fenster.on:
 		fenster.leave()
 	elif not in_kino and sim != null:
@@ -644,3 +777,9 @@ func toggle_fullscreen() -> void:
 			return
 	var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
+	save.data.vollbild = not full
+	if pause.offen(): # F11, während das Fenster mit dem Schalter offen ist
+		ungesichert = true
+		pause.neu.call_deferred()
+	else:
+		save.store()
