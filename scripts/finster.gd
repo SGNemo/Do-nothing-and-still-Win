@@ -39,10 +39,11 @@ static var bot_licht := 2 # für Automaten: so oft nehmen sie "Mehr Licht"
 const LEUCHTET := {IRRLICHT: 3.0, FEUER: 2.8}
 ## Wer selbst Licht macht, sieht, wohin er schlägt. Alle anderen treffen im Halbdunkel schwächer, bis genug "Mehr Licht" da ist (siehe wucht).
 const HELL_VON_SELBST: Array[int] = [IRRLICHT, FEUER, SCHLEIM]
-static var EIGENLICHT := 1.2
-static var HALBDUNKEL := 0.8
+static var EIGENLICHT := 1.3
+static var HALBDUNKEL := 0.55
 static var LICHT_WUCHT := 0.1 # je Karte "Mehr Licht"
-static var HAERTER := 1.25 # Härte aller Stürme ab dem zweiten Akt
+static var BLENDET := 1.8 # so viel mehr tut selbst gemachtes Licht den Bossen weh
+static var HAERTER := 2.2 # Härte aller Stürme ab dem zweiten Akt
 const FLIEHT := 1 # steht bei Langfingern in `look`: hat Licht im Sack und will weg
 
 ## Wie bei Dammbruch: Gegner je Schub, Leben, Seiten, Motten, Ganoven, Schübe, Härte
@@ -374,11 +375,11 @@ func frei(e: Unit) -> bool:
 
 func _hurt(e: Unit, dmg: float, src: int) -> void:
 	if e.lit:
-		super(e, dmg * (1.0 + GRELL * helle), src)
+		super(e, dmg * (1.0 + GRELL * helle) * (BLENDET if riese(e) and src - 1 in HELL_VON_SELBST else 1.0), src)
 
 func _boss_treffer(e: Unit, k: int, teil: float) -> void:
 	if e.lit:
-		super(e, k, teil)
+		super(e, k, teil * (BLENDET if k in HELL_VON_SELBST else 1.0))
 
 ## Im Dunkeln steht jeder wieder auf. Nur wer im Licht liegt, bleibt liegen.
 func _aus(e: Unit, art_: String) -> void:
@@ -682,6 +683,8 @@ func _kommissar(e: Unit) -> void:
 		for u in troops:
 			if u.dead <= 0.0 and u.kind < KINDS:
 				n[u.kind] += 1
+		for k in HELL_VON_SELBST: # wer selbst leuchtet, blendet ihn: Den sucht er nur, wenn es weit und breit keine anderen gibt
+			n[k] = mini(n[k], 1)
 		sucht = n.find(n.max()) if n.max() > 0 else -1
 	var mitte := kp
 	var bd := INF
@@ -704,7 +707,7 @@ func _kommissar(e: Unit) -> void:
 				if x.an == u:
 					x.an = null
 					x.tot = false
-			u.dead = ZELLE
+			u.dead = ZELLE * (0.5 if u.kind in HELL_VON_SELBST else 1.0)
 			u.r_t = 0.0
 			u.hold = 0.0
 			n += 1

@@ -8,6 +8,9 @@ func _init() -> void:
 		o[a.get_slice("=", 0)] = a.get_slice("=", 1)
 	if o.has("licht"):
 		Finster.bot_licht = int(o.licht)
+	if o.has("werte"): # werte=HAERTER:1.6,HALBDUNKEL:0.5 zum Ausprobieren, nur Krimi
+		for x: String in o.werte.split(","):
+			load("res://scripts/finster.gd").set(x.get_slice(":", 0), float(x.get_slice(":", 1)))
 	for w: String in o.welten.split(","):
 		for art: String in o.arten.split(","):
 			for s in range(int(o.from), int(o.from) + int(o.runs)):
