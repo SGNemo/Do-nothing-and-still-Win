@@ -411,7 +411,7 @@ func _learn(sort: String, i: int) -> void:
 
 ## So hart trifft ihr Ausraster, ohne Deckel
 func wucht(k: int) -> float:
-	return (1.0 + 0.16 * ausbau[k]) * (1.0 + RANG_WUCHT * rang[k]) * (Rausch.STARK[k] if varianten[k] == 0 else float(Variante.von(k, varianten[k]).stark)) * (1.0 if nackt else Zutaten.wucht(self, k))
+	return (1.0 + (0.16 * ausbau[k] if nackt else 0.2 * pow(ausbau[k], 0.85))) * (1.0 + RANG_WUCHT * rang[k]) * (Rausch.STARK[k] if varianten[k] == 0 else float(Variante.von(k, varianten[k]).stark)) * (1.0 if nackt else Zutaten.wucht(self, k))
 
 ## Tobt diese Truppe gerade auf die Art ihrer Variante?
 func eigen(k: int) -> bool:
