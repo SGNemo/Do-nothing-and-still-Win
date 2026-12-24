@@ -140,7 +140,7 @@ func laufen(delta: float, moving: bool) -> void:
 ## Der Name in Schreibschrift über der Truppe
 func _nennen(ev: Dictionary, wo: Vector3) -> void:
 	var schluessel: int = ev.k * 2 + int(ev.gross)
-	if genannt.has(schluessel) or ruhe > 0.0 or w.trick.klein or not w.wucht.wort.frei(): # steht gerade ein Geräusch da, kommt der Name beim nächsten Mal
+	if genannt.has(schluessel) or ruhe > 0.0 or w.trick.klein:
 		return
 	genannt[schluessel] = true
 	if ev.gross:

@@ -306,10 +306,10 @@ Alles nur im Bild, die Orte in `sim.gd` bleiben gleich.
 ## Rangfolge und Wucht
 `scripts/wucht.gd` sorgt dafür, dass der eigene Aufbau auffällt und Alltägliches zurücktritt. Reine Darstellung, `sim.gd` weiß nichts davon.
 - Jeder Treffer gehört zu einem `grund`: Geschmack, Skill, Truppe mit Knall oder `KEINER` (Diener des Kessels, gewöhnlicher Hieb). Nur wer einen Grund hat, lässt Gegner aufblitzen, stößt sie zurück und färbt sie beim Umfallen in seiner Farbe (`_platzt` in `world.gd`). Neue Schadensquelle: in `_grund` prüfen, ob sie richtig zugeordnet wird.
-- Fallen mehrere dicht hintereinander, steht ein gezeichnetes Geräusch darüber ("Peng!", "Rumms!", "Kawumm!"), siehe `scripts/lautwort.gd`: je Geschmack drei Wörter, eigene Farbe und eigene Form des Flecks. Höchstens eins zugleich, mit `WORT_RUHE` dazwischen. Es liegt über dem Kinofilter und bleibt auch im Grauen bunt.
+- Fallen mehrere dicht hintereinander am selben Fleck, ist das eine Kette. Zählschilder und gezeichnete Geräuschwörter gab es, die Person wollte beides nicht.
 - Ab der Latte entlädt sich die Kette: Scheinwerfer (`Film.scheinwerfer`, darin ist auch im Grauen alles bunt), Druckwelle, Einschlagbild. Die Latte steigt mit jeder Entladung und sinkt langsam, dazwischen liegen mindestens `RUHE` Sekunden. Neue große Momente bitte ebenso bremsen, nie mehr Effekte auf alles.
 - Treffer auf den Kessel sammelt `topf()` und zeigt sie aus der Richtung des Schlags: Er taumelt (`Kessel.hieb`), leuchtet auf, die Suppe schwappt über. Auch hier gibt es eine Latte, im Gedränge ist nur jeder große Schlag groß. Bosse gehen vor.
-- Im kleinen Fenster und im Zeitraffer gibt es keine Geräusche und Entladungen, mit "Bild wackelt: Weniger" keinen Scheinwerfer.
+- Im kleinen Fenster und im Zeitraffer gibt es keine Entladungen, mit "Bild wackelt: Weniger" keinen Scheinwerfer.
 
 ## Skills der Truppen
 Jede der zwölf Truppen hat einen Skill, der von selbst auslöst, siehe `scripts/skill.gd` (Namen, Texte, Zahlen, Wirkung). `sim.gd` ruft ihn nur aus der Funktion der Truppe auf. Ab Stufe 3 (`GROSS`) kann er spürbar mehr, auf Stufe 4 rastet die Truppe zusätzlich aus wie bisher. Mischungen haben keinen.
