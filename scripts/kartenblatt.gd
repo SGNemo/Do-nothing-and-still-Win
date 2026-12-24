@@ -190,8 +190,8 @@ static func bauen(hud: Hud, id: String) -> Requisite.Karte:
 	var i := Sim.num(id)
 	var ts := TranslationServer
 	var b := Requisite.Karte.new()
-	b.custom_minimum_size = Vector2(230 if s.offer.size() < 5 else 208, HOCH)
-	var breit := b.custom_minimum_size.x - 28.0
+	b.custom_minimum_size = Vector2(230 if s.offer.size() < 5 else 188, HOCH)
+	var breit := b.custom_minimum_size.x - (28.0 if s.offer.size() < 5 else 20.0)
 	b.farbe = Hud.card_paper(id)
 	b.bildfarbe = Icon.farbe(Hud.card_own(id))
 	b.szene = Szenen.bild(Szenen.kuerzel(s, id))
@@ -205,8 +205,8 @@ static func bauen(hud: Hud, id: String) -> Requisite.Karte:
 	var v := Ui.rows(b, 0)
 	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	v.offset_top = BILD + 31.0
-	v.offset_left = 14
-	v.offset_right = -14
+	v.offset_left = (b.custom_minimum_size.x - breit) * 0.5
+	v.offset_right = -v.offset_left
 	v.offset_bottom = -ABRISS - 4.0
 	var words := Hud.card_words(s, id)
 	var name_ := words[0] if id[0] != "t" else Sim.T_NAMES[i]
@@ -228,9 +228,9 @@ static func bauen(hud: Hud, id: String) -> Requisite.Karte:
 		"l":
 			var bis := mini(s.level[i] + s.card_gain(id), Sim.MAX_LEVEL)
 			var h := _zeile(mitte, 7)
-			h.add_child(Requisite.Sterne.new(s.level[i], Sim.MAX_LEVEL, 18.0))
+			h.add_child(Requisite.Sterne.new(s.level[i], Sim.MAX_LEVEL, 18.0 if breit > 180.0 else 15.0))
 			h.add_child(Pfeil.new(16.0))
-			h.add_child(Requisite.Sterne.new(bis, Sim.MAX_LEVEL, 21.0))
+			h.add_child(Requisite.Sterne.new(bis, Sim.MAX_LEVEL, 21.0 if breit > 180.0 else 18.0))
 			var mehr := Ui.label(mitte, ts.translate("+%d %% Schaden und Leben") % stufe_mehr(s.level[i], bis), 18, GUT)
 			mehr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			Requisite.passend(mehr, 18, breit)
@@ -245,7 +245,7 @@ static func bauen(hud: Hud, id: String) -> Requisite.Karte:
 			var was := Ui.label(mitte, Hud.WERT_WAS[i], 19, Ui.INK)
 			was.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			Requisite.passend(was, 19, breit)
-			_wechsel(mitte, "+%d %%" % (Hud.WERT_JE[i] * s.stat[i]), "+%d %%" % (Hud.WERT_JE[i] * (s.stat[i] + s.card_gain(id))), "", 32)
+			_wechsel(mitte, "+%d %%" % (Hud.WERT_JE[i] * s.stat[i]), "+%d %%" % (Hud.WERT_JE[i] * (s.stat[i] + s.card_gain(id))), "", 32 if breit > 180.0 else 27)
 			if zeichen:
 				var auf := rueckt_auf(s, i, s.card_gain(id))
 				if auf.is_empty():
@@ -273,14 +273,17 @@ static func bauen(hud: Hud, id: String) -> Requisite.Karte:
 					if zahlen[2] == "XP":
 						_wechsel(unten, zahlen[0], zahlen[1], "XP", 27)
 					else: # statt "Kesselleben", das Wort ist zu lang
-						_wechsel(unten, zahlen[0], zahlen[1], "", 27).add_child(Icon.make("@topf-" + Meta.POTS[s.pot].id, 38))
+						_wechsel(unten, zahlen[0], zahlen[1], "", 27 if breit > 180.0 else 24).add_child(Icon.make("@topf-" + Meta.POTS[s.pot].id, 38))
 			var wer := Karten.wer(s, id)
 			if id[0] == "g":
 				var g := Icon.make("a%d" % (i / 2), 34, not wer.is_empty())
 				Erklaerung.an(g, func() -> Dictionary: return Erklaerung.geschmack(i / 2, s.aroma[i / 2], s), Vector2.DOWN)
 				unten.add_child(g)
 				if wer.is_empty():
-					Requisite.passend(Ui.label(unten, "hilft gerade niemandem", 17, SCHLECHT), 17, breit - 42.0)
+					var l := _satz(unten, "hilft gerade niemandem", 0.0, gross(["hilft gerade niemandem"], minf(breit - 46.0, 132.0), 44.0, 17), SCHLECHT)
+					l.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+					l.custom_minimum_size.x = minf(breit - 42.0, 136.0)
+					l.add_theme_constant_override("line_spacing", -7)
 			_wer(hud, unten, wer)
 		_:
 			_satz(mitte, words[1], breit, gross([words[1]], breit, FELD - 8.0, 19))
@@ -335,7 +338,7 @@ static func _truppe(hud: Hud, id: String, mitte: Node, unten: Node, breit: float
 		return
 	unten.add_theme_constant_override("separation", 8)
 	for g: int in taste:
-		var c := Requisite.Combo.new(g, s.aroma[g], 1, 33.0)
+		var c := Requisite.Combo.new(g, s.aroma[g], 1, 33.0 if s.offer.size() < 5 else 27.0)
 		Erklaerung.an(c, func() -> Dictionary: return Erklaerung.geschmack(g, s.aroma[g], s), Vector2.DOWN)
 		unten.add_child(c)
 

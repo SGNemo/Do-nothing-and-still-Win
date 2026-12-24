@@ -64,5 +64,30 @@ func _alle(m: Node) -> void:
 					if zu_hoch > 0.5 or b.size.y > Kartenblatt.HOCH + 1.0:
 						print("ZU VOLL ", lang, " ", m.sim.offer[k], " Stand ", hoch, " um ", roundi(zu_hoch))
 						bad += 1
+	var k: Schaukasten = m.hud.kasten
+	for was: Dictionary in _zettel(m.sim):
+		k.zeig(was)
+		await process_frame
+		await process_frame
+		var ende := k.inhalt.get_child(-1) as Control
+		var ueber := k.inhalt.position.y + ende.position.y + ende.size.y - (k.size.y - Schaukasten.RAHMEN)
+		if ueber > 0.5:
+			print("ZU VOLL Schaukasten ", was.kopf, " um ", roundi(ueber))
+			bad += 1
 	print("Zu volle Karten: ", bad)
 	quit(1 if bad else 0)
+
+## Alles, was im Schaukasten stehen kann
+func _zettel(s: Sim) -> Array:
+	var out := []
+	for k in Sim.KINDS:
+		out.append(Erklaerung.truppe(s, k))
+	for g in Geschmack.ANZAHL:
+		out.append(Erklaerung.geschmack(g, 2, s))
+	for i in 4:
+		out.append(Erklaerung.wert(s, i))
+	for id: String in Karten.alle():
+		out.append(Erklaerung.karte(s, id))
+	for w in s.wave_kinds.size():
+		out.append(Erklaerung.welle(s, w))
+	return out + [Erklaerung.auslassen(s), Erklaerung.neuziehen(s)]
