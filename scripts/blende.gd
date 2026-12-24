@@ -20,6 +20,8 @@ var bild: Control # steht für diesen einen Wechsel neben dem Text
 var tween: Tween
 var t := 0.0
 
+var auf := Vector2.INF # hier geht das Bild das nächste Mal auf
+
 func _ready() -> void:
 	layer = 90
 	stoff.shader = load("res://scripts/blende.gdshader")
@@ -54,7 +56,7 @@ func _ready() -> void:
 	hide()
 	set_process(false)
 
-## Schließt um `mitte` (Bildpunkte), ruft im Dunkeln `danach` auf und öffnet um die Bildmitte.
+## Schließt um `mitte` (Bildpunkte), ruft im Dunkeln `danach` auf und öffnet um die Bildmitte (oder um `auf`, wenn `danach` das setzt).
 func wechsel(mitte: Vector2, danach: Callable, text := "", drunter := "", mit: Control = null) -> void:
 	if laeuft:
 		return
@@ -89,7 +91,8 @@ func oeffnen() -> void:
 	haelt = false
 	karte.hide()
 	flaeche.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var m := get_viewport().get_visible_rect().size * 0.5
+	var m: Vector2 = auf if auf != Vector2.INF else get_viewport().get_visible_rect().size * 0.5
+	auf = Vector2.INF
 	stoff.set_shader_parameter("mitte", m)
 	tween.tween_method(_radius, 0.0, _weit(m), AUF).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	tween.tween_callback(func() -> void:

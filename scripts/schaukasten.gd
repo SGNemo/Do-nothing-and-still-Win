@@ -104,7 +104,7 @@ func _groesse(zeilen: Array, breit: float, hoch: float) -> int:
 		var h := 0.0
 		for z: Dictionary in zeilen:
 			h += 5.0 + maxf(28.0 if z.bild != "" or not z.bilder.is_empty() else 0.0, Ui.TEXT.get_multiline_string_size(atr(z.text), HORIZONTAL_ALIGNMENT_LEFT, breit - (37.0 if z.bild != "" else 4.0), Ui.punkt(g)).y)
-			if z.bilder.size() * 31.0 + Ui.TEXT.get_string_size(atr(z.text), HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.punkt(g)).x > breit and not z.bilder.is_empty():
+			if z.bilder.size() * 35.0 + 3.0 + Ui.TEXT.get_string_size(atr(z.text), HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.punkt(g)).x > breit and not z.bilder.is_empty():
 				h += 32.0 * ceilf(z.bilder.size() / floorf((breit + 3.0) / 31.0)) # die Bilder rücken in eigene Zeilen
 		if h <= hoch:
 			return g

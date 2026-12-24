@@ -299,7 +299,9 @@ func _szene(danach: Callable, titel := "", unter := "") -> void:
 	if opt.has("auto"): # Tests und Bilderreihen brauchen keine Übergänge
 		danach.call()
 		return
-	blende.wechsel(kino.focus() if in_kino else get_viewport().get_visible_rect().size * 0.5, danach, titel, unter)
+	# nach dem Run schließt sich das Bild um den Kessel, und im Kino steht er wieder da
+	var mitte := kino.focus() if in_kino else hud.result.topf_mitte() if hud.result.is_visible_in_tree() else get_viewport().get_visible_rect().size * 0.5
+	blende.wechsel(mitte, danach, titel, unter)
 
 ## Nach einem Boss weiterspielen: Akt-Karte in der Blende, im Dunkeln wechselt die Umgebung.
 func _naechster_akt() -> void:
@@ -325,6 +327,7 @@ func to_kino() -> void:
 	hud.hide()
 	kino.lauf = run.get("load", {})
 	kino.open(save, not run.is_empty(), sim != null and sim.over and sim.hp <= 0.0)
+	blende.auf = kino.focus()
 
 func leave_kino() -> void:
 	in_kino = false

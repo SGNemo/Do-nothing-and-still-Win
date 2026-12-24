@@ -51,7 +51,7 @@ static func _grund(p: Node, sim: Sim, lauf: Dictionary, breit: float) -> Control
 	var pc := _zettel(p, breit)
 	var h := Ui.line(pc, 8)
 	var g := Ergebnis.grund(sim, lauf)
-	h.add_child(Icon.make(g[0], 62))
+	h.add_child(Kulisse.Strahlenbild.neu(g[0], 62, 66, 58, Ergebnis.STRAHLEN[g[4]]))
 	var v := Ui.rows(h, -3)
 	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var platz := breit - 90.0
