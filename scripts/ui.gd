@@ -16,7 +16,7 @@ const TEXT: FontFile = preload("res://stil/fraunces.ttf") # alles andere
 static var gross := false
 
 ## Bilder der Relikte, Reihenfolge wie Sim.R_...
-const RELIC_PIC: Array[String] = ["r0", "r1", "r2", "r3", "r4", "r5", "r6", "r7", "r8", "r9", "r10", "r11", "r12", "r13", "r14"]
+const RELIC_PIC: Array[String] = ["r0", "r1", "r2", "r3", "r4", "r5", "r6", "r7", "r8", "r9", "r10", "r11", "r12", "r13", "r14", "r15", "r16", "r17", "r18", "r19"]
 const BOSS_PIC: Array[String] = ["@boss-umruehrer", "@boss-deckel", "@boss-feinschmecker",
 	"@boss-western-duellant", "@boss-western-abkuppler", "@boss-western-gegenzug", "@boss-krimi-schattenmann", "@boss-krimi-obermotte", "@boss-krimi-kommissar"]
 const BOSS_NAME: Array[String] = ["Der Umrührer", "Der Deckel", "Der Feinschmecker", "Der Duellant", "Der Abkuppler", "Der Gegenzug", "Der Schattenmann", "Die Obermotte", "Der Kommissar"]

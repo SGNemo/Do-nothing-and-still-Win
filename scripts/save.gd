@@ -12,7 +12,9 @@ var note := "" # Meldung beim Laden, die das Kino zeigt
 var data := {}
 
 static func fresh() -> Dictionary:
-	return {"version": VERSION, "ruhm": 0, "aufgaben": [], "relikte": [], "kessel": "alt", "welt": "suppe",
+	return {"version": VERSION, "ruhm": 0, "aufgaben": [], "relikte": [],
+		"varianten": {}, # Truppe -> {"stufe": gekaufte Rollen 0 bis 2, "wahl": Rolle im nächsten Run}, siehe variante.gd
+		"kessel": "alt", "welt": "suppe",
 		"buch": {"truppen": [], "mischungen": [], "fundstuecke": [], "bosse": [], "zusammenspiele": []},
 		"stufe": 0, "stufe_frei": 0, # Schwierigkeit: gewählt und höchste offene, siehe Meta.STUFEN
 		"zahlen": {"runs": 0, "siege": 0, "gegner": 0, "welle": 0, "western": 0, "siege_western": 0, "krimi": 0, "siege_krimi": 0, "stempel": {}},
@@ -96,8 +98,17 @@ func _clean(d: Dictionary) -> Dictionary:
 		d.buch[Meta.BOOK_KEYS[i]] = _known(d.buch[Meta.BOOK_KEYS[i]], Meta.BOOK_IDS[i])
 	data = d
 	set_relics(Meta.supported(relics()))
+	var rollen: Dictionary = d.varianten
+	d.varianten = {}
+	for id: Variant in rollen:
+		if Meta.T_IDS.has(id) and rollen[id] is Dictionary:
+			var st := clampi(int(rollen[id].get("stufe", 0)), 0, 2)
+			if st > 0:
+				d.varianten[id] = {"stufe": st, "wahl": clampi(int(rollen[id].get("wahl", 0)), 0, st)}
 	if glory_free() < 0: # Preise haben sich geändert: alles zurückgeben, neu verteilen kostet nichts
 		d.relikte = []
+	if glory_free() < 0:
+		d.varianten = {}
 	d.stufe_frei = clampi(int(d.stufe_frei), 1 if int(d.zahlen.siege) > 0 else 0, Meta.STUFEN.size() - 1)
 	d.stufe = clampi(int(d.stufe), 0, d.stufe_frei)
 	d.zettel = d.zettel.filter(_zettel_heil).slice(0, ZETTEL)
@@ -247,7 +258,44 @@ func glory_free() -> int:
 	var n := glory_total()
 	for i in relics():
 		n -= Meta.cost(i)
+	for id: String in data.varianten:
+		for v in int(data.varianten[id].stufe):
+			n -= Variante.PREIS[v + 1]
 	return n
+
+# ---------------------------------------------------------------- Rollen der Truppen (variante.gd)
+
+## So viele neue Rollen kann diese Truppe schon
+func rollen(k: int) -> int:
+	return int(data.varianten.get(Meta.T_IDS[k], {}).get("stufe", 0))
+
+## Diese spielt sie im nächsten Run, 0 ist das Original
+func rolle(k: int) -> int:
+	return int(data.varianten.get(Meta.T_IDS[k], {}).get("wahl", 0))
+
+func rolle_zu_haben(k: int) -> bool:
+	return rollen(k) < 2 and troops().has(k) and glory_free() >= Variante.PREIS[rollen(k) + 1]
+
+## Lernt die nächste Rolle und spielt sie gleich. Gelerntes bleibt.
+func lerne_rolle(k: int) -> bool:
+	if not rolle_zu_haben(k):
+		return false
+	var st := rollen(k) + 1
+	data.varianten[Meta.T_IDS[k]] = {"stufe": st, "wahl": st}
+	store()
+	return true
+
+func waehle_rolle(k: int, v: int) -> void:
+	if v >= 0 and v <= rollen(k) and rollen(k) > 0:
+		data.varianten[Meta.T_IDS[k]].wahl = v
+		store()
+
+## Je Truppe die gewählte Rolle. Was noch nicht frei ist, spielt sich selbst.
+func besetzung() -> Array[int]:
+	var out: Array[int] = []
+	for k in Sim.KINDS:
+		out.append(rolle(k) if troops().has(k) else 0)
+	return out
 
 func relics() -> Array[int]:
 	var out: Array[int] = []
@@ -274,7 +322,7 @@ func toggle_relic(i: int) -> bool:
 
 ## Was der nächste Run davon mitbekommt.
 func load_out() -> Dictionary:
-	return {"troops": troops(), "finds": finds(), "relics": relics(), "pot": pot(), "welt": data.welt, "stufe": int(data.stufe), "karten": Einstieg.kartensorten(self), "rezept": rezept()}
+	return {"troops": troops(), "finds": finds(), "relics": relics(), "varianten": besetzung(), "pot": pot(), "welt": data.welt, "stufe": int(data.stufe), "karten": Einstieg.kartensorten(self), "rezept": rezept()}
 
 # ---------------------------------------------------------------- Merkzettel
 ## Ein Zettel: {"karten": ["t1", "t10", "g2", "p0", "m3"], "werte": [1, 4, 0, 2], "welle": 17, "sieg": true}

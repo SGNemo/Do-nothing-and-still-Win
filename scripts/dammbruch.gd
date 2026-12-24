@@ -88,6 +88,11 @@ var pilze: Array = []
 var eier: Array = []
 var kueken: Array = []
 var fackeln := 0
+var varianten: Array[int] = [] # je Art: 0 Original, 1 oder 2, siehe variante.gd
+var spaeter: Array = [] # was die Varianten angestoßen haben und gleich einschlägt
+var wuerfe: Array = []
+var pfuetzen: Array = []
+var seelen := 0
 var funke_ab := {} # Art -> ab wann sie wieder auslöst
 var funken := 0 # nur zum Messen
 var gerade: Unit # welche Truppe gerade dran ist
@@ -108,12 +113,21 @@ var zwischen_log: Array = [] # nur zum Messen: [Art, der wievielte, Dauer, Leben
 var zeig_zb := 0 # nur zum Ansehen: immer dieser
 var begraben: Array[Unit] = []
 var gewachsen := 0
+## Relikte der Regie, siehe regie.gd
+var zuletzt := "" # Karte davor
+var mal := 1
+var probe := -1 # diese Truppe tobt gerade nur zur Probe
+var probe_t := 0.0
+var probe_ab := 0 # erst ab diesem Akt wieder
+var domino_ruhe := 0.0
+var dominos := 0 # nur zum Messen
 var protokoll: Array = [] # nur zum Messen: [Zeit, Ereignis, Zahl]
 var vorrat := 0.0 # angesparte Karten aus zusätzlicher XP
 var stoss_ab := 0.0 # ab wann ein Knall des Kessels wieder wirft
 var in_kiste := false
 var tief := 0 # so viele Knalle stecken gerade ineinander
-var spaeter: Array = []
+var nachknall: Array = []
+var mischt := false # gerade schlägt eine Mischung zu, die kennt nur die Originale
 
 func _init(s: int, with_events := false, load_out := {}) -> void:
 	nackt = load_out.has("versuch")
@@ -126,6 +140,11 @@ func _init(s: int, with_events := false, load_out := {}) -> void:
 	FRUEH = 0.0 # wie stark die ersten Stürme sind, steht in STURM
 	ausbau.resize(ALL_KINDS)
 	ausbau.fill(0.0)
+	varianten.resize(ALL_KINDS)
+	varianten.fill(0)
+	var wahl: Array = load_out.get("varianten", [])
+	for k in mini(KINDS, wahl.size()):
+		varianten[k] = clampi(int(wahl[k]), 0, 2)
 	zwischen_folge = Zwischenboss.folge(s)
 	super(s, with_events, load_out)
 	place = Vector2(100000, 0)
@@ -241,13 +260,8 @@ func deck() -> Array[String]:
 	return out
 
 ## Welche zwei Werte eine Truppe braucht, der wichtigere zuerst
-static func braucht(k: int) -> Array[int]:
-	var n: Array = NEEDS[k][2]
-	var a := n.find(n.max())
-	for i in 3:
-		if i != a and n[i] > 0:
-			return [a, i]
-	return [a, a]
+func braucht(k: int) -> Array[int]:
+	return Variante.werte(k, varianten[k])
 
 func missing(i: int) -> Array[int]:
 	var m: Array[int] = [0, 0, 0]
@@ -303,6 +317,7 @@ func liebling() -> int:
 ## Wer sich festlegt, findet immer einen nächsten Schritt.
 func _deal() -> void:
 	super()
+	Regie.erste_wahl(self)
 	var k := liebling()
 	if k < 0:
 		for i in KINDS:
@@ -381,7 +396,57 @@ func _learn(sort: String, i: int) -> void:
 
 ## So hart trifft ihr Ausraster, ohne Deckel
 func wucht(k: int) -> float:
-	return (1.0 + 0.16 * ausbau[k]) * Rausch.STARK[k] * (1.0 if nackt else Zutaten.wucht(self, k))
+	return (1.0 + 0.16 * ausbau[k]) * (Rausch.STARK[k] if varianten[k] == 0 else float(Variante.von(k, varianten[k]).stark)) * (1.0 if nackt else Zutaten.wucht(self, k))
+
+## Tobt diese Truppe gerade auf die Art ihrer Variante?
+func eigen(k: int) -> bool:
+	return varianten[k] > 0 and raging(k)
+
+## Zur Probe tobt eine Truppe auch einmal kurz. Beim Kartenwählen zählt das nicht.
+func raging(i: int) -> bool:
+	return super(i) or i == probe and not paused
+
+func card_gain(id: String) -> int:
+	mal = 2 if Regie.doppelt(self, id) else 1
+	var i := num(id)
+	var n := 1
+	if card_times() > 1:
+		if id[0] == "l" and not super.raging(i):
+			level[i] += 1
+			n = 2 if level[i] < MAX_LEVEL and available(id) else 1
+			level[i] -= 1
+		else:
+			n = card_times() if id[0] == "l" or id[0] == "s" and kipp else super(id)
+	mal = 1
+	return n
+
+func card_times() -> int:
+	return super() * mal
+
+func take(id: String) -> bool:
+	if not can_take(id):
+		return false
+	mal = 2 if Regie.doppelt(self, id) else 1
+	var ok := super(id)
+	zuletzt = "" if mal > 1 else id # jedes zweite Mal
+	mal = 1
+	return ok
+
+func _hand_size() -> int:
+	return maxi(2, super() - (1 if relic(R_DOPPELT) else 0))
+
+func figuren(k: int) -> int:
+	var v := Variante.von(k, varianten[k])
+	return v.figuren if v.get("figuren", 0) > 0 else super(k)
+
+func art_name(k: int) -> String:
+	return Variante.titel(k, varianten[k])
+
+func _troop_hp(k: int) -> float:
+	return super(k) * float(Variante.von(k, varianten[k]).get("leib", 1.0))
+
+func _troop_dmg(k: int) -> float:
+	return super(k) * float(Variante.von(k, varianten[k]).get("leib", 1.0))
 
 ## Für die Karte: Um so viel Prozent wächst [Wucht, Reichweite], wenn eine Ausgerastete noch einmal aufsteigt
 func wilder(k: int) -> Array[int]:
@@ -421,8 +486,8 @@ func _dps_grow() -> float: # Winzlinge und Fundstücke halten mit den Stürmen h
 
 func _blast(p: Vector2, r: float, dmg: float, src: int, echo := false) -> void:
 	if tief >= 6 and not nackt: # knallt es wegen eines Knalls wegen eines Knalls, geht es im nächsten Augenblick weiter
-		if spaeter.size() < 60:
-			spaeter.append([p, r, dmg, src, echo])
+		if nachknall.size() < 60:
+			nachknall.append([p, r, dmg, src, echo])
 		return
 	tief += 1
 	super(p, r, dmg, src, echo)
@@ -450,9 +515,9 @@ func step() -> void:
 	fackeln = 0
 	for e in enemies:
 		fackeln += 1 if e.fackel > 0.0 else 0
-	if not spaeter.is_empty():
-		var jetzt := spaeter
-		spaeter = []
+	if not nachknall.is_empty():
+		var jetzt := nachknall
+		nachknall = []
 		for b: Array in jetzt:
 			_blast(b[0], b[1], b[2], b[3], b[4])
 	super()
@@ -462,6 +527,8 @@ func step() -> void:
 	uhr += TICK
 	_eng()
 	Rausch.welt(self)
+	Variante.welt(self)
+	Regie.probe(self)
 	if kipp:
 		kipp_t += TICK
 		_welle()
@@ -874,14 +941,18 @@ func _burst(u: Unit) -> void:
 	super(u)
 	if raging(SCHLEIM) and u.kind == SCHLEIM:
 		u.dead *= 0.6
-		knaller.append([u.pos, 0])
+		if varianten[SCHLEIM] > 0:
+			Variante.burst(self, u)
+		else:
+			knaller.append([u.pos, 0])
 
 func _on_death(e: Unit, src: int) -> void:
 	if e.zb > 0:
 		Zwischenboss.faellt(self, e)
 		return
 	super(e, src)
-	if e.poison_t > 0.0 and raging(PILZ) and dabei(PILZ) and rng.randf() < 0.3:
+	Variante.gefallen(self, e)
+	if (varianten[PILZ] == 0 or count[PILZ] == 0) and e.poison_t > 0.0 and raging(PILZ) and dabei(PILZ) and rng.randf() < 0.3:
 		Rausch.ableger(self, e.pos, e.pos)
 
 ## Nichts wie weg von der großen Kugel
@@ -975,6 +1046,7 @@ func _zurueckschlagen(e: Unit) -> bool:
 ## Zwei krachen ineinander: Der eine fällt, der andere fliegt weiter.
 func _kracht(e: Unit, o: Unit) -> void:
 	e.umgerissen += 1
+	Regie.domino(self, e)
 	var wild := raging(e.von)
 	var flug := e.goal - e.from
 	var dir := flug.normalized().lerp((o.pos - e.pos).normalized(), 0.45)
@@ -1066,14 +1138,20 @@ func _separate(list: Array[Unit]) -> void:
 # ---------------------------------------------------------------- Kipppunkt
 
 func _kippen(k: int) -> void:
+	probe = -1 if probe == k else probe
 	brueche.append([wave + 1, snappedf(time, 1.0), k])
 	kipp = true
 	drive = _drive()
 	ANLAUF = 6.5
 	luftholen = 1.3
+	Regie.nachruecken(self, k)
 	_notiz("KIPPT " + T_NAMES[k], int(hp / max_hp * 100.0))
 	for e in enemies: # alle halten den Atem an, bis die Karten weg sind
 		e.stun = maxf(e.stun, 1.4)
+	probe_los(k)
+
+## Ab jetzt schlägt sie auf ihre wilde Art zu
+func probe_los(k: int) -> void:
 	for u in troops:
 		if u.kind == k:
 			_arrive(u)
@@ -1110,7 +1188,10 @@ func _welle() -> void:
 func _roller(u: Unit) -> void:
 	roller = u
 	if raging(MOPS):
-		_kugel(u)
+		if varianten[MOPS] > 0:
+			Variante.roller(self, u)
+		else:
+			_kugel(u)
 	else:
 		super(u)
 	roller = null

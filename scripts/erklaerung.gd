@@ -234,7 +234,11 @@ static func truppe(s: Sim, k: int, save: Save = null) -> Dictionary:
 			if Duo.PAARE[i].has(k) and save.in_book(4, i):
 				var an_ := s != null and s.duos[i]
 				z.append(zeile("%s: %s" % [_t(Duo.NAMES[i]), _t(Duo.TEXT[i])], "t%d" % (Duo.PAARE[i][0] if Duo.PAARE[i][1] == k else Duo.PAARE[i][1]), "gut" if an_ else "leise"))
-	return zettel(Sim.T_NAMES[k], z, "t%d" % k, (_t("Stufe %d von %d") % [stufe, Sim.MAX_LEVEL]) if hat else "Truppe", Icon.farbe("t%d" % k))
+	var v: int = (s as Dammbruch).varianten[k] if s is Dammbruch else 0
+	if v > 0: # in dieser Fassung gilt etwas anderes als beim Original
+		z[0] = zeile(Variante.von(k, v).text)
+		z[1] = zeile("%s: %s" % [_t("Ausgerastet"), _t(Variante.von(k, v).rausch)], "", "gut" if stufe >= Sim.MAX_LEVEL else "leise")
+	return zettel(Variante.titel(k, v), z, "t%d" % k, (_t("Stufe %d von %d") % [stufe, Sim.MAX_LEVEL]) if hat else "Truppe", Icon.farbe("t%d" % k))
 
 ## Was einer Art zur nächsten Stufe fehlt
 static func fehlt(s: Sim, k: int) -> Dictionary:

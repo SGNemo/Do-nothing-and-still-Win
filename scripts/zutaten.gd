@@ -140,7 +140,9 @@ static func mischung(s: Dammbruch, u: Sim.Unit) -> bool:
 	else:
 		var echt := u.kind
 		u.kind = k
+		s.mischt = true
 		dran = Rausch.takt(s, u)
+		s.mischt = false
 		u.kind = echt
 	if u.r_cd > vorher and u.r_t <= 0.0: # fertig, jetzt ist die andere Zutat dran
 		u.r_teil = 1 - u.r_teil

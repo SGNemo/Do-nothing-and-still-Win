@@ -188,7 +188,8 @@ const FINDS: Array = [ # Name, Wirkung
 	["Popcorn", "Jeder achte Tote platzt"]]
 
 # --- Von außerhalb des Runs: Relikte und Kesselarten, siehe meta.gd. Ohne Angabe gilt nichts davon. ---
-enum { R_KARTEN, R_NEU, R_HUNGER, R_BEREIT, R_GOLD, R_VORSPEISE, R_KNALL, R_ZOMBIE, R_BROCKEN, R_APPLAUS, R_BODEN, R_KISTE, R_KUR, R_SNACK, R_DRUCK }
+enum { R_KARTEN, R_NEU, R_HUNGER, R_BEREIT, R_GOLD, R_VORSPEISE, R_KNALL, R_ZOMBIE, R_BROCKEN, R_APPLAUS, R_BODEN, R_KISTE, R_KUR, R_SNACK, R_DRUCK,
+	R_STAMM, R_ZWEIT, R_DOPPELT, R_DOMINO, R_PROBE } # ab R_STAMM: Regie, siehe regie.gd
 enum { K_ALT, K_DRUCK, K_SUPPE, K_FONDUE }
 # Schnellkochtopf: jede Karte +1 Druck, Auslassen lässt Dampf ab, über MAX_DRUCK knallt es.
 const MAX_DRUCK := 3
@@ -590,7 +591,7 @@ func _init(s: int, with_events := false, load_out := {}) -> void:
 	spawn_acc = 3.0
 	_add_troop(SKELETT)
 	if relic(R_VORSPEISE):
-		_add_body(SKELETT, MAX_COUNT * BODIES[SKELETT])
+		_add_body(SKELETT, MAX_COUNT * figuren(SKELETT))
 	if relic(R_KISTE):
 		_open_chest(kp)
 	_offer()
@@ -1245,8 +1246,8 @@ func _dps_grow() -> float:
 ## Der Kessel lernt eine Art oder bekommt mehr davon: Die Neuen springen sofort heraus.
 func _add_troop(k: int) -> void:
 	_taste()
-	for i in BODIES[k]:
-		_add_body(k, (count[k] - 1) * BODIES[k] + i, i == 0)
+	for i in figuren(k):
+		_add_body(k, (count[k] - 1) * figuren(k) + i, i == 0)
 
 func _add_body(k: int, slot: int, first := false) -> void:
 	var u := Unit.new()
@@ -1259,9 +1260,16 @@ func _add_body(k: int, slot: int, first := false) -> void:
 	troops.append(u)
 	_arrive(u, first)
 
+## So viele Figuren bringt eine Karte dieser Art
+func figuren(k: int) -> int:
+	return BODIES[k]
+
+func art_name(k: int) -> String:
+	return T_NAMES[k]
+
 ## So viele Figuren dieser Art gehören gerade zur Truppe, mit so vielen Karten.
 func bodies(k: int, cards: int) -> int:
-	return cards * BODIES[k] + (1 if k == SKELETT and relic(R_VORSPEISE) and cards > 0 else 0)
+	return cards * figuren(k) + (1 if k == SKELETT and relic(R_VORSPEISE) and cards > 0 else 0)
 
 func _arrive(u: Unit, first := false) -> void:
 	u.hp = u.max_hp

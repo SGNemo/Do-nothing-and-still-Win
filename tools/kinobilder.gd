@@ -58,6 +58,7 @@ func _stand() -> Save:
 	for i: int in (range(15) if voll else [0, 1, 5, 6, 10]):
 		rel.append(i)
 	s.set_relics(rel)
+	s.data.varianten = {"skelett": {"stufe": 1, "wahl": 1}, "golem": {"stufe": 1, "wahl": 0}, "irrlicht": {"stufe": 2, "wahl": 2}} if voll else {}
 	for was_: String in s.data.angesehen:
 		s.data.angesehen[was_] = s.stand(was_)
 	if opt.has("neu"): # als käme man gerade aus einem guten Run
@@ -90,6 +91,17 @@ func _run() -> void:
 			kino.show_panel("relikte")
 			await create_timer(1.0).timeout
 			kino.relikt(7)
+		elif was in ["regie", "regiekauf"]:
+			kino.show_panel("relikte", 1)
+			if was == "regiekauf":
+				await create_timer(1.0).timeout
+				kino.relikt(Meta.REGIE)
+		elif was in ["rollen", "rollenkauf", "rolle-zu"]: # rolle=3 zeigt diese Truppe
+			kino.rollen_k = int(opt.get("rolle", "3" if was != "rolle-zu" else "10"))
+			kino.show_panel("relikte", 2)
+			if was == "rollenkauf":
+				await create_timer(1.0).timeout
+				kino.lernen(kino.rollen_k)
 		elif was == "laeufe":
 			kino.show_panel("zettel", 1)
 		elif not was in ["kino", "laeuft"]:
