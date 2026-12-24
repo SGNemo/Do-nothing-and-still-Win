@@ -33,6 +33,7 @@ Jeder große Angriff kündigt sich an und trifft eine Stelle, keinen Verfolgten.
 - Umrührer: Sturmlauf. Deckel: Sprünge, nach dem dritten Fehlsprung liegt er. Feinschmecker: saugt alles an, auch den Kessel.
 - Western: Der Zug fährt vor Gegenzug und Abkuppler weg (`gleis`), der Duellant zielt auf eine Stelle (`visier`). Krimi: Der Kessel rennt zu brennenden Laternen.
 - Kein Kampf ohne Ende: Nach `GEDULD` Spielsekunden steigen Schaden auf beiden Seiten und Anstrengung stetig, und der Feinschmecker frisst und heilt sich dann nicht mehr.
+- Anzeige: Balken `puste_bar` in der Tafel am Kessel (`hud.gd`, klein über dem Kessel in `klein.gd`), nur solange `sim.flucht` nicht `GEHT` ist.
 - Messen: `BERICHT="python3 tools/jagd.py" tools/schnell.sh 24 jagd=1 styles=schlau` zeigt je Boss Dauer, Zustände, Treffer und Schaden. `set=Flucht/AN:0` schaltet auf die alten Bosse zurück.
 - Bilder: `scripts/jagdbild.gd` (Warnzeichen am Boden, Staub, Sterne), Bewegungen in `kesselwesen.gd` (`flieht`, `keucht`, `schnauft`), je Kessel anders. Ansehen ohne Spiel: `tools/werkstatt/kesselprobe.gd` mit der Folge `jagd`.
 
