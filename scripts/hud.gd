@@ -103,6 +103,7 @@ var ask_go: Button
 var ask_stop: Button
 var nag: Requisite.Tafel
 var nag_label: Label
+var klopfer := Klopfhand.new()
 var speed_btn: Button
 var corner: HBoxContainer
 var wave_room := 0.0
@@ -612,6 +613,11 @@ func _build_shop() -> void:
 	nag.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	nag.offset_top = 582
 	root.add_child(nag)
+	klopfer.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	klopfer.offset_left = 170
+	klopfer.offset_top = -74
+	klopfer.offset_bottom = -74
+	root.add_child(klopfer)
 	nag_label = label(nag, "", 19, INK)
 
 ## Name und Wirkung einer Karte, auch für das kleine Fenster
@@ -835,6 +841,7 @@ func start(s: Sim) -> void:
 	result.hide()
 	ask.hide()
 	nag.hide()
+	klopfer.weg()
 	unit_state = ""
 	regung.start(s)
 	toast_wartet.clear()
@@ -851,6 +858,7 @@ func open_shop(ruhig := false) -> void:
 		alte = card_row.get_children()
 	shop.show()
 	nag.hide()
+	klopfer.weg()
 	trick.fertig()
 	if root.visible:
 		trick.einsammeln(alte, topf) # neu ziehen
@@ -913,6 +921,7 @@ func close_shop(extra := "") -> void:
 		trick.abwerfen(card_row.get_children())
 	shop.hide()
 	nag.hide()
+	klopfer.weg()
 	if extra != "":
 		show_banner(extra)
 
@@ -981,6 +990,7 @@ func show_end(what: Dictionary) -> void:
 	news = what
 	shop.hide()
 	nag.hide()
+	klopfer.weg()
 	schluss.dahinter()
 	result.open(sim, news)
 

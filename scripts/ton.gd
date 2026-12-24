@@ -17,9 +17,10 @@ const RUNDEN: Array[int] = [2, 1] # so oft läuft ein Stück grau und bunt, dann
 const RUHE := Vector2(25.0, 45.0) # Sekunden Pause zwischen zwei Durchgängen
 const LEISER := -9.0 # Musik, solange auf eine Entscheidung gewartet wird
 ## Geräusch: Mindestabstand in Sekunden, Streuung der Tonhöhe. Gibt es mehrere Fassungen (ton/ki/<name>-1.ogg und weiter), kommt nie zweimal dieselbe hintereinander.
-const REGELN := {"gegner-platzt": [1.8, 0.12], "kessel-getroffen": [10.0, 0.06], "neue-truppe": [0.5, 0.08], "kiste": [2.0, 0.0],
+const REGELN := {"gegner-platzt": [1.8, 0.12], "kessel-getroffen": [10.0, 0.06], "neue-truppe": [0.5, 0.08], "kiste": [2.0, 0.0], "kino-kauf": [0.12, 0.07], "kino-stempel": [0.12, 0.07], "kino-papier": [0.25, 0.08],
 	"treffer": [0.0, 0.12], "wumms": [2.5, 0.08], "explosion": [0.8, 0.1], "karte": [0.15, 0.04]}
-const NAMEN: Array[String] = ["level-up", "farbe", "neue-truppe", "gegner-platzt", "kiste", "kessel-getroffen", "ruelpser", "boss-kommt", "kessel-wartet", "gewonnen", "verloren"]
+const NAMEN: Array[String] = ["level-up", "farbe", "neue-truppe", "gegner-platzt", "kiste", "kessel-getroffen", "ruelpser", "boss-kommt", "kessel-wartet", "gewonnen", "verloren",
+	"kino-kauf", "kino-stempel", "kino-papier"] # die letzten drei leise und kurz, weil man im Kino viel hintereinander klickt
 const NUR_KI: Array[String] = ["treffer", "wumms", "explosion", "karte"] # gibt es bisher nur in ton/ki/, ohne den Ordner bleiben sie still
 const TREFFER_PAUSE := Vector2(1.2, 3.5) # Sekunden zwischen zwei gewöhnlichen Treffern. Das Gewühl läuft stundenlang, es soll nur angedeutet sein
 
