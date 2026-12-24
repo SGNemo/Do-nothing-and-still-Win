@@ -1433,7 +1433,7 @@ func _relic_page(head: Node, p: Node) -> void:
 				faerben.call(Ui.GOLD)
 				Relikttanz.los(b, ic, Ui.RELIC_PIC[i], "kauf")
 				Kulisse.Knall.bei(area, where.call(i), 58.0)
-				klang.emit("kino-kauf", -4.0)
+				klang.emit("kino-kauf", -9.0)
 				jubel = 1.6
 				hop()).set_delay(zeit)
 		elif raus.has(i):
