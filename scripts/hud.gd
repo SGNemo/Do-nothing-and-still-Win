@@ -103,6 +103,7 @@ var ask_go: Button
 var ask_stop: Button
 var nag: Requisite.Tafel
 var nag_label: Label
+var klopfer := Klopfhand.new()
 var speed_btn: Button
 var corner: HBoxContainer
 var wave_room := 0.0
@@ -114,6 +115,7 @@ var einstieg := Einstieg.new(self) # Tipps und was der erste Run noch versteckt
 var news := {} # Auswertung des letzten Runs
 var szene := false # ein Boss fällt um oder das Schlussbild läuft: noch keine Tafel und kein Schleier, siehe main.gd
 var grau := World.graufilter() # nimmt den Anzeigen die Farbe, mit jedem Level weniger
+var akzent := 0.0 # 1: kräftige Farben bleiben trotz Graufilter, damit man bei der Wahl alles erkennt
 var farblos := true # noch gar keine Farbe im Run
 var t := 0.0
 var titel := Titel.new(self) # Zwischentitel und Bossvorstellung, unter allen Anzeigen
@@ -611,6 +613,11 @@ func _build_shop() -> void:
 	nag.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	nag.offset_top = 582
 	root.add_child(nag)
+	klopfer.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	klopfer.offset_left = 170
+	klopfer.offset_top = -74
+	klopfer.offset_bottom = -74
+	root.add_child(klopfer)
 	nag_label = label(nag, "", 19, INK)
 
 ## Name und Wirkung einer Karte, auch für das kleine Fenster
@@ -834,6 +841,7 @@ func start(s: Sim) -> void:
 	result.hide()
 	ask.hide()
 	nag.hide()
+	klopfer.weg()
 	unit_state = ""
 	regung.start(s)
 	toast_wartet.clear()
@@ -850,6 +858,7 @@ func open_shop(ruhig := false) -> void:
 		alte = card_row.get_children()
 	shop.show()
 	nag.hide()
+	klopfer.weg()
 	trick.fertig()
 	if root.visible:
 		trick.einsammeln(alte, topf) # neu ziehen
@@ -872,7 +881,7 @@ func open_shop(ruhig := false) -> void:
 	kasten.programm(_vorschau())
 	small_btn.visible = einstieg.zeigt("klein")
 	speed_btn.visible = not Einstieg.erster_run(einstieg.save)
-	keep_btn.farbe = Color("b9b5ae") if farblos else Color("cdee9a") # am Anfang ist alles grau
+	keep_btn.farbe = Color("cdee9a")
 	shop_title.text = tr("Level %d") % sim.player_level
 	keep_icon.kind = "@topf-" + Meta.POTS[sim.pot].id
 	keep_icon.queue_redraw()
@@ -912,6 +921,7 @@ func close_shop(extra := "") -> void:
 		trick.abwerfen(card_row.get_children())
 	shop.hide()
 	nag.hide()
+	klopfer.weg()
 	if extra != "":
 		show_banner(extra)
 
@@ -980,6 +990,7 @@ func show_end(what: Dictionary) -> void:
 	news = what
 	shop.hide()
 	nag.hide()
+	klopfer.weg()
 	schluss.dahinter()
 	result.open(sim, news)
 
@@ -1029,10 +1040,13 @@ func draw_grey(world: World) -> void:
 	var satt := 0.0
 	if not farblos and sim != null:
 		satt = maxf(0.1 + 0.09 * sim.player_level, smoothstep(0.45, 0.3, sim.hp / sim.max_hp))
+	var wahl := sim != null and sim.paused and not sim.over and (shop.visible or klein.visible)
+	akzent = move_toward(akzent, 1.0 if wahl else 0.0, get_process_delta_time() * 3.0)
 	grau.visible = satt < 1.0 and not world.ganz_bunt()
 	if grau.visible:
 		world.farbfleck(grau.material)
 		(grau.material as ShaderMaterial).set_shader_parameter("satt", satt)
+		(grau.material as ShaderMaterial).set_shader_parameter("akzent", akzent)
 
 func draw(delta: float) -> void:
 	if sim == null:
