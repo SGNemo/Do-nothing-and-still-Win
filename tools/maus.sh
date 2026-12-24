@@ -6,6 +6,7 @@ if [ -z "$INNEN" ]; then
 	xvfb-run -a -s "-screen 0 ${R}x24" bash tools/maus.sh "$@"
 	grep -E "ERROR|SCRIPT|WARNING: .*script|at: .*gd|Seed|DEUTSCH" "$1/spiel.log" | sort | uniq -c | head -20; exit
 fi
+[ -n "$WM" ] && { $WM & sleep 1; } # etwa WM=openbox, sonst gibt es kein Vollbild
 OUT=$1; SAVE=$2; STEPS=$3; shift 3
 godot --path . --audio-driver Dummy --resolution $R -- save="$SAVE" "$@" > "$OUT/spiel.log" 2>&1 & G=$!
 sleep ${START:-6}

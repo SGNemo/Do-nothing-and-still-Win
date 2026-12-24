@@ -184,7 +184,6 @@ func draw(delta: float) -> void:
 		hint.visible = not over
 		if hud.nag.visible:
 			hint.text = hud.nag_label.text
-	sound_btn.text = hud.sound_btn.text
 	fight.visible = (not sim.paused or hud.szene) and not sim.over
 	veil.visible = not fight.visible and not hud.szene
 	if fight.visible:

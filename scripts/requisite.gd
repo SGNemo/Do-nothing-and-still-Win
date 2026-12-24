@@ -708,8 +708,6 @@ class Combo extends Control:
 		custom_minimum_size = Vector2(gross * 1.12 + gross * 0.4 * 4.0 + rand * 2.5, gross + rand * 2.0)
 		size_flags_vertical = SIZE_SHRINK_CENTER
 		mouse_filter = MOUSE_FILTER_STOP if tafel else MOUSE_FILTER_IGNORE
-	func _get_tooltip(_p: Vector2) -> String:
-		return Geschmack.erklaert(g, hat)
 	func _draw() -> void:
 		var h := size.y - rand * 2.0
 		if rand > 0.0:
@@ -801,6 +799,14 @@ class Knopf extends Button:
 				for i in 5:
 					Requisite.punkt(size * 0.5 + Vector2.from_angle(TAU * i / 5 - PI * 0.5) * g * 0.165, g * 0.062, PAPER)
 				Requisite.punkt(size * 0.5, g * 0.035, PAPER)
+			"pause":
+				for x: float in [0.33, 0.55]:
+					Requisite.flaeche(Requisite.eckig(Rect2(Vector2(x, 0.29) * g, Vector2(0.13, 0.42) * g), g * 0.03), INK)
+			"regler": # Zahnrad
+				for i in 8:
+					Requisite.strecke(size * 0.5, size * 0.5 + Vector2.from_angle(TAU * i / 8.0) * g * 0.3, INK, g * 0.12)
+				Requisite.punkt(size * 0.5, g * 0.22, INK)
+				Requisite.punkt(size * 0.5, g * 0.095, GOLD if drauf or an else PAPER)
 			"voll": # vier Ecken nach außen
 				for a: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 					var e := size * 0.5 + a * g * 0.23

@@ -8,11 +8,9 @@ signal go_on_pressed
 signal stop_pressed
 signal redeal_pressed
 signal pin_pressed(id: String)
-signal kino_pressed
+signal pause_pressed
 signal speed_pressed
-signal sound_pressed
-signal fullscreen_pressed
-signal film_pressed
+signal sound_pressed # nur im kleinen Fenster
 signal small_pressed
 
 const GOLD := Color("ffc93a")
@@ -107,12 +105,10 @@ var ask_stop: Button
 var nag: Requisite.Tafel
 var nag_label: Label
 var speed_btn: Button
-var sound_btn: Button
-var film_btn: Button
 var corner: HBoxContainer
 var wave_room := 0.0
 var klein := Klein.new() # Anzeige für das kleine Fenster
-var kino_btn: Button
+var pause_btn: Button
 var small_btn: Button
 var einstieg := Einstieg.new(self) # Tipps und was der erste Run noch versteckt
 var news := {} # Auswertung des letzten Runs
@@ -190,7 +186,7 @@ func _build_top() -> void:
 	root.add_child(left)
 	left_sign = Requisite.Tafel.new(Vector4(76, 8, 18, 11)) # Name und höchstens eine Meldung, alles Weitere unter der Maus
 	left_sign.position = Vector2(66, 16)
-	left_sign.mouse_filter = Control.MOUSE_FILTER_PASS
+	Erklaerung.an(left_sign, _kesselzettel, Vector2.DOWN)
 	left.add_child(left_sign)
 	var v := Ui.rows(left_sign, -2)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -222,7 +218,10 @@ func _build_top() -> void:
 	wave_ziel.size = wave_ziel.custom_minimum_size
 	wave_ziel.position = Vector2(322, -18)
 	wave_bar.add_child(wave_ziel)
+	Erklaerung.an(wave_sign, func() -> Dictionary: return Erklaerung.welle(sim, sim.wave), Vector2.DOWN)
+	Erklaerung.an(wave_ziel, func() -> Dictionary: return Erklaerung.welle(sim, sim.boss_wave()), Vector2.DOWN)
 	var nx := _icons(w, 6)
+	Erklaerung.an(nx, func() -> Dictionary: return Erklaerung.welle(sim, sim.wave + 1), Vector2.DOWN)
 	next_wave = label(nx, "", 17, Color("4a3b32"))
 	next_icon = Icon.make("q0", 32)
 	nx.add_child(next_icon)
@@ -257,7 +256,7 @@ func _build_units() -> void:
 	v.offset_left = 28
 	v.offset_right = -28
 	v.offset_bottom = -23
-	v.add_theme_constant_override("separation", 6)
+	v.add_theme_constant_override("separation", 5)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(v)
 	dazu = _icons(v, 14) # nur bei der Kartenwahl: alle Geschmäcker und die Werte
@@ -266,7 +265,7 @@ func _build_units() -> void:
 	var film := Requisite.Streifen.new()
 	h.add_child(film)
 	unit_row = _icons(film, 5)
-	stat_sign = Requisite.Tafel.new(Vector4(12, 6, 8, 6))
+	stat_sign = Requisite.Tafel.new(Vector4(12, 3, 8, 4)) # flach, die Kartenwahl endet dicht darüber
 	stat_sign.hohl = true
 	stat_sign.rad = 7.0
 	stat_sign.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -298,7 +297,7 @@ func _build_finds() -> void:
 	find_sign.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	find_sign.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	find_sign.offset_right = -26
-	find_sign.offset_top = 72
+	find_sign.offset_top = 80
 	find_sign.hide()
 	root.add_child(find_sign)
 	find_box = GridContainer.new()
@@ -389,18 +388,20 @@ func refresh_finds() -> void:
 	find_sign.visible = not sim.finds.is_empty() or not karten.is_empty()
 	find_box.columns = clampi(sim.finds.size() + karten.size(), 1, 6)
 	for f in sim.finds:
-		_fund("u%d" % f, "%s: %s" % [tr(Sim.FINDS[f][0]), tr(Sim.FINDS[f][1])])
+		_fund("u%d" % f, Erklaerung.zettel(Sim.FINDS[f][0], [Erklaerung.zeile(Sim.FINDS[f][1])], "u%d" % f, "Fundstück"))
 	for id in karten:
 		var w := Karten.texte(sim, id)
-		_fund(id, "%s: %s" % [tr(w[0]), w[1]] + (". " + w[2] if w[2] != "" else ""))
+		var z := [Erklaerung.zeile(w[1])]
+		if w[2] != "":
+			z.append(Erklaerung.zeile(w[2], "", "schlecht"))
+		_fund(id, Erklaerung.zettel(w[0], z, id, Erklaerung.SORTE[id[0]][0]))
 	(func() -> void: # erst danach steht fest, wie breit er wird
 		find_sign.offset_left = -26 - find_sign.get_combined_minimum_size().x
 		find_sign.offset_bottom = find_sign.offset_top + find_sign.get_combined_minimum_size().y).call_deferred()
 
-func _fund(pic: String, text: String) -> void:
+func _fund(pic: String, was: Dictionary) -> void:
 	var ic := Icon.make(pic, 32)
-	ic.tooltip_text = text
-	ic.mouse_filter = Control.MOUSE_FILTER_PASS
+	Erklaerung.an(ic, func() -> Dictionary: return was, Vector2.DOWN)
 	find_box.add_child(ic)
 
 func _besitz() -> Array[String]:
@@ -449,9 +450,9 @@ func refresh_units() -> void:
 	order.sort_custom(func(a: int, b: int) -> bool: return sim.aroma[a] > sim.aroma[b] or sim.aroma[a] == sim.aroma[b] and a < b)
 	for g: int in order:
 		if wahl and sim.aroma[g] > 0:
-			combo_row.add_child(Requisite.Combo.new(g, sim.aroma[g], 0, 27.0, true))
+			_combo(combo_row, g, 22.0)
 		elif not wahl and sim.aroma[g] >= 2:
-			combo_seite.add_child(Requisite.Combo.new(g, sim.aroma[g], 0, 25.0, true))
+			_combo(combo_seite, g, 25.0)
 	combo_seite.columns = maxi(1, ceili(combo_seite.get_child_count() / 2.0))
 	for i in Sim.ALL_KINDS:
 		if sim.count[i] > 0:
@@ -464,14 +465,22 @@ func refresh_units() -> void:
 			unit_row.add_child(pc)
 	stat_sign.visible = signs
 	for k in 4:
-		stat_row.add_child(Icon.make("s%d" % k, 24))
-		title(stat_row, "%d " % sim.stat[k], 22, INK)
+		var w := _icons(stat_row, 4)
+		w.add_child(Icon.make("s%d" % k, 21))
+		title(w, "%d " % sim.stat[k], 18, INK)
+		Erklaerung.an(w, func() -> Dictionary: return Erklaerung.wert(sim, k))
+
+func _combo(p: Node, g: int, gross: float) -> void:
+	var c := Requisite.Combo.new(g, sim.aroma[g], 0, gross, true)
+	p.add_child(c)
+	Erklaerung.an(c, func() -> Dictionary: return Erklaerung.geschmack(g, sim.aroma[g], sim))
 
 func _unit(i: int, wahl: bool, signs: bool, combos: bool) -> void:
 	var pc := Requisite.Filmbild.new()
 	pc.heiss = sim.raging(i) or i >= Sim.KINDS
 	pc.hell = i < Sim.KINDS and sim.ready(i)
 	unit_row.add_child(pc)
+	Erklaerung.an(pc, func() -> Dictionary: return Erklaerung.truppe(sim, i, einstieg.save))
 	var eng := clampi(sim.kinds() - 5, 0, 2) # ab der sechsten Art wird es enger, bis zu acht müssen nebeneinander passen
 	var h := _icons(pc, 6 - 2 * eng)
 	h.add_child(Icon.make(Icon.of(i), [54, 44, 42][eng]))
@@ -479,8 +488,6 @@ func _unit(i: int, wahl: bool, signs: bool, combos: bool) -> void:
 		var n := title(h, Sim.T_NAMES[i], 19, INK)
 		Requisite.passend(n, 19, [110.0, 92.0, 76.0][eng])
 		return
-	pc.tooltip_text = Skill.erklaert(i, sim.level[i])
-	pc.mouse_filter = Control.MOUSE_FILTER_PASS
 	if wahl and combos and eng < 2:
 		var taste := Ui.rows(h, 1)
 		taste.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -782,21 +789,19 @@ func _build_corner() -> void:
 	h.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	h.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	h.offset_right = -24
-	h.offset_top = 22
-	h.add_theme_constant_override("separation", 5)
+	h.offset_top = 16
+	h.add_theme_constant_override("separation", 7)
 	root.add_child(h)
-	speed_btn = _small(h, tr("Tempo x%d") % 1, "tempo", speed_pressed.emit, "Nur zum Testen")
-	sound_btn = _small(h, "Ton an", "ton", sound_pressed.emit)
-	film_btn = _small(h, Film.NAMEN[Film.staerke], "film", film_pressed.emit)
-	_small(h, "Vollbild", "voll", fullscreen_pressed.emit, "F11")
-	small_btn = _small(h, "Klein", "klein", small_pressed.emit, "F9")
-	kino_btn = _small(h, "Ins Kino", "kino", kino_pressed.emit)
+	speed_btn = _small(h, tr("Tempo x%d") % 1, "tempo", speed_pressed.emit, "Nur zum Testen", 46.0)
+	small_btn = _small(h, "Klein", "klein", small_pressed.emit, "F9", 46.0)
+	pause_btn = _small(h, "Pause", "pause", pause_pressed.emit, "Esc", 56.0) # der wichtigste, deshalb am größten
 
 ## Runder Knopf mit Zeichen, der Text erscheint unter der Maus
 func _small(p: Node, text: String, zeichen: String, f: Callable, taste := "", size := 42.0) -> Button:
 	var b := Requisite.Knopf.new(zeichen, size)
 	b.text = text
 	b.tooltip_text = taste
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER # bleibt rund, auch neben einem größeren
 	b.pressed.connect(f)
 	p.add_child(b)
 	return b
@@ -846,7 +851,6 @@ func open_shop() -> void:
 	shop_topf.visible = shop_topf.text != ""
 	small_btn.visible = einstieg.zeigt("klein")
 	speed_btn.visible = not Einstieg.erster_run(einstieg.save)
-	film_btn.visible = speed_btn.visible
 	keep_btn.farbe = Color("b9b5ae") if farblos else Color("cdee9a") # am Anfang ist alles grau
 	shop_title.text = tr("Level %d") % sim.player_level
 	keep_icon.kind = "@topf-" + Meta.POTS[sim.pot].id
@@ -862,6 +866,19 @@ func open_shop() -> void:
 	for i in card_row.get_child_count(): # austeilen
 		(card_row.get_child(i) as Requisite.Karte).geben(0.07 * i)
 	einstieg.karten()
+
+## Nach einem Sprachwechsel alles neu aufbauen, was seinen Text nicht von selbst übersetzt
+func neue_sprache() -> void:
+	if sim == null:
+		return
+	unit_state = ""
+	find_state = ""
+	if result.visible:
+		show_end(news)
+	elif ask.visible:
+		show_decision()
+	elif shop.visible:
+		open_shop()
 
 func close_shop(extra := "") -> void:
 	shop.hide()
@@ -1023,6 +1040,16 @@ func _bild(i: Icon, k: String) -> void:
 		i.kind = k
 		i.queue_redraw()
 
+func _kesselzettel() -> Dictionary:
+	var s := sim.stage()
+	var z := [Erklaerung.zeile(tr("Leben: %d von %d") % [ceili(maxf(0.0, sim.hp)), ceili(sim.max_hp)])]
+	for t_: String in [tr(sim.extra_line()), pot_words(sim)]:
+		if t_ != "":
+			z.append(Erklaerung.zeile(t_))
+	if sim.stufe > 0:
+		z.append(Erklaerung.zeile(tr("Vorstellung: %s") % tr(Meta.STUFEN[sim.stufe].name), "", "leise"))
+	return Erklaerung.zettel(tr("Kessel %s") % tr(Sim.STAGE_NAMES[s]), z, "@topf-" + Meta.POTS[sim.pot].id, "voller geht es nicht" if s == 3 else tr("ab Level %d: %s") % [Sim.STAGE_LEVEL[s + 1], tr(Sim.STAGE_NAMES[s + 1])])
+
 ## Tafel neben dem Kessel: wie voll er ist und die eine Meldung, die gerade zählt. Sie wird nie höher als drei Zeilen.
 func _tafel(life: float) -> void:
 	var s := sim.stage()
@@ -1045,9 +1072,4 @@ func _tafel(life: float) -> void:
 	var wide := Ui.TEXT.get_multiline_string_size(sagt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x > 224.0
 	hp_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wide else TextServer.AUTOWRAP_OFF
 	hp_label.custom_minimum_size.x = 205.0 if wide else 0.0
-	var mehr: Array[String] = [tr("Kessel %s") % tr(Sim.STAGE_NAMES[s]) + ", " + (tr("voller geht es nicht") if s == 3 else tr("ab Level %d: %s") % [Sim.STAGE_LEVEL[s + 1], tr(Sim.STAGE_NAMES[s + 1])])]
-	for z: String in [extra, pot_words(sim), tr(Meta.STUFEN[sim.stufe].name) if sim.stufe > 0 else ""]:
-		if z != "":
-			mehr.append(z)
-	left_sign.tooltip_text = "\n".join(mehr)
 	left_sign.size = Vector2(0, 999) # rückt sich beim nächsten Bild zurecht
