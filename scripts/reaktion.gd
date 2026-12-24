@@ -25,12 +25,15 @@ static var TOD := {
 }
 const TOD_KESSEL := ["puff", "puff", "puff", "platt", "kreisler"] # seine Diener fällen die meisten, das bleibt ruhig
 ## Diese Abgänge spielt spiel(), die übrigen trick.gd. Sekunden
-const EIGENE := {"kreisler": 0.8, "papier": 1.15, "russ": 1.05, "fackel": 1.3, "schmilzt": 0.95, "blase": 1.2, "kippt": 0.95, "ohnmacht": 0.95, "tanzt": 0.85, "wringt": 0.7}
-const LAEUFT := ["fackel", "tanzt"] # in diesen Abgängen bewegen sich die Beine
+const EIGENE := {"kreisler": 0.8, "papier": 1.15, "russ": 1.05, "fackel": 1.3, "schmilzt": 0.95, "blase": 1.2, "kippt": 0.95, "ohnmacht": 0.95, "tanzt": 0.85, "wringt": 0.7,
+	"fladen": 2.6, "kopfueber": 2.2, "ziehharmonika": 1.5, "linse": 2.1} # die letzten vier nur im Versuch, siehe dammbruch_welt.gd
+const LIEGT := ["fladen", "kopfueber", "ziehharmonika"]
+const LAEUFT := ["fackel", "tanzt", "kopfueber"] # in diesen Abgängen bewegen sich die Beine
 const STEIF := ["ohnmacht", "kippt", "schmilzt", "russ"] # in diesen steht er noch da
 ## Dafür ist ein Großer zu schwer
 const SCHWER := {"geklaut": "platt", "weg": "platt", "papier": "platt", "kreisler": "platt", "fackel": "asche", "blase": "schmilzt", "tanzt": "platt", "wringt": "platt"}
 const TON := {KNALL: Color(0.2, 0.17, 0.2), FEUER: Color(0.3, 0.22, 0.2), SCHLEIM: Color(0.68, 1.12, 0.5), GIFT: Color(0.78, 1.08, 0.42), SPUK: Color(1.3, 1.3, 1.45)}
+const HELL := Color(0.9, 0.86, 0.72, 0.6) # Staubfleck unter Plattgewalzten, hebt sie vom Boden ab
 const RUSS := Color(0.12, 0.1, 0.12)
 const MAX_SPIEL := 14 # so viele spielen zugleich, die übrigen zucken nur kurz
 const MAX_SPIEL_KLEIN := 4
@@ -476,6 +479,54 @@ func spiel(a: Trick.Akt, k: float) -> float:
 				if zeigen:
 					_neu(SCHWEISS, p + by * hoch * 0.6, 2.4, 0.4)
 			return 1.0 - 0.5 * k
+		"fladen": # klatscht hin, wabbelt aus und bleibt als Pfannkuchen liegen
+			var weg := smoothstep(0.86, 1.0, k)
+			var wabbel := sin(a.t * 34.0) * exp(-a.t * 5.0)
+			var dick := 1.0 if s.wide < 3.0 else 0.75
+			_stell(s, p, g * dick * (1.85 + 0.35 * wabbel) * (1.0 - weg), g * (0.36 - 0.14 * wabbel) * (1.0 - weg * 0.8))
+			if a.stufe == 0:
+				a.stufe = 1
+				w.trick.klecks(p, 3.4 * dick, HELL, a.dur)
+				if w.trick.frei >= 1.0:
+					w.trick.frei -= 1.0
+					w.trick.staub(p, 1.2)
+			return 0.0
+		"kopfueber": # steckt mit dem Kopf im Boden, strampelt und kippt dann um
+			var um := smoothstep(0.72, 0.84, k)
+			var weg := smoothstep(0.92, 1.0, k)
+			var platt := lerpf(1.0, 0.36, um)
+			_stell(s, p - by * hoch * 0.22 * (1.0 - um), g * lerpf(1.0, 1.7, um) * (1.0 - weg), g * platt * (1.0 - weg), 0.0, PI + 0.16 * sin(a.t * 19.0) * (1.0 - um))
+			if a.stufe == 0:
+				a.stufe = 1
+				w.trick.klecks(p, 2.6, HELL, a.dur)
+				if w.trick.frei >= 1.0:
+					w.trick.frei -= 1.0
+					w.trick.staub(p, 1.2)
+			return 0.0
+		"ziehharmonika": # zusammengeschoben, federt hoch und runter wie eine Quetschkommode, dann ist die Luft raus
+			var luft := 1.0 - smoothstep(0.55, 0.85, k)
+			var hub := 0.35 + 0.42 * absf(sin(a.t * 9.0)) * luft - 0.22 * (1.0 - luft)
+			var weg := smoothstep(0.92, 1.0, k)
+			_stell(s, p, g * (1.75 - hub) * (1.0 - weg), g * hub * (1.0 - weg), 0.12 * sin(a.t * 9.0) * luft)
+			return 0.8 * (1.0 - weg)
+		"linse": # fliegt genau in die Kamera, klebt am Glas und rutscht quietschend hinunter
+			var c := w.cam.global_transform
+			var nah := 9.0 * w.nah
+			var glas := c.origin - c.basis.z * nah + bx * d * nah * 0.24 + by * nah * 0.1
+			f.sorting_offset = 40.0
+			var gr := g * 1.05 * w.nah
+			if k < 0.16:
+				var j := k / 0.16
+				_stell(s, p.lerp(glas, j) - by * s.mitte * gr * j, lerpf(g, gr, j), lerpf(g, gr, j), 0.0, -d * 9.0 * (1.0 - j))
+				return 1.0 - j
+			if a.stufe == 0:
+				a.stufe = 1
+				w.trick.stoss(Vector2.DOWN, 0.6)
+			var j := (k - 0.16) / 0.84
+			var klatsch := sin(j * 40.0) * exp(-j * 9.0)
+			var rutsch := maxf(0.0, j - 0.3) / 0.7
+			_stell(s, glas - by * (s.mitte * gr + nah * 0.75 * rutsch * rutsch), gr * (1.3 + 0.25 * klatsch) * (1.0 - 0.15 * rutsch), gr * (0.9 - 0.2 * klatsch + 0.45 * rutsch), 0.18 * d)
+			return 0.0
 	return 0.0
 
 func schluss(a: Trick.Akt) -> void:
@@ -484,7 +535,7 @@ func schluss(a: Trick.Akt) -> void:
 		"kreisler", "papier":
 			if not w.trick.klein:
 				w.trick.marke(Trick.GLANZ, p, 2.0, Trick.CREME, 0.3, Vector3.ZERO, 0.0)
-		"russ", "kippt", "ohnmacht", "wringt":
+		"russ", "kippt", "ohnmacht", "wringt", "ziehharmonika":
 			w.trick.marke(Trick.WOLKE, p + w.trick.by * 0.4, 1.3 * a.s.size, Trick.FAHL, 0.4)
 		"tanzt":
 			w.trick.marke(Trick.STERN, p + w.trick.by, 2.0, World.GOLD, 0.3)

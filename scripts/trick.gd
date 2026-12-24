@@ -497,7 +497,7 @@ func fuehren(s: World.Show, u: Sim.Unit, enemy: bool, delta: float, moving: bool
 	if flug:
 		var k := clampf(1.0 - u.air / u.air_t, 0.0, 1.0)
 		var weg := u.goal.x - u.from.x
-		z.spin = -signf(weg) * TAU * k * (2.0 if z.held else 1.0) if absf(weg) > 0.4 and (not Bosse.ist(s) or s.name.ends_with("benommen")) else 0.0
+		z.spin = -signf(weg) * TAU * k * (2.0 if z.held or u.tot else 1.0) if absf(weg) > 0.4 and (not Bosse.ist(s) or s.name.ends_with("benommen")) else 0.0
 		z.q = lerpf(z.q, 1.12, minf(1.0, dt * 12.0))
 		return
 	z.spin = 0.0

@@ -54,22 +54,25 @@ func open(sim: Sim, news: Dictionary) -> void:
 	ab = Ablauf.new()
 	ab.klang.connect(klang.emit)
 	body.add_child(ab)
-	var an := _kopf(sim, lauf, int(news.get("beste", 0))) - 0.2 # angekommen, jetzt die Zettel
+	var an := _kopf(sim, lauf, int(news.get("beste", 0)) if not sim is Dammbruch else 0) - 0.2 # angekommen, jetzt die Zettel
 	blick = Ui.line(body, 14)
 	blick.alignment = BoxContainer.ALIGNMENT_CENTER
 	ab.wirf(_woran(sim, lauf, an + 0.4), an, -0.09)
 	ab.wirf(_gewirkt(sim, lauf, news, an + 0.5), an + 0.26, 0.07)
-	ab.wirf(_beute(news, an + 0.75), an + 0.52, -0.06)
+	var versuch := sim is Dammbruch # kein Ruhm, kein Kino
+	if not versuch:
+		ab.wirf(_beute(news, an + 0.75), an + 0.52, -0.06)
 	_zahlen(sim, news)
 	var foot := Ui.line(body, 14)
 	foot.alignment = BoxContainer.ALIGNMENT_CENTER
-	if not erster: # beim ersten Mal keine Zahlenwand
+	if not erster and not versuch: # beim ersten Mal keine Zahlenwand
 		var n := Ui.button(foot, "Alle Zahlen", 18, Callable(self, "_umblaettern"))
 		n.custom_minimum_size.x = 190
 		n.pressed.connect(func() -> void: n.text = "Zurück" if zahlen.visible else "Alle Zahlen")
 		Ui.button(foot, "Dieselben Wellen nochmal", 20, func() -> void: again_pressed.emit(true)).custom_minimum_size.x = 290
-	Ui.button(foot, "Gleich nochmal", 22, func() -> void: again_pressed.emit(false)).custom_minimum_size.x = 250
-	var k := Ui.button(foot, "Ins Kino", 28, func() -> void: kino_pressed.emit())
+	if not versuch:
+		Ui.button(foot, "Gleich nochmal", 22, func() -> void: again_pressed.emit(false)).custom_minimum_size.x = 250
+	var k := Ui.button(foot, "Ins Kino" if not versuch else "Gleich nochmal", 28, func() -> void: kino_pressed.emit())
 	k.custom_minimum_size.x = 300
 	var ticket := Ui.box(Ui.GOLD, Ui.INK, 12, 7, "ticket")
 	ticket.dick = 4.0
@@ -127,6 +130,7 @@ func _kopf(sim: Sim, lauf: Dictionary, beste: int) -> float:
 	Requisite.passend(kopf, 38, 660.0)
 	var weg := Rueckblick.Weg.new(lauf, 760.0, beste if beste > lauf.welle else 0)
 	mitte.add_child(weg)
+	weg.modulate.a = 0.0 if sim is Dammbruch else 1.0 # Bosse gibt es dort nicht
 	var rechts := Ui.rows(top, -2)
 	rechts.custom_minimum_size.x = 210
 	rechts.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -216,7 +220,9 @@ func _woran(sim: Sim, lauf: Dictionary, at: float) -> Control:
 	else: # wie knapp es war
 		Ui.push(v)
 		_strich(v)
-		if sim.boss == null and sim.bosses < Rueckblick.bosse(lauf.welt).size():
+		if sim is Dammbruch:
+			_posten(v, "s0", tr("Sturm %d von %d") % [sim.wave + 1, sim.last_wave()])
+		elif sim.boss == null and sim.bosses < Rueckblick.bosse(lauf.welt).size():
 			var noch: int = sim.boss_wave() - sim.wave
 			_posten(v, Rueckblick.bosse(lauf.welt)[sim.bosses], "Der nächste Boss war gleich dran" if noch <= 1 else tr("Noch %d Wellen bis zum nächsten Boss") % noch)
 		_posten(v, "s0", tr("Gegner besiegt: %d") % sim.kills)
@@ -230,7 +236,8 @@ func _star(sim: Sim, lauf: Dictionary, at: float) -> Control:
 		_held(v, grund(sim, lauf))
 		_strich(v)
 	var g := Ui.rows(v, 6 if sim.won else 14)
-	_posten(g, "@z-haken", tr("Bosse besiegt: %d") % sim.bosses)
+	if not sim is Dammbruch:
+		_posten(g, "@z-haken", tr("Bosse besiegt: %d") % sim.bosses)
 	_posten(g, "s0", tr("Gegner besiegt: %d") % sim.kills)
 	if sim.hp > 0.0:
 		_posten(g, "@topf-" + lauf.topf, tr("Kessel noch zu %d %% heil") % maxi(1, roundi(100.0 * sim.hp / sim.max_hp)))
@@ -276,7 +283,7 @@ func _gewirkt(sim: Sim, lauf: Dictionary, news: Dictionary, at: float) -> Contro
 		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		Ui.label(h, "+%d %%" % maxi(1, roundi(100.0 * sim.duo_dmg[i] / sum)), 16, Rueckblick.GRUEN).size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	Ui.push(v)
-	if news.get("erster", false) or lauf.karten.is_empty() or sim.wave < 5: # kurzer Run: hier ist Platz für alle, die dabei waren
+	if news.get("erster", false) or lauf.karten.is_empty() or sim.wave < 5 or sim is Dammbruch: # kurzer Run: hier ist Platz für alle, die dabei waren
 		_ensemble(v, sim, at + 0.35, 132.0)
 	else: # was gut war, will man wiederholen
 		Rueckblick.build(v, lauf.karten.filter(func(id: String) -> bool: return id[0] != "t"), lauf.werte, INNEN, 40.0)

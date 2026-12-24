@@ -902,7 +902,7 @@ func open_shop(ruhig := false) -> void:
 	kasten.ersatz = "@topf-" + Meta.POTS[sim.pot].id
 	kasten.programm(_vorschau())
 	small_btn.visible = einstieg.zeigt("klein")
-	speed_btn.visible = not Einstieg.erster_run(einstieg.save)
+	speed_btn.visible = not Einstieg.erster_run(einstieg.save) and not sim is Dammbruch
 	keep_btn.farbe = Color("cdee9a")
 	shop_title.text = tr("Level %d") % sim.player_level
 	keep_icon.kind = "@topf-" + Meta.POTS[sim.pot].id
@@ -1097,6 +1097,8 @@ func draw(delta: float) -> void:
 		wave_label.add_theme_font_size_override("font_size", mini(26, int(26 * minf(room - 90.0, 312.0) / LOBSTER.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x)))
 	var ende := sim.boss_wave()
 	var los := maxi(0, ende - Sim.SECTION + 1)
+	if sim is Dammbruch:
+		los = 0
 	wave_bar.teile = maxi(1, ende - los)
 	wave_bar.value = (sim.wave - los + 1.0 - sim.wave_left / sim.wave_len()) / wave_bar.teile
 	(wave_bar.get_parent() as Control).visible = not sim.is_boss_wave()

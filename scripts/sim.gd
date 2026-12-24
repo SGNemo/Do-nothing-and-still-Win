@@ -350,6 +350,13 @@ class Unit:
 	var dampf := 0.0 # verbrüht
 	var satt := 0.0 # nur eigene: hatte Omas Nachschlag
 	var faden := 0.0 # hängt am Käsefaden
+	# nur im Versuch, siehe dammbruch.gd
+	var hoehe := 5.0 # so hoch geht der Bogen, solange er fliegt
+	var tot := false # fliegt noch, steht aber nicht mehr auf
+	var glied := 0 # der wievielte in der Kette
+	var umgerissen := 0
+	var an: Unit # klebt an dieser Kugel
+	var platz := 0 # und an welcher Stelle
 
 class Hit:
 	var t: float

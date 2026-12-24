@@ -37,6 +37,7 @@ var tasten := Tastatur.new()
 var rad := 0.0 # angefangener Schritt am Mausrad
 var zoom_ruhe := Timer.new()
 var ungesichert := false # an den Einstellungen wurde gedreht
+var versuch := false # nur der Kampf aus dammbruch.gd, ohne Kino, mit eigenem Spielstand
 var mess := Messung.new() # F3 und F4, siehe messung.gd
 
 func _ready() -> void:
@@ -45,7 +46,10 @@ func _ready() -> void:
 		if kv.size() == 2:
 			opt[kv[0]] = kv[1]
 	Texte.setup()
-	save = Save.new(opt.get("save", "user://auto" if opt.has("auto") else "user://"))
+	versuch = OS.has_feature("dammbruch") or opt.has("dammbruch")
+	save = Save.new(opt.get("save", "user://auto" if opt.has("auto") else "user://versuch" if versuch else "user://"))
+	if versuch:
+		_versuch_stand()
 	set_language(opt.get("lang", save.data.sprache))
 	ton.setzen(save.data.ton, int(save.data.musik), int(save.data.geraeusche), int(save.data.filmklang))
 	Film.ruhig = save.data.ruhig
@@ -147,7 +151,10 @@ func _ready() -> void:
 		if opt.has("messen") or opt.has("ab"): # -- auto=… ab=<Spielzeit> messen=<Sekunden>, vorspulen und dann nur die normale Einstellung messen
 			while sim.time < float(opt.get("ab", "0")) and not sim.over:
 				if sim.paused:
-					Bots.choose(sim, opt.get("keep", "jedes 4."), opt.auto, auto_rng)
+					if sim is Dammbruch:
+						sim.take(sim.schritt())
+					else:
+						Bots.choose(sim, opt.get("keep", "jedes 4."), opt.auto, auto_rng)
 				sim.step()
 				sim.events.clear()
 			_begin()
@@ -159,13 +166,24 @@ func _ready() -> void:
 			else: # nur zum Ansehen einer späteren Stelle
 				world.bring_colour(true)
 				hud.shop.visible = sim.paused
+	elif versuch:
+		new_run(5)
 	else:
 		run = save.open_run()
 		to_kino()
 
+## Der Versuch rührt den richtigen Spielstand nicht an, übernimmt aber Lautstärke, Bild und Sprache daraus.
+func _versuch_stand() -> void:
+	var da := Save.read_json("user://" + Save.FILE)
+	for was: String in ["sprache", "ton", "musik", "geraeusche", "filmklang", "filmlook", "ruhig", "vollbild", "schrift"]:
+		if da.has(was):
+			save.data[was] = da[was]
+	save.data.gesehen = Einstieg.TEXT.keys()
+	save.data.zahlen.runs = maxi(3, int(save.data.zahlen.runs))
+
 ## Kulisse wechseln, falls der Run in einer anderen Welt spielt als der letzte.
 func _stage() -> void:
-	var want: Script = WesternWelt if sim is Western else KrimiWelt if sim is Krimi else World
+	var want: Script = DammbruchWelt if sim is Dammbruch else WesternWelt if sim is Western else KrimiWelt if sim is Krimi else World
 	if world.get_script() == want:
 		return
 	remove_child(world)
@@ -332,12 +350,18 @@ func _naechster_akt() -> void:
 
 ## Neuer Run: erst der Filmtitel auf einer Karte
 func _vorhang(s: int) -> void:
+	if versuch:
+		_szene(new_run.bind(s))
+		return
 	var film: Dictionary = Meta.WORLDS[save.world()]
 	var stufe := int(save.load_out().get("stufe", 0))
 	_szene(new_run.bind(s), film.name, tr(film.genre) + (", " + tr(Meta.STUFEN[stufe].name) if stufe > 0 else ""))
 
 ## Ins Kino. Ein laufender Run bleibt stehen und wartet dort.
 func to_kino() -> void:
+	if versuch: # hier gibt es kein Kino, es geht einfach von vorn los
+		new_run(randi() % 1000000)
+		return
 	if fenster.on:
 		toggle_small()
 	in_kino = true
@@ -446,6 +470,8 @@ func decide(choice: String) -> void:
 
 ## Neu erledigte Aufgaben gleich melden, verbucht werden sie am Ende des Runs.
 func _announce() -> void:
+	if versuch:
+		return
 	for id in save.fulfilled(sim):
 		if not announced.has(id):
 			announced.append(id)
@@ -454,6 +480,8 @@ func _announce() -> void:
 
 func new_run(s: int) -> void:
 	var load_out: Dictionary = opt.load if opt.has("load") else {} if opt.has("auto") and not opt.has("save") else save.load_out()
+	if versuch:
+		load_out = {"versuch": 1, "troops": [Sim.SKELETT, Sim.GOLEM, Sim.MOPS], "finds": [], "relics": [], "pot": 0, "stufe": 0, "karten": 0, "welt": "suppe"}
 	if opt.has("welt"):
 		load_out = load_out.duplicate()
 		load_out.welt = opt.welt
@@ -462,7 +490,7 @@ func new_run(s: int) -> void:
 	save.store_run(run)
 	announced.clear()
 	print("Run gestartet, Seed ", s)
-	Sim.DUOS = 0.0 if opt.has("ohneduo") else 1.0 # zum Vorführen, damit kein Clip ein Zusammenspiel verrät
+	Sim.DUOS = 0.0 if opt.has("ohneduo") or versuch else 1.0 # zum Vorführen, damit kein Clip ein Zusammenspiel verrät
 	if opt.has("truppen"): # zum Ansehen: Start mit diesen Arten, "8:3" gleich auf Stufe 3
 		for part: String in opt.truppen.split(","):
 			var k := int(part.get_slice(":", 0))
@@ -539,6 +567,8 @@ func _process(delta: float) -> void:
 	ton.nebenbei = fenster.on
 	ton.farbe = not in_kino and world.farbe_t >= 0.7 # die Band setzt mit dem Platschen ein
 	ton.stufe = Schwung.stufe(sim.player_level) if sim != null else 0
+	if sim is Dammbruch:
+		ton.stufe = 3 if sim.kipp else mini(ton.stufe, 1)
 	ton.im_kino = in_kino
 	if not run.is_empty(): # am Ende eines Runs bleibt die Musik in seiner Welt
 		ton.welt = run.load.get("welt", "suppe")
@@ -639,6 +669,9 @@ func _advance(delta: float) -> void:
 				print("Ende: Sieg=%s Zeit=%.1f Leben=%.1f Prüfwert=%s" % [sim.won, sim.time, sim.hp, sim.fingerprint()])
 				if opt.has("perf"):
 					print("Je Bild %.2f ms Rechnen, höchstens %d Zeichenaufrufe" % [perf[1] / perf[0], int(perf[2])])
+				if opt.has("ausklang"): # zum Ansehen: die Schlusstafel erst ausfahren lassen
+					busy = false
+					await get_tree().create_timer(float(opt.ausklang)).timeout
 				await snap("ende")
 				get_tree().quit()
 		return
@@ -658,7 +691,10 @@ func _advance(delta: float) -> void:
 			hud.ask.hide()
 			var had := sim.level.duplicate()
 			var bonus := sim.xp_bonus
-			Bots.choose(sim, opt.get("keep", "jedes 4."), opt.auto, auto_rng)
+			if sim is Dammbruch:
+				sim.take(sim.schritt())
+			else:
+				Bots.choose(sim, opt.get("keep", "jedes 4."), opt.auto, auto_rng)
 			var up := ""
 			for i in Sim.KINDS:
 				if sim.level[i] > had[i]:

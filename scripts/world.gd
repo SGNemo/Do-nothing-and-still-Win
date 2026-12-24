@@ -845,7 +845,7 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 		if not enemy and u.kind == Sim.BLUBB:
 			y = lerpf(2.9 * shown_scale, 0.0, k) + sin(k * PI) * 3.0
 		else:
-			y = sin(k * PI) * (5.0 if not s.name.ends_with("gegenzug") else 0.6) # der Gegenzug schlittert
+			y = sin(k * PI) * (u.hoehe if not s.name.ends_with("gegenzug") else 0.6) # der Gegenzug schlittert
 	elif not enemy and u.kind < Sim.DIENER and Sim.FLYING[u.kind]:
 		y = 0.5 + sin(t * 2.5 + u.id) * 0.2
 	if enemy and u.fall > 0.0: # aus den Krallen der Krähen

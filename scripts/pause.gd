@@ -240,7 +240,7 @@ func _pause() -> void:
 	erster = _knopf(v, "Weiterspielen", Color("cdee9a"), weiter.emit)
 	_knopf(v, "Mein Run", Ui.PAPER, _zeig.bind("run"))
 	_knopf(v, "Einstellungen", Ui.PAPER, _zeig.bind("einstellungen"))
-	_knopf(v, "Ins Kino, der Run wartet", Ui.PAPER, kino.emit)
+	_knopf(v, "Ins Kino, der Run wartet" if not sim is Dammbruch else "Von vorn", Ui.PAPER, kino.emit)
 	if not sim.over:
 		_knopf(v, "Run beenden", Color("f0a79c"), _zeig.bind("frage"))
 

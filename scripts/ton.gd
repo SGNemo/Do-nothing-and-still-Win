@@ -245,6 +245,10 @@ func ereignis(ev: Dictionary) -> void:
 		"slam":
 			if not nebenbei:
 				spiel("wumms", -2.0)
+		"kracht": # Versuch, siehe dammbruch.gd
+			_treffer = true
+		"birst", "druck", "dammbruch":
+			spiel("explosion", 0.0 if ev.e == "dammbruch" else -3.0)
 		"blast", "boom":
 			var r: float = ev.get("r", 3.0)
 			if not nebenbei and (r >= 3.0 or _uhr - _zuletzt.get("explosion", -99.0) > 2.5): # viele kleine werden zum Geknatter

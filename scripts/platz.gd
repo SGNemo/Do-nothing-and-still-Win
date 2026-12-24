@@ -46,7 +46,7 @@ func rechne(delta: float) -> void:
 			var s: World.Show = w.shows.get(u.id)
 			if s == null:
 				continue
-			if u.dead > 0.0 or u.air > 0.0 or feind and u.kind == Sim.DECKEL and u.look == 1:
+			if u.dead > 0.0 or u.air > 0.0 or u.an != null or feind and u.kind == Sim.DECKEL and u.look == 1:
 				s.trieb = Vector2.ZERO
 				continue
 			var starr := w.sitzt_fest(u, feind)
