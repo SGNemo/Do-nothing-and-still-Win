@@ -97,6 +97,10 @@ Ich warte. Aber nicht umrühren!	I'll wait. But no stirring!
 %s: Gratis-Stufe %d, rastet aus!	%s: free rank %d, goes berserk!
 %s: Gratis-Stufe %d	%s: free rank %d
 ausgerastet!	berserk!
+dreht auf!	wilder!
+nicht zu bremsen!	unstoppable!
+%s: jetzt erst recht!	%s: now for real!
+%s: nicht mehr zu bremsen!	%s: unstoppable!
 bereit	ready
 Rastet aus! %s	Goes berserk! %s
 Stufe %d ► %d	Rank %d ► %d
@@ -1080,7 +1084,7 @@ Rollt alles auf, bis die Kugel platzt	Rolls everyone up until the ball bursts
 Beim Trommelschlag hüpft die ganze Horde	One drum beat and the whole horde hops
 Packt einen Haufen und klatscht ihn auf den Boden	Grabs a bunch and slaps it on the ground
 Aus dem Riesenei stürmen Küken durch alles durch	Chicks charge out of the giant egg, right through everything
-Noch wilder! +%d %% Wucht, +%d %% Reichweite	Even wilder! +%d %% force, +%d %% reach
+Noch wilder! Wucht %d ► %d	Even wilder! Force %d ► %d
 Noch wilder!	Even wilder!
 Wucht	Force
 Die Mauer	The wall
@@ -1236,3 +1240,18 @@ verhaftet, wovon du am meisten hast	arrests whatever you have most of
 ist nur im Licht zu treffen	can only be hit in the light
 Motten fressen Licht	moths eat light
 da hilft nur eigenes Licht	only your own light helps
+Hält Wucht %d aus. Nur Ausgerastete brechen sie.	Withstands force %d. Only berserk troops break it.
+Hält Wucht %d aus. %s: %d	Withstands force %d. %s: %d
+Hält Wucht %d aus	Withstands force %d
+Nur Ausgerastete brechen sie	Only berserk troops break it
+wird sehr schwer	will be very hard
+wird knapp	will be close
+reicht	is enough
+Wucht %d	Force %d
+Wucht %d, die Mauer in Welle %d hält %d aus	Force %d, the wall in wave %d withstands %d
+Die Mauer steht noch! Jetzt kommt sie dicker.	The wall still stands! Now it comes back thicker.
+Mauer gebrochen!	Wall broken!
+Mauer ausgehalten!	Wall survived!
+da kommt nur ein starker Aufbau durch	only a strong build gets through
+Dreht auf!	Goes wild!
+%s: ausgerastet!	%s: berserk!
