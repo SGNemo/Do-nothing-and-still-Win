@@ -167,6 +167,23 @@ func _walk() -> void:
 	kp.y = clampf(kp.y, -5.0, 7.0)
 	_lamps()
 
+## Der Schattenmann ist nur gefährlich, wenn er zugreift. Dann rennt der Kessel zur nächsten Laterne, dort ist er zu treffen.
+func _boss_wach() -> bool:
+	return boss.look == 1
+
+func _fluchtweg(d: Vector2) -> Vector2:
+	var best := Vector2.ZERO
+	var bd := 200.0
+	for l in laternen:
+		var zu := l.pos - kp
+		if l.an and zu.length_squared() < bd and zu.length_squared() > 6.0 and zu.dot(boss.pos - kp) < 0.0:
+			bd = zu.length_squared()
+			best = zu.normalized()
+	d = (d + best * 0.8)
+	if kp.y > 6.0 and d.y > 0.0 or kp.y < -4.0 and d.y < 0.0: # Hauswand
+		d = Vector2(signf(d.x if absf(d.x) > 0.05 else kp.x - boss.pos.x), -0.2 * signf(d.y))
+	return d.normalized()
+
 ## Laternen stehen abwechselnd links und rechts am Weg. Sie gehen an, wenn der Kessel vorbeikommt.
 func _lamps() -> void:
 	while next_lamp < kp.x + 48.0:
@@ -479,11 +496,14 @@ func _schattenmann(e: Unit) -> void:
 		1:
 			var to := kp - e.pos
 			if to.length() > KETTLE_R + 2.0:
-				e.pos += to.normalized() * 2.3 * TICK * (0.85 if e.slow_t > 0.0 else 1.0)
+				e.pos += to.normalized() * (Flucht.SCHATTEN_TEMPO if Flucht.AN else 2.3) * TICK * (0.85 if e.slow_t > 0.0 else 1.0)
 			elif e.cd <= 0.0:
 				e.cd = E_INTERVAL[BOSS]
 				_swing(e, kp)
-				_hurt_kettle(BOSS, _enemy_dmg(e))
+				if Flucht.AN:
+					Flucht.erwischt(self, e, Flucht.SCHATTEN_WUCHT, 9.0)
+				else:
+					_hurt_kettle(BOSS, _enemy_dmg(e))
 				_wischt(e, 14.0, 6)
 			if e.home - e.hp > e.max_hp * ERWISCHT:
 				erwischt += 1
