@@ -526,8 +526,8 @@ func _brewing(i: int) -> bool:
 func _build_shop() -> void:
 	shop = VBoxContainer.new()
 	_center(shop)
-	shop.offset_top = -50 # darunter bleiben die Combos zu sehen
-	shop.offset_bottom = -50
+	shop.offset_top = -64 # darunter bleiben Geschmäcker und Werte zu sehen (dazu)
+	shop.offset_bottom = -64
 	shop.add_theme_constant_override("separation", 14)
 	var kopf := _icons(shop, 26)
 	shop_title = title(kopf, "", 44, PALE)
@@ -537,6 +537,7 @@ func _build_shop() -> void:
 	var luft := Control.new() # hier hängt das Ende der Banderole
 	luft.custom_minimum_size.x = 6
 	kopf.add_child(luft)
+	programm.visibility_changed.connect(func() -> void: luft.visible = programm.visible)
 	kopf.add_child(programm)
 	programm.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var kommt := Ui.rows(kopf, -4)

@@ -16,6 +16,9 @@ func _initialize() -> void:
 		m.sim.player_level = int(opt.level)
 	if opt.has("klein"):
 		m.hud.klein.state = ""
+	if opt.has("alle"):
+		await _alle(m)
+		return
 	m.hud.open_shop()
 	await create_timer(1.2).timeout
 	if opt.has("maus"): # erst daneben, dann drauf, sonst merkt der Knopf nichts
@@ -29,3 +32,37 @@ func _initialize() -> void:
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(opt.bild)
 	quit()
+
+## Passt auf jeder Karte alles in ihr Feld? Jede Sorte in schmaler Fassung, Truppen auch mit zwei vollen Combos.
+func _alle(m: Node) -> void:
+	var bad := 0
+	for lang: String in [TranslationServer.get_locale()]:
+		for hoch in 4: # Geschmäcker leer bis fast voll, Truppen auf Stufe 1 bis 3
+			var alle: Array = Sim.all_cards() + ["w0", "h0"]
+			if hoch > 0: # der Rest ändert sich dabei nicht
+				alle = alle.filter(func(id: String) -> bool: return id[0] in ["t", "l"])
+			m.sim.aroma.fill(hoch)
+			m.sim.level.fill(maxi(1, hoch))
+			m.sim.stat.fill(4)
+			for n in range(0, alle.size(), 5):
+				var teil: Array = alle.slice(n, n + 5)
+				while teil.size() < 5:
+					teil.append("s0")
+				m.sim.offer.assign(teil.filter(func(id: String) -> bool: return (id[0] != "w" or m.sim is Western) and (id[0] != "h" or m.sim is Krimi)))
+				while m.sim.offer.size() < 5:
+					m.sim.offer.append("s1")
+				m.hud.open_shop()
+				await process_frame
+				await process_frame
+				for k in 5:
+					var b: Control = m.hud.card_row.get_child(k)
+					var feld: Control = b.find_child("Mitte", true, false)
+					var unten := 0.0
+					for c: Control in feld.get_children():
+						unten = maxf(unten, c.position.y + c.size.y)
+					var zu_hoch := (feld.get_parent() as Control).position.y + feld.position.y + unten - (Kartenblatt.HOCH - Kartenblatt.ABRISS)
+					if zu_hoch > 0.5 or b.size.y > Kartenblatt.HOCH + 1.0:
+						print("ZU VOLL ", lang, " ", m.sim.offer[k], " Stand ", hoch, " um ", roundi(zu_hoch))
+						bad += 1
+	print("Zu volle Karten: ", bad)
+	quit(1 if bad else 0)

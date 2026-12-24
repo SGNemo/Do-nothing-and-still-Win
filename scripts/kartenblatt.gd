@@ -5,7 +5,7 @@ extends RefCounted
 ## Texte für beide Anzeigen stehen in Hud.card_words, Erklärungen unter der Maus in erklaerung.gd. Bilder davon: tools/kartenwahl.sh
 
 const BILD := 114.0 # Bildhöhe, bei allen Karten gleich
-const HOCH := 320.0
+const HOCH := 316.0
 const ABRISS := 46.0
 const GUT := Color("2f7a1c")
 const SCHLECHT := Color("b3261a")
@@ -190,7 +190,8 @@ static func bauen(hud: Hud, id: String) -> Requisite.Karte:
 	var tl := Ui.title(v, name_, 27, Ui.INK)
 	tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	Requisite.passend(tl, 27, breit)
-	var mitte := Ui.rows(v, 2) # was sich ändert, mittig im freien Platz
+	var mitte := Ui.rows(v, 2)
+	mitte.name = "Mitte" # was sich ändert, mittig im freien Platz. Ob alles hineinpasst, prüft tools/kartenwahl.sh alle
 	mitte.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	mitte.alignment = BoxContainer.ALIGNMENT_CENTER
 	var unten := _zeile(b, 6)
@@ -218,7 +219,9 @@ static func bauen(hud: Hud, id: String) -> Requisite.Karte:
 			Ui.label(unten, "x%d" % s.bodies(i, s.count[i]), 17, LEISE)
 		"s":
 			mitte.add_child(Punkte.new(s.stat[i], s.card_gain(id), Sim.MAX_STAT, Icon.farbe(id)))
-			_satz(mitte, Hud.WERT_WAS[i], breit, 16)
+			var was := Ui.label(mitte, Hud.WERT_WAS[i], 16, Ui.INK)
+			was.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			Requisite.passend(was, 16, breit)
 			_wechsel(mitte, "+%d %%" % (Hud.WERT_JE[i] * s.stat[i]), "+%d %%" % (Hud.WERT_JE[i] * (s.stat[i] + s.card_gain(id))), "", 27)
 			if zeichen:
 				var auf := rueckt_auf(s, i, s.card_gain(id))
@@ -226,8 +229,10 @@ static func bauen(hud: Hud, id: String) -> Requisite.Karte:
 					unten.add_child(Requisite.Schnoerkel.new())
 				else:
 					Ui.label(unten, "Aufstieg:", 15, LEISE)
+				var platz := (breit - 74.0) / maxi(1, auf.size()) - 5.0 # bei vielen Arten kleiner
+				unten.add_theme_constant_override("separation", 5)
 				for a: Array in auf:
-					var ic := Icon.make("t%d" % a[0], 34)
+					var ic := Icon.make("t%d" % a[0], minf(34.0, platz))
 					if a[1]: # damit ist alles beisammen
 						ic.disc = Ui.GOLD
 					Erklaerung.an(ic, Erklaerung.truppe.bind(s, a[0], hud.einstieg.save), Vector2.DOWN)
@@ -238,7 +243,10 @@ static func bauen(hud: Hud, id: String) -> Requisite.Karte:
 				_satz(mitte, words[1], breit, 17)
 			else:
 				var zahlen := tausch_zahlen(s, id)
-				var lang := Ui.TEXT.get_multiline_string_size(ts.translate(words[1]), HORIZONTAL_ALIGNMENT_LEFT, breit - 26.0, 16).y > 48.0
+				var hoch := 0.0
+				for t: String in [ts.translate(words[1]), haken]:
+					hoch += Ui.TEXT.get_multiline_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, breit - 26.0, 16).y
+				var lang := hoch > 90.0 # mehr als vier Zeilen
 				_handel(mitte, true, words[1], breit, 14 if lang else 16)
 				_handel(mitte, false, haken, breit, 14 if lang else 16)
 				if not zahlen.is_empty(): # hilft oder schadet allen, also steht unten, was sich für den Kessel ändert
@@ -263,7 +271,7 @@ static func bauen(hud: Hud, id: String) -> Requisite.Karte:
 ## Kleine Bilder der Truppen, um die es geht
 static func _wer(hud: Hud, h: Node, wer: Array) -> void:
 	for k: int in wer:
-		var ic := Icon.make(Icon.of(k), 34)
+		var ic := Icon.make(Icon.of(k), 34 if wer.size() < 5 else 24)
 		Erklaerung.an(ic, Erklaerung.truppe.bind(hud.sim, k, hud.einstieg.save), Vector2.DOWN)
 		h.add_child(ic)
 
@@ -284,13 +292,17 @@ static func _truppe(hud: Hud, id: String, mitte: Node, unten: Node, breit: float
 		return
 	var taste := s.new_taste(id) if hud.einstieg.zeigt("combo") else []
 	var voll := Hud.combo_hits(s, taste)
+	var regeln := voll.map(func(g: int) -> String: return TranslationServer.translate(Geschmack.REGEL[g][Geschmack.stufe(s.aroma[g] + 1) - 1]))
+	var hoch := 0.0
+	for r: String in regeln:
+		hoch += Ui.TEXT.get_multiline_string_size(r, HORIZONTAL_ALIGNMENT_LEFT, breit - 29.0, 15).y
 	if voll.size() < 2:
 		_satz(mitte, Hud.NEW_TEXT[i], breit, 16 if voll.is_empty() else 14)
 	for g: int in voll: # diese Karte macht eine Combo voll: sagen, was dann gilt
 		var h := _zeile(mitte, 5)
 		var siegel := Icon.make("a%d" % g, 24)
 		h.add_child(siegel)
-		var l := _satz(h, Geschmack.REGEL[g][Geschmack.stufe(s.aroma[g] + 1) - 1], 0.0, 15, Geschmack.COLOR[g].darkened(0.5))
+		var l := _satz(h, regeln[voll.find(g)], 0.0, 15 if hoch < 86.0 else 13, Geschmack.COLOR[g].darkened(0.5))
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		l.custom_minimum_size.x = breit - 29.0
 	if taste.is_empty():
