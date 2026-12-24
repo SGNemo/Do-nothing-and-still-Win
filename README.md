@@ -338,6 +338,8 @@ Seit 0.30 der Kampf im normalen Spiel, in allen drei Welten (`Meta.new_sim`). `s
 - Ganze Runs messen: Projekt importieren, dann `tools/feld.py 24 "ausr=start" "ausr=voll style=nimm art=alle" "ausr=start welt=krimi"` (vier Kerne, etwa 12 Runs je Minute). `nebenbei` ist der Maßstab, `nimm` spielt gezielt auf eine Truppe. Einzelner Wert zum Probieren: `set=Zutaten/DRAENGLER.1:0.4`.
 - Speichern: Geänderte Kampfregeln brauchen eine neue `config/version`. `tools/fortsetzen.gd -- runs=2 welt=krimi` prüft, ob ein nachgespielter Run gleich endet, `tools/aufgaben.gd`, ob jede Aufgabe zu schaffen ist.
 - Ansehen: `dammbruch=1 rausch=4,9 wave=10` startet mit fertigen Ausrastern, `art=4` legt den Automaten auf eine Truppe fest.
+- Wucht und Mauer als Zahl: `scripts/kraftprobe.gd` rechnet `wucht(k)` und `haerte` mal zehn, dieselben Zahlen stehen im Balken der Truppenleiste (`Messer`), auf den Karten, in der Vorschau und auf der Tafel der Mauer. Die Ansage („reicht“, „wird knapp“, „wird sehr schwer“) ist eine Einschätzung, kein Ergebnis.
+- `scripts/rauschschild.gd`: das große Schild, wenn eine Truppe ausrastet (`kippt`) oder aufdreht (`aufdrehen`). Solange es oder ein `Zwischenschild` hängt, warten die übrigen Meldungen (`Zwischenschild.haengt()`).
 
 ### Krimi mit dem neuen Kampf
 `scripts/finster.gd` erbt von `Dammbruch`, `scripts/finster_welt.gd` zeichnet. Start: `dammbruch=1 welt=krimi`.

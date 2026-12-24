@@ -8,29 +8,29 @@ extends RefCounted
 static var KARTEN_TEIL := 0.7 # so viel von den Faktoren der Tauschgeschäfte und Meisterkarten kommt an (Hochzahl)
 static var COMBO_WUCHT := 0.05 # je Combo-Stufe der eigenen Geschmäcker
 static var DUO_FUNKE := 4.0 # so viel öfter löst ein Partner den anderen aus
-static var KNALL_WUCHT := Vector2(1.6, 0.75) # Pulverfass: Knaller, alle anderen
+static var KNALL_WUCHT := Vector2(1.45, 0.75) # Pulverfass: Knaller, alle anderen
 static var GAREN_WUCHT := Vector2(1.6, 0.75) # Langsam garen: Feuer und Gift, alle anderen
 static var MISCH_WUCHT := 0.06 # je Karte, die in einer Mischung steckt
 static var MISCH_TEMPO := 0.55 # so lange braucht sie bis zum nächsten Ausraster
 static var GEWUERZ_AUSBAU := 1.0
 # Jeder Kessel belohnt etwas anderes
-static var ALT_WUCHT := 0.5 # je Stufe seines stärksten Geschmacks, für alle Truppen, die ihn haben
+static var ALT_WUCHT := 0.65 # je Stufe seines stärksten Geschmacks, für alle Truppen, die ihn haben
 static var ALT_WURF := Vector2(3.0, 1.2) # so weit fliegt, wen er tritt, dazu je Stufe
 static var DRUCK_WUCHT := 0.2 # je Druck, für alles, was knallt
 static var DRUCK_TEMPO := 0.06 # je Druck sind alle schneller
 static var DAMPF_WUCHT := 1.5 # Knaller gegen Verbrühte
-static var SUPPE_WUCHT := 0.13 # so viel von Omas Nachschlag wird Wucht
+static var SUPPE_WUCHT := 0.17 # so viel von Omas Nachschlag wird Wucht
 static var FONDUE_WUCHT := 0.14 # je Art über dreien
 static var FONDUE_NEU := 1.6 # so viel öfter liegt dort eine neue Truppe aus
 static var FADEN_VOLL := Vector2(0.25, 0.09) # so hart trifft es die anderen am Käsefaden, dazu je Art
 # So schwer ist jeder der drei Akte im ganzen Spiel, gemessen am Versuch ohne Ausrüstung: Härte und Leben der Gegner
 static var AKT_SCHUEBE: Array[int] = [1, 3, 4] # so viele Schübe mehr hat ein gewöhnlicher Sturm, eine Mauer halb so viele
 static var SCHUB_MEHR := 0.12 # jeder Schub ist um so viel größer als der erste
-static var AKT_HAERTE: Array[float] = [1.0, 1.9, 3.2]
+static var AKT_HAERTE: Array[float] = [1.0, 1.9, 3.6]
 static var AKT_LEBEN: Array[float] = [1.3, 3.0, 6.0]
 static var DRAENGLER: Array[float] = [0.15, 0.35, 0.5] # dieser Anteil der Horde lässt sich von deinen Leuten nicht aufhalten oder betäuben und will nur zum Kessel
 static var AKT_WEH: Array[float] = [1.0, 1.5, 2.0] # so viel mehr tut die Horde dem Kessel weh
-static var AKT_BOSS: Array[float] = [1.1, 2.0, 3.5]
+static var AKT_BOSS: Array[float] = [1.2, 2.6, 5.0]
 # Vorstellungen, Relikte, Endlosrunde
 static var STUFE_HAERTE := 0.55 # so viel vom Mehrleben der Gegner wird Härte
 static var ENDLOS_HAERTE := 1.16 # je Sturm nach dem letzten
