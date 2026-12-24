@@ -1,4 +1,4 @@
-class_name Zug
+class_name Volldampf
 extends Dammbruch
 ## Der Western mit den neuen Kampfregeln: Der Kessel fährt Volldampf und zieht seinen Zug durch die Überfälle.
 ## Alles, was hier nicht steht (Stürme, Wurf, Kipppunkt), kommt aus dammbruch.gd.
@@ -32,23 +32,38 @@ const WECKT := 7.0 # so nah, dann bekommen Kakteen Beine
 
 enum { KAKTUS, REITER } # steht bei Schlägern in `look`
 
-## Je Überfall: Reiter, Revolver, Kakteen, Fässer, Leben
+## Je Überfall: Reiter, Revolver, Kakteen, Fässer, Leben, Schübe, Härte. Sechster: Mauer, siebter: Boss, wie in dammbruch.gd.
 static var UEBERFALL: Array = [
-	[14, 0, 0, 0, 1.1],
-	[8, 0, 18, 0, 1.6],
-	[22, 8, 0, 1, 2.2],
-	[20, 0, 26, 3, 2.8],
-	[26, 22, 0, 4, 3.4],
-	[70, 26, 16, 6, 4.0], # der ist zu viel
-	[70, 26, 16, 6, 4.0],
-	[70, 14, 0, 6, 4.0],
-	[30, 0, 70, 6, 4.0],
-	[40, 60, 0, 8, 4.0],
-	[90, 10, 0, 20, 4.5],
-	[60, 30, 50, 8, 4.5],
-	[110, 40, 0, 10, 4.5],
-	[60, 30, 60, 24, 5.0],
-	[130, 50, 40, 16, 5.0]]
+	[14, 0, 0, 0, 1.1, 1, 1.0],
+	[10, 0, 16, 0, 1.6, 1, 1.0],
+	[24, 6, 0, 1, 2.2, 2, 1.0],
+	[16, 0, 26, 2, 2.8, 2, 1.0],
+	[28, 18, 0, 3, 3.4, 2, 1.0],
+	[70, 22, 20, 5, 4.0, 1, 1.0],
+	[28, 12, 0, 2, 4.0, 1, 1.1],
+	[50, 24, 0, 4, 4.4, 2, 1.15],
+	[24, 10, 50, 6, 4.8, 2, 1.25],
+	[36, 50, 0, 5, 5.2, 2, 1.35],
+	[60, 14, 0, 14, 5.6, 2, 1.45],
+	[50, 24, 30, 8, 6.0, 2, 1.6],
+	[90, 40, 26, 12, 6.5, 2, 1.8],
+	[40, 20, 0, 4, 6.5, 1, 1.8],
+	[70, 30, 20, 8, 7.0, 2, 1.95],
+	[40, 16, 70, 16, 7.5, 2, 2.1],
+	[60, 70, 0, 10, 8.0, 2, 2.25],
+	[100, 20, 0, 20, 8.5, 2, 2.4],
+	[70, 40, 40, 14, 9.0, 2, 2.6],
+	[120, 60, 30, 20, 10.0, 2, 2.9],
+	[50, 24, 0, 8, 10.0, 1, 2.9]]
+## Duellant, Abkuppler, Gegenzug
+static var BOSS_ZUG: Array[float] = [14000.0, 90000.0, 260000.0]
+static var ZIEHT := 6.0 # so lange hast du beim Duell Zeit
+static var NERVEN := 0.07 # so viel seines Lebens musst du ihm dabei nehmen
+static var LIEGT := 6.0 # so lange liegt der Verlierer
+static var HAKEN := 11.0 # so weit zieht der Abkuppler die Wagen weg
+static var GRIFF_ZUG := 0.14 # nach so viel verlorenem Leben lässt er los
+static var GEGENZUG := 0.5 # so schnell kommt er näher
+static var KRACH := 0.3 # so viel vom Kessel kostet ein Zusammenstoß
 
 class Wagen:
 	var hp := 1.0
@@ -69,6 +84,14 @@ var duty: Array[int] = [0, 1, 2] # welchen Teil gerade verteidigt, wer zu Teil i
 var wrecks := 0
 var booms := 0
 var abgehaengt := 0
+var hooked := -1 # an diesem Wagen hängt der Abkuppler
+var loose := 9 # ab diesem Wagen rollt gerade alles hinterher
+var drag := 0.0
+var duel := 0.0 # Restzeit im Duell
+var duel_kind := -1
+var duel_hp := 0.0
+var duels: Array[int] = [0, 0]
+var crashes := 0
 
 func _init(s: int, with_events := false, load_out := {}) -> void:
 	for i in 2:
@@ -77,6 +100,15 @@ func _init(s: int, with_events := false, load_out := {}) -> void:
 
 func welt() -> String:
 	return "western"
+
+func sturm(w: int) -> Array:
+	return UEBERFALL[mini(w, UEBERFALL.size() - 1)]
+
+func sturm_zahl() -> int:
+	return UEBERFALL.size()
+
+func boss_kinds() -> Array[int]:
+	return [SCHLEMMER, DECKEL, BOSS]
 
 # ---------------------------------------------------------------- Der Zug
 
@@ -87,7 +119,7 @@ func _couple() -> void:
 	wagons.append(w)
 
 func wagon_pos(i: int) -> Vector2:
-	return (engine if bent else kp) - Vector2(FIRST + i * GAP, 0)
+	return (engine if bent else kp) - Vector2(FIRST + i * GAP + (drag if i >= loose else 0.0), 0)
 
 ## Teil 0 ist der Kessel, danach die Wagen
 func teil_pos(i: int) -> Vector2:
@@ -118,7 +150,11 @@ func seat(u: Unit) -> int:
 func seat_pos(u: Unit) -> Vector2:
 	var s := seat(u)
 	var n: int = BODIES[u.kind]
-	return wagon_pos(s / SEATS) + Vector2(1.75 - 1.75 * (s % SEATS) + (u.slot % n - (n - 1) * 0.5) * 0.7, 0.3)
+	return wagon_pos(s % wagons.size()) + Vector2([0.0, 1.75, -1.75][s / wagons.size()] + (u.slot % n - (n - 1) * 0.5) * 0.8, 0.3)
+
+## Reihum verteilt, damit nicht alle auf demselben Wagen stehen
+func wagen_von(u: Unit) -> int:
+	return seat(u) % wagons.size()
 
 func oben(u: Unit) -> bool:
 	return u.src < 0 and u.kind in OBEN
@@ -128,6 +164,8 @@ func tail() -> float:
 
 func _walk() -> void:
 	heading = 0.0
+	if hooked < 0:
+		drag = move_toward(drag, 0.0, 7.0 * TICK)
 	pace_now = move_toward(pace_now, (1.3 if kipp else 1.0) * (1.0 - BREMST * enge), 0.5 * TICK)
 	kp = Vector2(kp.x + FAHRT * pace_now * drive * (1.0 + TEMPO_FAHRT * stat[TEMPO]) * TICK, 0)
 	for i in wagons.size():
@@ -205,6 +243,18 @@ func extra_card(_id: String) -> Array:
 	return ["Waggon anhängen", tr("Plätze oben %d ► %d. Alle hängen an einem Zug, der länger und schwerer zu verteidigen ist.") % [seats(), seats() + SEATS]]
 
 func extra_line() -> String:
+	if boss != null:
+		match boss.kind:
+			BOSS:
+				return tr("Gegenzug: noch %d m") % ceili(distance_left())
+			SCHLEMMER:
+				if duel > 0.0:
+					return tr("Duell! Noch %d s, triff ihn hart") % ceili(duel / PACE)
+				return "Er liegt am Boden, drauf!" if boss.home > 0.0 else "Gleich zieht er wieder"
+			DECKEL:
+				if hooked >= 0:
+					return "Er zieht den Waggon weg! Prügelt ihn los"
+				return "Er ist benommen, drauf!" if boss.look == 2 else "Er will den letzten Waggon"
 	if seats_taken() >= seats() and wagons.size() < MAX_WAGONS:
 		return "Oben ist alles voll! Ein Waggon schafft Platz"
 	return tr("Plätze oben: %d von %d besetzt") % [seats_taken(), seats()]
@@ -217,15 +267,32 @@ func headline(ev: Dictionary) -> Array:
 			return ["Waggon geflickt!", ""]
 		"wagon":
 			return ["Waggon angehängt!", "kiste"]
+		"pushed":
+			return ["Zurückgedrängt!", "neue-truppe"]
+		"crash":
+			return ["Zusammenstoß!", "kessel-getroffen"]
+		"duel":
+			return [tr("Zwölf Uhr! Duell gegen %s!") % tr(T_NAMES[ev.kind]), ""]
+		"duelwon":
+			return ["Zu langsam, Partner!", "neue-truppe"]
+		"duellost":
+			return ["Er war schneller!", "kessel-getroffen"]
+		"hook":
+			return ["Abgekuppelt!", "kessel-getroffen"]
+		"unhook":
+			return ["Waggon gerettet!", "neue-truppe"]
 	return []
 
 func enemy_name(k: int) -> String:
 	return ["Kakteen und Reiter", "Revolver", "Pulverfässer", "Der Gegenzug", "", "Der Abkuppler", "Der Duellant"][k]
 
-func wave_name(_k: int) -> String:
-	if kipp:
-		return "Volldampf!"
-	return "Überfall!" if wave < NOT else "Der große Überfall"
+func wave_name(k: int) -> String:
+	match art(wave):
+		BOSSKAMPF:
+			return Western.NAMES.get(k, "")
+		MAUER:
+			return "Der große Überfall"
+	return "Volldampf!" if kipp else "Überfall!"
 
 func win_text() -> String:
 	return "Freie Fahrt!"
@@ -233,14 +300,18 @@ func win_text() -> String:
 # ---------------------------------------------------------------- Überfälle
 
 func _aufstellen() -> void:
-	var s: Array = UEBERFALL[wave].duplicate()
-	if not kipp and wave >= NOT:
+	var s: Array = sturm(wave).duplicate()
+	if art(wave) == MAUER and not kipp:
 		for i in 4:
 			s[i] = int(s[i] * (1.0 + 0.5 * mauer))
 		s[4] *= 1.0 + 0.4 * mauer
-	gross = 0
+	haerte = s[6]
+	gross = s[0] + s[1] + s[2] + s[3]
 	for e in enemies:
-		gross += 0 if e.gone else 1
+		gross += 0 if e.gone or is_boss(e.kind) else 1
+	if schub_nr == 0 and art(wave) == BOSSKAMPF and boss == null:
+		_boss_kommt()
+	schub_nr += 1
 	lage = SAMMELN
 	uhr = 0.0
 	_notiz("kommt", s[0] + s[1] + s[2] + s[3])
@@ -250,7 +321,6 @@ func _aufstellen() -> void:
 		_revolver(halb.call(s[1]), seite, s[4])
 		_faesser(halb.call(s[3]), seite, s[4])
 		_gasse(halb.call(s[2]), seite, s[4])
-	gross += s[0] + s[1] + s[2] + s[3]
 
 func _einer(k: int, p: Pack, off: Vector2, leben: float) -> Unit:
 	var e := _spawn(k, p.pos, p)
@@ -361,7 +431,7 @@ func _welle() -> void:
 		var at := teil_pos(_teil_bei(e.pos.x))
 		var d := e.pos.distance_to(at)
 		if d < ring:
-			werfen(e, (e.pos - at).rotated(rng.randf_range(-0.25, 0.25)), rng.randf_range(6.5, 10.0), d < 5.5, 0)
+			werfen(e, (e.pos - at).rotated(rng.randf_range(-0.25, 0.25)), rng.randf_range(6.5, 10.0), d < 5.5, 0, brueche[-1][2])
 
 func _hurt_kettle(k: int, dmg: float) -> void:
 	if aim < 0:
@@ -371,7 +441,7 @@ func _hurt_kettle(k: int, dmg: float) -> void:
 	recent_hurt[k] += dmg * 0.5
 	var w := wagons[aim]
 	w.hit = 0.0
-	w.hp -= dmg * _shield() * WAGEN_HAUT * (0.5 if kipp else 1.0)
+	w.hp -= dmg * _shield() * WAGEN_HAUT * (0.5 * haerte if kipp else 1.0) * (0.0 if luftholen > 0.0 else 1.0)
 	if record_events:
 		events.append({"e": "wagonhit", "i": aim})
 	if w.hp <= 0.0:
@@ -405,6 +475,13 @@ func _friend_near(p: Vector2, r: float, nur_truppen := false) -> Unit:
 			best = u
 	return best
 
+## Zwei von drei Läufern kümmern sich um den Boss, einer bleibt am Zug.
+func _jagt_boss(u: Unit) -> bool:
+	return boss != null and not boss.gone and boss.emerge <= 0.0 and u.id % 3 != 0
+
+func _beim_boss() -> Vector2:
+	return Vector2(boss.pos.x + (2.5 if boss.kind == DECKEL else -2.5), boss.pos.y)
+
 ## Zu welchem Teil des Zuges gehört, wer nebenherläuft? Reihum, wer zuschlägt eher hinten.
 func _heimat(u: Unit) -> int:
 	return duty[(duty.size() - u.id % duty.size()) % duty.size()]
@@ -417,6 +494,8 @@ func _post(u: Unit) -> Vector2:
 		GOLEM, KNOCHEN:
 			return _threat_point(4.2 + 1.2 * (u.slot % 2), u.slot * 1.7)
 		SCHLEIM, SKELETT, FEUER, MOPS:
+			if _jagt_boss(u):
+				return _beim_boss() + Vector2.from_angle(u.id * 2.4) * 2.0
 			return teil_pos(_heimat(u)) + Vector2(1.6 * (u.slot % 3 - 1), seite * (3.2 + 0.8 * (u.slot / 4)))
 	return super(u)
 
@@ -431,7 +510,7 @@ func _threat_point(r: float, turn: float) -> Vector2:
 	return kp + Vector2.from_angle(a) * r
 
 func _arrive(u: Unit, first := false) -> void:
-	if oben(u) and not rolling(seat(u) / SEATS):
+	if oben(u) and not rolling(wagen_von(u)):
 		u.dead = 0.5
 		return
 	super(u, first)
@@ -450,7 +529,7 @@ func _troop(u: Unit) -> void:
 			u.pos += m
 			u.goal += m
 	engine = kp
-	kp = teil_pos(_heimat(u))
+	kp = _beim_boss() if _jagt_boss(u) else teil_pos(_heimat(u))
 	bent = true
 	super(u)
 	kp = engine
@@ -465,7 +544,7 @@ func _neben_dem_zug(u: Unit) -> void:
 	u.pos.y = move_toward(u.pos.y, 1.6 if u.pos.y > 0.0 or u.pos.y == 0.0 and u.id % 2 else -1.6, 5.0 * TICK)
 
 func _oben(u: Unit, mit: Vector2) -> void:
-	var nr := seat(u) / SEATS
+	var nr := wagen_von(u)
 	if not rolling(nr): # alle fallen herunter und warten auf die Reparatur
 		if u.dead <= 0.0 and record_events:
 			events.append({"e": "pop", "pos": u.pos, "kind": u.kind})
@@ -488,25 +567,35 @@ func _oben(u: Unit, mit: Vector2) -> void:
 		IRRLICHT: # die Reichweite geht von weiter vorn aus
 			kp = platz
 			u.pos = platz + hin * HOCH_WEIT
-		KRAKE: # packt auf der Seite, wo mehr los ist
-			kp = platz - Vector2(0, signf(hin.y) if absf(hin.y) > 0.01 else 1.0)
+		KRAKE: # packt auf der Seite, wo mehr los ist, und klatscht sie links und rechts vom Zug auf den Boden
+			kp = platz - (Vector2(1, 0) if raging(KRAKE) else Vector2(0, signf(hin.y) if absf(hin.y) > 0.01 else 1.0))
 			u.pos = platz
 		_:
 			kp = wagon_pos(nr)
 			u.pos = platz
-	if u.kind == PILZ:
-		_pilz(u)
-	elif u.kind == HUHN and not raging(HUHN):
-		_huhn(u, platz)
-	else:
-		super._troop(u)
+	var np := pilze.size()
+	var ne := eier.size()
+	super._troop(u)
 	if u.air <= 0.0 and u.dead <= 0.0:
 		u.pos = platz
 	kp = engine
 	bent = false
-	for i in range(n, events.size()): # geschossen wird vom Wagen aus
-		if events[i].e == "shot" and events[i].from.distance_squared_to(platz + hin * HOCH_WEIT) < 9.0:
-			events[i].from = platz
+	for i in range(np, pilze.size()): # wer vom Zug aus wirft, zielt dorthin, wo sie gleich sind
+		pilze[i].pos += mit / TICK * pilze[i].t
+	for i in range(ne, eier.size()):
+		eier[i].hin += mit / TICK * eier[i].t
+	for i in range(n, events.size()):
+		var ev: Dictionary = events[i]
+		match ev.e:
+			"shot": # geschossen wird vom Wagen aus
+				if ev.from.distance_squared_to(platz + hin * HOCH_WEIT) < 9.0:
+					ev.from = platz
+			"kettenblitz":
+				ev.punkte[0] = platz
+			"ableger":
+				ev.pos += mit / TICK * ev.t
+			"riesenei":
+				ev.hin += mit / TICK * ev.t
 
 ## Richtung, in der gerade am meisten los ist
 func _wohin(p: Vector2) -> Vector2:
@@ -518,8 +607,7 @@ func _wohin(p: Vector2) -> Vector2:
 	return sum.normalized()
 
 ## Der Pilz fährt mit, seine Giftwolke auch.
-func _pilz(u: Unit) -> void:
-	u.cd -= TICK
+func _mushroom(u: Unit) -> void:
 	u.home = minf(6.6, u.home + 0.16 * TICK)
 	if u.cd > 0.0:
 		return
@@ -530,11 +618,8 @@ func _pilz(u: Unit) -> void:
 			_poison(e, d)
 
 ## Das Huhn wirft seine Eier vom Wagen: den Verfolgern vor die Füße, sonst hinter den Zug.
-func _huhn(u: Unit, platz: Vector2) -> void:
-	u.cd -= TICK
-	if u.boost > 0.0:
-		u.boost -= TICK
-		u.cd -= TICK * _rhythm()
+func _hen(u: Unit) -> void:
+	var platz := u.pos
 	if u.cd > 0.0 or eggs.size() >= 40:
 		return
 	u.cd = 1.5 / _haste()
@@ -594,7 +679,17 @@ func _side_of(i: int, p: Vector2) -> Vector2:
 	return Vector2(clampf(p.x, at.x - HALF, at.x + HALF), at.y)
 
 func _enemy(e: Unit) -> void:
-	if e.gone or e.an != null or e.air > 0.0 or e.emerge > 0.0 or e.anlauf > 0.0 or e.stun > 0.0 or e.shove_t > 0.0 or is_boss(e.kind):
+	match e.kind:
+		SCHLEMMER:
+			_duellist(e)
+			return
+		DECKEL:
+			_uncoupler(e)
+			return
+		BOSS:
+			_oncoming(e)
+			return
+	if not frei(e) or e.anlauf > 0.0 or e.stun > 0.0 or e.shove_t > 0.0 or e.bes > 0.0 or e.fackel > 0.0:
 		super(e)
 		return
 	var mit := kp - kp_prev
@@ -668,11 +763,226 @@ func _on_death(e: Unit, src: int) -> void:
 	if record_events:
 		events.append({"e": "boom", "pos": e.pos, "id": e.id})
 	for o in enemies:
-		if o != e and not o.gone and o.kind != KOLOSS and o.pos.distance_squared_to(e.pos) < 11.0:
-			var tot := kipp or o.hp < e.max_hp * 0.35
+		if o != e and frei(o) and o.kind != KOLOSS and not is_boss(o.kind) and o.pos.distance_squared_to(e.pos) < 11.0:
+			var tot := raging(e.von) or o.hp < e.max_hp * 0.35
 			if not tot:
+				o.von = e.von
 				_schaden(o, e.max_hp * 0.35)
-			werfen(o, o.pos - e.pos, rng.randf_range(4.0, 7.0), tot, 0)
+			werfen(o, o.pos - e.pos, rng.randf_range(4.0, 7.0), tot, 0, e.von)
+
+# ---------------------------------------------------------------- Bosse, sie fahren alle mit
+
+func _boss_kommt() -> void:
+	var nr := bosse().find(wave)
+	super()
+	boss.max_hp = BOSS_ZUG[nr]
+	boss.hp = boss.max_hp
+	boss.pos = [kp + Vector2(16, 0), Vector2(tail() - 15.0, 0), kp + Vector2(30, 0)][nr]
+	boss.prev = boss.pos
+	boss.emerge = 1.5
+	boss.hold = 9.0
+	duel = 0.0
+	hooked = -1
+
+func _boss_down() -> void:
+	hooked = -1
+	duel = 0.0
+	super()
+
+func _shoot_at(e: Unit, to: Vector2) -> void:
+	_swing(e, to)
+	if record_events:
+		events.append({"e": "throw", "from": e.pos, "to": to})
+
+## Der Duellant reitet vor dem Kessel her und fordert deine stärkste Truppe heraus. Dann zählt nur, wer schneller Schaden macht.
+func _duellist(e: Unit) -> void:
+	e.pos += kp - kp_prev
+	if e.emerge > 0.0:
+		e.emerge -= TICK
+		return
+	if e.home > 0.0: # verloren, liegt am Boden
+		e.home -= TICK
+		return
+	if duel > 0.0:
+		duel -= TICK
+		if duel_hp - e.hp >= e.max_hp * NERVEN:
+			duel = 0.0
+			duels[0] += 1
+			e.home = LIEGT
+			e.hold = 9.0
+			if record_events:
+				events.append({"e": "duelwon", "pos": e.pos})
+		elif duel <= 0.0:
+			_shot(e)
+		return
+	e.pos = e.pos.move_toward(kp + Vector2(9.5, 3.0 * sin(time * 0.5)), 2.2 * TICK)
+	e.hold -= TICK
+	if e.hold <= 0.0:
+		duel_kind = _champion()
+		if duel_kind >= 0:
+			duel = ZIEHT
+			duel_hp = e.hp
+			if record_events:
+				events.append({"e": "duel", "pos": e.pos, "kind": duel_kind})
+			return
+		e.hold = 4.0
+	e.cd -= TICK
+	if e.cd <= 0.0: # zwischendurch schießt er einfach so
+		e.cd = 1.5
+		zielt = true
+		var tg := _friend_near(e.pos, 9.5)
+		zielt = false
+		_shoot_at(e, tg.pos if tg != null else kp)
+		if tg != null:
+			_hurt_friend(tg, _enemy_dmg(e))
+		else:
+			_hurt_kettle(SCHLEMMER, _enemy_dmg(e) * 0.5)
+
+func _champion() -> int:
+	var power := {}
+	for u in troops:
+		if u.dead <= 0.0:
+			power[u.kind] = power.get(u.kind, 0.0) + 1.0 + level[u.kind]
+	var best := -1
+	for k: int in power:
+		if best < 0 or power[k] > power[best]:
+			best = k
+	return best
+
+## Zu langsam: Alle Herausgeforderten fallen um, und der Kessel bekommt auch etwas ab.
+func _shot(e: Unit) -> void:
+	duels[1] += 1
+	e.hold = 8.0
+	e.cd = 1.5
+	for u in troops:
+		if u.kind == duel_kind and u.dead <= 0.0:
+			_shoot_at(e, u.pos)
+			u.dead = 7.0
+			u.air = 0.0
+			if record_events:
+				events.append({"e": "pop", "pos": u.pos, "kind": u.kind})
+	_hurt_kettle(SCHLEMMER, _enemy_dmg(e) * 2.0)
+	if record_events:
+		events.append({"e": "duellost", "pos": e.pos})
+
+## Der Abkuppler kommt auf der Draisine von hinten, hakt den letzten Wagen ab und zerlegt ihn in Ruhe.
+## e.look: 0 holt auf, 2 benommen, 3 hat einen Wagen am Haken
+func _uncoupler(e: Unit) -> void:
+	e.cd -= TICK
+	if e.air > 0.0:
+		_glide(e)
+		return
+	e.pos += kp - kp_prev
+	if e.emerge > 0.0:
+		e.emerge -= TICK
+		return
+	if e.look == 2:
+		e.hold -= TICK
+		if e.hold <= 0.0:
+			e.look = 0
+		return
+	var last := -1
+	for i in wagons.size():
+		if rolling(i):
+			last = i
+	if e.look == 3:
+		if not rolling(hooked):
+			e.look = 0
+			hooked = -1
+			return
+		drag = minf(HAKEN, drag + 1.3 * TICK)
+		e.pos = wagon_pos(hooked) - Vector2(HALF + 2.4, 0)
+		if e.home - e.hp > e.max_hp * GRIFF_ZUG:
+			e.look = 2
+			e.hold = 6.0
+			hooked = -1
+			_fling(e, e.pos, e.pos - Vector2(3.0, 0), 0.9)
+			if record_events:
+				events.append({"e": "unhook", "pos": e.pos})
+			return
+		if e.cd <= 0.0:
+			e.cd = E_INTERVAL[DECKEL]
+			_swing(e, wagon_pos(hooked))
+			aim = hooked
+			_hurt_kettle(DECKEL, _enemy_dmg(e))
+			aim = -1
+		_knock(e)
+		return
+	var to := wagon_pos(last) - Vector2(HALF + 2.4, 0) if last >= 0 else kp - Vector2(KETTLE_R + 2.4, 0)
+	e.pos = e.pos.move_toward(to, 2.4 * TICK)
+	if e.pos.distance_squared_to(to) > 0.6:
+		return
+	if last >= 0:
+		hooked = last
+		loose = last
+		e.look = 3
+		e.home = e.hp
+		e.cd = 2.0
+		if record_events:
+			events.append({"e": "hook", "pos": e.pos, "i": last})
+	elif e.cd <= 0.0: # nichts mehr zum Abkuppeln, dann eben der Kessel
+		e.cd = E_INTERVAL[DECKEL]
+		_swing(e, kp)
+		_hurt_kettle(DECKEL, _enemy_dmg(e))
+		_knock(e)
+
+## Wer dem Boss zu nahe kommt, bekommt etwas ab.
+func _knock(e: Unit) -> void:
+	if (tick + e.id) % 18 != 0:
+		return
+	var n := 0
+	for list: Array[Unit] in [troops, minions]:
+		for u in list:
+			if n < 4 and u.dead <= 0.0 and not u.gone and u.air <= 0.0 and not oben(u) and u.pos.distance_squared_to(e.pos) < 9.0:
+				_hurt_friend(u, _enemy_dmg(e) * 0.6)
+				n += 1
+
+## Der Gegenzug kommt auf demselben Gleis. Jedes verlorene Viertel wirft ihn zurück, sonst kracht es.
+func _oncoming(e: Unit) -> void:
+	if e.air > 0.0:
+		_glide(e)
+		return
+	e.pos += kp - kp_prev
+	if e.emerge > 0.0:
+		e.emerge -= TICK
+		return
+	var lost := int((1.0 - e.hp / e.max_hp) * 4.0)
+	if lost > e.look:
+		e.look = lost
+		_fling(e, e.pos, Vector2(minf(e.pos.x + 7.0, kp.x + 27.0), 0) + (kp - kp_prev) / TICK * 0.9, 0.9)
+		if record_events:
+			events.append({"e": "pushed", "pos": e.pos})
+		return
+	e.pos.x -= GEGENZUG * TICK * (0.8 if e.slow_t > 0.0 else 1.0)
+	e.pos.y = 0.0
+	_knock(e)
+	if e.pos.x - kp.x < 5.6:
+		crashes += 1
+		hp = maxf(hp - max_hp * KRACH, 0.0)
+		_hurt_kettle(BOSS, 1.0)
+		_fling(e, e.pos, kp + Vector2(22, 0), 1.2)
+		if record_events:
+			events.append({"e": "crash", "pos": e.pos})
+
+func distance_left() -> float:
+	return maxf(0.0, boss.pos.x - kp.x - 5.6) if boss != null else 0.0
+
+func defeat_reason() -> Dictionary:
+	var r := super()
+	match r.kind:
+		SCHLAEGER:
+			r.tip = "Reiter kommen von hinten. Gegen sie helfen Läufer am Ende des Zuges und alles, was am Boden liegen bleibt."
+		WERFER:
+			r.tip = "Revolver schießen aus der Ferne auf jeden, der oben steht. An sie kommt nur heran, wer weit reicht."
+		KOLOSS:
+			r.tip = "Pulverfässer knallen erst, wenn sie ankommen. Wer sie vorher trifft, jagt die Nachbarn gleich mit hoch."
+	return r
 
 func fingerprint() -> String:
 	return (super() + str(wagons.map(func(w: Wagen) -> float: return w.hp), benches)).md5_text()
+
+## Automaten: ein Wagen mehr, sobald oben kein Platz mehr ist
+func nimm() -> bool:
+	if offer.has("w0") and seats_taken() >= seats() and lieb in OBEN:
+		return take("w0")
+	return super()

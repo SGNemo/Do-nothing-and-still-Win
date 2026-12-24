@@ -1,6 +1,6 @@
-class_name ZugWelt
+class_name VolldampfWelt
 extends DammbruchWelt
-## Der fahrende Zug im Bild. Regeln stehen in zug.gd.
+## Der fahrende Zug im Bild. Regeln stehen in volldampf.gd.
 
 const WAGEN_GROSS := 1.22
 const DACH := 1.6 # so hoch steht man auf der Ladefläche
@@ -21,7 +21,7 @@ class Car: # ein Wagen auf dem Bildschirm
 	var staub := 0.0
 	var kipp := 0.0 # neigt sich kurz, wenn er getroffen wird
 
-var zug: Zug
+var zug: Volldampf
 var cars: Array[Car] = []
 var hoch := {} # id -> wie weit oben auf der Ladefläche
 var weiss: ImageTexture
@@ -54,7 +54,7 @@ func start(s: Sim) -> void:
 
 func _name_of(u: Sim.Unit, enemy: bool) -> String:
 	if enemy and FEIND[u.kind] != "":
-		if u.kind == Sim.SCHLAEGER and u.look == Zug.REITER:
+		if u.kind == Sim.SCHLAEGER and u.look == Volldampf.REITER:
 			return "figuren/" + ("gegner-western-gold" if u.chest else "gegner-western-reiter")
 		return "figuren/" + FEIND[u.kind]
 	if not enemy and u.kind == Sim.DIENER:
@@ -77,7 +77,7 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 	var k := lerpf(1.0, bande, BANDE_OBEN) / bande
 	s.f.x *= k
 	s.f.y *= k
-	s.f.position.y += (DACH + _huepft(zug.seat(u) / Zug.SEATS)) * hoch[u.id]
+	s.f.position.y += (DACH + _huepft(zug.wagen_von(u))) * hoch[u.id]
 	if u.air <= 0.0:
 		s.f.sorting_offset = maxf(s.f.sorting_offset, 0.4)
 
@@ -156,7 +156,7 @@ func _draw_car(c: Car, i: int, delta: float) -> void:
 		c.staub = randf_range(3.5, 6.0)
 		trick.staub(p + Vector3(-2.2, 0.1, 0.9), 0.8, 1)
 	c.life = lerpf(c.life, w.hp / w.max_hp, minf(1.0, delta * 8.0))
-	var part := 1.0 - minf(1.0, w.broken / Zug.FLICKEN_ZEIT) if broken else c.life # kaputt: der Balken zeigt die Reparatur
+	var part := 1.0 - minf(1.0, w.broken / Volldampf.FLICKEN_ZEIT) if broken else c.life # kaputt: der Balken zeigt die Reparatur
 	c.bar.visible = broken or part < 0.97
 	c.fill.visible = c.bar.visible
 	if c.bar.visible:

@@ -12,43 +12,31 @@ func _init() -> void:
 				_lauf(w, int(art), s, o)
 	quit()
 
-func _lauf(w: String, art: int, s: int, o: Dictionary) -> void:
+func _lauf(w: String, k: int, s: int, o: Dictionary) -> void:
 	var sim: Dammbruch = Meta.new_sim(s, false, {"versuch": 1, "troops": range(Sim.KINDS), "finds": [], "relics": [], "karten": 0, "welt": w if w == "western" else "suppe"})
+	sim.lieb = k
+	if not sim.offer.has("t%d" % k): # die erste Karte liegt zum Messen sicher aus
+		sim.offer[0] = "t%d" % k
 	var r := RandomNumberGenerator.new()
 	r.seed = s
-	var eng := 0.0
-	var tief := 1.0
-	var kipp := -1.0
+	var tief := [1.0, 1.0, 1.0, 1.0]
 	var ms := 0.0
-	var folge := []
-	while not sim.over and sim.time < 1500.0:
+	var karten := 0
+	while not sim.over and sim.time < 2400.0:
 		if sim.paused:
-			var id := _wahl(sim, art, o.stil, r)
-			folge.append(id)
-			sim.take(id)
+			karten += 1
+			if o.stil == "blind" or o.stil == "fast" and r.randf() < 0.25:
+				sim.take(sim.offer[r.randi_range(0, sim.offer.size() - 1)])
+			elif not sim.nimm():
+				sim.keep()
 		var uhr := Time.get_ticks_usec()
 		sim.step()
 		ms += Time.get_ticks_usec() - uhr
-		eng = maxf(eng, sim.enge)
-		tief = minf(tief, sim.hp / sim.max_hp)
-		if sim.kipp and kipp < 0.0:
-			kipp = sim.wave
+		tief[mini(3, sim.wave / 7)] = minf(tief[mini(3, sim.wave / 7)], sim.hp / sim.max_hp)
 		if o.verlauf == "1" and sim.tick % 100 == 0:
-			print("  %4.0f Welle %d %s Leben %d%% Enge %.2f Gegner %d Besiegte %d Tempo %.2f %s" % [sim.time, sim.wave, ["sammelt", "stürmt", "Luft"][sim.lage], int(100.0 * sim.hp / sim.max_hp), sim.enge, sim.enemies.size(), sim.kills, sim.kp.distance_to(sim.kp_prev) * 10.0, str(sim.wagons.map(func(x) -> int: return int(100.0 * x.hp / x.max_hp))) if sim is Zug else ""])
-	print("R;%s;%d;%d;%d;%d;%.0f;%.0f;%.2f;%.2f;%d;%.2f;%s;%s" % [w, art, s, int(sim.won), sim.wave, kipp, sim.time, tief, eng, sim.kills, ms / 1000.0 / maxf(1.0, sim.time * 10.0),
-		"wracks=%d fass=%d ab=%d wagen=%d" % [sim.wrecks, sim.booms, sim.abgehaengt, sim.wagons.size()] if sim is Zug else "", " ".join(folge)])
-
-## Ein Spieler, der eine Truppe groß macht. blind: klickt irgendwohin.
-func _wahl(sim: Dammbruch, art: int, stil: String, r: RandomNumberGenerator) -> String:
-	if stil == "blind":
-		return sim.offer[r.randi_range(0, sim.offer.size() - 1)]
-	var best := ""
-	var bs := -1.0
-	for id in sim.offer:
-		var i := Sim.num(id)
-		var p := Bots._focus(sim, id, art) if id[0] != "w" else (8.5 if sim.seats_taken() >= sim.seats() and art in Zug.OBEN else 2.0)
-		p += r.randf() * 0.1
-		if p > bs:
-			bs = p
-			best = id
-	return best
+			print("  %4.0f Sturm %d %s Leben %d%% Enge %.2f Gegner %d Besiegte %d Tempo %.2f %s %s" % [sim.time, sim.wave + 1, ["sammelt", "stürmt", "Luft"][sim.lage], int(100.0 * sim.hp / sim.max_hp), sim.enge, sim.enemies.size(), sim.kills, sim.kp.distance_to(sim.kp_prev) * 10.0, str(sim.wagons.map(func(x) -> int: return int(100.0 * x.hp / x.max_hp))) if sim is Volldampf else "", "Boss %d%%" % int(100.0 * sim.boss.hp / sim.boss.max_hp) if sim.boss != null else ""])
+	var bosszeit := []
+	for i in range(1, sim.boss_times.size(), 2):
+		bosszeit.append(int((sim.boss_times[i] - sim.boss_times[i - 1]) / 1.76))
+	print("R;%s;%d;%d;%d;%d;%.0f;%.0f;%.2f;%.2f;%d;%.2f;%s;%s;%s" % [w, k, s, int(sim.won), sim.wave, sim.brueche[0][0] if not sim.brueche.is_empty() else 0, sim.time / 1.76, tief[0], tief[1], sim.kills, ms / 1000.0 / maxf(1.0, sim.time * 10.0),
+		"wracks=%d fass=%d ab=%d wagen=%d duelle=%s krach=%d" % [sim.wrecks, sim.booms, sim.abgehaengt, sim.wagons.size(), sim.duels, sim.crashes] if sim is Volldampf else "", str(sim.brueche.map(func(b: Array) -> String: return "%d:%s" % [b[0], Sim.T_NAMES[b[2]]])), bosszeit])
