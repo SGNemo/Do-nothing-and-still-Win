@@ -244,7 +244,7 @@ static func supported(have: Array[int]) -> Array[int]:
 const POTS: Array[Dictionary] = [ # Reihenfolge wie Sim.K_...
 	{"id": "alt", "name": "Der alte Kessel", "text": "Kann alles ein bisschen. Vor allem laufen und treten: Wer ihm zu nahe kommt, fliegt. Der Tritt wirkt wie dein stärkster Geschmack.", "bild": "kessel"},
 	{"id": "druck", "name": "Schnellkochtopf", "text": "Jede Karte macht Druck: Er spuckt schneller und verbrüht Gegner, die dann jeder Knall härter trifft. Die vierte Karte kostet ihn ein Fünftel Leben. Nichts nehmen lässt Dampf ab.", "bild": "kessel-druck"},
-	{"id": "suppe", "name": "Omas Suppentopf", "text": "Einmal nichts nehmen: Die nächste Karte zählt doppelt, zweimal: vierfach. Nur drei Karten, kaum XP. Oma füttert deine Truppen stark, am besten wenige Arten.", "bild": "kessel-suppe"},
+	{"id": "suppe", "name": "Omas Suppentopf", "text": "Einmal nichts nehmen: Die nächste Karte zählt doppelt, zweimal: vierfach. Nur drei Karten, weniger XP. Oma füttert deine Truppen stark, am besten wenige Arten.", "bild": "kessel-suppe"},
 	{"id": "fondue", "name": "Fonduetopf", "text": "Platz für sieben Arten, aber jede höchstens zweimal. Erst sind alle schwächer, ab der vierten Art stärker. Käsefäden verbinden Gegner: Ein Schlag trifft alle daran mit.", "bild": "kessel-fondue"}]
 
 # ---------------------------------------------------------------- Vorstellungen
