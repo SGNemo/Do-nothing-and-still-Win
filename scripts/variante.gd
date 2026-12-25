@@ -23,7 +23,7 @@ static var LISTE: Array = [
 	[{"id": "gegnerwerfer", "name": "Gegnerwerfer", "text": "Packt Gegner und wirft sie auf andere Gegner", "rausch": "Schleudert Gegner in die Horde, wo sie landen, bebt der Boden", "werte": [K, TE], "figuren": 0, "leib": 1.0, "gross": 1.1, "stark": 1.0, "farbe": "ff8f7a"},
 		{"id": "kiesel", "name": "Kieselbande", "text": "Drei kleine statt einem großen, hüpfen im Takt", "rausch": "Stampfen reihum, und jeder Hopser ist ein kleines Beben", "werte": [TE, Z], "figuren": 3, "leib": 0.42, "gross": 0.62, "stark": 1.05, "farbe": "c4d4ff"}],
 	[{"id": "sturzflug", "name": "Sturzflieger", "text": "Stürzen sich auf den größten Gegner", "rausch": "Stürzen auf den Dicksten herab, Bosse trifft das besonders hart", "werte": [K, TE], "figuren": 0, "leib": 1.0, "gross": 1.2, "stark": 1.08, "farbe": "ff8a70"},
-		{"id": "diebe", "name": "Diebesbande", "text": "Klauen Gegner und werfen sie in den Kessel", "rausch": "Werfen Gegner in den Kessel, jeder heilt ihn ein bisschen", "werte": [Z, TE], "figuren": 0, "leib": 1.0, "gross": 1.0, "stark": 0.6, "farbe": "c9a0ff"}],
+		{"id": "diebe", "name": "Diebesbande", "text": "Klauen Gegner und werfen sie in den Kessel", "rausch": "Werfen Gegner in den Kessel, jeder heilt ihn ein bisschen", "werte": [Z, TE], "figuren": 0, "leib": 1.0, "gross": 1.0, "stark": 0.68, "farbe": "c9a0ff"}],
 	[{"id": "schreck", "name": "Schreckgespenst", "text": "Erschreckt alle so, dass sie ineinanderrennen", "rausch": "Buh! Alle ringsum fliegen vor Schreck in die Reihen hinter ihnen", "werte": [Z, TE], "figuren": 0, "leib": 1.0, "gross": 1.25, "stark": 1.15, "farbe": "b6ff9a"},
 		{"id": "sammler", "name": "Seelensammler", "text": "Sammelt Gefallene und schickt sie zurück", "rausch": "Je mehr deine Bande besiegt, desto mehr Seelen jagen los", "werte": [K, TE], "figuren": 0, "leib": 1.0, "gross": 1.0, "stark": 1.08, "farbe": "8fd0ff"}],
 	[{"id": "bovist", "name": "Riesenbovist", "text": "Ein dicker Pilz, der in alle Richtungen pustet", "rausch": "Pustet eine riesige Giftwolke, die alle umwirft", "werte": [K, Z], "figuren": 0, "leib": 1.0, "gross": 1.5, "stark": 1.3, "farbe": "ffe0b0"},
@@ -76,7 +76,7 @@ static func takt(s: Dammbruch, u: Sim.Unit) -> bool:
 			if u.r_cd <= 0.0:
 				var t := s._densest(s.kp, 14.0)
 				if t != null:
-					u.r_cd = 2.2
+					u.r_cd = 3.1
 					var n := mini(7, 1 + int(a * 0.3))
 					for i in n:
 						var weg := (t.pos - u.pos).normalized().rotated((i - (n - 1) * 0.5) * 0.35)
@@ -188,7 +188,7 @@ static func takt(s: Dammbruch, u: Sim.Unit) -> bool:
 				s.seelen = s.kills - 5
 		12: # Riesenbovist
 			if u.r_cd <= 0.0 and s._nearest(u.pos, 6.0) != null:
-				u.r_cd = 2.9
+				u.r_cd = 2.2
 				for e in Rausch.nahe(s, u.pos, 4.6 * g):
 					s._poison(e, s._troop_dmg(k))
 				Rausch.ring(s, u.pos, 4.6 * g, k, 4.5, 1.0, "wolke")
@@ -204,7 +204,7 @@ static func takt(s: Dammbruch, u: Sim.Unit) -> bool:
 			if u.r_cd <= 0.0:
 				var t := s._densest(u.pos, 12.0)
 				if t != null:
-					u.r_cd = 1.6
+					u.r_cd = 2.0
 					var dir := (t.pos - u.pos).normalized()
 					var lang := 7.0 * g
 					for e in s.enemies:
@@ -217,7 +217,7 @@ static func takt(s: Dammbruch, u: Sim.Unit) -> bool:
 					melden(s, {"e": "feuerstoss", "id": u.id, "pos": u.pos, "dir": dir, "lang": lang})
 		15: # Pulverfass: Das Explodieren steht in gefallen()
 			if u.r_cd <= 0.0 and s._nearest(u.pos, 3.4 * g) != null:
-				u.r_cd = 1.5
+				u.r_cd = 1.9
 				for e in Rausch.nahe(s, u.pos, 3.4 * g):
 					s._ignite(e, s._troop_dmg(k) * 2.0)
 				for e in Rausch.nahe(s, u.pos, 2.2 * g):
@@ -250,7 +250,7 @@ static func takt(s: Dammbruch, u: Sim.Unit) -> bool:
 			if u.r_cd <= 0.0:
 				var t := s._densest(s.kp, 13.0)
 				if t != null and s.pfuetzen.size() < 6:
-					u.r_cd = 2.6
+					u.r_cd = 3.0
 					s.spaeter.append({"t": 0.6, "art": "tinte", "pos": t.pos, "r": 2.3 * g, "k": k, "weit": 0.0, "voll": 0.0})
 					s._swinging(u)
 					melden(s, {"e": "wurfding", "ding": "tinte", "von": u.pos, "hin": t.pos, "t": 0.6})
@@ -343,11 +343,11 @@ static func diebe(s: Dammbruch, u: Sim.Unit, g: float, a: float) -> bool:
 				e.an = null
 				e.pos = s.kp
 				s.erledigt(e, u.kind)
-			var heil := minf(dran.size() * 0.003, 0.03) * s.max_hp
+			var heil := minf(dran.size() * 0.002, 0.02) * s.max_hp
 			s.hp = minf(s.max_hp, s.hp + heil)
 			melden(s, {"e": "suppe", "pos": s.kp, "n": dran.size()})
 			u.r_t = 0.0
-			u.r_cd = 0.9
+			u.r_cd = 2.4
 		return true
 	if (s.tick + u.id) % 4 == 0 or u.target == null or u.target.gone or not s.frei(u.target):
 		u.target = s._densest(s.kp, 14.0)
@@ -408,7 +408,7 @@ static func roller(s: Dammbruch, u: Sim.Unit) -> void:
 		var alt := u.pos
 		u.pos = u.pos.move_toward(hin, 9.5 * T)
 		u.vel = (u.pos - alt) / T
-		for e in Rausch.nahe(s, u.pos, 1.5 * g):
+		for e in Rausch.nahe(s, u.pos, 1.7 * g):
 			s.umhauen(e, Sim.MOPS, e.pos - s.kp + u.vel * 0.3, 5.5, 0)
 		return
 	if u.hold <= 0.0: # Flippermops
@@ -431,7 +431,7 @@ static func roller(s: Dammbruch, u: Sim.Unit) -> void:
 		u.vel = (s.kp - u.pos).normalized() * u.vel.length()
 	s._around(u, Sim.KETTLE_R + 1.0)
 	var getroffen := false
-	for e in Rausch.nahe(s, u.pos, 1.15 * g):
+	for e in Rausch.nahe(s, u.pos, 1.35 * g):
 		s.umhauen(e, Sim.MOPS, u.vel.rotated(s.rng.randf_range(-0.6, 0.6)), 5.5, 0)
 		getroffen = true
 	if getroffen and u.r_t <= 0.0:
@@ -450,7 +450,7 @@ static func roller(s: Dammbruch, u: Sim.Unit) -> void:
 	if u.hold <= 0.0:
 		u.hold = 0.0
 		u.r_t = 0.0
-		u.cd = 0.9 / s._haste()
+		u.cd = 0.4 / s._haste()
 
 ## Ein Bombenschleim ist nach dem Ausrasten geplatzt
 static func burst(s: Dammbruch, u: Sim.Unit) -> void:
