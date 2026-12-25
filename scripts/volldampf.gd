@@ -31,7 +31,7 @@ static var HOCH_MAL := 1.15 # Schaden gewöhnlicher Angriffe von oben
 static var HOCH_MASS := 1.3 # so viel weiter reicht ihr Ausraster, und mit dem Fahrtwind auch das Feuer
 ## Fahrtwind: was am fahrenden Zug besser oder schlechter geht als auf dem Friedhof. Oben zielt es sich gut, Feuer wird angefacht,
 ## und wer zu Fuß mithalten muss, schlägt nicht mehr so hart zu.
-static var WIND: Array[float] = [0.9, 1.6, 1.0, 1.5, 1.2, 0.5, 1.9, 1.2, 0.8, 2.2, 1.7, 0.6]
+static var WIND: Array[float] = [1.1, 1.9, 1.0, 2.0, 1.5, 0.5, 1.9, 1.2, 0.8, 2.2, 1.9, 0.85]
 static var KNALL_FASS := 1.6
 ## Pulverfässer: Wer von oben zielt, trifft den Zünder, und Feuer erst recht. Mit der Faust ist ihnen schlecht beizukommen.
 static var ZUENDER: Array[float] = [0.7, 0.8, 2.5, 0.6, 1.5, 0.8, 3.0, 4.0, 0.7, 3.0, 3.0, 2.5]
@@ -50,7 +50,7 @@ static var RING_WEIT := 5.0 # so viel weiter außen fängt jeder an
 static var RING_ENGER := 0.2 # Meter je Spielsekunde
 static var RING_TEMPO := 5.2
 static var RING_NOT := 0.5 # so viel Enge macht einer im engsten Ring
-static var REITER_SCHUSS := 0.11 # Schaden eines Schusses gegenüber einem Schlag
+static var REITER_SCHUSS := 0.065 # Schaden eines Schusses gegenüber einem Schlag
 static var LUNTE := 0.6 # Spielsekunden vom Zünden bis zum Knall
 static var KNALL_KAKTUS := 0.7
 ## Bande je Boss: so viele Kopien, so viel vom Leben gehört dem Anführer allein
@@ -71,22 +71,22 @@ static var UEBERFALL: Array = [
 	[28, 18, 0, 3, 3.4, 2, 1.0],
 	[70, 22, 20, 5, 4.0, 1, 1.0],
 	[28, 12, 0, 2, 4.0, 1, 1.1],
-	[50, 24, 0, 4, 5.6, 2, 1.86],
-	[24, 10, 50, 6, 6.1, 2, 2.03],
-	[36, 50, 0, 5, 6.6, 2, 2.2],
-	[60, 14, 0, 14, 7.0, 2, 2.36],
-	[50, 24, 30, 8, 7.6, 2, 2.6],
-	[90, 40, 26, 12, 8.2, 2, 2.92],
-	[40, 20, 0, 4, 8.2, 1, 2.92],
-	[70, 30, 20, 8, 8.8, 2, 3.17],
-	[40, 16, 70, 16, 9.5, 2, 3.41],
-	[60, 70, 0, 10, 10.1, 2, 3.66],
-	[100, 20, 0, 20, 10.8, 2, 3.9],
-	[70, 40, 40, 14, 11.3, 2, 4.22],
-	[120, 60, 30, 20, 12.7, 2, 4.71],
-	[50, 24, 0, 8, 12.7, 1, 4.71]]
+	[50, 24, 0, 4, 5.6, 2, 1.53],
+	[24, 10, 50, 6, 6.1, 2, 1.66],
+	[36, 50, 0, 5, 6.6, 2, 1.8],
+	[60, 14, 0, 14, 7.0, 2, 1.94],
+	[50, 24, 30, 8, 7.6, 2, 2.13],
+	[90, 40, 26, 12, 8.2, 2, 2.39],
+	[40, 20, 0, 4, 8.2, 1, 2.39],
+	[70, 30, 20, 8, 8.8, 2, 2.38],
+	[40, 16, 70, 16, 9.5, 2, 2.56],
+	[60, 70, 0, 10, 10.1, 2, 2.75],
+	[100, 20, 0, 20, 10.8, 2, 2.92],
+	[70, 40, 40, 14, 11.3, 2, 3.17],
+	[120, 60, 30, 20, 12.7, 2, 3.53],
+	[50, 24, 0, 8, 12.7, 1, 3.53]]
 ## Duellant, Abkuppler, Gegenzug
-static var BOSS_ZUG: Array[float] = [14000.0, 130000.0, 300000.0]
+static var BOSS_ZUG: Array[float] = [14000.0, 70000.0, 120000.0]
 static var ZIEHT := 6.0 # so lange hast du beim Duell Zeit
 static var NERVEN := 0.07 # so viel seines Lebens musst du ihm dabei nehmen
 static var LIEGT := 6.0 # so lange liegt der Verlierer
@@ -1027,6 +1027,8 @@ func _bande(weiter: float, tempo: float, schiesst: bool) -> void:
 	var mit := kp - kp_prev
 	kreisel = wrapf(kreisel + _dreh(weiter, tempo), -PI, PI)
 	for i in kopien.size() + 1:
+		if boss == null or i > kopien.size(): # ein Schuss kann einen Reiter mitten in der Reihe erledigen
+			break
 		var u := boss if i == 0 else kopien[i - 1]
 		if i == 0 and (hooked >= 0 or boss.air > 0.0):
 			continue
