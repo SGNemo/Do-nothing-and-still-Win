@@ -75,8 +75,8 @@ const SCHURKEN := {
 }
 ## ziel: Lacher für einen vollen Saal. rollen: so viele Filmrollen gibt es für die Szene dazu
 const SZENEN: Array[Dictionary] = [
-	{"name": "Der Teufel kommt", "welt": "friedhof", "wer": ["teufel"], "ziel": 5, "rollen": 6, "abstand": 1.0},
-	{"name": "Drei auf einen Streich", "welt": "friedhof", "wer": ["teufel", "teufel", "teufel"], "ziel": 60, "rollen": 3, "abstand": 1.1},
+	{"name": "Der Teufel kommt", "welt": "friedhof", "wer": ["teufel", "teufel", "teufel"], "ziel": 26, "rollen": 6, "abstand": 0.9},
+	{"name": "Fünf auf einen Streich", "welt": "friedhof", "wer": ["teufel", "dieb", "teufel", "dieb", "teufel"], "ziel": 110, "rollen": 3, "abstand": 1.1},
 	{"name": "Die schweren Jungs", "welt": "western", "wer": ["fass", "fass", "teufel", "fass", "koloss"], "ziel": 320, "rollen": 3, "abstand": 0.9},
 	{"name": "Leichte Beute", "welt": "western", "wer": ["auge", "dieb", "auge", "dieb", "auge", "dieb"], "ziel": 700, "rollen": 3, "abstand": 0.8},
 	{"name": "Überfall zu zehnt", "welt": "krimi", "wer": ["ganove", "fass", "auge", "dieb", "ganove", "koloss", "dieb", "auge", "ganove", "fass"], "ziel": 2300, "rollen": 3, "abstand": 0.6},
@@ -102,6 +102,7 @@ func neu(saat: int) -> void:
 	buehne.fill(null)
 	rollen = SZENEN[0].rollen
 	_fundus()
+	_requisite()
 	ziehen()
 
 ## Jeder Film hat seinen eigenen Fundus: drei bis vier vollständige Kombis, dazu einfache Gags, zusammen vierzehn
@@ -124,6 +125,12 @@ func _fundus() -> void:
 			continue
 		einfache += 1 if id in EINFACH else 0
 		fundus.append(id)
+
+## Drei einfache Gags stehen schon da, gleich die erste Klappe soll was zeigen
+func _requisite() -> void:
+	var einfache: Array = fundus.filter(func(id: String) -> bool: return id in EINFACH)
+	for m: int in [1, 4, 6]:
+		setzen(einfache.pop_at(wuerfel.randi() % einfache.size()), m)
 
 func ziehen() -> void:
 	var topf: Array[String] = []
@@ -292,7 +299,7 @@ class Dreh:
 					k.zustand = LAEUFT
 			LAEUFT:
 				var vorher := k.x
-				k.x += dt * 1.25
+				k.x += dt * _tempo(k)
 				var m := int(floorf(k.x))
 				if m >= 0 and m < MARKEN and floorf(vorher) < m and _kann(k, m):
 					k.x = m
@@ -338,6 +345,13 @@ class Dreh:
 		k.falle = 0
 		k.russ = false
 		k.torte = false
+
+	## Zu Fuß geht es zügig: bis zum nächsten Gag im Laufschritt, ohne weiteren Gag vor sich rennt er hinaus
+	func _tempo(k: Schurke) -> float:
+		for m in range(maxi(0, ceili(k.x)), MARKEN):
+			if _kann(k, m):
+				return 1.7 if m - k.x < 1.2 else 3.2
+		return 4.2
 
 	func _kann(k: Schurke, m: int) -> bool:
 		if buehne[m] == null:
@@ -534,7 +548,7 @@ class Dreh:
 			return
 		weg.append({"x": float(m), "kette": 0, "id": ""})
 		ereignisse.append({"was": "plumps", "wer": k})
-		_liegen(k, 0.75)
+		_liegen(k, 0.6)
 
 	## Wer in einen anderen hineinfliegt, reißt ihn mit: Der zählt an der Kette des Ersten weiter.
 	func _rempeln(k: Schurke) -> void:
