@@ -9,6 +9,8 @@ const LANG := {"blitzt": 0.28, "wumms": 0.3, "brennt": 0.4, "brueht": 0.55, "hil
 func ereignis(ev: Dictionary) -> void:
 	if ev.e == "hilft" and ev.r < 6.0: # nur die letzte Suppe ist einen Ring wert, sonst sieht man vor Kringeln nichts
 		return
+	if ev.e == "wumms" and ev.kind == Sim.GOLEM and ev.eigen and randf() < 0.55: # viele Fäuste, wenige Kringel
+		return
 	if LANG.has(ev.e) and kurz.size() < (34 if ev.e != "form" else 60):
 		ev.a = randf() * TAU
 		kurz.append([ev.e, 0.0, LANG[ev.e], ev])

@@ -416,6 +416,9 @@ Startet mit `godot --path . res://topfkrieg.tscn` oder in der Ausgabe "Versuch T
 - Fünf Gerichte (`GERICHT`): Jede Zutat gehört zu genau einem, jede Karte dafür zählt einen Punkt. Bei 3, 7 und 11 kippt das Gericht in die nächste Form,
   bis zu Knochenarmee, Feuerwand, Dauergewitter, Mopswalze oder Geisterheer. Was eine Form tut, steht in `_gerichte`, `_stirbt` und `_todesfolgen`,
   gezeichnet wird sie in `topfkrieg_bild.gd`. Eine der drei Karten führt immer das stärkste Gericht weiter.
+- Spannungsbogen je Topf (Sekunden, verlorene Herzen, wie weit die Front zurückkommt, wo Runs enden): `python3 tools/bogen.py 3 g0,g1,g2,g3,g4,blind,breit`.
+  Ziel: ein Gericht verfolgen gewinnt etwa zwei von drei Runs, wahllos höchstens einen von drei, und verloren wird spät.
+- Geräusche: `scripts/topfkrieg_ton.gd`, gerechnet mit `tools/werkstatt/ton/topfkrieg.py`, frei von fremden Quellen.
 - Die fünf Gerichte einzeln messen: `wie=g0` bis `wie=g4`, dazu `wie=breit` (von allem etwas, soll verlieren).
 - Messen: `godot --headless --path . -s tools/kern.gd -- topfkrieg=1 runs=8 wie=klug` (auch `blind`, `neu`, `satt`, `topf`), Werte ohne Codeänderung: `setz=MENGE:1.4,ZAEHER:0.5`, Listen mit Schrägstrich: `setz=MUMM:2/0.5/1/1/1`.
 - Ansehen: `auto=klug seed=6 etappe=6 topf=0*2,8*2,4 kunst=0` hinter `--` (Art und Stufe).

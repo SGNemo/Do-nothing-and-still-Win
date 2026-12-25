@@ -6,7 +6,7 @@ const SORTE := {"r": Color("7fc75a"), "s": Color("f0b23c"), "a": Color("c78be0")
 
 var tk: Topfkrieg
 var linie := Linie.new()
-var leiste := HBoxContainer.new()
+var leiste: HBoxContainer # die zwei stärksten Gerichte, links neben den Gläsern, damit nichts den Kampf verdeckt
 var gerichte := {} # Gericht -> [Tafel, Name, Punkte, Stufe]
 var glaeser := {} # Zutat -> Glas
 
@@ -79,11 +79,6 @@ func _ready() -> void:
 	laden.offset_top = 48
 	laden.offset_bottom = 48
 	laden.add_theme_constant_override("separation", 4)
-	leiste.alignment = BoxContainer.ALIGNMENT_CENTER
-	leiste.add_theme_constant_override("separation", 10)
-	leiste.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	unten.get_parent().add_child(leiste)
-	unten.get_parent().move_child(leiste, 0)
 	topf.hide()
 	leben.hide()
 
@@ -92,6 +87,11 @@ func start(s: Kern) -> void:
 	glaeser.clear()
 	gerichte.clear()
 	super(s)
+	leiste = HBoxContainer.new()
+	leiste.add_theme_constant_override("separation", 10)
+	leiste.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	leiste.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	unten.add_child(leiste)
 
 func karten_her() -> void:
 	super()
@@ -138,6 +138,9 @@ func zeig(delta: float, w: KernWelt, tempo_: float, ton_: bool, pause: bool) -> 
 	for g in Topfkrieg.GERICHT.size():
 		_gericht(g)
 
+func _rang(g: int) -> int:
+	return range(Topfkrieg.GERICHT.size()).filter(func(q: int) -> bool: return tk.punkte(q) > tk.punkte(g) or tk.punkte(q) == tk.punkte(g) and q < g).size()
+
 func _gericht(g: int) -> void:
 	var n := tk.punkte(g)
 	if n == 0 and not gerichte.has(g):
@@ -156,8 +159,10 @@ func _gericht(g: int) -> void:
 		leiste.add_child(ta)
 		gerichte[g] = [ta, l, p, 0]
 	var a: Array = gerichte[g]
-	a[0].visible = n > 0
+	a[0].visible = n > 0 and _rang(g) < 2 # mehr als zwei passen nicht und zählen auch kaum
 	a[2].n = n
+	if _rang(g) == 0 and a[0].get_index() > 0: # das stärkste steht vorn
+		leiste.move_child(a[0], 0)
 	a[1].text = Topfkrieg.GERICHT[g][4 if tk.form[g] == 3 else 0]
 	if a[3] != tk.form[g]:
 		if tk.form[g] > a[3]:
@@ -240,7 +245,7 @@ func _karte(id: String) -> Requisite.Karte:
 			var pf := Kartenblatt.Pfeil.new(20.0)
 			pf.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			h.add_child(pf)
-		Ui.title(h, str(Topfkrieg.stueck(k, z.stufe + 1 if z != null else 1)), 42, Color("2f7a1c"))
+		Ui.title(h, str(Topfkrieg.stueck(k, z.stufe + 1 if z != null else 2 if tk.taken == 0 else 1)), 42, Color("2f7a1c"))
 		Ui.label(h, "alle %s Sek." % str(snappedf(tk.dauer(k) / 1.75, 0.5)).replace(".", ","), 16, Ui.INK).size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	Ui.push(v)
 	var satz: String = Topfkrieg.KUNST[k][1] if id[0] == "a" else Topfkrieg.TOPFKARTE[k][1] if id[0] == "t" else Topfkrieg.WAS[k]
@@ -263,7 +268,7 @@ func _wohin(v: Container, id: String, g: int) -> void:
 	var n := tk.punkte(g)
 	var p := Punkte.new(222)
 	p.n = n
-	p.neu = 1
+	p.neu = 2 if tk.taken == 0 else 1
 	p.farbe = (ger[2] as Color).darkened(0.12)
 	if tk.taken > 0:
 		_mitte(Ui.title(v, ger[0], 22, Ui.INK))

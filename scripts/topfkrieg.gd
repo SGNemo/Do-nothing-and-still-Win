@@ -30,31 +30,32 @@ static var WERTE := {
 	MOPS: [1, 14, 2, 0.0, 1.5, 8.5, 7.5],
 	HASE: [1, 5, 0, 1.0, 5.0, 3.4, 9.0],
 	HUHN: [1, 6, 0, 1.6, 5.0, 3.4, 9.0],
-	GEIST: [2, 6, 2, 1.1, 1.4, 3.8, 8.0]}
+	GEIST: [2, 8, 3, 1.1, 1.4, 3.8, 8.0]}
 static var GEGNER := { # Leben, haut so viel weg, Pause, reicht so weit, Meter je Sekunde
 	SCHLAEGER: [2, 1, 1.0, 1.3, 3.8],
 	WERFER: [3, 2, 1.9, 8.0, 3.2],
 	KOLOSS: [26, 4, 2.0, 2.0, 2.3],
-	BOSS: [420, 9, 2.2, 3.4, 1.5],
-	SCHLEMMER: [1500, 14, 2.0, 3.6, 1.6]}
+	BOSS: [700, 9, 2.2, 3.4, 1.5],
+	SCHLEMMER: [2500, 14, 2.0, 3.6, 1.6]}
 const FLAECHE := {GOLEM: 2.2, FEUER: 1.6, SCHLEIM: 2.6} # trifft alle so weit herum
 ## Art, Kleine, Werfer, Große je Schub, alle so viele Sekunden, Leben des roten Topfs, Boss
 static var ETAPPEN: Array = [
 	[STURM_, 5, 0, 0, 5.0, 60, -1],
-	[STURM_, 7, 0, 0, 4.4, 130, -1],
-	[STURM_, 7, 1, 0, 4.4, 220, -1],
-	[STURM_, 6, 0, 1, 4.4, 320, -1],
-	[BOSS_, 9, 1, 0, 4.2, 420, BOSS],
-	[STURM_, 24, 0, 0, 4.2, 650, -1],
-	[STURM_, 13, 6, 0, 4.0, 850, -1],
-	[STURM_, 14, 1, 3, 4.0, 1100, -1],
-	[STURM_, 24, 4, 3, 4.0, 1400, -1],
-	[BOSS_, 22, 4, 2, 4.0, 1600, SCHLEMMER]]
+	[STURM_, 10, 0, 0, 4.4, 200, -1],
+	[STURM_, 11, 1, 0, 4.4, 330, -1],
+	[STURM_, 12, 1, 1, 4.4, 600, -1],
+	[BOSS_, 11, 2, 0, 4.2, 800, BOSS],
+	[STURM_, 21, 0, 0, 4.2, 1000, -1],
+	[STURM_, 20, 7, 0, 4.0, 1600, -1],
+	[STURM_, 15, 2, 2, 4.0, 1350, -1],
+	[STURM_, 24, 4, 2, 4.0, 1600, -1],
+	[BOSS_, 22, 4, 2, 4.0, 1650, SCHLEMMER]]
 static var BRUEHT := [3.0, 4.6, 3.0] # jeder Topf verbrüht alle so viele Sekunden, wer so nah ist, mit so viel
 static var PANZER := 0.45 # Leben des roten Topfs mal so viel
 static var WIRD_WILDER := 0.008 # um so viel je Sekunde kocht der rote Topf schneller, damit nichts ewig steht
 static var WUETIG := 0.4 # und hauen je Etappe so viel mehr weg
-static var ZAEHER := 1.0 # Gegner halten je Etappe so viel mehr aus
+static var ZAEHER := 0.8 # Gegner halten je Etappe so viel mehr aus
+static var SPAET := 0.25 # und ab dem fünften Topf obendrauf, dann sind die Gerichte fertig
 static var MENGE := 1.6 # alle Schübe mal so groß
 static var WACHE := 0.6 # so viele große Schübe stehen beim Start einer Etappe schon da
 
@@ -106,13 +107,13 @@ const GERICHT: Array = [ # Name, Zutaten, Farbe, was es auf jeder Stufe tut, Nam
 static var STEHT_AUF := [0.0, 0.167, 0.334, 1.0]
 static var SPUKT := [0.0, 0.25, 0.4, 0.6]
 static var BRENNT_R := [0.0, 1.5, 2.6, 2.8]
-static var BRENNT_W := 0.45 # je halbe Sekunde, wächst mit der Etappe
-static var WAND_W := 0.9
+static var BRENNT_W := 0.6 # je halbe Sekunde, wächst mit der Etappe
+static var WAND_W := 1.2
 static var DONNER := [99.0, 3.4, 1.7, 0.55] # Pause zwischen zwei Einschlägen
-static var DONNER_W := 3.0
-static var MUMM := [2.2, 0.5, 1.2, 1.5, 1.8] # so viel mehr hauen die Leute eines fertigen Gerichts weg
+static var DONNER_W := 4.6
+static var MUMM := [3.6, 1.9, 2.1, 1.9, 2.2] # so viel mehr hauen die Leute eines fertigen Gerichts weg
 static var REIHE := [0, 3, 5, 9]
-static var WALZE_W := 2.0
+static var WALZE_W := 2.8
 static var REIHE_T := [99.0, 11.0, 10.0, 7.5]
 
 class Mann extends Sim.Unit:
@@ -340,10 +341,14 @@ func haelt(k: int) -> int:
 
 ## So schnell brennt das Feuer. Je näher die Front an einem Topf ist, desto heißer kocht er, das gilt für beide.
 func feuer() -> float:
-	var f := (1.0 + HEISSER * extra[FEUER_AN]) * lerpf(NOT_HITZE.x, 1.0, smoothstep(0.0, 0.5, front))
+	var f := (1.0 + HEISSER * extra[FEUER_AN]) * lerpf(lerpf(NOT_HITZE.x, 1.0, _muede()), 1.0, smoothstep(0.0, 0.5, front))
 	if kunst.has(HASE):
 		f *= 1.0 + minf(0.45, 0.15 * troops.filter(func(u: Unit) -> bool: return u.kind == HASE).size())
 	return f
+
+## Steht es lange unentschieden, hilft den Töpfen nichts mehr, wer hinten liegt. So kippt jede Etappe irgendwann.
+func _muede() -> float:
+	return smoothstep(80.0, 170.0, sturm_t)
 
 func dauer(k: int) -> float:
 	return WERTE[k][6] / (1.0 + HEISSER * extra[FEUER_AN])
@@ -425,7 +430,7 @@ func _etappe() -> void:
 func _schub() -> void:
 	var e: Array = ETAPPEN[wave]
 	schub_n += 1
-	schub_t = e[4] / (1.0 + WIRD_WILDER * sturm_t) / lerpf(1.0, NOT_HITZE.y, smoothstep(0.5, 1.0, front))
+	schub_t = e[4] / (1.0 + WIRD_WILDER * sturm_t) / lerpf(1.0, lerpf(NOT_HITZE.y, 1.0, _muede()), smoothstep(0.5, 1.0, front))
 	var g: float = WELLE[schub_n % 3]
 	_spucke(roundi(e[1] * g), roundi(e[2] * g), e[3] if schub_n % 3 == 2 else 0)
 
@@ -442,7 +447,7 @@ func _spucke(klein: int, werfer: int, gross_: int) -> void:
 func _gegner(k: int, i: int, n: int) -> Mann:
 	var w: Array = GEGNER[k]
 	var u := _mann(k, gp, false)
-	u.max_hp = w[0] if is_boss(k) else roundi(w[0] * (1.0 + ZAEHER * wave))
+	u.max_hp = w[0] if is_boss(k) else roundi(w[0] * (1.0 + ZAEHER * wave + SPAET * maxf(0.0, wave - 3.0) ** 2))
 	u.weh = w[1] * (1.0 + WUETIG * wave)
 	u.takt = w[2]
 	u.ran = w[3]
@@ -538,7 +543,7 @@ func _ueberkochen(eigen: bool) -> void:
 	var wo := kp if eigen else gp
 	for e: Mann in enemies if eigen else troops:
 		var d := e.pos.distance_to(wo)
-		if d > 11.0 or e.air > 0.0 or e.gone or chef(e):
+		if d > 11.0 * (1.0 - 0.6 * _muede()) or e.air > 0.0 or e.gone or chef(e):
 			continue
 		_verletze(e, 5.0 + wave, null, wo, 9.0)
 		if not e.tot and not e.gone:
@@ -1037,7 +1042,9 @@ func take(id: String) -> bool:
 			var weg := fliegt_raus()
 			if weg != null:
 				topf.erase(weg)
-			_rein(k)
+			var z := _rein(k)
+			if taken == 1: # die erste Wahl soll man gleich sehen
+				z.stufe = 2
 		"s":
 			zutat(k).stufe += 1
 		"a":

@@ -7,6 +7,8 @@ func _init() -> void:
 	world = TopfkriegWelt.new()
 	hud.free()
 	hud = TopfkriegHud.new()
+	ton.free()
+	ton = TopfkriegTon.new()
 
 func _regeln(samen: int) -> Kern:
 	var s := Topfkrieg.new(samen, true)
