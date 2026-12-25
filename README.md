@@ -374,3 +374,13 @@ Seit 0.30 der Kampf im normalen Spiel, in allen drei Welten (`Meta.new_sim`). `s
 - Der Zug fährt wirklich: `kp` bewegt sich, `_eng` macht ihn langsamer. Was mitfahren soll, muss `kp - kp_prev` dazurechnen, sonst bleibt es zurück. Das ist die häufigste Falle bei neuen Ausrastern.
 - Während eine Truppe oder ein Gegner dran ist, zeigt `kp` auf seinen Teil des Zuges (`bent`), der Kessel steht dann in `engine`.
 - Messen: `tools/zug.sh 8` vergleicht alle zwölf Arten in beiden Welten (`welten=western arten=6,9 stil=blind`). `zug=REITER_SCHUSS:0.2` probiert andere Werte aus `volldampf.gd`. `verlauf=2` zeigt mit `ROH=1` das Leben am Anfang jedes Sturms und wer den Schaden gemacht hat, `verlauf=1` alle zehn Sekunden.
+
+## Versuch "Klappe!" (neues Spielprinzip)
+
+Slapstick statt Kampf: Vor jeder Klappe ändert man genau eine Sache auf der Bühne, dann stolpern die Schurken von Gag zu Gag, und der Saal muss lachen. Getrennt vom Hauptspiel, kein Spielstand.
+
+- Regeln ohne Bild: `scripts/klappe.gd`, Bild und Bedienung: `scripts/klappe_spiel.gd`, Szene `klappe.tscn`, Selbstspieler: `scripts/klappe_bot.gd`
+- Bilder: `PYTHONPATH=tools/werkstatt/figuren python3 tools/werkstatt/gags.py stil/klappe`
+- Messen: `godot --headless --path . -s tools/klappe.gd -- 20 naheliegend` (blind, naheliegend, klug)
+- Bedienprobe mit echten Mausklicks: `tools/klappe_klick.gd`
+- Ansehen: `godot --path . klappe.tscn -- auto=klug seed=7 szene=5`, bauen mit der Vorlage "Versuch Klappe"
