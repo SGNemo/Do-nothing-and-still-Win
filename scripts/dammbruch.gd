@@ -78,6 +78,7 @@ var ringer := 0 # diese Art hat ihn ausgelöst
 var ring := -1.0 # Radius der Welle beim Dammbruch
 var ladung: Array[int] = [] # diese Arten halten den Schlag zurück, bis die Horde dicht steht, siehe _spannen
 var lade_t := 0.0
+var knall_vor := 0 # so viele waren vor dem Knall schon geflogen, zum Messen
 var spannung := 0.0 # 0 bis 1: wie dicht sie schon steht
 var herde: Array[Vector2] = [] # von hier fegt der Knall los
 var ring_ruhe := 6.0
@@ -1184,7 +1185,7 @@ func _separate(list: Array[Unit]) -> void:
 const LADE_NAH := 8.0 # wer so nah am Kessel ist, zählt als Gedränge
 const LADE_AB := Vector2(10.0, 26.0) # so viele müssen es mindestens sein, und mehr braucht es nie
 const LADE_KURZ := 2.4
-const LADE_LANG := 20.0 # länger hält sie den Schlag nicht zurück (Spielsekunden)
+const LADE_LANG := 14.0 # länger hält sie den Schlag nicht zurück (Spielsekunden)
 
 func _kippen(k: int) -> void:
 	probe = -1 if probe == k else probe
@@ -1231,7 +1232,7 @@ func _gespannt() -> void:
 			continue
 		alle += 1
 		nah += 1 if e.pos.distance_squared_to(kp) < LADE_NAH * LADE_NAH else 0
-	var genug := clampf(alle * 0.45, LADE_AB.x, LADE_AB.y)
+	var genug := clampf(alle * 0.45, LADE_AB.x, LADE_AB.y) * remap(clampf(lade_t, LADE_KURZ, LADE_LANG), LADE_KURZ, LADE_LANG, 1.0, 0.3) # je länger sie wartet, desto weniger reicht
 	spannung = lerpf(spannung, clampf(nah / genug, 0.0, 1.0), 0.15)
 	if lade_t < LADE_KURZ: # man soll das Ausholen sehen
 		return
@@ -1252,6 +1253,7 @@ func _zuenden() -> void:
 	if record_events:
 		events.append({"e": "dammbruch", "arten": ladung.duplicate()})
 	ladung.clear()
+	knall_vor = geworfen
 	ring = 0.8
 	nachhall = 3.2
 
@@ -1294,6 +1296,8 @@ func _welle() -> void:
 		if d < ring and frei(e) and not riese(e):
 			werfen(e, (e.pos - von).rotated(rng.randf_range(-0.25, 0.25)), rng.randf_range(9.0, 15.0) if knall else rng.randf_range(6.5, 10.0), d < 6.5, 0, ringer)
 	if ring > (13.5 if knall else 11.0):
+		if knall:
+			_notiz("GEFLOGEN", geworfen - knall_vor)
 		ring = -1.0
 
 func _roller(u: Unit) -> void:
