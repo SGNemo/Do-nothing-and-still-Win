@@ -332,7 +332,7 @@ func schluss() -> void:
 	_mitte(Ui.title(v, "Alle weggefegt!" if sim.won else "Umgekippt", 48, Ui.INK))
 	if not sim.won:
 		_mitte(Ui.label(v, "%s, %d von %d" % [sim.sturm_name(sim.wave), sim.wave + 1, Kern.PLAN.size()], 20, Ui.INK))
-	_mitte(Ui.title(v, "%d umgehauen, bis zu %d mit einem Schlag" % [sim.umgehauen, sim.bester], 26, Color("2f7a1c")))
+	_mitte(Ui.title(v, _schlusssatz(), 26, Color("2f7a1c")))
 	var h := Ui.line(v, 14)
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
 	_schlussband(h)
@@ -341,6 +341,9 @@ func schluss() -> void:
 	var b := Ui.button(v, "Noch einmal", 24, func() -> void: nochmal.emit())
 	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	Requisite.plopp(tafel, Vector2(0.8, 1.1), 0.5)
+
+func _schlusssatz() -> String:
+	return "%d umgehauen, bis zu %d mit einem Schlag" % [sim.umgehauen, sim.bester]
 
 func _schlussband(h: HBoxContainer) -> void:
 	for k in Kern.ARTEN:

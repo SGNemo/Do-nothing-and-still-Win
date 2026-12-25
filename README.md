@@ -400,3 +400,18 @@ Baut auf dem einfachen Kern auf und startet mit `godot --path . res://schmelze.t
 - Messen: `godot --headless --path . -s tools/kern.gd -- schmelze=1 runs=24 wie=klug` (auch `blind`, `futter`, `zweier`, `verlauf=1`).
   Stand mit 24 Runs: klug 15, blind 9. Wer nie verschmilzt, scheitert im dritten Sturm, wer nie einen Superstar macht, im sechsten oder siebten.
 - Ansehen: `auto=klug seed=5 sturm=9 band=12-14*160,15*50` hinter `--` (Art, Reiter und Zahl).
+
+## Versuch: Zwei Töpfe (nicht entschieden)
+
+Idee der Person: Leute hüpfen laufend aus dem Topf, haben Leben, sterben endgültig, und der Topf beschwört weiter nach.
+Startet mit `godot --path . res://topfkrieg.tscn` oder in der Ausgabe "Versuch Topfkrieg" (Merkmal `topfkrieg`).
+
+- Dein Topf links, ein roter rechts, dazwischen eine Front. Bunt ist alles diesseits der Front. Zehn rote Töpfe je Run, der fünfte und zehnte mit Boss.
+- Der Topf hat sechs Plätze. Jede Zutat kocht für sich und spuckt alle paar Sekunden ihre Portion aus. Karten ändern nur den Topf:
+  neue Zutat, größere Portion, Kunststück je Zutat (oft beim Sterben) oder etwas für den ganzen Topf.
+- Fällt einem Topf ein Herz, kocht er über: Alle davor fliegen zurück, und er spuckt alles auf einmal. Deine fünf Herzen gelten für den ganzen Run.
+- Karten gibt es für jeden geplatzten Topf und für Umgehauene, damit auch jemand Hilfe bekommt, der feststeckt.
+- `scripts/topfkrieg.gd`: Regeln und alle Werte (oben). `topfkrieg_welt.gd`: Bild, `topfkrieg_bild.gd`: Geschosse und Ringe, `topfkrieg_hud.gd`: Anzeige und Karten.
+- Falle: Truppen und Gegner zählen ihre Arten beide ab 0 (Golem ist 3, ein Boss auch). Immer über `chef()` und `fremd()` fragen.
+- Messen: `godot --headless --path . -s tools/kern.gd -- topfkrieg=1 runs=8 wie=klug` (auch `blind`, `neu`, `satt`, `topf`), Werte ohne Codeänderung: `setz=MENGE:1.4,ZAEHER:0.5`.
+- Ansehen: `auto=klug seed=6 etappe=6 topf=0*2,8*2,4 kunst=0` hinter `--` (Art und Stufe).
