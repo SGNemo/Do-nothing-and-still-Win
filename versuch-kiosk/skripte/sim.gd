@@ -18,14 +18,17 @@ const LICHT0 := 165.0
 const LICHTMAX := 860.0
 
 # Balance-Hebel
-const LEBEN: Array[float] = [1.0, 1.0, 1.4, 2.0, 2.8, 3.9, 5.3, 7.2, 9.5, 12.0]   # je Minute
+const LEBEN: Array[float] = [1.0, 1.1, 1.7, 2.7, 4.3, 6.8, 10.5, 15.0, 19.0, 24.0]   # je Minute
 const DICHTE: Array[float] = [0.035, 0.10, 0.20, 0.33, 0.48, 0.64, 0.76, 0.84, 0.90, 0.95]
-const SCHADEN: Array[float] = [1.2, 1.3, 0.8, 1.5, 1.1]
-const TAKT: Array[float] = [0.9, 1.3, 1.9, 0.0, 1.0]
-const JEDER: Array[int] = [4, 5, 4, 5, 4]      # so viele Tote braucht ein frischer Pfeil, je Ziel
+const SCHADEN: Array[float] = [1.3, 1.3, 0.75, 1.4, 1.25]
+const TAKT: Array[float] = [0.62, 1.2, 2.3, 0.0, 0.66]
+const JEDER: Array[int] = [8, 10, 8, 10, 8]      # so viele Tote braucht ein frischer Pfeil, je Ziel
 
 var rng := RandomNumberGenerator.new()
-var zeit := 0.0
+var zeit := 0.0             # Uhr für alles, was sich bewegt
+var weg := 0.0              # Sekunden Fußweg, bestimmt Wahlen, Stärke der Zombies und das Ziel
+var geduld := 0.0
+var steht := false          # wartet eine Wahl länger, bleibt er stehen: nichts wird schwerer, kein Kaffee geht verloren
 var schritt := 0
 var gx := 0.0
 var gy := 0.0
@@ -55,7 +58,7 @@ var zahl: Array[PackedInt32Array] = []
 var dichtefeld := PackedInt32Array()
 
 var hat: Array[int] = [0, 0, 0, 0, 0]          # Stufe je Ding, 0 = nicht dabei
-var pfeile := {}                                # von*5+zu -> [jeder, zaehler, zu, im Kreis?], im Kreis zündet er doppelt so oft
+var pfeile := {}                                # von*5+zu -> [jeder, zaehler, zu, im Kreis?], im Kreis zündet er viermal so oft
 var von: Array = [[], [], [], [], []]
 var genommen: Array = []
 var angebot: Array = []
@@ -101,22 +104,24 @@ func sicht() -> float:      # halbe Bildhöhe in Welteinheiten
 func tick() -> void:
 	if ende != 0: _nachspiel(); return
 	zeit += DT; schritt += 1
-	gx += TEMPO * DT
+	geduld = 0.0 if angebot.is_empty() else geduld + DT
+	steht = geduld > 6.0
+	if not steht: weg += DT; gx += TEMPO * DT
 	gy = sin(gx * 0.004) * 26.0
 	_scheibe(schritt % SCHEIBEN)
 	_nachschub()
 	_waffen()
 	_kette()
 	_maeher()
-	kaffee -= angreifer * 0.40 * DT * SCHEIBEN if schritt % SCHEIBEN == 0 else 0.0
+	kaffee -= angreifer * (0.0 if steht else 0.40) * DT * SCHEIBEN if schritt % SCHEIBEN == 0 else 0.0
 	if schritt % SCHEIBEN == 0: angreifer = 0
 	totrate = lerpf(totrate, 0.0, DT / 3.0)
 	var soll := LICHT0 + 11.0 * pow(totrate, 0.72)
 	licht = lerpf(licht, minf(soll, LICHTMAX), DT * (0.55 if soll > licht else 0.22))
-	if gewaehlt < WAHLEN.size() and angebot.is_empty() and zeit >= WAHLEN[gewaehlt]: _biete()
+	if gewaehlt < WAHLEN.size() and angebot.is_empty() and weg >= WAHLEN[gewaehlt]: _biete()
 	if zaeh: kaffee = 100.0
 	if kaffee <= 0.0: kaffee = 0.0; ende = -1
-	elif zeit >= WEG: ende = 1
+	elif weg >= WEG: ende = 1
 
 func _nachspiel() -> void:
 	# Angekommen: Alles fliegt weg. Kaffee leer: Sie wollten nur den Kaffee und trotten davon.
@@ -174,7 +179,7 @@ func _scheibe(s: int) -> void:
 			ay += clampf((o1 - u1) * st, -75.0, 75.0) + ((i * 53) % 17 - 8) * voll * 0.7
 		if ende < 0: ax *= -.7; ay *= -.7
 		elif d < 40.0 + (18.0 if t == 4 else 0.0):
-			ax = TEMPO; ay = 0.0; angreifer += 4 if t == 4 else 1
+			ax = 0.0 if steht else TEMPO; ay = 0.0; angreifer += 4 if t == 4 else 1
 		elif d < 66.0 and d > 1.0:
 			ax += -dy / d * ((i % 3) - 1) * 20.0; ay += dx / d * ((i % 3) - 1) * 20.0
 		vx[i] = lerpf(vx[i], ax, 0.45); vy[i] = lerpf(vy[i], ay, 0.45)
@@ -185,7 +190,7 @@ func _scheibe(s: int) -> void:
 func soll_zahl() -> int:
 	var h := sicht(); var b := h * 1.78
 	var flaeche := 4.0 * (b + 110.0) * (h + 110.0) - PI * licht * licht * 0.8
-	return mini(int(flaeche / 1150.0 * kurve(DICHTE, zeit / 60.0)), MAXZ - 60)
+	return mini(int(flaeche / 1150.0 * kurve(DICHTE, weg / 60.0)), MAXZ - 60)
 
 func _nachschub() -> void:
 	ziel = soll_zahl()
@@ -206,7 +211,7 @@ func _nachschub() -> void:
 func _setze(x: float, y: float) -> void:
 	var i := frei[frei.size() - 1]; frei.resize(frei.size() - 1)
 	n += 1
-	var w := rng.randf(); var m := zeit / 60.0
+	var w := rng.randf(); var m := weg / 60.0
 	var t := 0
 	if w < 0.30: t = 1
 	elif w < 0.48: t = 2
@@ -256,13 +261,13 @@ func _triff(i: int, d: float, art: int, rx: float, ry: float) -> void:
 	if ende != 0 or ax * ax + ay * ay > licht * licht * 1.3: return
 	for p in von[art]:
 		p[1] += 1
-		if p[1] >= (p[0] if not p[3] else maxi(1, p[0] / 2)):
+		if p[1] >= (p[0] if not p[3] else maxi(1, p[0] / 4)):
 			p[1] = 0
 			var e := (schritt + 3 + (i & 3)) & 31
 			eimer[e].append(x); eimer[e].append(y); eimer[e].append(p[2])
 
 func _schaden(art: int) -> float:
-	return SCHADEN[art] * pow(1.75, maxi(hat[art], 1) - 1)
+	return SCHADEN[art] * pow(2.1, maxi(hat[art], 1) - 1)
 
 func _bild(art: int, x: float, y: float, a: float, b: float, st: float) -> void:
 	if laut: ereignisse.append_array([art, x, y, a, b, st])
@@ -329,7 +334,7 @@ func _strahl(x: float, y: float, a: float, l: float, d: float) -> void:
 	_bild(STRAHL, x, y, x + c * l, y + s * l, hat[STRAHL])
 	var q := 20.0
 	while q < l:
-		var m := _sammle(x + c * q, y + s * q, 24.0)
+		var m := _sammle(x + c * q, y + s * q, 30.0)
 		for j in m: _triff(treffer[j], d, STRAHL, c, s)
 		q += 42.0
 
@@ -400,7 +405,7 @@ func _waffen() -> void:
 		if art == BASS:
 			if _sammle(gx, gy, 150.0) == 0: continue
 			uhr[art] = TAKT[art] / (1.0 + 0.4 * (st - 1)); _welle(gx, gy, 150.0 + 25.0 * st, d); continue
-		var i := _naechster_zombie(art != STRAHL)
+		var i := _naechster_zombie(art == RAKETE and hat[art] > 1)
 		if i < 0: continue
 		uhr[art] = TAKT[art] / (1.0 + 0.4 * (st - 1))
 		match art:
@@ -443,8 +448,17 @@ func _biete() -> void:
 		for b in 5:
 			if a == b: continue
 			var k := a * 5 + b
-			if pfeile.has(k) and pfeile[k][0] <= 1: continue
-			topf.append([{art = "pfeil", a = a, b = b}, 1.0 if hat[b] == 0 else 1.7])
+			if pfeile.has(k) and pfeile[k][0] < JEDER[b]: continue
+			topf.append([{art = "pfeil", a = a, b = b}, 1.0])
+	# Ohne Kreis liegt ab der dritten Wahl immer eine Karte dabei, die einen schließt
+	var zu := false
+	for q in pfeile: zu = zu or pfeile[q][3]
+	if not zu and genommen.size() >= 2:
+		var gut := []
+		for t in topf:
+			if t[0].art == "pfeil" and kreis_mit(t[0].a, t[0].b): gut.append(t)
+		if not gut.is_empty():
+			var t: Array = gut[rng.randi() % gut.size()]; angebot.append(t[0]); topf.erase(t)
 	while angebot.size() < 3 and not topf.is_empty():
 		var s := 0.0
 		for t in topf: s += t[1]
@@ -452,7 +466,7 @@ func _biete() -> void:
 		for j in topf.size():
 			w -= topf[j][1]
 			if w <= 0.0 or j == topf.size() - 1:
-				angebot.append(topf[j][0]); topf.remove_at(j); break
+				angebot.insert(rng.randi() % (angebot.size() + 1), topf[j][0]); topf.remove_at(j); break
 
 func nimm(k: int) -> void:
 	if k >= angebot.size(): return

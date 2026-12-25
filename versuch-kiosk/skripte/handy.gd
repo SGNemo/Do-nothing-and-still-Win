@@ -87,10 +87,10 @@ func _ton(n: String, db: float) -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 		for n in knoepfe:
-			if knoepfe[n].has_point(get_local_mouse_position()): _ton("tipp", -10.0); befehl.emit(n); return
+			if knoepfe[n].has_point(e.position): _ton("tipp", -10.0); befehl.emit(n); return
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 		for i in karten.size():
-			if karten[i].has_point(get_local_mouse_position()): waehle(i)
+			if karten[i].has_point(e.position): waehle(i)
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode >= KEY_1 and e.keycode <= KEY_3: waehle(e.keycode - KEY_1)
 
 # ---- Zeichenhilfen
@@ -118,7 +118,7 @@ func _draw() -> void:
 	if pause: _pause(gr)
 
 func _weg(gr: Vector2) -> void:
-	var l := 640.0; var x := gr.x * .5 - l * .5; var y := 44.0; var a := clampf(s.zeit / Sim.WEG, 0, 1)
+	var l := 640.0; var x := gr.x * .5 - l * .5; var y := 44.0; var a := clampf(s.weg / Sim.WEG, 0, 1)
 	_k(Rect2(x - 26, y - 25, l + 118, 50), Color(.05, .06, .14, .72), 25)
 	draw_line(Vector2(x, y), Vector2(x + l, y), Color(.32, .36, .55), 6, true)
 	draw_line(Vector2(x, y), Vector2(x + l * a, y), Color(1, .80, .36), 6, true)
@@ -142,7 +142,7 @@ func _becher(p: Vector2) -> void:
 	draw_colored_polygon(PackedVector2Array([Vector2(-41, -46), Vector2(41, -46), Vector2(32, 56), Vector2(-32, 56)]), aus)
 	draw_colored_polygon(PackedVector2Array([Vector2(-34, -40), Vector2(34, -40), Vector2(26, 50), Vector2(-26, 50)]), Color(.97, .96, .92).lerp(Color(1, .6, .55), rot * (.5 + .5 * sin(uhrzeit * 7.0))))
 	var h := 84.0 * becher / 100.0; var y := 48.0 - h; var b := lerpf(24.0, 33.0, h / 90.0)
-	if h > 1.0: draw_colored_polygon(PackedVector2Array([Vector2(-b, y), Vector2(-b * .3, y + sin(uhrzeit * 3.0) * 2.0), Vector2(b * .4, y - sin(uhrzeit * 3.0) * 2.0), Vector2(b, y), Vector2(24, 48), Vector2(-24, 48)]), Color(.50, .30, .18))
+	if h > 7.0: draw_colored_polygon(PackedVector2Array([Vector2(-b, y), Vector2(-b * .3, y + sin(uhrzeit * 3.0) * 2.0), Vector2(b * .4, y - sin(uhrzeit * 3.0) * 2.0), Vector2(b, y), Vector2(24, 48), Vector2(-24, 48)]), Color(.50, .30, .18))
 	_k(Rect2(-46, -58, 92, 17), Color(.27, .24, .32), 6, 4, aus)
 	draw_set_transform(Vector2.ZERO)
 	_t(p + Vector2(62, 14), "Kaffee", 21, Color(.80, .84, 1, .9))
@@ -161,7 +161,10 @@ func _telefon(gr: Vector2) -> void:
 	if e < .6 or s.angebot.is_empty(): return
 	var al := (e - .6) / .4
 	var y := p.y + 262
-	_t(Vector2(i.position.x + 18, y), "Mia: " + GRUSS[mini(s.gewaehlt, 7)], 22, Color(.70, .76, 1, al), schrift)
+	var tipp := false
+	for c in s.angebot: tipp = tipp or (c.art == "pfeil" and s.kreis_mit(c.a, c.b) and _kreise() == 0)
+	if tipp: _t(Vector2(i.position.x + 18, y), "Im Kreis zündet alles viermal so oft!", 22, Color(1, .82, .4, al), fett)
+	else: _t(Vector2(i.position.x + 18, y), "Mia: " + GRUSS[mini(s.gewaehlt, 7)], 22, Color(.70, .76, 1, al), schrift)
 	y += 16
 	for k in s.angebot.size():
 		var r := Rect2(i.position.x + 12, y + k * 152, i.size.x - 24, 142)
@@ -195,7 +198,7 @@ func _netz(m: Vector2, r: Vector2, g: float) -> void:
 	# Wer löst wen aus? Pfeile im geschlossenen Kreis leuchten
 	var o: Array[Vector2] = []
 	for i in 5: o.append(m + Vector2(sin(TAU * i / 5.0) * r.x * 1.12, -cos(TAU * i / 5.0) * r.y + 8))
-	if s.genommen.is_empty(): _t(m + Vector2(-110, 6), "Was nimmst du mit?" if auf > .5 else "", 25, Color(.85, .9, 1), fett, HORIZONTAL_ALIGNMENT_CENTER, 220); return
+	if s.genommen.is_empty(): _t(m + Vector2(-200, 10), "Was nimmst du mit?" if auf > .5 else "", 32, Color(.85, .9, 1), fett, HORIZONTAL_ALIGNMENT_CENTER, 400); return
 	for k in s.pfeile:
 		var a := o[k / 5]; var b := o[k % 5]; var zu: bool = s.pfeile[k][3]; var q := (b - a).normalized(); var sei := q.orthogonal() * (7.0 if s.pfeile.has((k % 5) * 5 + k / 5) else 0.0)
 		a += q * g * .56 + sei; b -= q * g * .56 - sei
@@ -229,7 +232,7 @@ func _schluss(gr: Vector2, a: float) -> void:
 	_t(p + Vector2(48, 122), "Mia: „Ach, hat sich erledigt. Wir haben noch Milch.“" if da else "Die wollten nur den Kaffee. Er geht wieder heim.", 24, Color(.76, .82, 1, a))
 	_t(p + Vector2(48, 212), _zahl(s.tote), 60, Color(1, 1, 1, a), fett)
 	_t(p + Vector2(50, 244), "Zombies erledigt" + (", dein Rekord" if s.tote >= rekord else "   ·   Rekord " + _zahl(rekord)), 23, Color(.72, .78, 1, a))
-	var w := int(minf(s.zeit - s.nachher, Sim.WEG) / Sim.WEG * 100.0)
+	var w := int(s.weg / Sim.WEG * 100.0)
 	_t(p + Vector2(50, 292), "%d %% vom Weg geschafft" % w if not da else "Der ganze Weg, %d %% Kaffee übrig" % int(s.kaffee), 23, Color(.72, .78, 1, a))
 	_knopf(Rect2(p + Vector2(48, 334), Vector2(270, 66)), "neu", "Noch mal", a)
 	if a >= 1.0: _netz(p + Vector2(800, 218), Vector2(140, 130), 74)

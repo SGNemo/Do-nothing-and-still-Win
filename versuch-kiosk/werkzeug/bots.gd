@@ -8,7 +8,7 @@ func _init() -> void:
 	for r in int(o.runs):
 		var s := Sim.new(int(o.saat) + r); s.laut = false
 		var t0 := Time.get_ticks_usec(); var spur := ""; var schlimm := 0
-		while s.ende == 0 and s.zeit < float(o.bis):
+		while s.ende == 0 and s.weg < float(o.bis):
 			var q := Time.get_ticks_usec()
 			s.tick()
 			schlimm = maxi(schlimm, Time.get_ticks_usec() - q)
@@ -30,9 +30,9 @@ static func waehle(s: Sim, art: String) -> int:
 		var kreis := {}
 		for k in s.pfeile: if s.im_kreis(k / 5, k % 5): kreis[k / 5] = true; kreis[k % 5] = true
 		if c.art == "pfeil":
-			if s.pfeile.has(c.a * 5 + c.b): w += 5.0 if s.im_kreis(c.a, c.b) else 1.0
-			elif s.kreis_mit(c.a, c.b): w += 10.0 if kreis.is_empty() else 4.0
+			if s.pfeile.has(c.a * 5 + c.b): w += 4.0 if s.im_kreis(c.a, c.b) else 1.0
+			elif s.kreis_mit(c.a, c.b): w += 10.0 if kreis.is_empty() else (3.0 if kreis.has(c.a) and kreis.has(c.b) else 2.5)
 			else: w += 2.0 if kreis.is_empty() else 0.5
-		elif c.art == "mehr": w += 4.5 if kreis.has(c.a) else 1.0
+		elif c.art == "mehr": w += 5.0 if kreis.has(c.a) else 1.0
 		if w > bw: bw = w; b = j
 	return b

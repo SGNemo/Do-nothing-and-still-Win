@@ -9,7 +9,7 @@ float band(float d,float w,float a){ return smoothstep(w+a,w-a,abs(d)); }
 void fragment(){
 	vec2 w=mitte+(UV-.5)*format*hoehe; float a=hoehe/1080.0*1.2;
 	vec2 pw=vec2(mod(w.x+1300.0,2600.0)-1300.0+1000.0, mod(w.y+800.0,1600.0)-800.0);
-	pw.x=mod(w.x-1500.0+1300.0,2600.0)-1300.0;
+	pw.x=mod(w.x-600.0+1300.0,2600.0)-1300.0;
 	float sy=abs(pw.y), sx=abs(pw.x);
 	float strasse=max(smoothstep(132.0+a,132.0-a,sy),smoothstep(120.0+a,120.0-a,sx));
 	float gehweg=max(smoothstep(196.0+a,196.0-a,sy),smoothstep(180.0+a,180.0-a,sx));

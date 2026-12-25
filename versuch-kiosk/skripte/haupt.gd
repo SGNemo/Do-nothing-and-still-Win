@@ -8,7 +8,8 @@ var k := Klang.new()
 var rest := 0.0
 var lief := 0.0
 var tempo := 1
-var o := {ab = "0", karten = "", saat = "", bis = "0", bot = "", ui = "1", foto = "", gross = "1", zaeh = "", hand = ""}
+var o := {ab = "0", karten = "", saat = "", bis = "0", bot = "", ui = "1", foto = "", gross = "1", zaeh = "", hand = "", zeiten = ""}
+var messung := Vector3.ZERO
 const Bots = preload("res://werkzeug/bots.gd")
 
 func _ready() -> void:
@@ -23,7 +24,7 @@ func _neu() -> void:
 	if b: b.queue_free()
 	rest = 0.0
 	s = Sim.new(int(o.saat) if o.saat != "" else randi()); s.laut = false; s.zaeh = o.zaeh != ""
-	while s.zeit < float(o.ab) and s.ende == 0: s.tick(); _bot()
+	while s.weg < float(o.ab) and s.ende == 0: s.tick(); _bot()
 	s.laut = true; b = Bild.new(); add_child(b); move_child(b, 0); b.aufbauen(s); b.gross = float(o.gross); b.sichtweite *= b.gross
 	for i in Sim.SCHEIBEN: s.tick(); b.schritt()
 	h.neu(s)
@@ -43,12 +44,15 @@ func _process(delta: float) -> void:
 	while rest >= Sim.DT:
 		rest -= Sim.DT
 		var vorher := s.ende
-		s.tick(); k.schritt(s.ereignisse, s.ereignisse.size() / 6.0); b.schritt()
+		var t0 := Time.get_ticks_usec(); s.tick(); var t1 := Time.get_ticks_usec()
+		k.schritt(s.ereignisse, s.ereignisse.size() / 6.0); b.schritt()
+		if o.zeiten != "": messung += Vector3((t1 - t0) / 1000.0, (Time.get_ticks_usec() - t1) / 1000.0, 1)
 		if vorher == 0 and s.ende != 0: _schluss()
 		if o.hand == "": _bot()
 	b.bild(rest, delta * tempo); k.licht(s.licht, delta, s.ende >= 0)
 	if float(o.bis) > 0.0 and lief >= float(o.bis):
 		if o.foto != "": get_viewport().get_texture().get_image().save_png(o.foto)
+		if o.zeiten != "": print("Regeln %.2f ms, Bild vorbereiten %.2f ms je Schritt (30 je Sekunde), Zombies %d" % [messung.x / messung.z, messung.y / messung.z, s.n])
 		get_tree().quit()
 
 func _schluss() -> void:

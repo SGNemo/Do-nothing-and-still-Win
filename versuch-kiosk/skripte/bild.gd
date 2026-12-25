@@ -64,7 +64,7 @@ func aufbauen(sim: Sim) -> void:
 	var schwarz := ColorRect.new(); schwarz.color = Color.BLACK; schwarz.size = Vector2(4000, 4000); schwarz.position = Vector2(-2000, -2000)
 	var cl := CanvasLayer.new(); cl.layer = -10; cl.add_child(schwarz); vp.add_child(cl)
 	add_child(kamera); kamera.make_current()
-	m_boden = _mat("boden"); boden.material = m_boden; add_child(boden)
+	boden.mouse_filter = Control.MOUSE_FILTER_IGNORE; m_boden = _mat("boden"); boden.material = m_boden; add_child(boden)
 	add_child(dinge)
 	var ki := Sprite2D.new(); ki.texture = load("res://bild/kiosk.png"); ki.offset = Vector2(0, -200); ki.position = kiosk; ki.scale = Vector2.ONE * .92; add_child(ki)
 	var leich := _mm(NLEICH, load("res://bild/zombies.png"), "leiche", self, Rect2(-.5, -.94, 1, 1)); mm_l = leich.multimesh
@@ -101,7 +101,7 @@ func schritt() -> void:
 			var g := (132.0 + float((i * 29) % 23)) * (2.1 if t == 4 else 1.0)
 			teile[i] = PackedFloat32Array([g, 0.0, 0.0, s.px[i], 0.0, g, 0.0, s.py[i], s.vx[i], s.vy[i], t0,
 				fmod(s.blitzt[i] + 16.0, 8.0) if s.zeit - s.blitzt[i] < 1.0 else fmod(t0 + 4.0, 8.0),
-				float((i * 61) % 97) / 97.0, t, 1.0 if s.px[i] < s.gx else -1.0, 1.0 if t == 4 else 0.0])
+				float((i * 61) % 97) / 97.0, t, 1.0 if (s.px[i] < s.gx) == (s.ende >= 0) else -1.0, 1.0 if t == 4 else 0.0])
 			tiefe[i] = (clampi(int((s.py[i] + 8000.0) * 4.0), 0, 65535) << 13) | i
 		else: tiefe[i] = 0x7fffffff
 		i += Sim.SCHEIBEN
@@ -145,10 +145,10 @@ func _wirkung(art: int, x: float, y: float, a: float, b: float, st: float, t0: f
 # ---- jedes Bild
 func bild(rest: float, delta: float) -> void:
 	zeit = s.zeit + rest
-	var pos := Vector2(s.gx + (Sim.TEMPO * rest if s.ende == 0 else 0.0), s.gy)
+	var pos := Vector2(s.gx + (Sim.TEMPO * rest if s.ende == 0 and not s.steht else 0.0), s.gy)
 	sichtweite = lerpf(sichtweite, s.sicht() * gross, 1.0 - exp(-delta * .8))
 	var gr := get_viewport_rect().size; var zoom := gr.y * .5 / sichtweite
-	kamera.position = pos + Vector2(sichtweite * .10, -34.0); kamera.zoom = Vector2(zoom, zoom)
+	kamera.position = pos + Vector2(sichtweite * .10, -34.0 + sichtweite * .30 * smoothstep(1.2, 2.6, s.nachher)); kamera.zoom = Vector2(zoom, zoom)
 	vp.size = Vector2i(int(270.0 * gr.x / gr.y), 270)
 	kamera_l.position = kamera.position; kamera_l.zoom = Vector2.ONE * (135.0 / sichtweite)
 	var h := sichtweite * 2.0; var fo := Vector2(gr.x / gr.y, 1.0)
@@ -159,7 +159,7 @@ func bild(rest: float, delta: float) -> void:
 	m_wirk.set_shader_parameter("staerke", 1.0 / (1.0 + andrang * .055)); m_licht.set_shader_parameter("staerke", .5 / (1.0 + andrang * .045))
 	schluck -= delta
 	if schluck < -1.6: schluck = randf_range(7.0, 13.0)
-	typ.position = pos; typ.frame = (int(fmod(zeit * 1.05, 1.0) * 12.0) if s.ende == 0 else 0) + (12 if schluck < 0.0 else 0)
+	typ.position = pos; typ.frame = (int(fmod(zeit * 1.05, 1.0) * 12.0) if s.ende == 0 and not s.steht else 0) + (12 if schluck < 0.0 else 0)
 	var tg := 1.0 + clampf((sichtweite - 320.0) / 900.0, 0.0, 1.0) * .75      # weit weg wird er etwas größer gezeichnet
 	typ.scale = Vector2.ONE * .45 * tg
 	schatten.position = pos + Vector2(2, -1); schatten.scale = Vector2(.62, .34) * tg
@@ -198,7 +198,7 @@ func _orte(halb: Vector2) -> void:
 		for x in range(neu.x, neu.z + 1):
 			var r := RandomNumberGenerator.new(); r.seed = hash(Vector2i(x, y))
 			var p := Vector2(x + r.randf_range(.1, .9), y + r.randf_range(.1, .9)) * F
-			var sx := absf(fposmod(p.x - 1500.0 + 1300.0, 2600.0) - 1300.0); var sy := absf(fposmod(p.y + 800.0, 1600.0) - 800.0)
+			var sx := absf(fposmod(p.x - 600.0 + 1300.0, 2600.0) - 1300.0); var sy := absf(fposmod(p.y + 800.0, 1600.0) - 800.0)
 			if r.randf() < .30 and sx > 250.0 and sy > 250.0 and not (p.y > 0 and p.y < 470) and k < 400:
 				var g := r.randf_range(200, 300); mm_b.set_instance_transform_2d(k, Transform2D(Vector2(g, 0), Vector2(0, g), p))
 				mm_b.set_instance_color(k, [Color(.09, .24, .27), Color(.11, .28, .27), Color(.13, .25, .33)][r.randi() % 3]); mm_b.set_instance_custom_data(k, Color(r.randi() % 4, r.randf(), 0, 0)); k += 1
@@ -207,7 +207,7 @@ func _orte(halb: Vector2) -> void:
 	for reihe in range(int(floor((kamera.position.y - halb.y) / 1600.0)), int(ceil((kamera.position.y + halb.y) / 1600.0)) + 1):
 		for x in range(neu.x - 1, neu.z + 2):
 			var r := RandomNumberGenerator.new(); r.seed = hash(Vector3i(x, reihe, 7)); var wx := x * F + r.randf() * 60.0
-			var sx := absf(fposmod(wx - 1500.0 + 1300.0, 2600.0) - 1300.0)
+			var sx := absf(fposmod(wx - 600.0 + 1300.0, 2600.0) - 1300.0)
 			if sx < 260.0 or (reihe == 0 and absf(wx - kiosk.x) < 420.0): continue
 			if r.randf() < .22: _ding("autos", 3, r.randi() % 3, Vector2(wx, reihe * 1600.0 - 118.0), .82, -68.0)
 			elif x % 3 == 0:
