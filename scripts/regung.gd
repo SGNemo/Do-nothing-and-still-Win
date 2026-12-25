@@ -83,7 +83,7 @@ func truppe(bild: Requisite.Filmbild, i: int, nr: int) -> void:
 	if auf or anzahl[i] == 0:
 		bild.feiern(1.8)
 		var text := hud.tr("Neu!") if anzahl[i] == 0 else hud.tr("ausgerastet!") if sim.raging(i) else hud.tr("Stufe %d!") % sim.level[i]
-		if anzahl[i] == 0 or not (sim is Dammbruch and sim.raging(i)): # der große Auftritt braucht kein Wort
+		if anzahl[i] == 0 or not (sim is Dammbruch and sim.raging(i)): # den Knall sieht man auf dem Feld
 			_ueber(bild, text)
 
 func _stufe(a: Array, i: int) -> int:

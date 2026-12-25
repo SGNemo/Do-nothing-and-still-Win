@@ -571,7 +571,7 @@ func chosen(id: String, took := id != "") -> void:
 	waited = 0.0
 	hud.einstieg.genommen(took)
 	_announce()
-	hud.close_shop(tr("%s rastet aus!") % tr(sim.art_name(Sim.num(id))) if id != "" and id[0] == "l" and sim.raging(Sim.num(id)) and not sim is Dammbruch else "") # im neuen Kampf zeigt es der Starauftritt
+	hud.close_shop(tr("%s rastet aus!") % tr(sim.art_name(Sim.num(id))) if id != "" and id[0] == "l" and sim.raging(Sim.num(id)) and not sim is Dammbruch else "") # im neuen Kampf zeigen es Truppe und Horde
 	if sim.paused and not sim.decision and not sim.over: # "Anschreiben lassen": gleich die nächste Wahl
 		hud.open_shop()
 
@@ -604,9 +604,9 @@ func _process(delta: float) -> void:
 		if replaying:
 			_replay()
 		return
-	if not busy and not blende.haelt and not hud.titel.haelt and not Starauftritt.haelt_an():
+	if not busy and not blende.haelt and not hud.titel.haelt:
 		_advance(delta)
-	var moving := not sim.paused and not sim.over and not hud.titel.haelt and not Starauftritt.haelt_an()
+	var moving := not sim.paused and not sim.over and not hud.titel.haelt
 	world.pace = speed * Sim.PACE
 	var before := Time.get_ticks_usec()
 	world.kettle.takt = ton.schlag()
@@ -774,11 +774,7 @@ func _advance(delta: float) -> void:
 				ton.spiel("boss-kommt", -4.0)
 				ton.platz(2.5)
 			elif ev.e in ["kippt", "aufdrehen"]:
-				Starauftritt.zeig(hud, world, ev.kind, ev.rang, speed, not mess.active())
 				ton.spiel("neue-truppe")
-				ton.platz(1.6)
-			elif ev.e == "dammbruch":
-				Starauftritt.trifft()
 			elif ev.e == "mauer_steht":
 				hud.show_banner("Die Mauer steht noch! Jetzt kommt sie dicker.")
 			elif ev.e == "mauer_faellt":
