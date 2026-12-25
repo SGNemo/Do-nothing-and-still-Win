@@ -340,7 +340,7 @@ Seit 0.30 der Kampf im normalen Spiel, in allen drei Welten (`Meta.new_sim`). `s
 - Speichern: Geänderte Kampfregeln brauchen eine neue `config/version`. `tools/fortsetzen.gd -- runs=2 welt=krimi` prüft, ob ein nachgespielter Run gleich endet, `tools/aufgaben.gd`, ob jede Aufgabe zu schaffen ist.
 - Ansehen: `dammbruch=1 rausch=4,9 wave=10` startet mit fertigen Ausrastern, `art=4` legt den Automaten auf eine Truppe fest.
 - Wucht und Mauer als Zahl: `scripts/kraftprobe.gd` rechnet `wucht(k)` und `haerte` mal zehn, dieselben Zahlen stehen im Balken der Truppenleiste (`Messer`), auf den Karten, in der Vorschau und auf der Tafel der Mauer. Die Ansage („reicht“, „wird knapp“, „wird sehr schwer“) ist eine Einschätzung, kein Ergebnis.
-- `scripts/rauschschild.gd`: das große Schild, wenn eine Truppe ausrastet (`kippt`) oder aufdreht (`aufdrehen`). Solange es oder ein `Zwischenschild` hängt, warten die übrigen Meldungen (`Zwischenschild.haengt()`).
+- `scripts/starauftritt.gd`: der große Moment ohne Worte, wenn eine Truppe ausrastet (`kippt`) oder aufdreht (`aufdrehen`). Irisblende, die Truppe riesig mit ihrer Pointe (`ausholen-pointe`, `angriff-pointe`), beim Ereignis `dammbruch` platzt die Blende. Die Person will hier kein Schild mit Text (25.12.2026). Danach wartet die Kartenwahl kurz (`karte_wartet` in `dammbruch.gd`), damit man die Horde fliegen sieht. Solange ein `Zwischenschild` hängt, warten die übrigen Meldungen (`Zwischenschild.haengt()`).
 
 ### Krimi mit dem neuen Kampf
 `scripts/finster.gd` erbt von `Dammbruch`, `scripts/finster_welt.gd` zeichnet. Start: `dammbruch=1 welt=krimi`.

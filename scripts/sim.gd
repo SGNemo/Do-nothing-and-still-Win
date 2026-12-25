@@ -1413,8 +1413,12 @@ func step() -> void:
 			_boss_place()
 		elif W_PLACE.has(wave_kinds[wave]) and halt <= 0.0 and prize == null:
 			_next_place()
-	if earned >= next_at:
+	if earned >= next_at and not karte_wartet():
 		_offer()
+
+## Der neue Kampf lässt den großen Moment erst ausklingen, bevor Karten ihn verdecken.
+func karte_wartet() -> bool:
+	return false
 
 ## Ab hier handeln Kessel und Truppen. Welt 3 zeigt ihnen nur, was im Licht steht.
 func _our_turn() -> void:

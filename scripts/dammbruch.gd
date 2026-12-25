@@ -78,6 +78,7 @@ var ringer := 0 # diese Art hat ihn ausgelöst
 var ring := -1.0 # Radius der Welle beim Dammbruch
 var luftholen := 0.0 # der Augenblick zwischen Karte und Knall
 var ring_ruhe := 6.0
+var nachhall := 0.0 # so lange nach dem Knall kommt keine Kartenwahl
 var enge := 0.0 # 0 frei, 1 eingekeilt
 var angst := 0.0 # so lange steckt er schon in der Not
 var notkarten := 0
@@ -551,7 +552,7 @@ func step() -> void:
 	for e in enemies:
 		da += 0 if e.gone or e.tot or riese(e) else 1
 	var was := art(wave)
-	if luftholen > 0.0 or ring > 0.0:
+	if ring > 0.0 or karte_wartet():
 		return
 	match lage:
 		SAMMELN:
@@ -1218,12 +1219,17 @@ func probe_los(k: int) -> void:
 			u.r_cd = 1.6 + 0.4 * u.slot
 			u.hold = 0.0
 
+func karte_wartet() -> bool:
+	return kipp and (luftholen > 0.0 or nachhall > 0.0)
+
 ## Vom Kessel aus fegt es alle weg, die ihn bedrängen. Wer nah ist, reißt die dahinter mit.
 func _welle() -> void:
+	nachhall -= TICK
 	if luftholen > 0.0:
 		luftholen -= TICK
 		if luftholen <= 0.0:
 			ring = KETTLE_R
+			nachhall = 3.2
 			if record_events:
 				events.append({"e": "dammbruch"})
 		return
