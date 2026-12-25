@@ -1,7 +1,7 @@
 extends SceneTree
 ## Misst den neuen Kampf: godot --headless --path . -s tools/dammbruch.gd -- runs=8 [from=1] [art=4] [style=nimm|fast|blind|nichts|geschmack|knall|wenige|viele] [zb=0: ohne Zwischenbosse] [verlauf=1]
 ## v=1 oder v=2: alle Truppen in dieser Variante (nur=1: nur die Truppe aus art), varianten=0,1,2,... je Truppe. relikte=15,16,17,18,19: die Regie
-## Mit Ausrüstung: ausr=start|frei|voll [topf=0..3] [stufe=0..5] [skip=4: jedes vierte Mal nichts nehmen] [endlos=1] [welt=western]. Ohne ausr: nur Truppen und Werte. set=Zutaten/NAME:Wert ändert einen Stellwert.
+## Mit Ausrüstung: ausr=start|frei|voll [topf=0..3] [stufe=0..5] [skip=4: jedes vierte Mal nichts nehmen] [endlos=1 bis=35: dort aufhören] [welt=western]. Ohne ausr: nur Truppen und Werte. set=Zutaten/NAME:Wert ändert einen Stellwert.
 ## Die letzten vier Stile bauen je einen Aufbau, den ein Kessel belohnen soll. Vergleichen mit endlos=1: Wer weiter kommt, ist stärker (Zeile WEIT).
 ## art: diese Truppe zuerst, art=alle: Seed n nimmt Truppe n
 
@@ -41,7 +41,7 @@ func _init() -> void:
 		var summe := 0.0
 		var karten := 0
 		var runden := 0
-		while not sim.over and sim.time < 2400.0:
+		while not sim.over and sim.time < 2400.0 and sim.wave < int(o.get("bis", "999")):
 			runden += 1
 			if runden > 60000:
 				print("HÄNGT ", sim.offer, " ", sim.paused, " ", sim.decision)
