@@ -64,7 +64,7 @@ const HALTEN := 2 # hält er die Mauer so oft ohne Ausraster, ist er durch. Die 
 static var GEDULD := 45.0 # Spielsekunden, danach werden die Gegner eines Schubs wütend, damit kein Kampf hängt
 static var ZORN := 25.0 # und nach so vielen weiteren tut alles doppelt so weh
 static var RAENGE: Array[float] = [10.0, 24.0] # ab so viel Ausbau dreht eine Ausgerastete noch einmal auf
-static var RANG_WUCHT := 0.35 # so viel mehr Wucht je Rang
+static var RANG_WUCHT := 0.12 # so viel mehr Wucht je Rang
 static var RANG_TEMPO := 0.25 # und so viel öfter rastet sie aus
 const WILDER := 1.5 # so viel zählt ein Aufstieg nach dem Kipppunkt
 
@@ -389,6 +389,10 @@ func _learn(sort: String, i: int) -> void:
 		super(sort, i)
 	if sort == "t" and vorher:
 		ausbau[i] += 1.0
+	if sort == "t" and not nackt: # Verwandte und Neue im Topf stecken die Ausgerasteten an, sonst lohnt sich nur eine Truppe
+		for k in KINDS:
+			if k != i and dabei(k) and raging(k):
+				ausbau[k] += (Zutaten.VERWANDT if Geschmack.VON[k].any(func(g: int) -> bool: return Geschmack.VON[i].has(g)) else 0.0) + (Zutaten.NEULING if count[i] <= 1 else 0.0)
 	if sort == "s":
 		for k in KINDS:
 			if dabei(k) and raging(k):
@@ -407,7 +411,7 @@ func _learn(sort: String, i: int) -> void:
 
 ## So hart trifft ihr Ausraster, ohne Deckel
 func wucht(k: int) -> float:
-	return (1.0 + 0.16 * ausbau[k]) * (1.0 + RANG_WUCHT * rang[k]) * (Rausch.STARK[k] if varianten[k] == 0 else float(Variante.von(k, varianten[k]).stark)) * (1.0 if nackt else Zutaten.wucht(self, k))
+	return (1.0 + (0.16 * ausbau[k] if nackt else 0.2 * pow(ausbau[k], 0.85))) * (1.0 + RANG_WUCHT * rang[k]) * (Rausch.STARK[k] if varianten[k] == 0 else float(Variante.von(k, varianten[k]).stark)) * (1.0 if nackt else Zutaten.wucht(self, k))
 
 ## Tobt diese Truppe gerade auf die Art ihrer Variante?
 func eigen(k: int) -> bool:
@@ -853,6 +857,10 @@ func werfen(e: Unit, dir: Vector2, weit: float, tot: bool, glied: int, von := MO
 func riese(e: Unit) -> bool:
 	return is_boss(e.kind) or e.kind == NEST or e.zb > 0
 
+## Alle, gegen die ein Fliegender kracht, ohne sie umzuwerfen
+func brocken() -> Array[Unit]:
+	return zwischen + ([boss] if boss != null else []) as Array[Unit]
+
 ## Steht er da und kann getroffen werden?
 func frei(e: Unit) -> bool:
 	return not e.gone and e.air <= 0.0 and e.an == null and (e.emerge <= 0.0 or e.anlauf > 0.0)
@@ -1016,7 +1024,7 @@ func _fliegt(e: Unit) -> void:
 	if luftholen > 0.0: # der Knall soll ihnen gehören, nicht der Kette von vorher
 		tief = false
 	var satt := (4 if e.kind == KOLOSS else 2) if wild else 1
-	for g: Unit in zwischen + ([boss] if boss != null else []):
+	for g in brocken():
 		if tief and g.air <= 0.0 and g.pos.distance_squared_to(e.pos) < 4.0 and e.umgerissen < 9:
 			e.umgerissen = 9
 			_boss_treffer(g, e.von, 1.0 if wild else 0.4)

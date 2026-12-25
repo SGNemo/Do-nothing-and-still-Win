@@ -64,7 +64,7 @@
    176,
    280
   ],
-  "speicher_kb": 8835,
+  "speicher_kb": 10686,
   "faktor": 1.04,
   "breit": 216,
   "hoch": 160
@@ -78,7 +78,7 @@
    180,
    200
   ],
-  "speicher_kb": 6438,
+  "speicher_kb": 8077,
   "faktor": 1,
   "breit": 260,
   "hoch": 144
@@ -92,7 +92,7 @@
    192,
    300
   ],
-  "speicher_kb": 12538,
+  "speicher_kb": 15531,
   "faktor": 1,
   "breit": 284,
   "hoch": 172
@@ -100,13 +100,13 @@
  "figuren/kraehen": {
   "bild": [
    460,
-   300
+   328
   ],
   "fuss": [
    220,
-   224
+   252
   ],
-  "speicher_kb": 13687,
+  "speicher_kb": 15939,
   "faktor": 1,
   "breit": 312,
   "hoch": 172
@@ -120,7 +120,7 @@
    152,
    260
   ],
-  "speicher_kb": 8694,
+  "speicher_kb": 10403,
   "faktor": 1,
   "breit": 240,
   "hoch": 160
@@ -134,7 +134,7 @@
    184,
    260
   ],
-  "speicher_kb": 9024,
+  "speicher_kb": 10660,
   "faktor": 1,
   "breit": 224,
   "hoch": 156
@@ -148,21 +148,21 @@
    172,
    224
   ],
-  "speicher_kb": 6950,
+  "speicher_kb": 8372,
   "faktor": 1,
   "breit": 208,
   "hoch": 124
  },
  "figuren/irrlicht": {
   "bild": [
-   340,
+   424,
    280
   ],
   "fuss": [
-   152,
+   164,
    228
   ],
-  "speicher_kb": 5474,
+  "speicher_kb": 7118,
   "faktor": 1,
   "breit": 128,
   "hoch": 136
@@ -929,7 +929,7 @@
    200,
    180
   ],
-  "speicher_kb": 5833,
+  "speicher_kb": 6764,
   "faktor": 1.1,
   "breit": 212,
   "hoch": 132
@@ -943,7 +943,7 @@
    168,
    260
   ],
-  "speicher_kb": 9702,
+  "speicher_kb": 11422,
   "faktor": 1.08,
   "breit": 192,
   "hoch": 164
@@ -957,7 +957,7 @@
    220,
    220
   ],
-  "speicher_kb": 10608,
+  "speicher_kb": 12708,
   "faktor": 1.08,
   "breit": 292,
   "hoch": 152
@@ -971,7 +971,7 @@
    220,
    200
   ],
-  "speicher_kb": 7810,
+  "speicher_kb": 9096,
   "faktor": 1.1,
   "breit": 224,
   "hoch": 128
@@ -1266,7 +1266,7 @@
   "faktor": 1.4,
   "breit": 192,
   "hoch": 264
-  },
+ },
  "figuren/zwischen-pudding": {
   "bild": [
    480,

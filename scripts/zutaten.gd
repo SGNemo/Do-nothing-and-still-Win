@@ -12,15 +12,17 @@ static var KNALL_WUCHT := Vector2(1.45, 0.75) # Pulverfass: Knaller, alle andere
 static var GAREN_WUCHT := Vector2(1.6, 0.75) # Langsam garen: Feuer und Gift, alle anderen
 static var MISCH_WUCHT := 0.06 # je Karte, die in einer Mischung steckt
 static var MISCH_TEMPO := 0.55 # so lange braucht sie bis zum nächsten Ausraster
+static var VERWANDT := 0.9 # so viel Ausbau bekommt eine Ausgerastete für jede Karte einer Truppe mit gleichem Geschmack
+static var NEULING := 0.9 # und für jede neue Art im Topf
 static var GEWUERZ_AUSBAU := 1.0
 # Jeder Kessel belohnt etwas anderes
-static var ALT_WUCHT := 0.65 # je Stufe seines stärksten Geschmacks, für alle Truppen, die ihn haben
+static var ALT_WUCHT := 0.9 # je Stufe seines stärksten Geschmacks, für alle Truppen, die ihn haben
 static var ALT_WURF := Vector2(3.0, 1.2) # so weit fliegt, wen er tritt, dazu je Stufe
 static var DRUCK_WUCHT := 0.2 # je Druck, für alles, was knallt
 static var DRUCK_TEMPO := 0.06 # je Druck sind alle schneller
 static var DAMPF_WUCHT := 1.5 # Knaller gegen Verbrühte
 static var SUPPE_WUCHT := 0.17 # so viel von Omas Nachschlag wird Wucht
-static var FONDUE_WUCHT := 0.14 # je Art über dreien
+static var FONDUE_WUCHT := 0.2 # je Art über dreien
 static var FONDUE_NEU := 1.6 # so viel öfter liegt dort eine neue Truppe aus
 static var FADEN_VOLL := Vector2(0.25, 0.09) # so hart trifft es die anderen am Käsefaden, dazu je Art
 # So schwer ist jeder der drei Akte im ganzen Spiel, gemessen am Versuch ohne Ausrüstung: Härte und Leben der Gegner

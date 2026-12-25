@@ -80,7 +80,8 @@ func _regeln(dt: float) -> void:
 		if u.kind == Sim.MOPS and u.hold > 0.0:
 			u.hold -= dt
 			u.pos += u.vel * dt
-			if u.pos.distance_to(e.pos) < 0.6:
+			if u.pos.distance_to(e.pos) < 0.6 and not u.done.has(e.id):
+				u.done[e.id] = true
 				_trifft(e, u.kind)
 			if u.hold <= 0.0:
 				u.pos = orte[i]
@@ -101,6 +102,7 @@ func _regeln(dt: float) -> void:
 		if u.kind == Sim.MOPS:
 			u.vel = Vector2(7.0, 0.0)
 			u.hold = 0.55
+			u.done = {}
 		if u.kind in MELDET:
 			w.play({"e": "swing", "id": u.id})
 		if u.kind != Sim.MOPS:
