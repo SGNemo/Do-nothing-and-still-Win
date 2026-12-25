@@ -374,3 +374,16 @@ Seit 0.30 der Kampf im normalen Spiel, in allen drei Welten (`Meta.new_sim`). `s
 - Der Zug fährt wirklich: `kp` bewegt sich, `_eng` macht ihn langsamer. Was mitfahren soll, muss `kp - kp_prev` dazurechnen, sonst bleibt es zurück. Das ist die häufigste Falle bei neuen Ausrastern.
 - Während eine Truppe oder ein Gegner dran ist, zeigt `kp` auf seinen Teil des Zuges (`bent`), der Kessel steht dann in `engine`.
 - Messen: `tools/zug.sh 8` vergleicht alle zwölf Arten in beiden Welten (`welten=western arten=6,9 stil=blind`). `zug=REITER_SCHUSS:0.2` probiert andere Werte aus `volldampf.gd`. `verlauf=2` zeigt mit `ROH=1` das Leben am Anfang jedes Sturms und wer den Schaden gemacht hat, `verlauf=1` alle zehn Sekunden.
+
+## Versuch: der einfache Kern (nicht entschieden)
+
+Ein eigener, kurzer Kampf ohne Gewürze, Geschmäcker, Rollen und Zusammenspiele. Er startet mit `godot --path . res://kern.tscn`
+oder in der Ausgabe "Versuch Kern" (Merkmal `kern`) und liest vom Spielstand nur Ton und Filmlook, schreibt aber nichts.
+
+- Regel: Räumer (Skelett, Irrlicht, Rollmops) hauen je Schlag so viele Kleine um, wie ihre Zahl sagt. Brecher (Golem, Krähen, Krake)
+  nehmen einem Großen so viel Leben. Kleine haben 1 Leben. Umgehauene bringen Karten, ab Stufe 5 rastet eine Truppe aus.
+- Zehn Abschnitte: drei Stürme, Mauer, Boss, zweimal. Alle Werte stehen oben in `scripts/kern.gd`.
+- `scripts/kern_welt.gd`, `kern_bild.gd`: Bild, mit billiger Haltung für Hunderte Kleine. `kern_hud.gd`: Anzeige. `kern_main.gd`: Schleife.
+- Messen: `godot --headless --path . -s tools/kern.gd -- runs=24 wie=klug` (auch `blind`, `raeumer`, `brecher`, `verlauf=1`).
+  Stand mit 24 Runs: klug 13, blind 0. Nur Räumer scheitern alle am ersten Boss, nur Brecher alle im dritten Sturm.
+- Ansehen: `auto=klug seed=2 sturm=7 stufen=0:7,3:6` hinter `--`.
