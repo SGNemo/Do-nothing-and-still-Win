@@ -9,6 +9,7 @@ const SCHWEBT := {Sim.KRAEHEN: 2.0, Sim.GEIST: 0.5, Sim.IRRLICHT: 0.9}
 
 var tk: Topfkrieg
 var roter := Kessel.new()
+var sud := Color("8fe05a")
 var spos := Vector3.ZERO
 var da_seit := 0.0 # seit wann der rote Topf im Bild ist
 
@@ -45,6 +46,11 @@ func ganz_bunt() -> bool:
 
 func draw(delta: float, alpha: float, moving: bool) -> void:
 	super(delta, alpha, moving)
+	var g := tk.haupt() # der Sud und der Schein um den Topf haben die Farbe des Gerichts
+	sud = sud.lerp(brew if tk.form[g] == 0 else brew.lerp(Topfkrieg.GERICHT[g][2], 0.4 + 0.2 * tk.form[g]), minf(1.0, delta * 3.0))
+	kettle.saft = sud
+	schein.modulate = Color(HOF.lerp(sud, 0.25 + 0.15 * tk.form[g]), HOF.a)
+	kulisse.boden.set_shader_parameter("gc", Vector3(sud.r, sud.g, sud.b))
 	_roter(delta)
 
 func _roter(delta: float) -> void:
@@ -87,6 +93,7 @@ func _einer(u: Topfkrieg.Mann, delta: float, alpha: float) -> void:
 	if s == null:
 		s = Show.new()
 		s.name = name_
+		s.ruhe = 0.0 # sonst steht ein Übergelaufener sekundenlang als Riese da
 		s.f = schar.neu(name_)
 		s.id = u.id
 		s.f.samen = u.id & 63
@@ -151,6 +158,8 @@ func _einer(u: Topfkrieg.Mann, delta: float, alpha: float) -> void:
 		trick._setz(f, Vector3(p.x, 0.15 * absf(sin(dreh * 2.0)), p.z), g, g, 0.0, dreh, s.mitte)
 		_play(f, &"laufen")
 		_shadow(p, 1.0)
+		if u.reihe and randf() < delta * 5.0:
+			trick.staub(p, 0.7, 1)
 		return
 	_play(f, &"angriff" if haut and f.gang.has(&"angriff") else &"laufen" if geht or not f.gang.has(&"warten") else &"warten")
 	f.speed_scale = 1.7 if haut else 1.4
@@ -159,8 +168,11 @@ func _einer(u: Topfkrieg.Mann, delta: float, alpha: float) -> void:
 	var zuck := 0.22 * (1.0 - weh / 0.18) if weh < 0.18 else 0.0
 	f.x = trick.bx * g * (1.0 - 0.05 * w_ + zuck + 0.35 * platt)
 	f.y = trick.by * g * (1.0 + 0.07 * w_ - zuck - 0.35 * platt) + trick.bx * g * (0.5 * vor + 0.06 * w_)
-	f.modulate = Color(1.7, 1.7, 1.7) if weh < 0.09 else Color(1.25, 1.1, 0.8) if u.wild > tk.time else Color.WHITE
+	f.modulate = Color(1.7, 1.7, 1.7) if weh < 0.09 else Color(1.25, 1.1, 0.8) if u.wild > tk.time else Color(1.2, 0.85, 1.5) if u.seite else Color.WHITE
 	var hoch2: float = SCHWEBT.get(u.kind, 0.0) if u.eigen and not u.seite else 0.0
+	if u.kind == Sim.GEIST and u.auf and not u.seite: # die Wiedergekommenen schweben hoch über den anderen
+		hoch2 = 1.9
+		f.modulate = Color(1.15, 1.0, 1.45)
 	f.position = p + trick.bx * vor * 0.8 + Vector3(0, hoch2 + 0.12 * hoch2 * sin(t * 4.0 + u.id), 0)
 	_shadow(p, 0.75 * g / REST)
 
@@ -234,12 +246,28 @@ func play(ev: Dictionary) -> void:
 			shake = maxf(shake, 0.7)
 			kettle.freu(2.4)
 			helfer.jubeln(2.4)
+		"form":
+			for i in 14 + 8 * ev.stufe:
+				_splat(kettle.top(), Topfkrieg.GERICHT[ev.g][2], 6.0, 0.9)
+			kettle.jolt(2.0)
+			kettle.freu(1.6)
+			helfer.jubeln(1.6)
+			trick.beben(v3(tk.kp), 4.0 + 3.0 * ev.stufe, 5.0)
+		"donner":
+			trick.staub(v3(ev.pos), 0.6, 1)
+			if tk.form[Topfkrieg.WETTER] < 3:
+				trick.stoss(Vector2.DOWN, 0.15)
+		"walze":
+			trick.staub(v3(tk.kp + Vector2(3, 0)), 1.6, 4)
+			if ev.n > 5:
+				trick.beben(v3(tk.kp), 8.0, 4.0)
 		"platzt":
 			_fx("explosion-gruen", v3(ev.pos, 0.6), 0.55 * ev.r)
 		"steht_auf":
 			trick.staub(v3(ev.pos), 0.7, 1)
 		"verhext":
-			_fx("zacken-gruen", v3(ev.pos, 0.8), 1.3)
+			if randf() < 0.35:
+				_fx("zacken-gruen", v3(ev.pos, 0.8), 1.0)
 		"wave":
 			trick.staub(kpos, 1.4, 3)
 	rausch.ereignis(ev)

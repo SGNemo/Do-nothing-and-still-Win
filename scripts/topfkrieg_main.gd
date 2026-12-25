@@ -17,6 +17,8 @@ func _regeln(samen: int) -> Kern:
 	if opt.has("kunst"):
 		for p: String in opt.kunst.split(","):
 			s.kunst[int(p)] = true
+	s._formen()
+	s.events.clear()
 	if opt.has("etappe"):
 		s.wave = int(opt.etappe) - 1
 		s.enemies.clear()

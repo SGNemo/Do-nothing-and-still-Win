@@ -5,7 +5,7 @@ func _init() -> void:
 	for a in OS.get_cmdline_user_args():
 		o[a.get_slice("=", 0)] = a.get_slice("=", 1)
 	for p: String in o.get("setz", "").split(",", false): # Werte ausprobieren: setz=MENGE:0.7,WACHE:1
-		(load("res://scripts/topfkrieg.gd") as GDScript).set(p.get_slice(":", 0), float(p.get_slice(":", 1)))
+		(load("res://scripts/topfkrieg.gd") as GDScript).set(p.get_slice(":", 0), float(p.get_slice(":", 1)) if not "/" in p else Array(p.get_slice(":", 1).split("/")).map(func(q: String) -> float: return float(q))) # Listen mit /
 	var runs := int(o.get("runs", 20))
 	for wie: String in o.get("wie", "blind,neu,satt,topf,klug" if o.has("topfkrieg") else "blind,futter,zweier,klug" if o.has("schmelze") else "blind,raeumer,brecher,klug").split(","):
 		var siege := 0

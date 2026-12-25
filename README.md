@@ -413,5 +413,9 @@ Startet mit `godot --path . res://topfkrieg.tscn` oder in der Ausgabe "Versuch T
 - Karten gibt es für jeden geplatzten Topf und für Umgehauene, damit auch jemand Hilfe bekommt, der feststeckt.
 - `scripts/topfkrieg.gd`: Regeln und alle Werte (oben). `topfkrieg_welt.gd`: Bild, `topfkrieg_bild.gd`: Geschosse und Ringe, `topfkrieg_hud.gd`: Anzeige und Karten.
 - Falle: Truppen und Gegner zählen ihre Arten beide ab 0 (Golem ist 3, ein Boss auch). Immer über `chef()` und `fremd()` fragen.
-- Messen: `godot --headless --path . -s tools/kern.gd -- topfkrieg=1 runs=8 wie=klug` (auch `blind`, `neu`, `satt`, `topf`), Werte ohne Codeänderung: `setz=MENGE:1.4,ZAEHER:0.5`.
+- Fünf Gerichte (`GERICHT`): Jede Zutat gehört zu genau einem, jede Karte dafür zählt einen Punkt. Bei 3, 7 und 11 kippt das Gericht in die nächste Form,
+  bis zu Knochenarmee, Feuerwand, Dauergewitter, Mopswalze oder Geisterheer. Was eine Form tut, steht in `_gerichte`, `_stirbt` und `_todesfolgen`,
+  gezeichnet wird sie in `topfkrieg_bild.gd`. Eine der drei Karten führt immer das stärkste Gericht weiter.
+- Die fünf Gerichte einzeln messen: `wie=g0` bis `wie=g4`, dazu `wie=breit` (von allem etwas, soll verlieren).
+- Messen: `godot --headless --path . -s tools/kern.gd -- topfkrieg=1 runs=8 wie=klug` (auch `blind`, `neu`, `satt`, `topf`), Werte ohne Codeänderung: `setz=MENGE:1.4,ZAEHER:0.5`, Listen mit Schrägstrich: `setz=MUMM:2/0.5/1/1/1`.
 - Ansehen: `auto=klug seed=6 etappe=6 topf=0*2,8*2,4 kunst=0` hinter `--` (Art und Stufe).

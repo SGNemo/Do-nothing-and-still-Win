@@ -30,7 +30,7 @@ static var WERTE := {
 	MOPS: [1, 14, 2, 0.0, 1.5, 8.5, 7.5],
 	HASE: [1, 5, 0, 1.0, 5.0, 3.4, 9.0],
 	HUHN: [1, 6, 0, 1.6, 5.0, 3.4, 9.0],
-	GEIST: [2, 5, 1, 1.1, 1.4, 3.8, 8.0]}
+	GEIST: [2, 6, 2, 1.1, 1.4, 3.8, 8.0]}
 static var GEGNER := { # Leben, haut so viel weg, Pause, reicht so weit, Meter je Sekunde
 	SCHLAEGER: [2, 1, 1.0, 1.3, 3.8],
 	WERFER: [3, 2, 1.9, 8.0, 3.2],
@@ -54,7 +54,7 @@ static var BRUEHT := [3.0, 4.6, 3.0] # jeder Topf verbrüht alle so viele Sekund
 static var PANZER := 0.45 # Leben des roten Topfs mal so viel
 static var WIRD_WILDER := 0.008 # um so viel je Sekunde kocht der rote Topf schneller, damit nichts ewig steht
 static var WUETIG := 0.4 # und hauen je Etappe so viel mehr weg
-static var ZAEHER := 0.7 # Gegner halten je Etappe so viel mehr aus
+static var ZAEHER := 1.0 # Gegner halten je Etappe so viel mehr aus
 static var MENGE := 1.6 # alle Schübe mal so groß
 static var WACHE := 0.6 # so viele große Schübe stehen beim Start einer Etappe schon da
 
@@ -86,12 +86,34 @@ const WAS := { # was er macht, ein Satz
 const HEISSER := 0.17
 enum { FEUER_AN, SCHMAUS, RACHE_, BRUEHE, KELLE, ABSCHIED }
 const TOPFKARTE: Array = [ # Name, was sie macht, wie oft es sie gibt
-	["Mehr Feuer", "Der ganze Topf kocht ein Sechstel schneller.", 3],
+	["Mehr Feuer", "Der ganze Topf kocht ein Sechstel schneller.", 2],
 	["Leichenschmaus", "Jeder deiner Toten lässt den Topf ein Stück schneller fertig werden.", 2],
 	["Rache", "Stirbt einer, hauen alle neben ihm doppelt so schnell.", 1],
-	["Dicke Brühe", "Alle halten ein Drittel mehr aus.", 3],
-	["Volle Kelle", "Jede vierte Portion kommt doppelt.", 2],
+	["Dicke Brühe", "Alle halten ein Drittel mehr aus.", 2],
+	["Volle Kelle", "Jede vierte Portion kommt doppelt.", 1],
 	["Letzter Gruß", "Wer stirbt, reißt den neben sich mit.", 2]]
+
+## Fünf Gerichte. Jede Zutat gehört zu genau einem, jede Stufe und jedes Kunststück zählt eins. Bei BRAUCHT kippt der ganze Topf in die nächste Form.
+## So hat jeder Build ein Ziel, das man vom ersten Mal an auf der Karte sieht, und am Ende sieht der Kampf bei jedem anders aus.
+enum {BEIN, BRAND, WETTER, WALZE, GEISTER}
+const BRAUCHT := [3, 7, 11]
+const GERICHT: Array = [ # Name, Zutaten, Farbe, was es auf jeder Stufe tut, Name der Endform
+	["Knochenbrühe", [SKELETT, GOLEM], Color("f3e6bd"), ["Jeder sechste Umgehauene steht als dein Skelett auf.", "Jeder dritte Umgehauene steht als dein Skelett auf.", "Jeder Umgehauene steht als dein Skelett auf."], "Armee der Knochen"],
+	["Feuertopf", [FEUER, SCHLEIM], Color("ff7a2e"), ["Wo es knallt, brennt der Boden weiter.", "Der Boden brennt doppelt so weit.", "Eine Feuerwand steht quer vor deinen Leuten."], "Feuerwand"],
+	["Donnerwetter", [IRRLICHT, KRAEHEN], Color("5fd8f5"), ["Alle paar Sekunden schlägt ein Blitz ein.", "Es blitzt doppelt so oft.", "Ein Gewitter hängt über den Gegnern und hört nicht mehr auf."], "Dauergewitter"],
+	["Kugelhagel", [MOPS, HASE], Color("e8a54a"), ["Ab und zu rollen drei Möpse nebeneinander los.", "Fünf Möpse rollen nebeneinander los.", "Neun Möpse nebeneinander walzen das ganze Feld platt."], "Mopswalze"],
+	["Geistersuppe", [GEIST, HUHN], Color("c9a2f2"), ["Jeder vierte deiner Toten kommt als Geist zurück.", "Zwei von fünf deiner Toten kommen als Geist zurück.", "Drei von fünf deiner Toten kommen als Geist zurück."], "Geisterheer"]]
+static var STEHT_AUF := [0.0, 0.167, 0.334, 1.0]
+static var SPUKT := [0.0, 0.25, 0.4, 0.6]
+static var BRENNT_R := [0.0, 1.5, 2.6, 2.8]
+static var BRENNT_W := 0.45 # je halbe Sekunde, wächst mit der Etappe
+static var WAND_W := 0.9
+static var DONNER := [99.0, 3.4, 1.7, 0.55] # Pause zwischen zwei Einschlägen
+static var DONNER_W := 3.0
+static var MUMM := [2.2, 0.5, 1.2, 1.5, 1.8] # so viel mehr hauen die Leute eines fertigen Gerichts weg
+static var REIHE := [0, 3, 5, 9]
+static var WALZE_W := 2.0
+static var REIHE_T := [99.0, 11.0, 10.0, 7.5]
 
 class Mann extends Sim.Unit:
 	var eigen := false
@@ -107,6 +129,7 @@ class Mann extends Sim.Unit:
 	var schon := {} # Rollmops: wen er schon hatte
 	var seite := false # übergelaufen
 	var weg_t := 0.0
+	var reihe := false # Rollmops aus einer Walze: rollt stur geradeaus
 
 class Zutat:
 	var id := 0
@@ -133,6 +156,13 @@ var geholt := 0 # übergelaufene
 var ueber_n := 0
 var knapp := 1.0 # niedrigstes Leben
 var wahl_art := {} # nur zum Messen
+var form: Array[int] = [0, 0, 0, 0, 0] # je Gericht die Stufe, 0 bis 3
+var brennt: Array = [] # Ort, Weite, bis wann
+var brenn_t := 0.0
+var donner_t := 2.0
+var reihe_t := 2.0
+var steht := 0.0 # zählt Umgehauene, bis wieder einer aufsteht
+var spukt := 0.0
 
 func _init(s: int, with_events := false, _load := {}) -> void:
 	PLAN = []
@@ -201,6 +231,106 @@ func zutat(id: int) -> Zutat:
 			return z
 	return null
 
+static func gericht_von(k: int) -> int:
+	for g in GERICHT.size():
+		if k in GERICHT[g][1]:
+			return g
+	return -1
+
+## Zu welchem Gericht eine Karte gehört, -1 für den ganzen Topf
+func gericht(id: String) -> int:
+	return -1 if id[0] == "t" else gericht_von(zutat(num(id)).kind if id[0] == "s" else num(id))
+
+func punkte(g: int) -> int:
+	var n := 0
+	for z in topf:
+		if gericht_von(z.kind) == g:
+			n += z.stufe
+	for k: int in kunst:
+		if gericht_von(k) == g and hat(k):
+			n += 1
+	return n
+
+## Das Gericht mit den meisten Punkten
+func haupt() -> int:
+	var b := 0
+	for g in GERICHT.size():
+		if punkte(g) > punkte(b):
+			b = g
+	return b
+
+func _formen() -> void:
+	for g in GERICHT.size():
+		var n := punkte(g)
+		var neu := BRAUCHT.filter(func(q: int) -> bool: return n >= q).size()
+		if neu > form[g] and record_events:
+			events.append({"e": "form", "g": g, "stufe": neu})
+		if neu > form[g]: # sofort zeigen, was es kann
+			donner_t = 0.4
+			reihe_t = 0.6
+		form[g] = neu
+
+## So hieße der Topf auf der Speisekarte
+func topfname() -> String:
+	var a := haupt()
+	if form[a] == 0:
+		return "Eintopf"
+	var n: String = GERICHT[a][4] if form[a] == 3 else GERICHT[a][0]
+	var b := -1
+	for g in GERICHT.size():
+		if g != a and form[g] > 0 and (b < 0 or punkte(g) > punkte(b)):
+			b = g
+	return n + (" und " + GERICHT[b][4] if form[b] == 3 else " mit etwas " + GERICHT[b][0]) if b >= 0 else n
+
+func wand_x() -> float:
+	return kp.x + 3.6 + front * (WEIT - 4.0)
+
+func _brennt_an(wo: Vector2) -> void:
+	if form[BRAND] > 0:
+		brennt.append([wo, BRENNT_R[form[BRAND]], time + 3.0])
+		if brennt.size() > 16:
+			brennt.pop_front()
+
+func _gerichte() -> void:
+	if form[BRAND] > 0:
+		brennt = brennt.filter(func(b: Array) -> bool: return b[2] > time)
+		brenn_t -= TICK
+		if brenn_t <= 0.0:
+			brenn_t = 0.5
+			for e: Mann in enemies:
+				if e.air > 0.0 or e.gone:
+					continue
+				if form[BRAND] == 3 and absf(e.pos.x - wand_x()) < 1.3:
+					_verletze(e, WAND_W * (1.0 + ZAEHER * wave), null, e.pos - Vector2(1, 0), 2.0)
+					continue
+				for b: Array in brennt:
+					if e.pos.distance_squared_to(b[0]) < b[1] * b[1]:
+						_verletze(e, BRENNT_W * (1.0 + ZAEHER * wave), null, b[0], 1.5)
+						break
+	if form[WETTER] > 0:
+		donner_t -= TICK
+		if donner_t <= 0.0:
+			donner_t = DONNER[form[WETTER]] * rng.randf_range(0.7, 1.3)
+			var da: Array[Unit] = enemies.filter(func(e: Unit) -> bool: return e.air <= 0.0 and not e.gone)
+			if not da.is_empty():
+				var wo := da[rng.randi_range(0, da.size() - 1)].pos
+				_rundum(wo, 1.9, DONNER_W * (1.0 + ZAEHER * wave), null, enemies)
+				if record_events:
+					events.append({"e": "donner", "pos": wo})
+	if form[WALZE] > 0:
+		reihe_t -= TICK
+		if reihe_t <= 0.0:
+			reihe_t = REIHE_T[form[WALZE]]
+			var n: int = REIHE[form[WALZE]]
+			for i in n:
+				var u := _huepf(MOPS, i, n)
+				u.reihe = true
+				u.weh *= WALZE_W
+				u.spur = (i - (n - 1) * 0.5) * (2.0 * BREIT / 9.0)
+				_sprung(u, kp + Vector2(4.0, u.spur), 0.9)
+			if record_events:
+				events.append({"e": "walze", "n": n})
+
 ## So viele kommen je Portion heraus
 static func stueck(k: int, st: int) -> int:
 	return maxi(st, ceili(WERTE[k][0] * (1.0 + 0.5 * (st - 1))))
@@ -240,7 +370,7 @@ func _huepf(k: int, i: int, n: int) -> Mann:
 	var w: Array = WERTE[k]
 	var u := _mann(k, kp, true)
 	u.max_hp = haelt(k)
-	u.weh = w[2]
+	u.weh = w[2] * (1.0 + MUMM[gericht_von(k)] * form[gericht_von(k)] / 3.0)
 	u.takt = w[3]
 	u.ran = w[4]
 	u.tempo = w[5]
@@ -340,6 +470,7 @@ func step() -> void:
 		return
 	sturm_t += TICK
 	_kochen()
+	_gerichte()
 	schub_t -= TICK
 	if schub_t <= 0.0:
 		_schub()
@@ -614,6 +745,7 @@ func _fliegen() -> void:
 		var ziele := enemies if s[6] else troops
 		if s[5] > 0.0:
 			_rundum(s[1], s[5], s[4], null, ziele)
+			_brennt_an(s[1])
 			if record_events:
 				events.append({"e": "brennt", "pos": s[1], "r": s[5]})
 		elif s[8] != null and not s[8].gone and s[8].air <= 0.0 and s[8].pos.distance_to(s[1]) < 2.0:
@@ -645,7 +777,8 @@ func _blitzt(u: Mann, t: Unit, feinde: Array[Unit]) -> void:
 func _rollt(u: Mann) -> void:
 	u.vel = Vector2.RIGHT
 	u.pos.x += u.tempo * TICK
-	u.pos.y = move_toward(u.pos.y, u.target.pos.y if u.target != null and u.target.pos.x > u.pos.x else kp.y + u.spur * 0.5, 2.5 * TICK)
+	if not u.reihe:
+		u.pos.y = move_toward(u.pos.y, u.target.pos.y if u.target != null and u.target.pos.x > u.pos.x else kp.y + u.spur * 0.5, 2.5 * TICK)
 	for e: Mann in enemies:
 		if e.gone or e.air > 0.0 or u.schon.has(e.id) or e.pos.distance_squared_to(u.pos) > (6.0 if chef(e) else 2.6):
 			continue
@@ -719,6 +852,10 @@ func _stirbt(e: Mann, von: Vector2, weit: float, _fern: bool) -> void:
 		_todesfolgen(e)
 	else:
 		umgehauen += 1
+		steht += STEHT_AUF[form[BEIN]]
+		if steht >= 1.0 and zug <= 0.0 and gp_hp > 0.0:
+			steht -= 1.0
+			_kommt_wieder(SKELETT, e.pos)
 	var dir := e.pos - von
 	dir = (dir.normalized() if dir.length_squared() > 0.01 else Vector2(-1 if e.eigen else 1, 0)).rotated(rng.randf_range(-0.5, 0.5))
 	if e.kind == SCHLEIM and e.eigen and not e.seite:
@@ -730,9 +867,27 @@ func _stirbt(e: Mann, von: Vector2, weit: float, _fern: bool) -> void:
 
 var _laeufer: Array[Mann] = [] # wechseln am Ende des Schritts die Seite
 
+## Einer steht dort auf, wo gerade jemand fiel. Er selbst löst das nicht noch einmal aus.
+func _kommt_wieder(k: int, wo: Vector2) -> void:
+	if troops.size() >= MAX_EIGEN:
+		return
+	var u := _huepf(k, 0, 1)
+	u.pos = wo
+	u.prev = wo
+	u.auf = true
+	_sprung(u, wo + Vector2(rng.randf_range(-0.6, 0.6), 0), 0.5)
+	u.hoehe = 1.2
+	if record_events:
+		events.append({"e": "kommt_wieder", "kind": k, "pos": wo})
+
 func _todesfolgen(e: Mann) -> void:
 	if e.seite:
 		return
+	if not (e.kind == GEIST and e.auf):
+		spukt += SPUKT[form[GEISTER]]
+		if spukt >= 1.0:
+			spukt -= 1.0
+			_kommt_wieder(GEIST, e.pos)
 	if extra[SCHMAUS] > 0:
 		for z in topf:
 			z.t -= 0.025 * extra[SCHMAUS]
@@ -744,6 +899,7 @@ func _todesfolgen(e: Mann) -> void:
 		SCHLEIM:
 			var r: float = FLAECHE[SCHLEIM] * (1.6 if kunst.has(SCHLEIM) else 1.0)
 			_rundum(e.pos, r, e.weh * (1.0 + 0.15 * wave), null, enemies)
+			_brennt_an(e.pos)
 			if record_events:
 				events.append({"e": "platzt", "pos": e.pos, "r": r})
 		FEUER:
@@ -814,38 +970,43 @@ func _segeln(e: Unit) -> void:
 func _offer() -> void:
 	player_level += 1
 	level_times.append(time)
-	var r: Array[String] = []
-	var los: Array[int] = []
+	var je: Array = [[], [], [], [], [], []] # je Gericht, zuletzt der ganze Topf
 	for k in ZUTATEN:
-		var da := topf.filter(func(z: Zutat) -> bool: return z.kind == k).size()
-		for i in 3 if da == 0 else 1 if da == 1 else 0:
-			los.append(k)
-	while r.size() < 3 and not los.is_empty():
-		var k := los[card_rng.randi_range(0, los.size() - 1)]
-		r.append("r%d" % k)
-		los = los.filter(func(q: int) -> bool: return q != k)
-	var s: Array[String] = []
+		if topf.filter(func(z: Zutat) -> bool: return z.kind == k).size() < 2 and _lohnt_neu(k):
+			je[gericht_von(k)].append("r%d" % k)
+		if hat(k) and not kunst.has(k):
+			je[gericht_von(k)].append("a%d" % k)
 	for z in topf:
 		if z.stufe < 4:
-			s.append("s%d" % z.id)
-	var a: Array[String] = []
-	for k: int in KUNST:
-		if hat(k) and not kunst.has(k):
-			a.append("a%d" % k)
-	var t: Array[String] = []
+			je[gericht_von(z.kind)].append("s%d" % z.id)
 	for i in TOPFKARTE.size():
 		if extra[i] < TOPFKARTE[i][2]:
-			t.append("t%d" % i)
-	for l: Array in [s, a, t]:
+			je[5].append("t%d" % i)
+	for l: Array in je:
 		_wuerfeln(l)
 	var wahl: Array[String] = []
-	var folge: Array = [r, r, r] if taken == 0 else [r, s, a if card_rng.randf() < 0.5 else t] if topf.size() < PLAETZE else [[s, r][int(card_rng.randf() < 0.45)], a, t]
-	for q: Array in folge + [t, s, r, a, t]:
-		if wahl.size() < 3 and not q.is_empty():
-			wahl.append(q.pop_front())
+	var folge: Array = [0, 1, 2, 3, 4]
+	_wuerfeln(folge)
+	if taken == 0: # drei verschiedene Richtungen, jede mit ihrer ersten Zutat
+		folge.erase(BEIN)
+		folge = [BEIN] + folge
+		for g: int in folge.slice(0, 3):
+			wahl.append("r%d" % GERICHT[g][1][0])
+	else: # eine Karte führt immer den stärksten Topf weiter, eine ist eine andere Richtung, die dritte ist offen
+		folge.sort_custom(func(x: int, y: int) -> bool: return punkte(x) > punkte(y))
+		var zweit: int = folge[1] if card_rng.randf() < 0.6 else folge[card_rng.randi_range(2, 4)]
+		var dritt: int = 5 if card_rng.randf() < 0.3 else folge[card_rng.randi_range(0, 4)]
+		for g: int in [folge[0], zweit, dritt] + folge + [5]:
+			if wahl.size() < 3 and not je[g].is_empty():
+				wahl.append(je[g].pop_front())
 	_wuerfeln(wahl)
 	offer.assign(wahl)
 	paused = true
+
+## Ist der Topf voll, darf eine neue Zutat nie etwas aus dem eigenen Gericht verdrängen, das wäre keine Hilfe.
+func _lohnt_neu(k: int) -> bool:
+	var w := fliegt_raus()
+	return w == null or gericht_von(w.kind) != gericht_von(k)
 
 func _wuerfeln(a: Array) -> void:
 	for i in range(a.size() - 1, 0, -1):
@@ -854,13 +1015,14 @@ func _wuerfeln(a: Array) -> void:
 		a[i] = a[j]
 		a[j] = t
 
-## Ist der Topf voll, muss für eine neue Zutat die kleinste heraus. Die Karte sagt, welche.
+## Ist der Topf voll, muss für eine neue Zutat eine heraus, und zwar aus dem schwächsten Gericht. Die Karte sagt, welche.
 func fliegt_raus() -> Zutat:
 	if topf.size() < PLAETZE:
 		return null
 	var z := topf[0]
 	for q in topf:
-		if q.stufe < z.stufe:
+		var a := punkte(gericht_von(q.kind)) * 10 + q.stufe
+		if a < punkte(gericht_von(z.kind)) * 10 + z.stufe:
 			z = q
 	return z
 
@@ -882,6 +1044,7 @@ func take(id: String) -> bool:
 			kunst[k] = true
 		"t":
 			extra[k] += 1
+	_formen()
 	wahl_art[id[0]] = wahl_art.get(id[0], 0) + 1
 	verlauf.append([snappedf(sturm_t, 1.0), wave + 1, id, offer, roundi(hp / max_hp * 100.0)])
 	if record_events:
@@ -893,6 +1056,8 @@ func take(id: String) -> bool:
 func tipp() -> String:
 	if won:
 		return ""
+	if form[haupt()] < 2:
+		return "Kein Gericht wurde richtig fertig. Bleib länger bei einem, dann kippt es in seine nächste Form."
 	if topf.size() < 4:
 		return "In deinem Topf waren nur %d Zutaten. Jede mehr spuckt zusätzlich ihre eigenen Leute." % topf.size()
 	if ETAPPEN[wave][2] > 2 and not hat(KRAEHEN):
@@ -901,7 +1066,7 @@ func tipp() -> String:
 		return "Die Großen haben deine Leute zerlegt. Bombenschleime tun ihnen weh, und ein Geist holt sie auf deine Seite."
 	return "Deine Leute sterben sowieso. Mach etwas daraus, zum Beispiel mit Letzter Gruß oder Leichenschmaus."
 
-## wie: blind, neu (nur Zutaten), satt (nur Portionen), topf (nur Karten für den ganzen Topf), klug
+## wie: g0 bis g4 (ein Gericht, danach das zweitstärkste), breit (nie zweimal dasselbe), blind, neu (nur Zutaten), satt (nur Portionen), topf (nur Karten für den ganzen Topf), klug
 func automat(wie: String, zufall: RandomNumberGenerator) -> void:
 	var wahl: String = offer[zufall.randi_range(0, offer.size() - 1)]
 	if wie != "blind":
@@ -910,7 +1075,19 @@ func automat(wie: String, zufall: RandomNumberGenerator) -> void:
 		for id in offer:
 			var k := num(id)
 			var w := zufall.randf() * 0.5
+			if wie[0] == "g" and wie.length() == 2:
+				var g := gericht(id)
+				if g == int(wie[1]):
+					w += 12.0 if punkte(g) < BRAUCHT[2] else 5.0 # erst das Ziel, dann alles andere
+				elif g >= 0:
+					w += 4.0 + (punkte(g) if punkte(g) < BRAUCHT[2] else 0) * 0.5
+				else:
+					w += 4.5
+				if id[0] == "r" and taken < 6:
+					w += 1.0
 			match wie:
+				"breit":
+					w += 9.0 - (punkte(gericht(id)) if gericht(id) >= 0 else 3)
 				"neu":
 					w += 9.0 if id[0] == "r" else 0.0
 				"satt":
