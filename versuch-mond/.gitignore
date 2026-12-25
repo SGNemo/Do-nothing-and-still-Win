@@ -1,0 +1,7 @@
+.godot/
+build/
+*.import
+*.uid
+bild/
+ton/
+skripte/kulissen_teile.gd
