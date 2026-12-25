@@ -23,7 +23,38 @@ const GAGS := {
 	"bombe": {"name": "Bombenschleim", "weit": 2, "sonder": "bumm", "text": "2 nach rechts. Reißt alle mit, die in der Nähe sind."},
 	"falltuer": {"name": "Falltür", "weit": 0, "sonder": "falltuer", "text": "Er fällt hinein und kommt oben an Marke 1 wieder heraus."},
 	"klavier": {"name": "Klavier", "weit": 0, "sonder": "klavier", "text": "Schlusspointe: dreimal so viele Lacher, danach ist er platt."},
+	"torte": {"name": "Torte", "weit": -2, "mal": 2, "text": "Mitten ins Gesicht: 2 zurück und doppelt so viele Lacher."},
+	"skelett": {"name": "Skelett", "weit": 1, "oft": 2, "text": "Stellt ein Bein: 1 nach rechts. Klappt bei jedem Schurken zweimal."},
+	"kanone": {"name": "Kanone", "weit": 6, "halt": 0.55, "text": "Schießt ihn 6 nach rechts."},
+	"rollmops": {"name": "Rollmops", "weit": 3, "sonder": "rollen", "text": "Rollt ihn 3 nach rechts. Er reißt jeden um, der im Weg steht."},
+	"feuer": {"name": "Feuerteufel", "weit": 2, "sonder": "feuer", "text": "2 nach rechts. Mit brennender Hose zählt jeder weitere Gag wie zwei."},
+	"pilz": {"name": "Pilz", "weit": 0, "sonder": "pilz", "text": "Wirft ihn dahin zurück, wo er hergeflogen kam."},
+	"irrlicht": {"name": "Irrlicht", "weit": 1, "sonder": "blind", "text": "1 nach rechts. Geblendet fliegt er beim nächsten Gag falsch herum."},
+	"drehtuer": {"name": "Drehtür", "weit": 1, "mal_gag": 3, "halt": 0.6, "text": "Drei Runden, zählt wie drei Gags. Dann 1 nach rechts."},
+	"wippe": {"name": "Wippe", "weit": 0, "sonder": "wippe", "text": "Wirft ihn noch mal genauso weit, wie er gerade geflogen ist."},
+	"magnet": {"name": "Magnet", "weit": 0, "sonder": "ziehen", "text": "Zieht ihn zum nächsten Gag links, egal wie weit."},
+	"eimer": {"name": "Wassereimer", "weit": 2, "sonder": "nass", "text": "2 nach rechts. Nass rutscht er auf der nächsten leeren Marke weiter."},
+	"mausefalle": {"name": "Mausefalle", "weit": 1, "sonder": "falle", "text": "1 nach rechts. Bleibt an ihm hängen: Jeder weitere Gag bringt 3 Lacher extra."},
 }
+## Kommt einer aus dem ersten Gag direkt in den zweiten, passiert mehr. mal: Lacher, weit: so viel weiter, mit: reißt alle im Umkreis mit,
+## sonder: weiter = bis zum nächsten Gag, neu = alle Gags klappen bei ihm noch einmal, heil = das Klavier beendet nichts
+const KOMBIS := {
+	"krake>banane": {"name": "Seifenoper", "mal": 3, "sonder": "weiter", "text": "Er rutscht bis zum nächsten Gag."},
+	"eimer>feuer": {"name": "Dampfkessel", "mal": 3, "weit": 3, "mit": 1.5, "text": "Es zischt, und alle in der Nähe fliegen mit."},
+	"feuer>bombe": {"name": "Feuerwerk", "mal": 3, "mit": 3.2, "text": "Reißt die halbe Bühne mit."},
+	"feder>klavier": {"name": "Klavierkonzert", "mal": 2, "sonder": "heil", "text": "Er springt aus dem Klavier wieder heraus und stolpert weiter."},
+	"geist>falltuer": {"name": "Vor Schreck im Boden", "mal": 2, "sonder": "neu", "text": "Alle Gags klappen bei ihm noch einmal."},
+	"torte>huhn": {"name": "Frühstück", "mal": 5, "text": "Das Huhn pickt die Torte ab. Fünfmal so viele Lacher."},
+	"golem>wippe": {"name": "Volltreffer", "mal": 3, "weit": 2, "text": "Fliegt 2 weiter."},
+	"kanone>magnet": {"name": "Kanonenkugel am Band", "mal": 4, "mit": 1.5, "text": "Kommt zurück und nimmt alle an der Landestelle mit."},
+	"skelett>drehtuer": {"name": "Knochenmühle", "mal": 3, "text": "Dreht dreimal so schnell."},
+	"mausefalle>geist": {"name": "Massenpanik", "mal": 2, "mit": 2.5, "text": "Sein Schrei jagt alle anderen mit zurück."},
+	"irrlicht>harke": {"name": "Blinde Kuh", "mal": 5, "sonder": "weiter", "text": "Er tappt weiter bis zum nächsten Gag."},
+	"rollmops>kraehen": {"name": "Fliegender Fisch", "mal": 3, "mit": 1.6, "text": "Die Krähen nehmen gleich alle mit."},
+}
+const EINFACH: Array[String] = ["banane", "golem", "feder", "geist", "huhn", "harke", "torte", "skelett", "kanone"]
+## Wie lange und wie hoch er nach diesem Gag fliegt, gegenüber dem Üblichen
+const FLUG := {"banane": [0.85, 0.05], "golem": [0.8, 0.5], "feder": [1.45, 1.6], "geist": [1.2, 0.0], "huhn": [1.2, 0.35], "harke": [1.3, 0.05], "krake": [1.2, 0.0], "hase": [1.3, 0.5], "bombe": [1.15, 1.3], "torte": [1.0, 0.35], "skelett": [1.1, 0.6], "kanone": [0.7, 0.45], "rollmops": [1.0, 0.0], "feuer": [1.0, 0.0], "pilz": [1.25, 1.3], "irrlicht": [1.3, 0.0], "drehtuer": [1.2, 0.0], "wippe": [1.25, 1.5], "eimer": [0.9, 0.05], "mausefalle": [1.2, 0.7]}
 const REGIE := {
 	"tritt": {"name": "Tritt vom Star", "text": "Der Kessel steht rechts und tritt jeden einmal 5 zurück."},
 	"bohnern": {"name": "Frisch gebohnert", "text": "Auf einer leeren Marke rutscht jeder erst mal eins weiter."},
@@ -45,11 +76,11 @@ const SCHURKEN := {
 ## ziel: Lacher für einen vollen Saal. rollen: so viele Filmrollen gibt es für die Szene dazu
 const SZENEN: Array[Dictionary] = [
 	{"name": "Der Teufel kommt", "welt": "friedhof", "wer": ["teufel"], "ziel": 5, "rollen": 6, "abstand": 1.0},
-	{"name": "Drei auf einen Streich", "welt": "friedhof", "wer": ["teufel", "teufel", "teufel"], "ziel": 50, "rollen": 3, "abstand": 1.1},
-	{"name": "Die schweren Jungs", "welt": "western", "wer": ["fass", "fass", "teufel", "fass", "koloss"], "ziel": 240, "rollen": 3, "abstand": 0.9},
-	{"name": "Leichte Beute", "welt": "western", "wer": ["auge", "dieb", "auge", "dieb", "auge", "dieb"], "ziel": 550, "rollen": 3, "abstand": 0.8},
-	{"name": "Überfall zu zehnt", "welt": "krimi", "wer": ["ganove", "fass", "auge", "dieb", "ganove", "koloss", "dieb", "auge", "ganove", "fass"], "ziel": 1700, "rollen": 3, "abstand": 0.6},
-	{"name": "Die Premiere", "welt": "krimi", "wer": ["teufel", "ganove", "dieb", "teufel", "auge", "fass", "ganove", "dieb", "teufel", "koloss", "auge", "ganove", "teufel", "dieb", "fass", "ganove", "teufel", "auge", "dieb", "ganove", "koloss", "teufel", "dieb", "ganove"], "ziel": 5500, "rollen": 3, "abstand": 0.4},
+	{"name": "Drei auf einen Streich", "welt": "friedhof", "wer": ["teufel", "teufel", "teufel"], "ziel": 60, "rollen": 3, "abstand": 1.1},
+	{"name": "Die schweren Jungs", "welt": "western", "wer": ["fass", "fass", "teufel", "fass", "koloss"], "ziel": 320, "rollen": 3, "abstand": 0.9},
+	{"name": "Leichte Beute", "welt": "western", "wer": ["auge", "dieb", "auge", "dieb", "auge", "dieb"], "ziel": 700, "rollen": 3, "abstand": 0.8},
+	{"name": "Überfall zu zehnt", "welt": "krimi", "wer": ["ganove", "fass", "auge", "dieb", "ganove", "koloss", "dieb", "auge", "ganove", "fass"], "ziel": 2300, "rollen": 3, "abstand": 0.6},
+	{"name": "Die Premiere", "welt": "krimi", "wer": ["teufel", "ganove", "dieb", "teufel", "auge", "fass", "ganove", "dieb", "teufel", "koloss", "auge", "ganove", "teufel", "dieb", "fass", "ganove", "teufel", "auge", "dieb", "ganove", "koloss", "teufel", "dieb", "ganove"], "ziel": 11000, "rollen": 3, "abstand": 0.4, "rolle": 50.0},
 ]
 
 # --- Der Lauf durch den ganzen Film
@@ -60,6 +91,7 @@ var szene := 0
 var rollen := 0
 var klappe_nr := 0 # wievielte Klappe dieser Szene
 var angebot: Array[String] = []
+var fundus: Array[String] = [] # diese Gags gibt es in diesem Film
 var verdient := {} # Gag: Lacher im ganzen Film
 var bestes := 0 # meiste Lacher in einer Klappe
 var laengste := 0 # längste Kette
@@ -69,15 +101,40 @@ func neu(saat: int) -> void:
 	buehne.resize(MARKEN)
 	buehne.fill(null)
 	rollen = SZENEN[0].rollen
+	_fundus()
 	ziehen()
+
+## Jeder Film hat seinen eigenen Fundus: drei bis vier vollständige Kombis, dazu einfache Gags, zusammen vierzehn
+func _fundus() -> void:
+	fundus.clear()
+	var paare := KOMBIS.keys()
+	while fundus.size() < 7:
+		for id: String in paare.pop_at(wuerfel.randi() % paare.size()).split(">"):
+			if id not in fundus:
+				fundus.append(id)
+	var rest: Array = GAGS.keys()
+	var einfache := 0
+	for id in fundus:
+		einfache += 1 if id in EINFACH else 0
+	while fundus.size() < 14:
+		var id: String = rest.pop_at(wuerfel.randi() % rest.size())
+		if id in fundus or einfache < 6 and id not in EINFACH:
+			if id not in fundus:
+				rest.append(id)
+			continue
+		einfache += 1 if id in EINFACH else 0
+		fundus.append(id)
 
 func ziehen() -> void:
 	var topf: Array[String] = []
-	for id: String in GAGS:
-		var selten: bool = GAGS[id].has("sonder")
-		if szene == 0 and klappe_nr < 2 and selten:
+	for id in fundus:
+		if szene == 0 and klappe_nr < 2 and id not in EINFACH:
 			continue # erst die einfachen
-		for i in 2 if selten else 3:
+		var n := 2
+		for b: Variant in buehne:
+			if b != null and (b.id == id or KOMBIS.has(b.id + ">" + id) or KOMBIS.has(id + ">" + b.id)):
+				n += 1 # was zur Bühne passt, kommt öfter
+		for i in n:
 			topf.append(id)
 	angebot.clear()
 	while angebot.size() < 3:
@@ -168,6 +225,17 @@ class Schurke:
 	var zuletzt := -1 # auf dieser Marke gerade gelandet
 	var marke := -1 # Gag, der ihn gerade hat
 	var gerempelt := 0
+	var letzter := "" # Gag davor, für die Kombis
+	var stil := "" # so fliegt er gerade
+	var kombi := {} # wirkt beim Abflug
+	var kombis := [] # hatte er schon
+	var flug := 0 # letzte Weite in Marken
+	var brennt := false
+	var nass := false
+	var blind := false
+	var falle := 0
+	var russ := false
+	var torte := false
 	var fall := false # kommt aus der Falltür von oben
 
 class Dreh:
@@ -175,6 +243,7 @@ class Dreh:
 	var buehne: Array = []
 	var regie: Array[String] = []
 	var zeit := 0.0
+	var laenge := ROLLE
 	var lacher := 0
 	var laengste := 0
 	var je_gag := {}
@@ -187,6 +256,7 @@ class Dreh:
 		regie = r
 		var wann := 0.0
 		var i := 0
+		laenge = float(s.get("rolle", ROLLE))
 		for art: String in s.wer:
 			for n in 2 if "doppel" in r and i % 2 == 0 else 1:
 				var k := Schurke.new()
@@ -211,14 +281,14 @@ class Dreh:
 			if k.zustand != WEG:
 				fertig = false
 				_einer(k, dt)
-		if zeit >= ROLLE:
+		if zeit >= laenge:
 			fertig = true
 
 	func _einer(k: Schurke, dt: float) -> void:
 		k.t += dt
 		match k.zustand:
 			DRAUSSEN:
-				if zeit >= k.warte:
+				if zeit >= k.warte and _tuer_frei():
 					k.zustand = LAEUFT
 			LAEUFT:
 				var vorher := k.x
@@ -245,20 +315,39 @@ class Dreh:
 					k.zustand = LAEUFT
 					k.platt = false
 					k.kette = k.kette / 2 if "running" in regie else 0
-					k.seife = 0
-					k.tusch = 1
-					k.gebohnert = false
+					_aufgestanden(k)
 					k.x += 0.01
+
+	## Am Eingang ist nur Platz für zwei, sonst steht alles auf einem Haufen
+	func _tuer_frei() -> bool:
+		var n := 0
+		for a in schurken:
+			if a.zustand in [LAEUFT, GAG, LIEGT] and a.x < 0.45:
+				n += 1
+		return n < 2
+
+	func _aufgestanden(k: Schurke) -> void:
+		k.seife = 0
+		k.tusch = 1
+		k.gebohnert = false
+		k.letzter = ""
+		k.stil = ""
+		k.brennt = false
+		k.nass = false
+		k.blind = false
+		k.falle = 0
+		k.russ = false
+		k.torte = false
 
 	func _kann(k: Schurke, m: int) -> bool:
 		if buehne[m] == null:
 			return false
-		return int(k.genommen.get(m, 0)) < int(buehne[m].stufe) + (1 if "zugabe" in regie else 0)
+		return int(k.genommen.get(m, 0)) < int(buehne[m].stufe) + int(GAGS[buehne[m].id].get("oft", 1)) - 1 + (1 if "zugabe" in regie else 0)
 
 	func _lachen(k: Schurke, id: String, mal: int) -> void:
-		k.kette += 1
+		k.kette += 2 if k.brennt else 1
 		laengste = maxi(laengste, k.kette)
-		var n := k.kette * mal * k.tusch
+		var n := k.kette * mal * k.tusch + 3 * k.falle
 		k.tusch = 1
 		if "krampf" in regie and k.kette >= 6:
 			n *= 2
@@ -272,11 +361,29 @@ class Dreh:
 		k.zustand = GAG
 		k.t = 0.0
 		var id: String = buehne[m].id
-		k.dauer = 0.26
+		var g: Dictionary = GAGS[id]
+		k.dauer = float(g.get("halt", 0.26))
 		if id == "klavier":
 			k.dauer = 0.5
-		_lachen(k, id, 3 if id == "klavier" else 1)
-		weg.append({"x": float(m), "kette": k.kette, "id": id})
+		k.stil = id
+		k.kombi = {}
+		var paar := k.letzter + ">" + id
+		var mal := int(g.get("mal", 1))
+		if KOMBIS.has(paar) and paar not in k.kombis:
+			k.kombis.append(paar)
+			k.kombi = KOMBIS[paar]
+			mal *= int(k.kombi.mal)
+			k.dauer += 0.15
+			if k.kombi.get("sonder", "") == "neu":
+				k.genommen.clear()
+				k.genommen[m] = 1
+			ereignisse.append({"was": "kombi", "wer": k, "paar": paar})
+		k.letzter = id
+		if id == "klavier":
+			mal *= 3
+		for i in int(g.get("mal_gag", 1)):
+			_lachen(k, id, mal)
+		weg.append({"x": float(m), "kette": k.kette, "id": id, "kombi": paar if not k.kombi.is_empty() else ""})
 		ereignisse.append({"was": "gag", "wer": k, "marke": m, "id": id})
 
 	func weite(k: Schurke, n: int) -> int:
@@ -286,39 +393,83 @@ class Dreh:
 	func _los(k: Schurke) -> void:
 		var m := k.marke
 		k.marke = -1
-		var g: Dictionary = GAGS[buehne[m].id]
-		match String(g.get("sonder", "")):
+		var id: String = buehne[m].id
+		var g: Dictionary = GAGS[id]
+		var w := weite(k, g.weit) if g.weit != 0 else 0
+		var sonder := String(g.get("sonder", ""))
+		var kombi := k.kombi
+		k.kombi = {}
+		var blind := k.blind
+		k.blind = false
+		match sonder:
 			"klavier":
-				k.platt = true
-				_liegen(k, 1.3)
-				return
+				if kombi.get("sonder", "") != "heil":
+					k.platt = true
+					_liegen(k, 1.3)
+					return
+				w = -3
 			"falltuer":
 				k.fall = true
-				_fliegen(k, 0.0, 0.7, 0.0)
+				_fliegen(k, 0.0, 0.9, 0.0)
 				return
-			"tragen":
-				var z := m + 1
-				while z < MARKEN and not _kann(k, z):
-					z += 1
-				_fliegen(k, float(z), 0.35 + 0.12 * (z - m), 1.6)
+			"tragen", "ziehen":
+				var r := 1 if (sonder == "tragen") != blind else -1
+				var z := m + r
+				while z >= 0 and z < MARKEN and not _kann(k, z):
+					z += r
+				_mitreissen(k, kombi, r * 2)
+				k.flug = z - m
+				_fliegen(k, float(z), 0.35 + 0.12 * absi(z - m), 1.6 if sonder == "tragen" else 0.15)
 				return
+			"pilz":
+				w = -k.flug if k.flug != 0 else -2
+			"wippe":
+				w = k.flug if k.flug != 0 else 2
 			"seife":
-				var n := weite(k, g.weit)
 				k.seife += 1
-				_fliegen(k, k.x + n, _dauer(n), _hoehe(n))
-				return
 			"tusch":
 				k.tusch = 3
+			"feuer":
+				k.brennt = true
+				k.nass = false
+			"blind":
+				k.blind = true
+			"nass":
+				k.nass = true
+				k.brennt = false
+				k.russ = false
+				k.torte = false
+			"falle":
+				k.falle += 1
 			"bumm":
-				for a in schurken:
-					if a != k and absf(a.x - k.x) < 1.3 and a.zustand in [LAEUFT, LIEGT] and a.x > -0.6:
-						a.platt = false
-						if a.zustand == LAEUFT:
-							a.kette = maxi(a.kette, 0)
-						_lachen(a, "bombe", 1)
-						_fliegen(a, roundf(a.x) + weite(a, g.weit), _dauer(2), 1.2)
-		var w := weite(k, g.weit)
-		_fliegen(k, k.x + w, _dauer(w), _hoehe(w))
+				k.russ = true
+				_mitreissen(k, {"mit": 1.3} if kombi.is_empty() else kombi, w)
+				kombi = {}
+		if id == "torte":
+			k.torte = true
+		if blind:
+			w = -w
+		w += signi(w) * int(kombi.get("weit", 0))
+		if kombi.get("sonder", "") == "weiter":
+			var r := signi(w)
+			var z := m + r
+			while z >= 0 and z < MARKEN and not _kann(k, z):
+				z += r
+			w = z - m
+		_mitreissen(k, kombi, w)
+		k.flug = w
+		var f: Array = FLUG.get(id, [1.0, 1.0])
+		_fliegen(k, k.x + w, _dauer(w) * float(f[0]), _hoehe(w) * float(f[1]))
+
+	func _mitreissen(k: Schurke, kombi: Dictionary, w: int) -> void:
+		if not kombi.has("mit"):
+			return
+		for a in schurken:
+			if a != k and a.zustand in [LAEUFT, LIEGT] and absf(a.x - k.x) < float(kombi.mit) and a.x > -0.6:
+				a.platt = false
+				a.stil = "bombe"
+				_lachen(a, "bombe", 1)
+				_fliegen(a, clampf(roundf(a.x) + weite(a, 2 * signi(w)), -1.0, MARKEN), _dauer(2), 1.2)
 
 	func _dauer(n: int) -> float:
 		return 0.34 + 0.09 * absi(n)
@@ -343,6 +494,7 @@ class Dreh:
 	func _rand_rechts(k: Schurke) -> bool:
 		if "tritt" in regie and not k.getreten:
 			k.getreten = true
+			k.stil = "golem"
 			k.x = MARKEN - 0.4
 			_lachen(k, "tritt", 1)
 			ereignisse.append({"was": "tritt", "wer": k})
@@ -371,8 +523,12 @@ class Dreh:
 		if _kann(k, m):
 			_gag(k, m)
 			return
-		if "bohnern" in regie and not k.gebohnert:
-			k.gebohnert = true
+		if k.nass or "bohnern" in regie and not k.gebohnert:
+			if k.nass:
+				k.nass = false
+			else:
+				k.gebohnert = true
+			k.stil = "banane"
 			ereignisse.append({"was": "bohnern", "wer": k})
 			_fliegen(k, k.x + (signf(k.nach - k.von) if k.nach != k.von else 1.0), 0.32, 0.0)
 			return
@@ -385,9 +541,10 @@ class Dreh:
 		if k.fall or k.hoch > 0.1 and k.t / k.dauer < 0.6 or k.kette < 1:
 			return
 		for a in schurken:
-			if a == k or a.zustand != LAEUFT or a.x < -0.4 or a.gerempelt >= 2 or absf(a.x - k.x) > 0.45:
+			if a == k or a.zustand != LAEUFT or a.x < -0.4 or a.gerempelt >= 2 and k.stil != "rollmops" or absf(a.x - k.x) > 0.45:
 				continue
 			a.gerempelt += 1
+			a.stil = "rempler"
 			a.kette = maxi(a.kette, mini(k.kette, 12))
 			_lachen(a, "rempler", 3 if "rempler" in regie else 1)
 			ereignisse.append({"was": "rempler", "wer": a, "von": k})

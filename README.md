@@ -380,6 +380,8 @@ Seit 0.30 der Kampf im normalen Spiel, in allen drei Welten (`Meta.new_sim`). `s
 Slapstick statt Kampf: Vor jeder Klappe ändert man genau eine Sache auf der Bühne, dann stolpern die Schurken von Gag zu Gag, und der Saal muss lachen. Getrennt vom Hauptspiel, kein Spielstand.
 
 - Regeln ohne Bild: `scripts/klappe.gd`, Bild und Bedienung: `scripts/klappe_spiel.gd`, Szene `klappe.tscn`, Selbstspieler: `scripts/klappe_bot.gd`
+- 24 Gags, je Film ein Fundus von 14. Zwölf Kombis (KOMBIS in klappe.gd): Gag A direkt gefolgt von Gag B. Entdeckte stehen im Drehbuch, gespeichert in `user://klappe.json`
+- Alle Karten und das Drehbuch ansehen: `tools/klappe_karten.gd`
 - Bilder: `PYTHONPATH=tools/werkstatt/figuren python3 tools/werkstatt/gags.py stil/klappe`
 - Messen: `godot --headless --path . -s tools/klappe.gd -- 20 naheliegend` (blind, naheliegend, klug)
 - Bedienprobe mit echten Mausklicks: `tools/klappe_klick.gd`

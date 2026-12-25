@@ -21,8 +21,10 @@ const TEILE := {
 	"krimi": {"haus-1": [592, 8, 300, 352, 150, 10], "haus-2": [8, 8, 268, 394, 134, 10], "haus-3": [8, 410, 300, 332, 150, 10], "haus-4": [284, 8, 300, 388, 150, 10], "haus-5": [8, 750, 300, 286, 150, 10], "saeule": [868, 1044, 82, 130, 38, 14], "zelle": [536, 1328, 64, 120, 30, 12]},
 }
 ## Gags, die eine Figur vorführt, und solche mit gezeichneter Requisite
-const FIGUREN := {"golem": "golem", "geist": "geist", "huhn": "suppenhuhn", "kraehen": "kraehen", "krake": "krake", "hase": "trommelhase", "bombe": "bombenschleim"}
-const FUSS := {"banane": Vector2(23, 21), "feder": Vector2(23, 42), "harke": Vector2(22, 50), "falltuer": Vector2(25, 23), "klavier": Vector2(38, 82)}
+const FIGUREN := {"golem": "golem", "geist": "geist", "huhn": "suppenhuhn", "kraehen": "kraehen", "krake": "krake", "hase": "trommelhase", "bombe": "bombenschleim", "skelett": "skelett", "rollmops": "rollmops", "feuer": "feuerteufel", "pilz": "pilz", "irrlicht": "irrlicht"}
+const FUSS := {"banane": Vector2(23, 21), "feder": Vector2(23, 42), "harke": Vector2(22, 50), "falltuer": Vector2(25, 23), "klavier": Vector2(38, 82), "torte": Vector2(23, 44), "kanone": Vector2(26, 48), "drehtuer": Vector2(28, 57), "wippe": Vector2(31, 28), "magnet": Vector2(34, 40), "eimer": Vector2(24, 49), "mausefalle": Vector2(22, 20)}
+const EINZEL: Array[String] = ["banane", "torte"] # Requisiten mit nur einem Bild
+const GEDAECHTNIS := "user://klappe.json" # entdeckte Kombis
 const HEISS: Array[Color] = [Color("fff8e4"), Color("ffe27a"), Color("ffb638"), Color("ff7a2e"), Color("ff4a5e"), Color("ff5fc0")]
 
 enum {WAHL, ANSAGE, DREHEN, SCHLUSS, REGIE, ENDE}
@@ -120,6 +122,16 @@ var zuletzt_ton := {}
 var auto_warten := 0.0
 var bilder := {}
 var letzter_knueller := 0.0
+var teile: Array[Dictionary] = [] # Staub, Blasen, Blumen: Bild, Ort, Schwung, Zeit
+var kleber := {} # Schurke: was an ihm klebt
+var kennt: Array = [] # entdeckte Kombis
+var zettel := Control.new() # "Neue Kombi" oben im Bild
+var zettel_t := 9.0
+var zettel_text: Label
+var buch: Panel
+var buchknopf: Button
+var welle := 9.0 # La-Ola im Saal
+var welle_von := 0.0
 
 func _ready() -> void:
 	if Figur.liste.is_empty():
@@ -166,6 +178,12 @@ func _ready() -> void:
 		var s := AudioStreamPlayer.new()
 		add_child(s)
 		stimmen.append(s)
+	if auto == "" and FileAccess.file_exists(GEDAECHTNIS):
+		var g: Variant = JSON.parse_string(FileAccess.get_file_as_string(GEDAECHTNIS))
+		if g is Dictionary:
+			for paar: Variant in g.get("kombis", []):
+				if paar is String and Klappe.KOMBIS.has(paar):
+					kennt.append(paar)
 	_neues_spiel(ab)
 
 func _neues_spiel(ab := 0) -> void:
@@ -247,7 +265,7 @@ func _kulisse_bauen(welt: String) -> void:
 		s.offset = Vector2(-r[4] * 2, -(r[3] - r[5]) * 2)
 		s.scale = Vector2.ONE * 0.5 * float(k[2])
 		s.position = Vector2(k[1], 420)
-		s.modulate = Color(0.8, 0.8, 0.86)
+		s.modulate = Color(0.88, 0.88, 0.94)
 		s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		s.material = mat
 		kulisse.add_child(s)
@@ -333,6 +351,20 @@ func _anzeigen() -> void:
 	schnitt = _knopf(t_, "Schnitt!", Vector2(1178, 668), Vector2(92, 38), func() -> void:
 		if phase == DREHEN:
 			dreh.fertig = true)
+	buchknopf = _knopf(t_, "Drehbuch", Vector2(84, 100), Vector2(110, 34), _buch_zeigen)
+	zettel.position = Vector2(640, 90)
+	oben.add_child(zettel)
+	var zk := Panel.new()
+	zk.add_theme_stylebox_override("panel", _kasten(Ui.PAPER, Ui.INK, 4))
+	zk.position = Vector2(-190, -24)
+	zk.size = Vector2(380, 48)
+	zk.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	zettel.add_child(zk)
+	zettel_text = _schrift(zk, 23, Ui.INK, Ui.LOBSTER)
+	zettel_text.add_theme_constant_override("outline_size", 0)
+	zettel_text.size = Vector2(380, 48)
+	zettel_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	zettel_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	klappenbild.position = Vector2(640, 280)
 	oben.add_child(klappenbild)
 	var b := Sprite2D.new()
@@ -403,12 +435,14 @@ func _gagbild(id: String, px := PX) -> Node2D:
 	var n := Node2D.new()
 	var s := Sprite2D.new()
 	s.name = "s"
-	s.texture = _bild(id + ("-0" if id != "banane" else ""))
+	s.texture = _bild(id + ("" if id in EINZEL else "-0"))
 	s.centered = false
 	s.offset = -FUSS[id] * 4.0
 	s.scale = Vector2.ONE * px * 0.95
 	s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	n.add_child(s)
+	if id == "drehtuer":
+		s.scale *= 0.95
 	if id == "klavier":
 		s.position.y = -190 * px / PX
 	return n
@@ -470,7 +504,7 @@ func _karten_zeigen(ids: Array[String], regie: bool) -> void:
 		var name_: String = Klappe.REGIE[id].name if regie else Klappe.GAGS[id].name
 		var text: String = Klappe.REGIE[id].text if regie else Klappe.GAGS[id].text
 		if not regie:
-			var b := _gagbild(id, 0.52)
+			var b := _gagbild(id, 0.5)
 			b.position = Vector2(62, 118)
 			if id == "klavier":
 				b.get_node("s").position.y = 0
@@ -484,7 +518,7 @@ func _karten_zeigen(ids: Array[String], regie: bool) -> void:
 		l.add_theme_constant_override("outline_size", 0)
 		l.text = name_
 		l.position = Vector2(122, 10)
-		var e := _schrift(k, 17, Color("4a3a34"))
+		var e := _schrift(k, 17 if text.length() < 44 else 15, Color("4a3a34"))
 		e.add_theme_constant_override("outline_size", 0)
 		e.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		e.position = Vector2(122, 46)
@@ -542,7 +576,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			gegriffen = -1
 			if phase == WAHL:
 				_hand_neu()
-	if phase != WAHL or auto != "":
+	if phase != WAHL or auto != "" or buch != null:
 		return
 	if e is InputEventMouseMotion:
 		_maus(e.position)
@@ -618,12 +652,15 @@ func _los() -> void:
 		leute.add_child(f)
 		gestalten[k] = f
 		spuren[k] = []
+		kleber[k] = {}
 
 func _leere_leute() -> void:
 	for c in leute.get_children():
 		c.queue_free()
 	gestalten.clear()
 	spuren.clear()
+	kleber.clear()
+	teile.clear()
 	tiefe.clear()
 
 func _ereignis(e: Dictionary) -> void:
@@ -651,6 +688,13 @@ func _ereignis(e: Dictionary) -> void:
 			if kette >= 5:
 				beben = minf(7.0, beben + kette * 0.35)
 			_gaeste_wecken(soll)
+			if kette >= 6 and soll >= 25 and w.randf() < 0.6:
+				_werfen("popcorn")
+			if soll >= 120 and w.randf() < 0.35:
+				_werfen("blume" if w.randf() < 0.6 else "hut")
+			if kette % 10 == 0 and welle > 0.8:
+				welle = 0.0
+				welle_von = p.x
 			if kette == 8:
 				regisseur.spiel("jubelt", true)
 		"gag":
@@ -661,7 +705,7 @@ func _ereignis(e: Dictionary) -> void:
 				d.zurueck = 0.5
 			else:
 				d.zurueck = 0.4
-				if d.id != "banane":
+				if d.id not in EINZEL:
 					d.bild.get_node("s").texture = _bild(d.id + "-1")
 			if d.id == "klavier":
 				_ton("kessel-getroffen", 1.2, -5.0)
@@ -683,6 +727,8 @@ func _ereignis(e: Dictionary) -> void:
 			if d.id == "bombe":
 				beben = maxf(beben, 6.0)
 				_knall(d.position + Vector2(0, -40))
+		"kombi":
+			_entdeckt(e.paar, _ort(e.wer))
 		"tritt":
 			var tw := create_tween()
 			topf.rotation = 0.0
@@ -742,37 +788,247 @@ func _leute_zeichnen(dt: float) -> void:
 		var f: Figurbild = gestalten[k]
 		var p := _ort(k)
 		f.position = p
-		f.visible = k.zustand != Klappe.WEG
-		f.modulate.a = 1.0
-		f.scale = f.scale.lerp(Vector2.ONE, 1.0 - exp(-dt * 14.0))
+		f.visible = k.zustand != Klappe.WEG and k.x > -1.15
+		f.modulate = Color(0.3, 0.27, 0.32) if k.russ else Color.WHITE
+		f.s.speed_scale = 1.0
+		f.s.flip_h = false
+		f.rotation = 0.0
+		var ziel := Vector2.ONE
 		var linie: Array = spuren[k]
+		var u := clampf(k.t / k.dauer, 0.0, 1.0)
 		match k.zustand:
 			Klappe.LAEUFT:
 				f.spiel("laufen")
-				f.rotation = 0.0
+				if not k.russ:
+					f.modulate = Color(0.78, 0.78, 0.82) # wer nur läuft, tritt zurück
 			Klappe.GAG:
-				f.spiel("getroffen")
-				f.rotation = sin(k.t * 60.0) * 0.12
-				f.scale = Vector2(1.25, 0.72)
+				ziel = _im_gag(k, f, u)
 			Klappe.FLIEGT:
-				f.spiel("getroffen")
-				var u := clampf(k.t / k.dauer, 0.0, 1.0)
-				var dreh_ := signf(k.nach - k.von) * TAU * (1.0 if k.hoch > 0.8 else 0.0)
-				f.rotation = dreh_ * u
-				if k.fall:
-					f.modulate.a = clampf(1.0 - u * 3.0, 0.0, 1.0) if u < 0.4 else 1.0
-					f.rotation = 0.0
-				# um die Mitte drehen statt um die Füße
-				f.position += Vector2(0, -45) - Vector2(0, -45).rotated(f.rotation)
-				if not k.fall:
-					linie.append(p + Vector2(0, -45))
+				ziel = _im_flug(k, f, u, dt)
+				linie.append(p + Vector2(0, -45))
 			Klappe.LIEGT:
-				f.rotation = 0.0
-				f.spiel("ko")
-				if k.platt:
-					f.scale = Vector2(1.5, 0.22)
+				if k.platt: # Ziehharmonika: platt, dann wackelnd wieder lang
+					f.spiel("ko")
+					var a := clampf((u - 0.35) / 0.65, 0.0, 1.0)
+					ziel = Vector2(1.5 - 0.5 * a, 0.2 + 0.8 * a + 0.35 * sin(k.t * 22.0) * a * (1.0 - a) * 2.0)
+				elif f.s.sprite_frames.has_animation("witz") and k.kette >= 3:
+					f.spiel("witz") # jeder Schurke hat seine eigene Pointe, ohne das Wölkchen am Ende
+					f.s.speed_scale = 0.0
+					f.s.frame = 8 + int(u * 13.0)
+				else:
+					f.spiel("ko")
+					f.rotation = sin(k.t * 16.0) * 0.12
+		f.scale = f.scale.lerp(ziel, 1.0 - exp(-dt * 20.0))
+		_kleben(k, f)
 		if linie.size() > (11 if k.zustand == Klappe.FLIEGT else 0):
 			linie.pop_front()
+
+## Dreht um die Körpermitte statt um die Füße
+func _drehen(f: Figurbild, w_: float) -> void:
+	f.rotation = w_
+	f.position += Vector2(0, -45) - Vector2(0, -45).rotated(w_)
+
+## Der Moment im Gag, bevor er abfliegt
+func _im_gag(k: Klappe.Schurke, f: Figurbild, u: float) -> Vector2:
+	f.spiel("getroffen")
+	match k.stil:
+		"banane": # Beine weg
+			_drehen(f, -1.3 * u)
+			f.position.y -= 26.0 * u
+			return Vector2(1.0, 1.0)
+		"feder": # drückt sich ein
+			f.position.y -= 20.0 * (1.0 - u)
+			return Vector2(1.35, 0.55)
+		"geist": # fährt aus der Haut
+			f.position += Vector2(w.randf_range(-3, 3), -46.0 * sin(u * PI))
+			return Vector2(0.62, 1.6)
+		"harke": # Stiel im Gesicht
+			f.position.x += 8.0
+			return Vector2(0.4, 1.15)
+		"golem", "tritt":
+			f.position.x += 14.0 * u
+			return Vector2(0.55, 1.2)
+		"hase": # Trommelwirbel auf dem Kopf
+			f.position.y += 5.0 * sin(k.t * 80.0)
+			return Vector2(1.3, 0.65)
+		"falltuer": # merkt es noch nicht
+			f.spiel("laufen")
+			f.s.speed_scale = 3.0
+			return Vector2.ONE
+		"kanone":
+			f.position += Vector2(-6, -18)
+			_drehen(f, 0.9)
+			f.visible = u < 0.35 # steckt im Rohr
+			return Vector2(0.7, 0.7)
+		"drehtuer":
+			f.position.y -= 4.0
+			return Vector2(cos(k.t * 34.0), 1.0)
+		"feuer":
+			f.position.y -= 34.0 * absf(sin(u * PI))
+			return Vector2(0.85, 1.25)
+		"torte", "eimer":
+			f.rotation = -0.3 * u
+			return Vector2(0.9, 1.05)
+		"klavier":
+			return Vector2(1.6, 0.15)
+		"magnet":
+			f.rotation = 0.4 * u
+			return Vector2(1.35, 0.8)
+		"irrlicht":
+			return Vector2(1.0 + 0.2 * sin(k.t * 50.0), 1.1)
+		"mausefalle":
+			f.position.y -= 24.0 * absf(sin(k.t * 24.0))
+			return Vector2(0.85, 1.2)
+		"huhn", "skelett":
+			f.rotation = 0.5 * u
+			return Vector2(1.1, 0.95)
+	f.rotation = sin(k.t * 60.0) * 0.12
+	return Vector2(1.25, 0.72)
+
+## So fliegt, rutscht, rollt oder rennt er weiter
+func _im_flug(k: Klappe.Schurke, f: Figurbild, u: float, dt: float) -> Vector2:
+	f.spiel("getroffen")
+	var r := signf(k.nach - k.von)
+	var weit := absf(k.nach - k.von)
+	if k.fall:
+		if u < 0.4:
+			f.spiel("laufen")
+			f.s.speed_scale = 4.0
+			f.modulate.a = clampf((0.4 - u) * 6.0, 0.0, 1.0)
+			return Vector2(1.0, 1.0) if u < 0.2 else Vector2(0.6, 1.5)
+		return Vector2(0.8, 1.35)
+	match k.stil:
+		"banane", "eimer": # auf dem Hosenboden, Beine in der Luft
+			_drehen(f, -1.35 * r + sin(k.t * 30.0) * 0.08)
+			f.position.y += 14.0
+			_streuen("tropfen" if k.stil == "eimer" else "staub", f.position, dt * 9.0)
+			return Vector2(1.0, 1.1)
+		"krake": # Pirouette auf Seife
+			_streuen("blase", f.position + Vector2(0, -20), dt * 14.0)
+			return Vector2(cos(k.t * 20.0), 1.05)
+		"drehtuer": # noch schwindlig
+			return Vector2(cos(k.t * 26.0 * (1.0 - u * 0.6)), 1.0)
+		"golem", "kanone", "tritt": # gestreckt wie ein Geschoss
+			_drehen(f, r * 1.25)
+			if k.stil == "kanone":
+				_streuen("staub", f.position, dt * 14.0)
+			return Vector2(0.8, 1.45)
+		"geist", "feuer": # rennt
+			f.spiel("laufen")
+			f.s.speed_scale = 3.5
+			f.s.flip_h = r < 0.0
+			_streuen("staub", f.position, dt * 12.0)
+			return Vector2(1.0 + 0.1 * sin(k.t * 40.0), 1.15)
+		"huhn", "mausefalle", "hase": # hüpft davon
+			var n := 2.0 if k.stil == "huhn" else 3.0
+			f.position.y -= 40.0 * absf(sin(u * PI * n)) - 12.0 * sin(u * PI)
+			f.rotation = 0.25 * sin(u * PI * n * 2.0)
+			var a := absf(sin(u * PI * n))
+			return Vector2(1.25 - 0.4 * a, 0.7 + 0.5 * a)
+		"harke", "irrlicht": # torkelt
+			f.spiel("ko")
+			f.s.speed_scale = 2.0
+			f.rotation = 0.35 * sin(k.t * 14.0)
+			return Vector2(1.0, 1.0)
+		"rollmops": # wird zur Kugel
+			_drehen(f, r * TAU * weit * 0.75 * u)
+			f.position.y += 12.0
+			_streuen("staub", f.position, dt * 8.0)
+			return Vector2(1.05, 0.72)
+		"kraehen": # hängt am Kragen
+			f.rotation = 0.25 * sin(k.t * 9.0)
+			return Vector2(0.9, 1.2)
+		"magnet": # wird langgezogen
+			_drehen(f, r * 1.4)
+			return Vector2(0.75, 1.6)
+		"feder", "pilz", "wippe":
+			_drehen(f, r * TAU * u)
+			return Vector2(0.9, 1.2) if u < 0.25 else Vector2.ONE
+	_drehen(f, r * TAU * (2.0 if k.stil == "bombe" else 1.0) * u)
+	return Vector2.ONE
+
+## Torte, Flamme und Mausefalle bleiben an ihm hängen, solange die Kette läuft
+func _kleben(k: Klappe.Schurke, f: Figurbild) -> void:
+	var da: Dictionary = kleber[k]
+	for z: Array in [["klecks", k.torte, Vector2(4, -62), 0.34], ["flamme-1", k.brennt, Vector2(-22, -6), 0.5], ["mausefalle-1", k.falle > 0, Vector2(20, -28), 0.36], ["tropfen", k.nass, Vector2(-16, -84), 0.4], ["funke", k.tusch > 1, Vector2(0, -112), 0.4], ["blase", k.seife > 0, Vector2(20, -80), 0.45]]:
+		if z[1] and not da.has(z[0]):
+			var s := Sprite2D.new()
+			s.texture = _bild(z[0])
+			s.position = z[2]
+			s.scale = Vector2.ONE * float(z[3])
+			s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			f.add_child(s)
+			da[z[0]] = s
+		elif not z[1] and da.has(z[0]):
+			da[z[0]].queue_free()
+			da.erase(z[0])
+	if da.has("flamme-1"):
+		da["flamme-1"].scale = Vector2(0.5 + 0.08 * sin(k.t * 40.0), 0.5 + 0.12 * cos(k.t * 33.0))
+
+func _streuen(bild: String, p: Vector2, wieoft: float) -> void:
+	if teile.size() < 90 and w.randf() < wieoft:
+		teile.append({"b": bild, "p": p + Vector2(w.randf_range(-10, 10), w.randf_range(-6, 4)), "v": Vector2(w.randf_range(-20, 20), w.randf_range(-50, -15)), "g": -20.0 if bild == "blase" else 40.0, "t": 0.0, "d": 0.55, "gr": w.randf_range(0.2, 0.38), "dreh": 0.0})
+
+## Aus dem Saal fliegt etwas auf die Bühne
+func _werfen(bild: String) -> void:
+	if teile.size() > 120:
+		return
+	var g := gaeste[w.randi() % gaeste.size()]
+	g.hops = 1.0
+	var ziel := Vector2(w.randf_range(80, 1200), w.randf_range(410, 490))
+	var v := Vector2((ziel.x - g.ort.x) / 1.1, -560.0 - w.randf() * 120.0)
+	teile.append({"b": bild, "p": g.ort + Vector2(0, -60), "v": v, "g": 900.0, "t": 0.0, "d": 1.25, "gr": 0.32 if bild == "popcorn" else 0.42, "dreh": w.randf_range(-7, 7)})
+
+func _entdeckt(paar: String, p: Vector2) -> void:
+	_knall(p + Vector2(0, -50), 1.0)
+	welle = 0.0
+	welle_von = p.x
+	if gezeigt >= 25.0:
+		for i in 5:
+			_werfen("popcorn")
+	if paar in kennt:
+		return
+	kennt.append(paar)
+	var d := FileAccess.open(GEDAECHTNIS, FileAccess.WRITE)
+	if d != null and auto == "":
+		d.store_string(JSON.stringify({"kombis": kennt}))
+	zettel_text.text = "Neue Kombi: " + String(Klappe.KOMBIS[paar].name)
+	zettel_t = 0.0
+	_ton("kiste", 1.1, -8.0)
+
+func _buch_zeigen() -> void:
+	if buch != null:
+		buch.queue_free()
+		buch = null
+		return
+	buch = Panel.new()
+	buch.add_theme_stylebox_override("panel", _kasten(Ui.PAPER, Ui.INK, 6))
+	buch.position = Vector2(210, 60)
+	buch.size = Vector2(860, 600)
+	oben.add_child(buch)
+	var titel := _schrift(buch, 32, Ui.RED, Ui.LOBSTER)
+	titel.add_theme_constant_override("outline_size", 0)
+	titel.position = Vector2(30, 16)
+	titel.text = "Drehbuch: %d von %d Kombis gefunden" % [kennt.size(), Klappe.KOMBIS.size()]
+	var i := 0
+	for paar: String in Klappe.KOMBIS:
+		var o := Vector2(30 + (i % 2) * 410, 74 + (i / 2) * 76)
+		var da := paar in kennt
+		var ids := paar.split(">")
+		var a := _schrift(buch, 20, Ui.INK if da else Color("a5937f"))
+		a.add_theme_constant_override("outline_size", 0)
+		a.position = o
+		# der erste Gag steht immer da, sonst wäre es reines Raten
+		a.text = "%s: %s, dann %s" % [Klappe.KOMBIS[paar].name, Klappe.GAGS[ids[0]].name, Klappe.GAGS[ids[1]].name] if da else "???: %s, dann ???" % Klappe.GAGS[ids[0]].name
+		a.autowrap_mode = TextServer.AUTOWRAP_OFF
+		a.add_theme_font_size_override("font_size", 16)
+		if da:
+			var b := _schrift(buch, 15, Color("7a675c"))
+			b.add_theme_constant_override("outline_size", 0)
+			b.position = o + Vector2(0, 24)
+			b.text = Klappe.KOMBIS[paar].text
+		i += 1
+	_knopf(buch, "Zu", Vector2(370, 540), Vector2(120, 42), _buch_zeigen)
 
 func _process(delta: float) -> void:
 	var dt := delta * tempo
@@ -821,7 +1077,7 @@ func _process(delta: float) -> void:
 			if d.zurueck <= 0.0:
 				if d.bild is Figurbild:
 					d.bild.spiel("warten")
-				elif d.id != "banane":
+				elif d.id not in EINZEL:
 					d.bild.get_node("s").texture = _bild(d.id + "-0")
 					if d.id == "klavier":
 						d.bild.get_node("s").position.y = -190
@@ -833,6 +1089,18 @@ func _process(delta: float) -> void:
 		zahlen[i].t += delta
 		if zahlen[i].t > 0.7:
 			zahlen.remove_at(i)
+	for i in range(teile.size() - 1, -1, -1):
+		var e := teile[i]
+		e.t += delta
+		e.v.y += e.g * delta
+		e.p += e.v * delta
+		if e.t > e.d:
+			teile.remove_at(i)
+	welle += delta
+	zettel_t += delta
+	zettel.visible = zettel_t < 2.4
+	zettel.scale = Vector2.ONE * minf(1.0, 0.5 + zettel_t * 4.0)
+	buchknopf.visible = phase == WAHL
 	for g in gaeste:
 		if g.stufe != g.ziel:
 			g.stufe = g.ziel
@@ -845,6 +1113,8 @@ func _process(delta: float) -> void:
 	vorn.queue_redraw()
 	saal.queue_redraw()
 	rollenbild.queue_redraw()
+	if bildordner != "": # nur zeichnen, was gespeichert wird. Braucht --fixed-fps, keine GPU-Partikel verwenden
+		RenderingServer.render_loop_enabled = Engine.get_process_frames() % 60 >= 54 or Engine.get_process_frames() % 60 == 0
 	if bildordner != "" and Engine.get_process_frames() % 60 == 0:
 		bild_nr += 1
 		get_viewport().get_texture().get_image().save_jpg(bildordner + "/%03d.jpg" % bild_nr, 0.85)
@@ -927,7 +1197,7 @@ func _ende(sieg: bool) -> void:
 	_ton("gewonnen" if sieg else "verloren", 1.0, -4.0)
 	var beste := spiel.verdient.keys().filter(func(a: String) -> bool: return Klappe.GAGS.has(a))
 	beste.sort_custom(func(a: String, b: String) -> bool: return spiel.verdient[a] > spiel.verdient[b])
-	var artikel := {"banane": "die Bananenschale", "golem": "der Golem", "feder": "die Matratze", "geist": "der Geist", "huhn": "das Suppenhuhn", "harke": "die Harke", "kraehen": "die Krähen", "krake": "die Krake", "hase": "der Trommelhase", "bombe": "der Bombenschleim", "falltuer": "die Falltür", "klavier": "das Klavier"}
+	var artikel := {"banane": "die Bananenschale", "golem": "der Golem", "feder": "die Matratze", "geist": "der Geist", "huhn": "das Suppenhuhn", "harke": "die Harke", "kraehen": "die Krähen", "krake": "die Krake", "hase": "der Trommelhase", "bombe": "der Bombenschleim", "falltuer": "die Falltür", "klavier": "das Klavier", "torte": "die Torte", "skelett": "das Skelett", "kanone": "die Kanone", "rollmops": "der Rollmops", "feuer": "der Feuerteufel", "pilz": "der Pilz", "irrlicht": "das Irrlicht", "drehtuer": "die Drehtür", "wippe": "die Wippe", "magnet": "der Magnet", "eimer": "der Wassereimer", "mausefalle": "die Mausefalle"}
 	var titel: String = Klappe.SCHURKEN[Klappe.SZENEN[spiel.szene].wer[0]].name
 	if beste.size() > 1:
 		titel += ", " + artikel[beste[0]] + " und " + artikel[beste[1]]
@@ -995,7 +1265,7 @@ func _male_weg() -> void:
 		if kette == 1 or i == 0: # zu Fuß
 			_striche(vorher, p, 0.0, Color(1, 1, 1, 0.55))
 		else:
-			_striche(vorher, p, -36.0 - 22.0 * absf(p.x - vorher.x) / FELD, c)
+			_striche(vorher, p, -36.0 - 22.0 * absf(p.x - vorher.x) / FELD, Color("ff5fc0") if String(weg[i].get("kombi", "")) != "" else c)
 		vorher = p
 	if weg.size() > 0 and weg[-1].kette == 0:
 		_striche(vorher, Vector2(1290, BODEN - 6), 0.0, Color(1, 1, 1, 0.55))
@@ -1023,6 +1293,9 @@ func _male_vorn() -> void:
 			for n: int in je[m]:
 				text += ("" if text == "" else " · ") + str(n)
 			_mitte(vorn, text, Vector2(_x(m), BODEN + 38), 26, Ui.GOLD)
+		for z in weg:
+			if String(z.get("kombi", "")) != "":
+				_mitte(vorn, Klappe.KOMBIS[z.kombi].name if z.kombi in kennt else "Kombi?", Vector2(_x(z.x), BODEN - 135), 24, Color("ff8fd4"))
 	for m in Klappe.MARKEN:
 		var b: Variant = spiel.buehne[m]
 		if b != null and b.stufe > 1:
@@ -1035,6 +1308,12 @@ func _male_vorn() -> void:
 		var p: Vector2 = (f.von as Vector2).lerp(f.nach, u * u) + Vector2(0, -90.0 * 4.0 * u * (1.0 - u) * 0.5)
 		vorn.draw_circle(p, 8.0, Ui.INK, true, -1, true)
 		vorn.draw_circle(p, 5.5, f.c, true, -1, true)
+	for e in teile:
+		var tex := _bild(e.b)
+		var gr: Vector2 = tex.get_size() * float(e.gr)
+		vorn.draw_set_transform(e.p, float(e.dreh) * float(e.t))
+		vorn.draw_texture_rect(tex, Rect2(-gr * 0.5, gr), false, Color(1, 1, 1, clampf((float(e.d) - float(e.t)) * 5.0, 0.0, 1.0)))
+	vorn.draw_set_transform(Vector2.ZERO)
 	for z in zahlen:
 		var u: float = z.t / 0.7
 		var n: int = z.n
@@ -1059,6 +1338,9 @@ func _male_saal() -> void:
 		if g.stufe > 0:
 			y = -absf(sin(jetzt * (9.0 if g.stufe == 1 else 14.0) + g.takt)) * (5.0 if g.stufe == 1 else 13.0)
 		y -= sin(g.hops * PI) * 16.0
+		var lauf := welle * 1500.0 - absf(g.ort.x - welle_von) # die Welle läuft von der Kombi nach außen
+		if welle < 1.4 and lauf > 0.0 and lauf < 330.0:
+			y -= 34.0 * sin(lauf / 330.0 * PI)
 		var gr := Vector2(200, 264) * 0.42
 		saal.draw_texture_rect(tex, Rect2(g.ort + Vector2(-gr.x * 0.5, y - 200 * 0.42), gr), false, Color(0.62, 0.62, 0.68) if dunkel else Color.WHITE)
 
@@ -1070,7 +1352,7 @@ func _male_rollen() -> void:
 	rollenbild.draw_string_outline(Ui.TEXT, Vector2(-40, 60), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 6, Ui.INK)
 	rollenbild.draw_string(Ui.TEXT, Vector2(-40, 60), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Ui.PALE)
 	if phase == DREHEN: # so viel Film ist noch auf der Rolle
-		var u := 1.0 - dreh.zeit / Klappe.ROLLE
+		var u := 1.0 - dreh.zeit / dreh.laenge
 		rollenbild.draw_arc(Vector2(21 - (spiel.rollen - 1) * 40.0, 21), 23.0, -PI * 0.5, -PI * 0.5 + TAU * u, 40, Ui.GOLD, 5.0, true)
 
 func _regiebild(id: String) -> Node2D:
