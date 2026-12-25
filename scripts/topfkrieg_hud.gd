@@ -206,22 +206,22 @@ func _karte(id: String) -> Requisite.Karte:
 	var z := tk.zutat(n) if id[0] == "s" else null
 	var k := z.kind if z != null else n
 	var b := Requisite.Karte.new()
-	b.custom_minimum_size = Vector2(270, 424)
+	b.custom_minimum_size = Vector2(270, 436)
 	b.focus_mode = Control.FOCUS_NONE
 	b.farbe = c.lerp(Requisite.PAPER, 0.72)
 	b.bildfarbe = c
-	b.bildhoch = 118.0
+	b.bildhoch = 106.0
 	if id[0] == "t":
-		var ic := Icon.make("kessel", 108)
-		ic.position = Vector2(77, 10)
-		ic.size = Vector2(108, 108)
+		var ic := Icon.make("kessel", 96)
+		ic.position = Vector2(87, 10)
+		ic.size = Vector2(96, 96)
 		b.add_child(ic)
 	else:
 		b.szene = Szenen.bild({"r": "t%d", "s": "l%d", "a": "x%d"}[id[0]] % k)
 	b.pressed.connect(func() -> void: gewaehlt.emit(id))
 	var v := Ui.rows(b, 2)
 	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	v.offset_top = 134
+	v.offset_top = 122
 	v.offset_left = 12
 	v.offset_right = -12
 	v.offset_bottom = -12
@@ -231,7 +231,7 @@ func _karte(id: String) -> Requisite.Karte:
 	band.wurf = 2.0
 	band.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(band)
-	Ui.label(band, {"r": "Neue Zutat", "s": "Größere Portion", "a": "Kunststück für " + Sim.T_NAMES[k] if id[0] == "a" else "", "t": "Für den ganzen Topf"}[id[0]], 16, Ui.INK)
+	Ui.label(band, {"r": "Neu" if tk.fliegt_raus() == null else "Neu statt %s" % Sim.T_NAMES[tk.fliegt_raus().kind], "s": "Größere Portion", "a": "Trick: " + Sim.T_NAMES[k] if id[0] == "a" else "", "t": "Für den ganzen Topf"}[id[0]], 16, Ui.INK)
 	var name_: String = Topfkrieg.KUNST[k][0] if id[0] == "a" else Topfkrieg.TOPFKARTE[k][0] if id[0] == "t" else Sim.T_NAMES[k]
 	var l := Ui.title(v, name_, 30, Ui.INK)
 	_mitte(l)
@@ -249,11 +249,10 @@ func _karte(id: String) -> Requisite.Karte:
 		Ui.label(h, "alle %s Sek." % str(snappedf(tk.dauer(k) / 1.75, 0.5)).replace(".", ","), 16, Ui.INK).size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	Ui.push(v)
 	var satz: String = Topfkrieg.KUNST[k][1] if id[0] == "a" else Topfkrieg.TOPFKARTE[k][1] if id[0] == "t" else Topfkrieg.WAS[k]
-	Ui.block(v, satz, 17 if id[0] in ["a", "t"] else 15, Color("5c4c42"), 232)
+	if id[0] != "s": # wer schon im Topf ist, den kennt man
+		Ui.block(v, satz, 17 if id[0] in ["a", "t"] else 15, Color("5c4c42"), 232)
 	if g >= 0:
 		_wohin(v, id, g)
-	if id[0] == "r" and tk.fliegt_raus() != null:
-		Ui.block(v, "Dafür fliegt raus: " + Sim.T_NAMES[tk.fliegt_raus().kind], 15, Color("b3261a"), 232)
 	for q in b.get_children():
 		_durchlassen(q)
 	return b
@@ -261,6 +260,10 @@ func _karte(id: String) -> Requisite.Karte:
 func karten_weg() -> void:
 	super()
 	leiste.show()
+
+func _schmal(l: Label) -> void:
+	_mitte(l)
+	Requisite.passend(l, 21, 234)
 
 ## Unten auf jeder Karte: zu welchem Gericht sie gehört, wie weit es ist und was als Nächstes passiert.
 func _wohin(v: Container, id: String, g: int) -> void:
@@ -282,13 +285,13 @@ func _wohin(v: Container, id: String, g: int) -> void:
 		return
 	var fehlt: int = Topfkrieg.BRAUCHT[ziel] - n - 1
 	if tk.taken == 0:
-		_mitte(Ui.title(v, "Ziel: " + ger[4], 21, Color("b3261a")))
+		_schmal(Ui.title(v, "Ziel: " + ger[4], 21, Color("b3261a")))
 		Ui.block(v, ger[3][2], 15, Ui.INK, 240)
 	elif fehlt == 0:
-		_mitte(Ui.title(v, "Jetzt: " + ger[4] if ziel == 2 else "Jetzt kocht es hoch!", 21, Color("b3261a")))
+		_schmal(Ui.title(v, "Jetzt: " + ger[4] if ziel == 2 else "Jetzt kocht es hoch!", 21, Color("b3261a")))
 		Ui.block(v, ger[3][ziel], 15, Ui.INK, 240)
 	else:
-		Ui.block(v, "Danach noch %d, dann: %s" % [fehlt, ger[3][ziel]], 15, Color("5c4c42"), 240)
+		Ui.block(v, "Noch %d, dann: %s" % [fehlt, ger[3][ziel]], 15, Color("5c4c42"), 240)
 
 func _schlusssatz() -> String:
 	return "%d umgehauen, %d deiner Leute sind dabei geblieben" % [tk.umgehauen, tk.tote]

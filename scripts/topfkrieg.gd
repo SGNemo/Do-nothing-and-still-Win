@@ -80,10 +80,10 @@ const WAS := { # was er macht, ein Satz
 	FEUER: "Wirft Feuer von hinten.",
 	IRRLICHT: "Sein Blitz springt auf vier Gegner.",
 	KRAEHEN: "Fliegen über alle weg und holen sich die Werfer.",
-	MOPS: "Rollt mitten durch, bis er platt ist.",
+	MOPS: "Rollt durch, bis er platt ist.",
 	HASE: "Trommelt. Wer in der Nähe ist, haut schneller.",
 	HUHN: "Heilt alle in der Nähe.",
-	GEIST: "Stirbt er, kämpft sein Mörder für dich."}
+	GEIST: "Holt seinen Mörder auf deine Seite."}
 const HEISSER := 0.17
 enum { FEUER_AN, SCHMAUS, RACHE_, BRUEHE, KELLE, ABSCHIED }
 const TOPFKARTE: Array = [ # Name, was sie macht, wie oft es sie gibt
@@ -99,10 +99,10 @@ const TOPFKARTE: Array = [ # Name, was sie macht, wie oft es sie gibt
 enum {BEIN, BRAND, WETTER, WALZE, GEISTER}
 const BRAUCHT := [3, 7, 11]
 const GERICHT: Array = [ # Name, Zutaten, Farbe, was es auf jeder Stufe tut, Name der Endform
-	["Knochenbrühe", [SKELETT, GOLEM], Color("f3e6bd"), ["Jeder sechste Umgehauene steht als dein Skelett auf.", "Jeder dritte Umgehauene steht als dein Skelett auf.", "Jeder Umgehauene steht als dein Skelett auf."], "Armee der Knochen"],
+	["Knochenbrühe", [SKELETT, GOLEM], Color("f3e6bd"), ["Jeder sechste Umgehauene wird dein Skelett.", "Jeder dritte Umgehauene wird dein Skelett.", "Jeder Umgehauene wird dein Skelett."], "Armee der Knochen"],
 	["Feuertopf", [FEUER, SCHLEIM], Color("ff7a2e"), ["Wo es knallt, brennt der Boden weiter.", "Der Boden brennt doppelt so weit.", "Eine Feuerwand steht quer vor deinen Leuten."], "Feuerwand"],
 	["Donnerwetter", [IRRLICHT, KRAEHEN], Color("5fd8f5"), ["Alle paar Sekunden schlägt ein Blitz ein.", "Es blitzt doppelt so oft.", "Ein Gewitter hängt über den Gegnern und hört nicht mehr auf."], "Dauergewitter"],
-	["Kugelhagel", [MOPS, HASE], Color("e8a54a"), ["Ab und zu rollen drei Möpse nebeneinander los.", "Fünf Möpse rollen nebeneinander los.", "Neun Möpse nebeneinander walzen das ganze Feld platt."], "Mopswalze"],
+	["Kugelhagel", [MOPS, HASE], Color("e8a54a"), ["Drei Möpse rollen nebeneinander los.", "Fünf Möpse rollen nebeneinander los.", "Neun Möpse nebeneinander walzen das ganze Feld platt."], "Mopswalze"],
 	["Geistersuppe", [GEIST, HUHN], Color("c9a2f2"), ["Jeder vierte deiner Toten kommt als Geist zurück.", "Zwei von fünf deiner Toten kommen als Geist zurück.", "Drei von fünf deiner Toten kommen als Geist zurück."], "Geisterheer"]]
 static var STEHT_AUF := [0.0, 0.167, 0.334, 1.0]
 static var SPUKT := [0.0, 0.25, 0.4, 0.6]
