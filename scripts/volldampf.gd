@@ -58,7 +58,7 @@ const BANDE: Array[int] = [9, 10, 12]
 static var ANFUEHRER := 0.2
 static var BANDE_WEH := 0.7 # was eine Kopie abbekommt, geht zu diesem Teil vom gemeinsamen Leben ab
 static var BANDE_WUCHT := 0.4 # und so viel von der Wucht der Ausgerasteten, die treffen ja viele auf einmal
-static var BANDE_SCHUSS := 0.3 # Schaden je Kopie gegenüber dem Boss
+static var BANDE_SCHUSS := 0.2 # Schaden je Kopie gegenüber dem Boss
 static var BANDE_ABSTAND := 1.6 # so weit außerhalb des engsten Rings reitet die Bande
 static var KETTE_WEIT := 10.0 # so weit fängt der Ring der Gegenzüge an, bei 0 kracht es
 
@@ -76,7 +76,7 @@ static var UEBERFALL: Array = [
 	[36, 50, 0, 5, 6.6, 2, 1.8],
 	[60, 14, 0, 14, 7.0, 2, 1.94],
 	[50, 24, 30, 8, 7.6, 2, 2.13],
-	[90, 40, 26, 12, 8.2, 2, 2.39],
+	[76, 32, 22, 10, 8.2, 2, 2.39],
 	[40, 20, 0, 4, 8.2, 1, 2.39],
 	[70, 30, 20, 8, 8.8, 2, 2.38],
 	[40, 16, 70, 16, 9.5, 2, 2.56],
@@ -86,7 +86,7 @@ static var UEBERFALL: Array = [
 	[120, 60, 30, 20, 12.7, 2, 3.53],
 	[50, 24, 0, 8, 12.7, 1, 3.53]]
 ## Duellant, Abkuppler, Gegenzug
-static var BOSS_ZUG: Array[float] = [14000.0, 70000.0, 120000.0]
+static var BOSS_ZUG: Array[float] = [14000.0, 70000.0, 90000.0]
 static var ZIEHT := 6.0 # so lange hast du beim Duell Zeit
 static var NERVEN := 0.07 # so viel seines Lebens musst du ihm dabei nehmen
 static var LIEGT := 6.0 # so lange liegt der Verlierer
