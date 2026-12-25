@@ -5,7 +5,7 @@ func _init() -> void:
 	for a in OS.get_cmdline_user_args():
 		o[a.get_slice("=", 0)] = a.get_slice("=", 1)
 	var runs := int(o.get("runs", 20))
-	for wie: String in o.get("wie", "blind,raeumer,brecher,klug").split(","):
+	for wie: String in o.get("wie", "blind,futter,zweier,klug" if o.has("schmelze") else "blind,raeumer,brecher,klug").split(","):
 		var siege := 0
 		var ende := {}
 		var zeit := 0.0
@@ -14,7 +14,7 @@ func _init() -> void:
 		var ms := 0.0
 		var schritte := 0
 		for i in runs:
-			var s := Kern.new(i + int(o.get("ab", 1)), o.has("ev"))
+			var s: Kern = (Schmelze if o.has("schmelze") else Kern).new(i + int(o.get("ab", 1)), o.has("ev"))
 			var z := RandomNumberGenerator.new()
 			z.seed = i * 77 + 5
 			var t0 := Time.get_ticks_usec()

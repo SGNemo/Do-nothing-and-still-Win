@@ -22,7 +22,7 @@ var titel: Label
 var danach: Label
 var weg_: Weg
 var zahl_um: Label
-var unten: HBoxContainer
+var unten: BoxContainer
 var xp: Requisite.Rohr
 var boss_leiste: Requisite.Rohr
 var laden := VBoxContainer.new()
@@ -245,10 +245,7 @@ func _kasten(k: int) -> void:
 func karten_her() -> void:
 	karten_da = true
 	Ui.clear(reihe)
-	var w := sim.wave + (1 if sim.draussen.is_empty() and sim.boss == null else 0)
-	kommt.text = _naechstes(sim.wave + 1) if w < Kern.PLAN.size() and Kern.PLAN[sim.wave][0] != Kern.BOSS_ else "Jetzt: der Boss, dafür brauchst du Wucht" if sim.boss != null else _naechstes(sim.wave + 1)
-	if sim.karten < 2:
-		kommt.text = "Grün haut viele auf einmal um. Orange schafft Große und Bosse."
+	kommt.text = _kartenzeile()
 	unten.hide()
 	for i in sim.offer.size():
 		var k := _karte(sim.offer[i])
@@ -256,6 +253,11 @@ func karten_her() -> void:
 		k.pivot_offset = Vector2(125, 180)
 		Requisite.plopp(k, Vector2(0.7, 1.2), 0.35 + 0.08 * i)
 	laden.show()
+
+func _kartenzeile() -> String:
+	if sim.karten < 2:
+		return "Grün haut viele auf einmal um. Orange schafft Große und Bosse."
+	return "Jetzt: der Boss, dafür brauchst du Wucht" if sim.boss != null else _naechstes(sim.wave + 1)
 
 func karten_weg() -> void:
 	karten_da = false
@@ -333,13 +335,16 @@ func schluss() -> void:
 	_mitte(Ui.title(v, "%d umgehauen, bis zu %d mit einem Schlag" % [sim.umgehauen, sim.bester], 26, Color("2f7a1c")))
 	var h := Ui.line(v, 14)
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
-	for k in Kern.ARTEN:
-		if sim.stufe_[k] > 0:
-			var q := Ui.rows(h, -4)
-			q.add_child(Icon.make("t%d" % k, 64))
-			_mitte(Ui.title(q, str(sim.zahl(k)), 26, Ui.INK))
+	_schlussband(h)
 	if sim.tipp() != "":
 		Ui.block(v, sim.tipp(), 20, Ui.INK, 520)
 	var b := Ui.button(v, "Noch einmal", 24, func() -> void: nochmal.emit())
 	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	Requisite.plopp(tafel, Vector2(0.8, 1.1), 0.5)
+
+func _schlussband(h: HBoxContainer) -> void:
+	for k in Kern.ARTEN:
+		if sim.stufe_[k] > 0:
+			var q := Ui.rows(h, -4)
+			q.add_child(Icon.make("t%d" % k, 64))
+			_mitte(Ui.title(q, str(sim.zahl(k)), 26, Ui.INK))

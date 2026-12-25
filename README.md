@@ -387,3 +387,16 @@ oder in der Ausgabe "Versuch Kern" (Merkmal `kern`) und liest vom Spielstand nur
 - Messen: `godot --headless --path . -s tools/kern.gd -- runs=24 wie=klug` (auch `blind`, `raeumer`, `brecher`, `verlauf=1`).
   Stand mit 24 Runs: klug 13, blind 0. Nur Räumer scheitern alle am ersten Boss, nur Brecher alle im dritten Sturm.
 - Ansehen: `auto=klug seed=2 sturm=7 stufen=0:7,3:6` hinter `--`.
+
+## Versuch: Verschmelzen im Kessel (nicht entschieden)
+
+Baut auf dem einfachen Kern auf und startet mit `godot --path . res://schmelze.tscn` oder in der Ausgabe "Versuch Schmelze" (Merkmal `schmelze`).
+
+- 1er: acht einzelne Truppen, schwach. 2er: zwei passende verschmelzen zu einer von sieben Mischungen. 3er: zwei verschiedene 2er
+  werden ein Superstar, einer reitet auf dem anderen (21 Kombis). Er haut erst auf die eine Art zu, dann am selben Ort auf die andere.
+- Höchstens vier Figuren sind dabei. Was kocht, fehlt solange auf dem Feld, und es kocht immer nur ein Gericht.
+- `scripts/schmelze.gd`: Regeln und alle Werte (oben, der Plan der Stürme in `_init`). `schmelze_welt.gd`: Kochen und Reiter.
+  `schmelze_bild.gd`: die sieben Arten zuzuhauen. `schmelze_hud.gd`: Bande links, Karten.
+- Messen: `godot --headless --path . -s tools/kern.gd -- schmelze=1 runs=24 wie=klug` (auch `blind`, `futter`, `zweier`, `verlauf=1`).
+  Stand mit 24 Runs: klug 15, blind 9. Wer nie verschmilzt, scheitert im dritten Sturm, wer nie einen Superstar macht, im sechsten oder siebten.
+- Ansehen: `auto=klug seed=5 sturm=9 band=12-14*160,15*50` hinter `--` (Art, Reiter und Zahl).

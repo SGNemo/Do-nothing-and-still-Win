@@ -44,8 +44,11 @@ func _ready() -> void:
 	speed = float(opt.get("tempo", 1))
 	neu()
 
+func _regeln(samen: int) -> Kern:
+	return Kern.new(samen, true)
+
 func neu() -> void:
-	sim = Kern.new(int(opt.get("seed", randi() % 1000000)), true)
+	sim = _regeln(int(opt.get("seed", randi() % 1000000)))
 	zufall.seed = 5
 	if opt.has("stufen"): # zum Ansehen: "0:6,3:5"
 		for p: String in opt.stufen.split(","):
@@ -85,7 +88,7 @@ func _process(delta: float) -> void:
 	if busy:
 		return
 	ton.farbe = true
-	ton.stufe = 3 if sim.stufe_.max() >= 6 else 2 if sim.kipp else 1
+	ton.stufe = sim.hitze()
 	ton.boss = sim.boss != null and not sim.over
 	ton.wartet = sim.paused or pause
 	uhr += delta
@@ -107,7 +110,7 @@ func _process(delta: float) -> void:
 	ms[2] += (Time.get_ticks_usec() - t2) / 1000.0
 	ms[3] = maxf(ms[3], (Time.get_ticks_usec() - t0) / 1000.0)
 	if not shots.is_empty() and uhr >= shots[0]:
-		await _bild("t%03d" % int(shots.pop_front()))
+		await _bild("t%05.1f" % shots.pop_front())
 		print("t %.0f Sturm %d da %d ms Regeln %.2f Welt %.2f Anzeige %.2f max %.1f Leben %.0f" % [uhr, sim.wave + 1, sim.enemies.size(), ms[0] / bilder, ms[1] / bilder, ms[2] / bilder, ms[3], sim.hp])
 		bilder = 0
 		ms.fill(0.0)
@@ -146,9 +149,9 @@ func _weiter(delta: float) -> void:
 		sim.step()
 		for ev: Dictionary in sim.events:
 			ton.ereignis(ev)
-			if ev.e == "kippt":
+			if ev.e in ["kippt", "deckel"]:
 				ton.spiel("neue-truppe")
-			elif ev.e == "schwung" or ev.e == "wucht":
+			elif ev.e in ["schwung", "wucht", "hau"]:
 				ton._treffer = true
 			if ev.e == "wave":
 				hud.neuer_sturm()

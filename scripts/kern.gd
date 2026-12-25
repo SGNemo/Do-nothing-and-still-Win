@@ -105,6 +105,10 @@ func _plan_waves() -> void:
 		wave_kinds.append(W_ANSTURM)
 		fragen.append(-1)
 
+## Wie wild die Musik wird
+func hitze() -> int:
+	return 3 if stufe_.max() >= 6 else 2 if kipp else 1
+
 func rast(u: Unit) -> bool:
 	return u.r_t > 0.0 and u.kind == SKELETT
 
@@ -374,7 +378,7 @@ func _treffer(e: Unit, n: float, u: Unit, weit: float) -> void:
 		return
 	e.hp -= n
 	if e.kind != SCHLAEGER and record_events:
-		events.append({"e": "hurt", "id": e.id, "src": u.kind + 1, "skill": -1, "n": n})
+		events.append({"e": "hurt", "id": e.id, "src": u.kind + 1 if u.kind < KINDS else SRC_MIX, "skill": -1, "n": n})
 	if e.hp > 0.0:
 		if e.kind == KOLOSS and n > 1.5:
 			e.stun = maxf(e.stun, 0.35)
