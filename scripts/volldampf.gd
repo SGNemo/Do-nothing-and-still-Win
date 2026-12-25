@@ -527,7 +527,7 @@ func _hurt_kettle(k: int, dmg: float) -> void:
 	recent_hurt[k] += dmg * 0.5
 	var w := wagons[aim]
 	w.hit = 0.0
-	w.hp -= dmg * _shield() * WAGEN_HAUT * (0.5 * haerte if kipp else 1.0) * (0.0 if luftholen > 0.0 else 1.0)
+	w.hp -= dmg * _shield() * WAGEN_HAUT * (0.5 * haerte if kipp else 1.0)
 	if record_events:
 		events.append({"e": "wagonhit", "i": aim})
 	if w.hp <= 0.0:

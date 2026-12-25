@@ -421,8 +421,8 @@ func _post(u: Unit) -> Vector2:
 	var p := super(u)
 	return kp + (p - kp).limit_length(maxf(3.4, licht - 0.6)) if u.kind == SKELETT else p
 
-func _kippen(k: int) -> void:
-	super(k)
+func _zuenden() -> void:
+	super()
 	tag = TAGHELL
 	if record_events:
 		events.append({"e": "taghell"})

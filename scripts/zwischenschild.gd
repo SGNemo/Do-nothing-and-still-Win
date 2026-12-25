@@ -3,7 +3,7 @@ extends Control
 ## Kurzes Schild am unteren Rand: wer da kommt und woran man ihn packt. Hält nichts an, der Auftritt läuft dahinter weiter.
 
 const DAUER := 2.6
-static var da: Control # dieses Schild oder ein Rauschschild
+static var da: Zwischenschild
 
 ## Solange es hängt, warten die übrigen Meldungen, sonst liegen sie darunter.
 static func haengt() -> bool:

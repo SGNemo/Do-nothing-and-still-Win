@@ -76,8 +76,13 @@ var kipp := false
 var kipp_t := 0.0
 var ringer := 0 # diese Art hat ihn ausgelöst
 var ring := -1.0 # Radius der Welle beim Dammbruch
-var luftholen := 0.0 # der Augenblick zwischen Karte und Knall
+var ladung: Array[int] = [] # diese Arten halten den Schlag zurück, bis die Horde dicht steht, siehe _spannen
+var lade_t := 0.0
+var knall_vor := 0 # so viele waren vor dem Knall schon geflogen, zum Messen
+var spannung := 0.0 # 0 bis 1: wie dicht sie schon steht
+var herde: Array[Vector2] = [] # von hier fegt der Knall los
 var ring_ruhe := 6.0
+var nachhall := 0.0 # so lange nach dem Knall kommt keine Kartenwahl
 var enge := 0.0 # 0 frei, 1 eingekeilt
 var angst := 0.0 # so lange steckt er schon in der Not
 var notkarten := 0
@@ -379,7 +384,7 @@ func zeig_rausch(arten: Array, w: int) -> void:
 	wave = w
 	while player_level < w + 3:
 		player_level += 1
-	luftholen = 0.0
+	ladung.clear()
 
 func _learn(sort: String, i: int) -> void:
 	var vorher := raging(i) if sort in ["l", "t"] else false
@@ -551,7 +556,7 @@ func step() -> void:
 	for e in enemies:
 		da += 0 if e.gone or e.tot or riese(e) else 1
 	var was := art(wave)
-	if luftholen > 0.0 or ring > 0.0:
+	if ring > 0.0 or karte_wartet():
 		return
 	match lage:
 		SAMMELN:
@@ -807,7 +812,7 @@ func _enemy_dmg(e: Unit) -> float:
 func _hurt_kettle(k: int, dmg: float) -> void:
 	dmg *= HAUT / minf(1.0, SCHON + (1.0 - SCHON) * time / GRACE) # keine Schonfrist
 	var l := hp / max_hp
-	if luftholen > 0.0:
+	if nachhall > 2.4:
 		return
 	if is_boss(k): # ein Boss tut weh, aber nie mit einem einzigen Schlag das Ende
 		super(k, minf(dmg * 0.8, max_hp * BOSS_SCHLAG))
@@ -1021,8 +1026,6 @@ func _fliegt(e: Unit) -> void:
 	if k > 0.5 and tief and level[e.von] >= 2 and _zurueckschlagen(e):
 		return
 	var wild := raging(e.von)
-	if luftholen > 0.0: # der Knall soll ihnen gehören, nicht der Kette von vorher
-		tief = false
 	var satt := (4 if e.kind == KOLOSS else 2) if wild else 1
 	for g in brocken():
 		if tief and g.air <= 0.0 and g.pos.distance_squared_to(e.pos) < 4.0 and e.umgerissen < 9:
@@ -1179,35 +1182,80 @@ func _separate(list: Array[Unit]) -> void:
 
 # ---------------------------------------------------------------- Kipppunkt
 
+const LADE_NAH := 8.0 # wer so nah am Kessel ist, zählt als Gedränge
+const LADE_AB := Vector2(10.0, 26.0) # so viele müssen es mindestens sein, und mehr braucht es nie
+const LADE_KURZ := 2.4
+const LADE_LANG := 14.0 # länger hält sie den Schlag nicht zurück (Spielsekunden)
+
 func _kippen(k: int) -> void:
 	probe = -1 if probe == k else probe
 	brueche.append([wave + 1, snappedf(time, 1.0), k])
 	kipp = true
 	drive = _drive()
 	ANLAUF = 6.5
-	luftholen = 1.3
-	ringer = k
 	Regie.nachruecken(self, k)
 	_notiz("KIPPT " + T_NAMES[k], int(hp / max_hp * 100.0))
 	if record_events:
 		events.append({"e": "kippt", "kind": k, "rang": 0})
-	for e in enemies: # alle halten den Atem an, bis die Karten weg sind
-		e.stun = maxf(e.stun, 1.4)
 	probe_los(k)
+	_spannen(k)
 
 ## Wer lange genug an ihr weiterbaut, erlebt den Dammbruch noch einmal: eine Figur mehr, stärker, öfter, größer.
 func _aufdrehen(k: int) -> void:
 	rang[k] += 1
 	count[k] += 1
 	_add_troop(k)
-	luftholen = 1.3
-	ringer = k
 	_notiz("DREHT AUF " + T_NAMES[k], rang[k])
-	for e in enemies:
-		e.stun = maxf(e.stun, 1.4)
 	if record_events:
 		events.append({"e": "aufdrehen", "kind": k, "rang": rang[k]})
 	probe_los(k)
+	_spannen(k)
+
+## Der Kampf hält nie an. Die Truppe spannt sich nur an und schlägt zu, wenn es sich lohnt: sobald die Horde dicht um den Kessel steht.
+func _spannen(k: int) -> void:
+	if ladung.is_empty():
+		lade_t = 0.0
+		spannung = 0.0
+	if not k in ladung:
+		ladung.append(k)
+
+func _gespannt() -> void:
+	lade_t += TICK
+	for u in troops:
+		if u.kind in ladung:
+			u.cd = maxf(u.cd, 0.3)
+			u.r_cd = maxf(u.r_cd, 0.3)
+	var nah := 0
+	var alle := 0
+	for e in enemies:
+		if e.gone or e.tot or riese(e):
+			continue
+		alle += 1
+		nah += 1 if e.pos.distance_squared_to(kp) < LADE_NAH * LADE_NAH else 0
+	var genug := clampf(alle * 0.45, LADE_AB.x, LADE_AB.y) * remap(clampf(lade_t, LADE_KURZ, LADE_LANG), LADE_KURZ, LADE_LANG, 1.0, 0.3) # je länger sie wartet, desto weniger reicht
+	spannung = lerpf(spannung, clampf(nah / genug, 0.0, 1.0), 0.15)
+	if lade_t < LADE_KURZ: # man soll das Ausholen sehen
+		return
+	if nah >= genug or lade_t > LADE_LANG or hp < max_hp * 0.35 and nah > 3:
+		_zuenden()
+
+func _zuenden() -> void:
+	herde.clear()
+	for u in troops:
+		if u.kind in ladung and u.dead <= 0.0:
+			herde.append(u.pos)
+			u.cd = 0.0
+			u.r_cd = 0.0
+	if herde.is_empty():
+		herde.append(kp)
+	ringer = ladung[-1]
+	_notiz("KNALL", int(lade_t * 10.0))
+	if record_events:
+		events.append({"e": "dammbruch", "arten": ladung.duplicate()})
+	ladung.clear()
+	knall_vor = geworfen
+	ring = 0.8
+	nachhall = 3.2
 
 ## Ab jetzt schlägt sie auf ihre wilde Art zu
 func probe_los(k: int) -> void:
@@ -1218,30 +1266,38 @@ func probe_los(k: int) -> void:
 			u.r_cd = 1.6 + 0.4 * u.slot
 			u.hold = 0.0
 
+func karte_wartet() -> bool:
+	return nachhall > 0.0
+
 ## Vom Kessel aus fegt es alle weg, die ihn bedrängen. Wer nah ist, reißt die dahinter mit.
 func _welle() -> void:
-	if luftholen > 0.0:
-		luftholen -= TICK
-		if luftholen <= 0.0:
-			ring = KETTLE_R
-			if record_events:
-				events.append({"e": "dammbruch"})
-		return
+	nachhall -= TICK
+	if not ladung.is_empty():
+		_gespannt()
 	ring_ruhe -= TICK
 	if ring < 0.0:
-		if enge > 0.7 and ring_ruhe <= 0.0 and art(wave) != MAUER: # wer ihn jetzt noch einkeilt, fliegt
+		if enge > 0.7 and ring_ruhe <= 0.0 and art(wave) != MAUER and ladung.is_empty(): # wer ihn jetzt noch einkeilt, fliegt
 			ring = KETTLE_R
+			herde.clear()
 			ring_ruhe = 9.0
 			_notiz("noch einmal", enemies.size())
 			if record_events:
 				events.append({"e": "druck", "pos": kp})
 		return
-	ring += 15.0 * TICK
+	ring += (18.0 if not herde.is_empty() else 15.0) * TICK
+	var knall := not herde.is_empty()
 	for e in enemies:
+		var von := kp
 		var d := e.pos.distance_to(kp)
+		for p in herde:
+			if e.pos.distance_to(p) < d:
+				von = p
+				d = e.pos.distance_to(p)
 		if d < ring and frei(e) and not riese(e):
-			werfen(e, (e.pos - kp).rotated(rng.randf_range(-0.25, 0.25)), rng.randf_range(6.5, 10.0), d < 6.5, 0, ringer)
-	if ring > 11.0:
+			werfen(e, (e.pos - von).rotated(rng.randf_range(-0.25, 0.25)), rng.randf_range(9.0, 15.0) if knall else rng.randf_range(6.5, 10.0), d < 6.5, 0, ringer)
+	if ring > (13.5 if knall else 11.0):
+		if knall:
+			_notiz("GEFLOGEN", geworfen - knall_vor)
 		ring = -1.0
 
 func _roller(u: Unit) -> void:

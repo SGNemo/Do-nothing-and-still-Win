@@ -56,10 +56,14 @@ func draw(delta: float, alpha: float, moving: bool) -> void:
 		kettle.schreck(1.6)
 	super(delta, alpha, moving)
 
+## Die Farbe bricht erst mit dem ersten Knall aus.
+func bunt() -> bool:
+	return bruch.kipp and (bruch.brueche.size() > 1 or bruch.ladung.is_empty())
+
 func _ground_goal() -> float:
 	if farblos():
 		return 0.0
-	if bruch.kipp:
+	if bunt():
 		return 80.0
 	return lerpf(5.0 + 0.9 * bruch.wave, 2.4, smoothstep(0.1, 0.8, enge))
 
@@ -78,7 +82,8 @@ func _draw_ground_marks() -> void:
 	_fackeln()
 	trick.angriff.schlaege.clear()
 	if bruch.ring > 0.0:
-		_ring_at(kpos, bruch.ring, GOLD)
+		if bruch.herde.is_empty():
+			_ring_at(kpos, bruch.ring, GOLD)
 	if not bruch.kipp:
 		return
 	rang.boden.visible_instance_count = 0
@@ -178,17 +183,31 @@ func _place(u: Sim.Unit, enemy: bool, delta: float, alpha: float, moving: bool) 
 			var zug := 1.0 + 0.22 * cos(clampf(1.0 - u.air / u.air_t, 0.0, 1.0) * TAU) # beim Abheben und Landen lang, oben rund
 			s.f.x *= k / zug
 			s.f.y *= k * zug
-	elif u.kind == Sim.MOPS and bruch.raging(Sim.MOPS) and u.dead <= 0.0:
+	elif u.kind == Sim.MOPS and bruch.raging(Sim.MOPS) and u.dead <= 0.0 and not Sim.MOPS in bruch.ladung:
 		_kugel(s, u, delta, alpha)
 	elif u.kind < Sim.KINDS and u.dead <= 0.0: # mit jeder Karte wächst die ganze Bande
 		var g: float = bande * Variante.von(u.kind, bruch.varianten[u.kind]).get("gross", 1.0) * (1.0 + 0.12 * bruch.rang[u.kind]) * trick.angriff.wachsen(s, delta, bande)
 		s.f.x *= g
 		s.f.y *= g
-		if bruch.rast(u):
+		if u.kind in bruch.ladung:
+			_gespannt(s, u, alpha)
+		elif bruch.rast(u):
 			if bruch.varianten[u.kind] > 0:
 				variante.truppe(s, u)
 			else:
 				rausch.truppe(s, u)
+
+## Hält den Schlag zurück: ausgeholt, geduckt, immer kürzer vor dem Losschlagen
+func _gespannt(s: Show, u: Sim.Unit, _alpha: float) -> void:
+	var a := &"ausholen-pointe" if s.f.gang.has(&"ausholen-pointe") else &"ausholen"
+	_play(s.f, a)
+	s.f.speed_scale = 0.0
+	var k: float = bruch.spannung
+	s.f.frame = 2 if k < 0.35 else 3 if k < 0.7 else 4 + int(t * 24.0) % 2
+	s.f.x *= 1.0 + 0.16 * k
+	s.f.y *= 1.0 - 0.14 * k
+	if randf() < get_process_delta_time() * (0.6 + 2.5 * k):
+		trick.staub(s.feet + trick.bx * randf_range(-0.6, 0.6), 0.6 + 0.4 * k, 1)
 
 ## Varianten tragen eine andere Farbe
 func _ton(s: Show, u: Sim.Unit, enemy: bool, c: Color) -> Color:
@@ -293,11 +312,20 @@ func play(ev: Dictionary) -> void:
 			trick.welle(p, 9.0)
 		"druck":
 			_wegdruecken(0.6)
-		"dammbruch":
-			_wegdruecken(1.0)
-			trick.halt(kpos, 0.2, 30.0)
-			trick.fahrt(kpos + Vector3(0, 3.0, 0), 0.14, 1.6)
-			shake = 1.0
+		"dammbruch": # kein Anhalten, keine Kamerafahrt: Die Truppe springt in den Schlag, die Reihen fliegen
+			linse = maxf(linse, 6.0) # jetzt verdeckt keiner die Sicht
+			var wellen := 0
+			for u in bruch.troops:
+				if u.kind in ev.arten and u.dead <= 0.0 and shows.has(u.id):
+					var z: Trick.Zug = shows[u.id].z
+					z.hv = 11.0
+					z.q = 1.7
+					z.wach = true
+					trick.staub(shows[u.id].feet, 1.8, 4)
+					wellen += 1
+					if wellen <= 2:
+						trick.welle(shows[u.id].feet, 13.0)
+			shake = 0.6
 			kettle.freu(4.0)
 			helfer.jubeln(3.0)
 
