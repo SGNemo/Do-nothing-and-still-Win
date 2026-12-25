@@ -88,6 +88,9 @@ var oben := CanvasLayer.new()
 var hinweis: Label
 var kopf: Label
 var saalzahl: Label
+var wunsch: Label # was der Saal in dieser Szene sehen will
+var star: Figurbild # wartet beim Umbauen schon auf der Bühne
+var rueckblick := ""
 var rollenbild := Control.new()
 var karten := Control.new()
 var klappenbild := Node2D.new()
@@ -118,6 +121,7 @@ var musik := AudioStreamPlayer.new()
 var musik_nr := -1
 var stimmen: Array[AudioStreamPlayer] = []
 var stimme := 0
+var zeig := "" # Startoption zum Ansehen: diese Aufgabe oder dieser Star kommt in der Startszene
 var zuletzt_ton := {}
 var auto_warten := 0.0
 var bilder := {}
@@ -147,6 +151,7 @@ func _ready() -> void:
 			"tempo": tempo = float(p[1])
 			"bild": bildordner = p[1]
 			"szene": ab = int(p[1]) - 1
+			"zeig": zeig = p[1]
 	w.seed = saat
 	mat.shader = preload("res://scripts/klappe_grau.gdshader")
 	add_child(kulisse)
@@ -195,16 +200,25 @@ func _neues_spiel(ab := 0) -> void:
 			spiel.ziehen()
 		spiel.regie.append(spiel.regie_angebot()[0])
 		spiel.naechste_szene()
+	if zeig != "" and ab > 0:
+		var s: Dictionary = Klappe.PLAN[ab].duplicate(true)
+		if Klappe.STARS.has(zeig):
+			spiel._star(s, zeig)
+		else:
+			spiel._wunsch(s, ab, zeig)
+		spiel.szenen[ab] = s
+		spiel.siegel = -1
+		spiel._versiegeln({})
 	_szene_auf()
 
 func _szene_auf() -> void:
-	_kulisse_bauen(Klappe.SZENEN[spiel.szene].welt)
+	_kulisse_bauen(spiel.szenen[spiel.szene].welt)
 	satt_ziel = 0.0
 	satt = 0.0
 	for g in gaeste:
 		g.ziel = 0
 	_musik(spiel.szene)
-	_buehne_bauen()
+	rueckblick = ""
 	_wahl()
 
 func _musik(n: int) -> void:
@@ -333,7 +347,9 @@ func _anzeigen() -> void:
 	kopf = _schrift(t_, 26, Ui.PALE, Ui.LOBSTER)
 	kopf.position = Vector2(84, 36)
 	saalzahl = _schrift(t_, 20, Ui.PALE)
-	saalzahl.position = Vector2(84, 70)
+	saalzahl.position = Vector2(84, 97)
+	wunsch = _schrift(t_, 21, Ui.GOLD)
+	wunsch.position = Vector2(84, 68)
 	rollenbild.position = Vector2(1190, 48)
 	rollenbild.draw.connect(_male_rollen)
 	rollenbild.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -351,7 +367,7 @@ func _anzeigen() -> void:
 	schnitt = _knopf(t_, "Schnitt!", Vector2(1178, 668), Vector2(92, 38), func() -> void:
 		if phase == DREHEN:
 			dreh.fertig = true)
-	buchknopf = _knopf(t_, "Drehbuch", Vector2(84, 100), Vector2(110, 34), _buch_zeigen)
+	buchknopf = _knopf(t_, "Drehbuch", Vector2(84, 130), Vector2(110, 34), _buch_zeigen)
 	zettel.position = Vector2(640, 90)
 	oben.add_child(zettel)
 	var zk := Panel.new()
@@ -476,13 +492,43 @@ func _wahl() -> void:
 	gegriffen = -1
 	auto_warten = 1.4
 	_leere_leute()
+	_buehne_bauen() # was gefressen wurde, steht wieder da
+	_star_wartet()
 	_karten_zeigen(spiel.angebot, false)
 	_weg_neu()
 	_kopf_neu()
 
+func _star_wartet() -> void:
+	var id: String = spiel.szenen[spiel.szene].get("star", "")
+	star = null
+	if id == "":
+		return
+	star = Figurbild.new(Klappe.SCHURKEN[id].figur, _groesse(id))
+	star.position = Vector2(_x(3.5 if id == "schattenmann" else -0.7), BODEN + 30)
+	star.z_index = 3
+	star.spiel("spott")
+	leute.add_child(star)
+
+func _groesse(art: String) -> float:
+	return PX * (0.72 if art == "koloss" else 0.62 if Klappe.STARS.has(art) else 1.0)
+
+## Was an der letzten Klappe noch gefehlt hat
+func _fehlt() -> String:
+	var s: Dictionary = spiel.szenen[spiel.szene]
+	match String(s.get("wunsch", s.get("star", ""))):
+		"atem":
+			return "Der Beste kam auf %d am Stück, gebraucht werden %d." % [dreh.laengste, s.ziel]
+		"alle":
+			var n := 0
+			for k in dreh.schurken:
+				n += 1 if k.beste < int(s.je) else 0
+			return "%s noch keine %d am Stück abbekommen." % ["Einer hat" if n == 1 else "%d haben" % n, s.je]
+	return "Letzte Klappe: %d von 60 haben gelacht." % mini(59, int(60.0 * dreh.wert() / float(dreh.ziel())))
+
 func _kopf_neu() -> void:
-	var s: Dictionary = Klappe.SZENEN[spiel.szene]
-	kopf.text = "Szene %d von %d: %s" % [spiel.szene + 1, Klappe.SZENEN.size(), s.name]
+	var s: Dictionary = spiel.szenen[spiel.szene]
+	wunsch.text = s.text
+	kopf.text = "Szene %d von %d: %s" % [spiel.szene + 1, spiel.szenen.size(), s.name]
 	rollenbild.queue_redraw()
 
 func _karten_zeigen(ids: Array[String], regie: bool) -> void:
@@ -562,7 +608,7 @@ func _weg_neu() -> void:
 			spiel.umstellen(gegriffen, zeigt)
 		b = spiel.buehne
 		spiel.buehne = alt
-	weg = Klappe.probe(b, spiel.regie, Klappe.SZENEN[spiel.szene].wer[0])
+	weg = spiel.probe(b)
 	for m in Klappe.MARKEN:
 		if darsteller[m] != null:
 			darsteller[m].modulate.a = 0.25 if geist != null and (m == zeigt or m == gegriffen) and zeigt >= 0 else 1.0
@@ -646,7 +692,9 @@ func _los() -> void:
 	for k in dreh.schurken:
 		tiefe[k] = [8.0, 24.0, -6.0, 16.0, 2.0, 32.0][i % 6]
 		i += 1
-		var f := Figurbild.new(Klappe.SCHURKEN[k.art].figur, PX * (0.72 if k.art == "koloss" else 1.0))
+		var f := Figurbild.new(Klappe.SCHURKEN[k.art].figur, _groesse(k.art))
+		if k.art == "schattenmann":
+			f.scale = Vector2(1.2, 0.02) # kommt aus dem Boden
 		f.position = Vector2(-200, BODEN)
 		f.z_index = int(tiefe[k] / 8.0) + 1
 		leute.add_child(f)
@@ -674,12 +722,12 @@ func _ereignis(e: Dictionary) -> void:
 			for a: Klappe.Schurke in gestalten:
 				if a != e.wer and a.kette > kette and a.zustand in [Klappe.GAG, Klappe.FLIEGT]:
 					fuehrt = false
-			if kette >= 2 and fuehrt:
+			if kette >= 2 and fuehrt and e.gilt:
 				zahlen.append({"p": p + Vector2(0, -118), "t": 0.0, "n": kette})
 				if zahlen.size() > 14:
 					zahlen.pop_front()
 			_ton("gegner-platzt", minf(0.8 + 0.07 * kette, 2.4), -9.0, 0.06)
-			var soll := mini(PLAETZE * 3, int(60.0 * dreh.lacher / float(Klappe.SZENEN[spiel.szene].ziel)))
+			var soll := mini(PLAETZE * 3, int(60.0 * dreh.wert() / float(dreh.ziel())))
 			var anzahl := clampi(soll - int(gezeigt), 0, 8)
 			for i in anzahl:
 				_funke(p + Vector2(0, -60), kette)
@@ -727,6 +775,13 @@ func _ereignis(e: Dictionary) -> void:
 			if d.id == "bombe":
 				beben = maxf(beben, 6.0)
 				_knall(d.position + Vector2(0, -40))
+		"gefressen":
+			var d: Darsteller = darsteller[e.marke]
+			var tw := create_tween()
+			tw.tween_property(d, "scale", Vector2.ZERO, 0.22 / tempo)
+			_ton("kino-papier", 0.7, -4.0)
+			for i in 7:
+				_streuen("staub", d.position + Vector2(0, -30), 1.0)
 		"kombi":
 			_entdeckt(e.paar, _ort(e.wer))
 		"tritt":
@@ -1059,7 +1114,7 @@ func _process(delta: float) -> void:
 					_ereignis(e)
 				dreh.ereignisse.clear()
 				_leute_zeichnen(Klappe.SCHRITT)
-			if dreh.lacher >= int(Klappe.SZENEN[spiel.szene].ziel) and dreh.zeit - letzter_knueller > 2.6:
+			if dreh.voll() and dreh.zeit - letzter_knueller > 2.6:
 				dreh.fertig = true # Saal ist voll und es passiert nichts Großes mehr
 			if dreh.fertig:
 				phase = SCHLUSS
@@ -1108,7 +1163,7 @@ func _process(delta: float) -> void:
 		g.hops = maxf(0.0, g.hops - delta * 3.0)
 	_texte()
 	tempoknopf.visible = phase in [ANSAGE, DREHEN]
-	schnitt.visible = phase == DREHEN and dreh.lacher >= int(Klappe.SZENEN[spiel.szene].ziel)
+	schnitt.visible = phase == DREHEN and dreh.voll()
 	spur.queue_redraw()
 	vorn.queue_redraw()
 	saal.queue_redraw()
@@ -1146,7 +1201,7 @@ func _texte() -> void:
 			elif gewaehlt != "" or gegriffen >= 0:
 				hinweis.text = "Auf welche Marke? Die gelbe Linie zeigt, wie der erste Schurke dann stolpert."
 			else:
-				hinweis.text = "Ändere eine Sache: Nimm einen Gag, oder stell einen auf der Bühne um."
+				hinweis.text = (rueckblick + " " if rueckblick != "" else "") + "Ändere eine Sache: neuer Gag oder umstellen."
 				if spiel.szene == 0 and spiel.klappe_nr == 0:
 					hinweis.text = "Bring den ganzen Saal zum Lachen! Nimm einen Gag und stell ihn auf eine Marke."
 				elif spiel.szene == 0 and spiel.klappe_nr == 1:
@@ -1166,7 +1221,7 @@ func _auswerten() -> void:
 		"weiter":
 			_ton("level-up", 1.0, -5.0)
 			regisseur.spiel("jubelt", true)
-			if spiel.szene + 1 >= Klappe.SZENEN.size():
+			if spiel.szene + 1 >= spiel.szenen.size():
 				_ende(true)
 				return
 			phase = REGIE
@@ -1177,6 +1232,7 @@ func _auswerten() -> void:
 				get_tree().create_timer(1.6).timeout.connect(func() -> void: _regie_nehmen(karten.get_child(karten.get_child_count() - 1).get_meta("id")))
 		"nochmal":
 			regisseur.spiel("wedelt", true)
+			rueckblick = _fehlt()
 			_wahl()
 		"aus":
 			_ende(false)
@@ -1198,7 +1254,7 @@ func _ende(sieg: bool) -> void:
 	var beste := spiel.verdient.keys().filter(func(a: String) -> bool: return Klappe.GAGS.has(a))
 	beste.sort_custom(func(a: String, b: String) -> bool: return spiel.verdient[a] > spiel.verdient[b])
 	var artikel := {"banane": "die Bananenschale", "golem": "der Golem", "feder": "die Matratze", "geist": "der Geist", "huhn": "das Suppenhuhn", "harke": "die Harke", "kraehen": "die Krähen", "krake": "die Krake", "hase": "der Trommelhase", "bombe": "der Bombenschleim", "falltuer": "die Falltür", "klavier": "das Klavier", "torte": "die Torte", "skelett": "das Skelett", "kanone": "die Kanone", "rollmops": "der Rollmops", "feuer": "der Feuerteufel", "pilz": "der Pilz", "irrlicht": "das Irrlicht", "drehtuer": "die Drehtür", "wippe": "die Wippe", "magnet": "der Magnet", "eimer": "der Wassereimer", "mausefalle": "die Mausefalle"}
-	var titel: String = Klappe.SCHURKEN[Klappe.SZENEN[spiel.szene].wer[0]].name
+	var titel: String = Klappe.SCHURKEN[spiel.szenen[spiel.szene].wer[0]].name
 	if beste.size() > 1:
 		titel += ", " + artikel[beste[0]] + " und " + artikel[beste[1]]
 	elif beste.size() == 1:
@@ -1228,7 +1284,7 @@ func _ende(sieg: bool) -> void:
 	u.position = Vector2(24, 412)
 	u.size = Vector2(472, 60)
 	u.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var held := Figurbild.new(Klappe.SCHURKEN[Klappe.SZENEN[spiel.szene].wer[0]].figur, 0.95)
+	var held := Figurbild.new(Klappe.SCHURKEN[spiel.szenen[spiel.szene].wer[0]].figur, 0.95)
 	held.spiel("getroffen" if sieg else "ko")
 	held.position = Vector2(260, 390)
 	held.rotation = 0.2 if sieg else 0.0
@@ -1296,6 +1352,7 @@ func _male_vorn() -> void:
 		for z in weg:
 			if String(z.get("kombi", "")) != "":
 				_mitte(vorn, Klappe.KOMBIS[z.kombi].name if z.kombi in kennt else "Kombi?", Vector2(_x(z.x), BODEN - 135), 24, Color("ff8fd4"))
+	_male_regeln()
 	for m in Klappe.MARKEN:
 		var b: Variant = spiel.buehne[m]
 		if b != null and b.stufe > 1:
@@ -1320,6 +1377,45 @@ func _male_vorn() -> void:
 		var c := _hitze(n)
 		c.a = 1.0 - u * u
 		_mitte(vorn, str(n), z.p + Vector2(0, -34.0 * u), mini(24 + n * 2, 52), c)
+
+## Scheinwerfer, Absperrungen, Siegel und die Sterne über allen, die ihr Soll geschafft haben
+func _male_regeln() -> void:
+	if phase == ENDE:
+		return
+	var s: Dictionary = spiel.szenen[spiel.szene]
+	if s.has("licht") and phase != REGIE:
+		var a := _x(s.licht[0] - 0.5)
+		var b := _x(s.licht[2] + 0.5)
+		var m := (a + b) * 0.5
+		var c := Color(0.03, 0.02, 0.06, 0.5)
+		vorn.draw_colored_polygon(PackedVector2Array([Vector2(-60, -20), Vector2(m - 45, -20), Vector2(a, 500), Vector2(-60, 500)]), c)
+		vorn.draw_colored_polygon(PackedVector2Array([Vector2(m + 45, -20), Vector2(1340, -20), Vector2(1340, 500), Vector2(b, 500)]), c)
+		vorn.draw_colored_polygon(PackedVector2Array([Vector2(m - 45, -20), Vector2(m + 45, -20), Vector2(b, 500), Vector2(a, 500)]), Color(1.0, 0.93, 0.65, 0.13))
+	for m: int in s.get("sperre", []):
+		_bock(_x(m))
+	if spiel.siegel >= 0 and phase != REGIE:
+		for r: float in [-0.35, 0.35]:
+			var o := Vector2(_x(spiel.siegel), BODEN - 38)
+			var l := Vector2(62, 0).rotated(r)
+			vorn.draw_line(o - l, o + l, Ui.INK, 19.0, true)
+			vorn.draw_line(o - l * 0.97, o + l * 0.97, Color("ffcf3a"), 13.0, true)
+			for i in 5:
+				var q := o + l * (-0.8 + i * 0.4)
+				vorn.draw_line(q + Vector2(-4, 6), q + Vector2(4, -6), Ui.INK, 5.0, true)
+	if s.has("je") and phase in [DREHEN, SCHLUSS]:
+		for k: Klappe.Schurke in gestalten:
+			if k.beste >= int(s.je) and gestalten[k].visible:
+				vorn.draw_texture_rect(_bild("funke"), Rect2(gestalten[k].position + Vector2(-15, -140), Vector2(30, 30)), false)
+
+func _bock(x: float) -> void:
+	for r: float in [-1.0, 1.0]:
+		vorn.draw_line(Vector2(x + 38 * r, BODEN - 40), Vector2(x + 46 * r, BODEN + 22), Ui.INK, 11.0, true)
+		vorn.draw_line(Vector2(x + 38 * r, BODEN - 40), Vector2(x + 46 * r, BODEN + 20), Color("8a6a4c"), 5.0, true)
+	vorn.draw_rect(Rect2(x - 54, BODEN - 46, 108, 26), Ui.INK)
+	vorn.draw_rect(Rect2(x - 50, BODEN - 42, 100, 18), Ui.PALE)
+	for i in 4:
+		var l := x - 46 + i * 25.0
+		vorn.draw_colored_polygon(PackedVector2Array([Vector2(l, BODEN - 24), Vector2(l + 12, BODEN - 24), Vector2(l + 20, BODEN - 42), Vector2(l + 8, BODEN - 42)]), Ui.RED)
 
 func _mitte(wo: CanvasItem, text: String, p: Vector2, gr: int, c: Color) -> void:
 	var b := Ui.LOBSTER.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, gr).x

@@ -43,7 +43,7 @@ func _init() -> void:
 							e.leer += d.zeit - letzter
 						letzter = d.zeit
 				d.ereignisse.clear()
-				if voll < 0.0 and d.lacher >= int(Klappe.SZENEN[z].ziel):
+				if voll < 0.0 and d.voll():
 					voll = d.zeit
 			if d.zeit - letzter > 1.0:
 				e.leer += d.zeit - letzter

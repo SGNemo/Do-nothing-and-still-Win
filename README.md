@@ -381,6 +381,9 @@ Slapstick statt Kampf: Vor jeder Klappe ändert man genau eine Sache auf der Bü
 
 - Regeln ohne Bild: `scripts/klappe.gd`, Bild und Bedienung: `scripts/klappe_spiel.gd`, Szene `klappe.tscn`, Selbstspieler: `scripts/klappe_bot.gd`
 - 24 Gags, je Film ein Fundus von 14. Zwölf Kombis (KOMBIS in klappe.gd): Gag A direkt gefolgt von Gag B. Entdeckte stehen im Drehbuch, gespeichert in `user://klappe.json`
+- Jeder Film mischt seine sechs Szenen neu (`_drehplan`): Szene 1 zählt einfach Lacher, 2, 4 und 5 ziehen je einen Wunsch des Saals (WUENSCHE), 3 und 6 einen Star mit eigener Macke (STARS). Die Szenen selbst stehen in PLAN
+- Einzelne Aufgabe ansehen: `zeig=licht|alle|atem|baustelle|feinschmecker|schattenmann|kommissar|obermotte` zusammen mit `szene=` (Wünsche 2, 4, 5, Stars 3)
+- Ziele neu einstellen: `tools/klappe_ziele.gd -- 0 12` zeigt, was man nach ein, drei und fünf Klappen schafft. Leerlauf messen: `tools/klappe_leerlauf.gd`
 - Alle Karten und das Drehbuch ansehen: `tools/klappe_karten.gd`
 - Bilder: `PYTHONPATH=tools/werkstatt/figuren python3 tools/werkstatt/gags.py stil/klappe`
 - Messen: `godot --headless --path . -s tools/klappe.gd -- 20 naheliegend` (blind, naheliegend, klug)

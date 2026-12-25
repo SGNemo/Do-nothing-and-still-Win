@@ -5,7 +5,7 @@ extends RefCounted
 static func wert(k: Klappe) -> float:
 	var d := k.dreh()
 	d.alles()
-	return d.lacher
+	return minf(d.wert(), d.ziel() * 3) + d.lacher * 0.0001
 
 static func zug(k: Klappe, wie: String, w: RandomNumberGenerator) -> Array:
 	var zuege: Array = []

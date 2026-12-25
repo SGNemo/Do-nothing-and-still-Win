@@ -12,11 +12,12 @@ func _init() -> void:
 		var kette := 0
 		var laenge: Array = []
 		var punkte: Array = []
-		for i in Klappe.SZENEN.size():
+		var arten := {} # Szene und Aufgabe: gespielt, gescheitert, Klappen
+		for i in Klappe.PLAN.size():
 			punkte.append([])
 		for s in n:
 			var k := Klappe.new()
-			k.neu(1000 + s)
+			k.neu(1000 + s + (int(args[2]) if args.size() > 2 else 0))
 			var w := RandomNumberGenerator.new()
 			w.seed = s
 			while true:
@@ -29,11 +30,16 @@ func _init() -> void:
 				var e := k.gedreht(d)
 				if e != "nochmal":
 					punkte[sz].append(d.lacher)
+					var was: String = str(sz + 1) + " " + k.szenen[sz].get("wunsch", k.szenen[sz].get("star", "lachen"))
+					arten[was] = arten.get(was, [0, 0, 0])
+					arten[was][0] += 1
+					arten[was][1] += 1 if e == "aus" else 0
+					arten[was][2] += k.klappe_nr
 				if e == "aus":
 					ende[k.szene + 1] = int(ende.get(k.szene + 1, 0)) + 1
 					break
 				if e == "weiter":
-					if k.szene + 1 < Klappe.SZENEN.size():
+					if k.szene + 1 < Klappe.PLAN.size():
 						var a := k.regie_angebot()
 						k.regie.append(a[w.randi() % a.size()] if wie != "klug" else _beste_regie(k, a))
 					if not k.naechste_szene():
@@ -41,10 +47,10 @@ func _init() -> void:
 						break
 			kette += k.laengste
 		print(wie, "  Ende in Szene: ", ende, "  Klappen je Film: ", snappedf(klappen / float(n), 0.1), "  längste Kette: ", snappedf(kette / float(n), 0.1), "  Sekunden: Mitte ", (_sortiert(laenge))[laenge.size() / 2], " höchstens ", laenge[-1])
-		for i in punkte.size():
-			punkte[i].sort()
-			if punkte[i].size() > 0:
-				print("   Szene ", i + 1, " letzte Klappe, Mitte: ", punkte[i][punkte[i].size() / 2], " von ", Klappe.SZENEN[i].ziel, ", höchste: ", punkte[i][-1])
+		var namen := arten.keys()
+		namen.sort()
+		for a: String in namen:
+			print("   ", a, ": gespielt ", arten[a][0], ", gescheitert ", arten[a][1], ", Klappen im Schnitt ", snappedf(arten[a][2] / float(arten[a][0]), 0.1))
 	quit()
 
 func _beste_regie(k: Klappe, a: Array[String]) -> String:

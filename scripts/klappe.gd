@@ -72,22 +72,43 @@ const SCHURKEN := {
 	"fass": {"figur": "gegner-tintenfass", "name": "Das Tintenfass", "schwer": 1},
 	"koloss": {"figur": "gegner-koloss", "name": "Der Amboss", "schwer": 1},
 	"auge": {"figur": "gegner-fliegeauge", "name": "Das Auge", "schwer": -1},
+	"feinschmecker": {"figur": "boss-feinschmecker", "name": "Der Feinschmecker", "schwer": 0},
+	"schattenmann": {"figur": "boss-krimi-schattenmann", "name": "Der Schattenmann", "schwer": 0},
+	"kommissar": {"figur": "boss-krimi-kommissar", "name": "Der Kommissar", "schwer": 0},
+	"obermotte": {"figur": "boss-krimi-obermotte", "name": "Die Obermotte", "schwer": 0},
 }
-## ziel: Lacher für einen vollen Saal. rollen: so viele Filmrollen gibt es für die Szene dazu
-const SZENEN: Array[Dictionary] = [
-	{"name": "Der Teufel kommt", "welt": "friedhof", "wer": ["teufel", "teufel", "teufel"], "ziel": 26, "rollen": 6, "abstand": 0.9},
-	{"name": "Fünf auf einen Streich", "welt": "friedhof", "wer": ["teufel", "dieb", "teufel", "dieb", "teufel"], "ziel": 110, "rollen": 3, "abstand": 1.1},
-	{"name": "Die schweren Jungs", "welt": "western", "wer": ["fass", "fass", "teufel", "fass", "koloss"], "ziel": 320, "rollen": 3, "abstand": 0.9},
-	{"name": "Leichte Beute", "welt": "western", "wer": ["auge", "dieb", "auge", "dieb", "auge", "dieb"], "ziel": 700, "rollen": 3, "abstand": 0.8},
-	{"name": "Überfall zu zehnt", "welt": "krimi", "wer": ["ganove", "fass", "auge", "dieb", "ganove", "koloss", "dieb", "auge", "ganove", "fass"], "ziel": 2300, "rollen": 3, "abstand": 0.6},
-	{"name": "Die Premiere", "welt": "krimi", "wer": ["teufel", "ganove", "dieb", "teufel", "auge", "fass", "ganove", "dieb", "teufel", "koloss", "auge", "ganove", "teufel", "dieb", "fass", "ganove", "teufel", "auge", "dieb", "ganove", "koloss", "teufel", "dieb", "ganove"], "ziel": 11000, "rollen": 3, "abstand": 0.4, "rolle": 50.0},
+## Stars mit eigener Macke. Sie kommen als Erste, deshalb zeigt die gestrichelte Linie ihren Weg.
+const STARS := {
+	"feinschmecker": {"titel": "Der Feinschmecker hat Hunger", "text": "Er frisst jeden Gag, der ihn erwischt hat.", "ziel": [36, 2600]},
+	"schattenmann": {"titel": "Der Schattenmann taucht auf", "text": "Er kommt mitten auf der Bühne aus dem Boden.", "ziel": [95, 12000]},
+	"kommissar": {"titel": "Der Kommissar ermittelt", "text": "Er versiegelt, wo es zuletzt am lautesten war.", "ziel": [80, 8500]},
+	"obermotte": {"titel": "Die Obermotte flattert", "text": "Bei ihr wirkt jeder Gag andersherum: rechts ist links.", "ziel": [85, 11000]},
+}
+## Was der Saal in dieser Szene sehen will. ziel: je Platz im Film (Szene 2, 4, 5)
+const WUENSCHE := {
+	"licht": {"titel": "Im Rampenlicht", "text": "Der Saal sieht nur, was im Scheinwerfer passiert.", "ziel": {1: 75, 3: 320, 4: 1100}},
+	"alle": {"titel": "Keiner bleibt trocken", "text": "Jeder Schurke muss %d Gags am Stück abbekommen.", "ziel": {1: 4, 3: 8, 4: 11}},
+	"atem": {"titel": "In einem Rutsch", "text": "Einer muss %d Gags am Stück abbekommen, ohne aufzustehen.", "ziel": {1: 7, 3: 15, 4: 20}},
+	"baustelle": {"titel": "Vorsicht, Baustelle", "text": "Drei Marken sind gesperrt. Was dort steht, tut nichts.", "ziel": {1: 95, 3: 480, 4: 1050}},
+}
+## Die sechs Plätze im Film. art: lachen, wunsch (aus WUENSCHE gezogen), star (aus STARS gezogen, nur seine Lacher zählen)
+## oder premiere (Star und alle anderen, alles zählt). ziel: Lacher für einen vollen Saal. rollen: Filmrollen dazu
+const PLAN: Array[Dictionary] = [
+	{"art": "lachen", "name": "Der Teufel kommt", "welt": "friedhof", "wer": ["teufel", "teufel", "teufel"], "ziel": 26, "rollen": 6, "abstand": 0.9},
+	{"art": "wunsch", "welt": "friedhof", "wer": ["teufel", "dieb", "teufel", "dieb", "teufel"], "rollen": 3, "abstand": 1.1},
+	{"art": "star", "welt": "western", "wer": ["fass", "teufel", "dieb", "fass"], "rollen": 3, "abstand": 1.4},
+	{"art": "wunsch", "welt": "western", "wer": ["auge", "dieb", "auge", "dieb", "auge", "dieb"], "rollen": 3, "abstand": 0.8},
+	{"art": "wunsch", "welt": "krimi", "wer": ["ganove", "fass", "auge", "dieb", "ganove", "koloss", "dieb", "auge", "ganove", "fass"], "rollen": 3, "abstand": 0.6},
+	{"art": "premiere", "welt": "krimi", "wer": ["ganove", "dieb", "teufel", "auge", "fass", "ganove", "dieb", "teufel", "koloss", "auge", "ganove", "teufel", "dieb", "fass", "ganove", "teufel", "auge", "dieb", "ganove", "koloss", "teufel", "dieb"], "rollen": 3, "abstand": 0.4, "rolle": 50.0},
 ]
 
 # --- Der Lauf durch den ganzen Film
 var wuerfel := RandomNumberGenerator.new()
 var buehne: Array = [] # je Marke null oder {"id", "stufe"}
 var regie: Array[String] = []
+var szenen: Array[Dictionary] = [] # die sechs dieses Films
 var szene := 0
+var siegel := -1 # Marke, die der Kommissar gesperrt hat
 var rollen := 0
 var klappe_nr := 0 # wievielte Klappe dieser Szene
 var angebot: Array[String] = []
@@ -100,10 +121,81 @@ func neu(saat: int) -> void:
 	wuerfel.seed = saat
 	buehne.resize(MARKEN)
 	buehne.fill(null)
-	rollen = SZENEN[0].rollen
+	_drehplan()
+	rollen = szenen[0].rollen
 	_fundus()
 	_requisite()
 	ziehen()
+
+## Jeder Film hat andere Szenen: drei der vier Wünsche und zwei der vier Stars
+func _drehplan() -> void:
+	var wuensche := _gemischt(WUENSCHE.keys())
+	var stars := _gemischt(STARS.keys())
+	szenen.clear()
+	for i in PLAN.size():
+		var s := PLAN[i].duplicate(true)
+		match String(s.art):
+			"lachen":
+				s.text = "Bring den ganzen Saal zum Lachen."
+			"wunsch":
+				_wunsch(s, i, wuensche.pop_back())
+			"star", "premiere":
+				_star(s, stars.pop_back())
+		szenen.append(s)
+
+func _wunsch(s: Dictionary, platz: int, id: String) -> void:
+	s.wunsch = id
+	s.name = WUENSCHE[id].titel
+	s.text = WUENSCHE[id].text
+	s.ziel = WUENSCHE[id].ziel[platz]
+	if id in ["alle", "atem"]:
+		s.text = s.text % s.ziel
+	if id == "alle":
+		s.je = s.ziel
+		s.ziel = s.je * s.wer.size()
+	if id == "licht":
+		var m := wuerfel.randi_range(2, 5)
+		s.licht = [m, m + 1, m + 2]
+	if id == "baustelle":
+		s.sperre = [[1, 4, 6], [2, 4, 7], [1, 3, 6], [3, 4, 5]][wuerfel.randi() % 4]
+
+func _star(s: Dictionary, id: String) -> void:
+	s.star = id
+	s.text = STARS[id].text + (" Nur sein Stolpern zählt." if s.art == "star" and id != "obermotte" else " Nur ihr Stolpern zählt." if s.art == "star" else "")
+	s.name = STARS[id].titel if s.art == "star" else "Die Premiere mit " + {"feinschmecker": "dem Feinschmecker", "schattenmann": "dem Schattenmann", "kommissar": "dem Kommissar", "obermotte": "der Obermotte"}[id]
+	s.ziel = STARS[id].ziel[0 if s.art == "star" else 1]
+	s.wer = [id] + s.wer
+
+func _gemischt(a: Array) -> Array:
+	var r := a.duplicate()
+	for i in range(r.size() - 1, 0, -1):
+		var j := wuerfel.randi() % (i + 1)
+		var t: Variant = r[i]
+		r[i] = r[j]
+		r[j] = t
+	return r
+
+## Marken, auf denen gerade kein Gag zündet
+func gesperrt() -> Array:
+	var r: Array = szenen[szene].get("sperre", []).duplicate()
+	if siegel >= 0:
+		r.append(siegel)
+	return r
+
+## Der Kommissar versiegelt die lauteste Marke. Vor der ersten Klappe schaut er sich an, was dasteht.
+func _versiegeln(je: Dictionary) -> void:
+	siegel = -1
+	if szenen[szene].get("star", "") != "kommissar":
+		return
+	if je.is_empty():
+		var d := dreh()
+		d.alles()
+		je = d.je_marke
+	var bw := 0
+	for m: int in je:
+		if int(je[m]) > bw:
+			bw = je[m]
+			siegel = m
 
 ## Jeder Film hat seinen eigenen Fundus: drei bis vier vollständige Kombis, dazu einfache Gags, zusammen vierzehn
 func _fundus() -> void:
@@ -168,7 +260,7 @@ func umstellen(von: int, nach: int) -> void:
 
 func dreh() -> Dreh:
 	var d := Dreh.new()
-	d.aufbau(buehne, regie, SZENEN[szene])
+	d.aufbau(buehne, regie, szenen[szene], gesperrt())
 	return d
 
 ## Nach der Klappe. Gibt "weiter" (Saal voll), "nochmal" oder "aus" zurück.
@@ -179,19 +271,21 @@ func gedreht(d: Dreh) -> String:
 	laengste = maxi(laengste, d.laengste)
 	for id: String in d.je_gag:
 		verdient[id] = int(verdient.get(id, 0)) + int(d.je_gag[id])
-	if d.lacher >= int(SZENEN[szene].ziel):
+	if d.voll():
 		return "weiter"
 	if rollen <= 0:
 		return "aus"
+	_versiegeln(d.je_marke)
 	ziehen()
 	return "nochmal"
 
 func naechste_szene() -> bool:
 	szene += 1
 	klappe_nr = 0
-	if szene >= SZENEN.size():
+	if szene >= szenen.size():
 		return false
-	rollen = mini(ROLLEN_MAX, rollen + int(SZENEN[szene].rollen))
+	rollen = mini(ROLLEN_MAX, rollen + int(szenen[szene].rollen))
+	_versiegeln({})
 	ziehen()
 	return true
 
@@ -212,6 +306,8 @@ enum {DRAUSSEN, LAEUFT, GAG, FLIEGT, LIEGT, WEG}
 
 class Schurke:
 	var art := "teufel"
+	var star := ""
+	var beste := 0 # längste Kette in dieser Klappe
 	var schwer := 0
 	var zustand := DRAUSSEN
 	var x := -1.2 # in Marken
@@ -256,23 +352,56 @@ class Dreh:
 	var je_gag := {}
 	var ereignisse: Array[Dictionary] = [] # leert, wer zeichnet
 	var fertig := false
+	var plan := {} # die Szene
+	var sperre: Array = [] # Marken ohne Wirkung
+	var gefressen := {}
+	var je_marke := {}
+	var zaehlt := 0 # Lacher, die der Saal in dieser Szene gelten lässt
 	var weg: Array[Dictionary] = [] # Probe: der Weg des Ersten
 
-	func aufbau(b: Array, r: Array[String], s: Dictionary) -> void:
+	func aufbau(b: Array, r: Array[String], s: Dictionary, zu: Array = []) -> void:
 		buehne = b
+		plan = s
+		sperre = zu
 		regie = r
 		var wann := 0.0
 		var i := 0
 		laenge = float(s.get("rolle", ROLLE))
 		for art: String in s.wer:
-			for n in 2 if "doppel" in r and i % 2 == 0 else 1:
+			for n in 2 if "doppel" in r and i % 2 == 0 and not STARS.has(art) else 1:
 				var k := Schurke.new()
 				k.art = art
 				k.schwer = SCHURKEN[art].schwer
+				k.star = art if STARS.has(art) else ""
+				if art == "schattenmann":
+					k.x = 3.55
 				k.warte = wann
 				schurken.append(k)
 				wann += float(s.abstand)
 			i += 1
+
+	## So weit ist der Saal: je nach Szene Lacher, die längste Kette oder wie viele schon genug abbekommen haben
+	func wert() -> int:
+		match String(plan.get("wunsch", "")):
+			"atem":
+				return laengste
+			"alle":
+				var n := 0
+				for k in schurken:
+					n += mini(k.beste, int(plan.je))
+				return n
+		return zaehlt
+
+	func ziel() -> int:
+		return int(plan.je) * schurken.size() if plan.get("wunsch", "") == "alle" else int(plan.ziel)
+
+	func voll() -> bool:
+		return wert() >= ziel()
+
+	func gilt(k: Schurke) -> bool:
+		if plan.art == "star":
+			return k.star != ""
+		return not plan.has("licht") or int(roundf(k.x)) in plan.licht
 
 	func alles() -> void:
 		while not fertig:
@@ -288,14 +417,14 @@ class Dreh:
 			if k.zustand != WEG:
 				fertig = false
 				_einer(k, dt)
-		if zeit >= laenge:
+		if zeit >= laenge or plan.art == "star" and schurken[0].zustand == WEG:
 			fertig = true
 
 	func _einer(k: Schurke, dt: float) -> void:
 		k.t += dt
 		match k.zustand:
 			DRAUSSEN:
-				if zeit >= k.warte and _tuer_frei():
+				if zeit >= k.warte and (k.star == "schattenmann" or _tuer_frei()):
 					k.zustand = LAEUFT
 			LAEUFT:
 				var vorher := k.x
@@ -354,20 +483,25 @@ class Dreh:
 		return 4.2
 
 	func _kann(k: Schurke, m: int) -> bool:
-		if buehne[m] == null:
+		if buehne[m] == null or m in sperre or gefressen.has(m):
 			return false
-		return int(k.genommen.get(m, 0)) < int(buehne[m].stufe) + int(GAGS[buehne[m].id].get("oft", 1)) - 1 + (1 if "zugabe" in regie else 0)
+		return int(k.genommen.get(m, 0)) < int(buehne[m].stufe) + int(GAGS[buehne[m].id].get("oft", 1)) - 1 + (1 if "zugabe" in regie else 0) + (1 if k.star != "" and k.star != "feinschmecker" else 0)
 
 	func _lachen(k: Schurke, id: String, mal: int) -> void:
 		k.kette += 2 if k.brennt else 1
 		laengste = maxi(laengste, k.kette)
+		k.beste = maxi(k.beste, k.kette)
 		var n := k.kette * mal * k.tusch + 3 * k.falle
 		k.tusch = 1
 		if "krampf" in regie and k.kette >= 6:
 			n *= 2
 		lacher += n
+		if gilt(k):
+			zaehlt += n
+			if k.marke >= 0:
+				je_marke[k.marke] = int(je_marke.get(k.marke, 0)) + n
 		je_gag[id] = int(je_gag.get(id, 0)) + n
-		ereignisse.append({"was": "lachen", "wer": k, "x": k.x, "n": n, "kette": k.kette, "id": id})
+		ereignisse.append({"was": "lachen", "wer": k, "x": k.x, "n": n, "kette": k.kette, "id": id, "gilt": gilt(k)})
 
 	func _gag(k: Schurke, m: int) -> void:
 		k.genommen[m] = int(k.genommen.get(m, 0)) + 1
@@ -413,7 +547,10 @@ class Dreh:
 		var sonder := String(g.get("sonder", ""))
 		var kombi := k.kombi
 		k.kombi = {}
-		var blind := k.blind
+		if k.star == "feinschmecker":
+			gefressen[m] = true
+			ereignisse.append({"was": "gefressen", "wer": k, "marke": m})
+		var blind := k.blind != (k.star == "obermotte")
 		k.blind = false
 		match sonder:
 			"klavier":
@@ -566,9 +703,9 @@ class Dreh:
 			_fliegen(a, clampf(roundf(a.x) + weite(a, 2 * r), -1.0, MARKEN), _dauer(2), _hoehe(2))
 
 ## Der Weg, den der erste Schurke allein nähme, für die gestrichelte Linie beim Setzen
-static func probe(b: Array, r: Array[String], art: String) -> Array[Dictionary]:
+func probe(b: Array) -> Array[Dictionary]:
 	var d := Dreh.new()
-	d.aufbau(b, r, {"wer": [art], "abstand": 1.0})
+	d.aufbau(b, regie, szenen[szene], gesperrt())
 	d.schurken.resize(1)
 	d.alles()
 	return d.weg
